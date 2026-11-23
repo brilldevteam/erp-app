@@ -169,10 +169,10 @@ export default function Index() {
             render: (value: number) => value ? formatCurrency(value) : '-'
         },
          {
-            key: 'created_at',
+            key: 'request_date',
             header: t('Request Date'),
             sortable: false,
-            render: (value: string) => value ? formatDateTime(value) : '-'
+            render: (value: string) => value ? formatDate(value) : '-'
         },
         {
             key: 'status',
@@ -458,7 +458,7 @@ export default function Index() {
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Request Date')}</p>
-                                                        <p className="font-medium text-xs">{reimbursement.created_at ? formatDate(reimbursement.created_at) : '-'}</p>
+                                                        <p className="font-medium text-xs">{(reimbursement.request_date || reimbursement.created_at) ? formatDate(reimbursement.request_date || reimbursement.created_at) : '-'}</p>
                                                     </div>
                                                 </div>
 

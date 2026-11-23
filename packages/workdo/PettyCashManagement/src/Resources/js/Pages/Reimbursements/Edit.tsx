@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CurrencyInput } from '@/components/ui/currency-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { DateTimeRangePicker } from '@/components/ui/datetime-range-picker';
@@ -22,6 +23,7 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors, transform } = useForm<EditReimbursementFormData>({
+        request_date: (reimbursement.request_date || reimbursement.created_at || '').slice(0, 10) || new Date().toLocaleDateString('en-CA'),
         user_id: reimbursement.user_id?.toString() || '',
         category_id: reimbursement.category_id?.toString() || '',
         amount: reimbursement.amount ?? '',
@@ -31,6 +33,7 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
 
     transform((data) => {
         const formData = new FormData();
+        formData.append('request_date', data.request_date);
         formData.append('user_id', data.user_id);
         formData.append('category_id', data.category_id);
         formData.append('amount', data.amount);
@@ -71,7 +74,7 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
             <DialogHeader>
                 <DialogTitle>{t('Edit Reimbursement')}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4 !pt-5">
                 <div>
                     <Label htmlFor="user_id" required>{t('User')}</Label>
                     <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
@@ -87,6 +90,17 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
                         </SelectContent>
                     </Select>
                     <InputError message={errors.user_id} />
+                </div>
+
+                <div>
+                    <Label required>{t('Request Date')}</Label>
+                    <DatePicker
+                        value={data.request_date}
+                        onChange={(date) => setData('request_date', date)}
+                        placeholder={t('Select Date')}
+                        required
+                    />
+                    <InputError message={errors.request_date} />
                 </div>
 
                 <div>

@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CurrencyInput } from '@/components/ui/currency-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { CreatePettyCashRequestProps, CreatePettyCashRequestFormData } from './types';
 import { usePage } from '@inertiajs/react';
@@ -20,6 +21,7 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
     const [filteredCreatedBies, setFilteredCreatedBies] = useState(users || []);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreatePettyCashRequestFormData>({
+        request_date: new Date().toLocaleDateString('en-CA'),
         user_id: '',
         categorie_id: '',
         requested_amount: '',
@@ -57,7 +59,7 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
             <DialogHeader>
                 <DialogTitle>{t('Create Petty Cash Request')}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4 !pt-5">
                 <div>
                     <Label htmlFor="user_id" required>{t('User')}</Label>
                     <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
@@ -73,6 +75,17 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.user_id} />
+                </div>
+
+                <div>
+                    <Label required>{t('Request Date')}</Label>
+                    <DatePicker
+                        value={data.request_date}
+                        onChange={(date) => setData('request_date', date)}
+                        placeholder={t('Select Date')}
+                        required
+                    />
+                    <InputError message={errors.request_date} />
                 </div>
 
                 <div>

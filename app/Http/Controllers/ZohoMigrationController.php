@@ -13,6 +13,8 @@ use App\Rules\SpreadsheetUpload;
 use App\Services\ZohoMigration\ZohoStageCatalog;
 use App\Services\ZohoMigration\ZohoManualPrerequisiteService;
 use App\Services\ZohoMigration\ZohoMigrationValidator;
+use App\Services\ZohoMigration\ZohoPettyCashService;
+use App\Services\ZohoMigration\ZohoPettyCashTemplateService;
 use App\Services\ZohoMigration\ZohoExportTemplate;
 use App\Services\ZohoMigration\ZohoUploadGuide;
 use Illuminate\Http\JsonResponse;
@@ -461,6 +463,97 @@ class ZohoMigrationController extends Controller
             }
             fclose($output);
         }, "zoho-{$stageKey}-issues.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** The Petty cash step: accounts, holders, category accounts and, with an account chosen, its ledger history. */
+    public function pettyCashOverview(Request $request, ZohoMigrationBatch $zohoMigration, ZohoPettyCashService $pettyCash): JsonResponse
+    {
+        $this->authorizeBatch($request, $zohoMigration, 'view-zoho-migrations');
+        $this->ensureStageIsAvailable($zohoMigration, $this->stages->find(ZohoPettyCashService::STAGE));
+        $accountId = $request->validate(['account_id' => ['nullable', 'integer']])['account_id'] ?? null;
+
+        return response()->json($pettyCash->overview($zohoMigration, $accountId ? (int) $accountId : null));
+    }
+
+    public function pettyCashImport(Request $request, ZohoMigrationBatch $zohoMigration, ZohoPettyCashService $pettyCash): JsonResponse
+    {
+        $this->authorizeBatch($request, $zohoMigration, 'execute-zoho-migrations');
+        $this->ensureStageIsAvailable($zohoMigration, $this->stages->find(ZohoPettyCashService::STAGE));
+        $validated = $request->validate([
+            'account_id' => ['required', 'integer'],
+            'holder_id' => ['nullable', 'integer'],
+            'categories' => ['required', 'array', 'min:1'],
+            'categories.*.source_key' => ['required', 'string', 'max:32'],
+            'categories.*.name' => ['nullable', 'string', 'max:255'],
+            'categories.*.account_id' => ['nullable', 'integer'],
+            'accuracy_confirmed' => ['accepted'],
+        ], [
+            'accuracy_confirmed.accepted' => 'Confirm that the petty cash account and the categories have been checked.',
+        ]);
+
+        return response()->json($pettyCash->import(
+            $zohoMigration,
+            (int) $validated['account_id'],
+            isset($validated['holder_id']) ? (int) $validated['holder_id'] : null,
+            $validated['categories'],
+            $request->user()->id,
+        ));
+    }
+
+    public function pettyCashComplete(Request $request, ZohoMigrationBatch $zohoMigration, ZohoPettyCashService $pettyCash): JsonResponse
+    {
+        $this->authorizeBatch($request, $zohoMigration, 'execute-zoho-migrations');
+        $this->ensureStageIsAvailable($zohoMigration, $this->stages->find(ZohoPettyCashService::STAGE));
+        $mode = $request->validate(['mode' => ['required', Rule::in(['none', 'existing'])]])['mode'];
+
+        return response()->json($pettyCash->complete($zohoMigration, $mode, $request->user()->id));
+    }
+
+    /** The Petty cash step's sheet for clients whose old ERP had its own petty cash section. */
+    public function pettyCashTemplate(Request $request, ZohoMigrationBatch $zohoMigration, ZohoPettyCashTemplateService $sheets): BinaryFileResponse
+    {
+        $this->authorizeBatch($request, $zohoMigration, 'view-zoho-migrations');
+        $format = $request->query('format', 'xlsx');
+        abort_unless(in_array($format, ['xlsx', 'csv'], true), 404);
+
+        return response()->download($sheets->template($zohoMigration, $format), "wazely-petty-cash-import-template.{$format}")->deleteFileAfterSend();
+    }
+
+    /** Checks an uploaded petty cash sheet (dry run) or imports it. */
+    public function pettyCashSheet(Request $request, ZohoMigrationBatch $zohoMigration, ZohoPettyCashTemplateService $sheets): JsonResponse
+    {
+        $this->authorizeBatch($request, $zohoMigration, 'upload-zoho-migration-files');
+        $this->ensureStageIsAvailable($zohoMigration, $this->stages->find(ZohoPettyCashService::STAGE));
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:10240', new SpreadsheetUpload()],
+            'dry_run' => ['required', 'boolean'],
+            'account_id' => ['nullable', 'integer'],
+            'categories' => ['nullable', 'string', 'max:200000'],
+        ]);
+        $dryRun = filter_var($validated['dry_run'], FILTER_VALIDATE_BOOLEAN);
+        if (!$dryRun) {
+            $this->authorizeAction($request, 'execute-zoho-migrations');
+            $request->validate(['account_id' => ['required', 'integer'], 'accuracy_confirmed' => ['accepted']], [
+                'account_id.required' => 'Choose the petty cash account.',
+                'accuracy_confirmed.accepted' => 'Confirm that the sheet and the categories have been checked.',
+            ]);
+        }
+        $categories = json_decode((string) ($validated['categories'] ?? '[]'), true);
+        abort_unless(is_array($categories), 422, 'The category choices could not be read.');
+
+        // The spreadsheet reader picks its format from the file extension, so keep it on the temporary copy.
+        $file = $validated['file'];
+        $path = $file->storeAs('zoho-migrations/uploads', Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'local');
+        try {
+            $absolutePath = Storage::disk('local')->path($path);
+            $accountId = isset($validated['account_id']) ? (int) $validated['account_id'] : null;
+
+            return response()->json($dryRun
+                ? $sheets->preview($zohoMigration, $absolutePath, $accountId)
+                : $sheets->import($zohoMigration, $absolutePath, (int) $accountId, $categories, $request->user()->id));
+        } finally {
+            Storage::disk('local')->delete($path);
+        }
     }
 
     private function payload(ZohoMigrationBatch $batch): array

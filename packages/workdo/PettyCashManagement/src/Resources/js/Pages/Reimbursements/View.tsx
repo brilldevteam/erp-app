@@ -70,7 +70,7 @@ export default function View({ reimbursement }: ViewProps) {
                             <Calendar className="h-4 w-4 text-gray-500" />
                             <div>
                                 <p className="text-sm text-gray-500">{t('Request Date')}</p>
-                                <p className="font-medium">{reimbursement.created_at ? formatDate(reimbursement.created_at) : '-'}</p>
+                                <p className="font-medium">{(reimbursement.request_date || reimbursement.created_at) ? formatDate(reimbursement.request_date || reimbursement.created_at) : '-'}</p>
                             </div>
                         </div>
 

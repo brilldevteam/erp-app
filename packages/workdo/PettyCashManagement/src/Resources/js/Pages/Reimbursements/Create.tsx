@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CurrencyInput } from '@/components/ui/currency-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { DateTimeRangePicker } from '@/components/ui/datetime-range-picker';
@@ -21,6 +22,7 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors, transform } = useForm<CreateReimbursementFormData>({
+        request_date: new Date().toLocaleDateString('en-CA'),
         user_id: '',
         category_id: '',
         amount: '',
@@ -30,6 +32,7 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
 
     transform((data) => {
         const formData = new FormData();
+        formData.append('request_date', data.request_date);
         formData.append('user_id', data.user_id);
         formData.append('category_id', data.category_id);
         formData.append('amount', data.amount);
@@ -69,7 +72,7 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
             <DialogHeader>
                 <DialogTitle>{t('Create Reimbursement')}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4 !pt-5">
                 <div>
                     <Label htmlFor="user_id" required>{t('User')}</Label>
                     <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
@@ -85,6 +88,17 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.user_id} />
+                </div>
+
+                <div>
+                    <Label required>{t('Request Date')}</Label>
+                    <DatePicker
+                        value={data.request_date}
+                        onChange={(date) => setData('request_date', date)}
+                        placeholder={t('Select Date')}
+                        required
+                    />
+                    <InputError message={errors.request_date} />
                 </div>
 
                 <div>

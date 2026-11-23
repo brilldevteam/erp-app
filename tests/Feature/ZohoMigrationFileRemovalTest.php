@@ -25,7 +25,8 @@ class ZohoMigrationFileRemovalTest extends TestCase
     public function test_every_upload_step_has_a_guide_and_multi_file_steps_list_each_kind_of_file(): void
     {
         foreach (app(ZohoStageCatalog::class)->all() as $stage) {
-            $uploads = $stage['supported'] && !($stage['manual_entry'] ?? false) && $stage['key'] !== 'configuration';
+            // The Petty cash step reads the ledger the earlier steps posted, so it takes no file.
+            $uploads = $stage['supported'] && !($stage['manual_entry'] ?? false) && !($stage['ledger_review'] ?? false) && $stage['key'] !== 'configuration';
             $this->assertSame($uploads, $stage['upload_guide'] !== null, $stage['key']);
             if ($uploads) {
                 $guided = collect($stage['upload_guide']['files'])->pluck('datasets')->flatten()->all();

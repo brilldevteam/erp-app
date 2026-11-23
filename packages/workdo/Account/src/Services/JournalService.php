@@ -16,6 +16,9 @@ use Workdo\Retainer\Models\RetainerPaymentAllocation;
  */
 class JournalService
 {
+    /** Company setting holding the petty cash ledger account id chosen in the Zoho migration. */
+    public const PETTY_CASH_ACCOUNT_SETTING = 'pettyCashAccountId';
+
     private function baseAmount(object $transaction, mixed $amount): float
     {
         return round((float) $amount * (float) ($transaction->exchange_rate ?: 1), 2);
@@ -3019,10 +3022,9 @@ class JournalService
             throw new \Exception("Bank account must have a GL account assigned");
         }
 
-        $this->validateAccounts(['1005']);
         $this->validateBalance($pettyCash->added_amount, $pettyCash->added_amount);
 
-        $pettyCashAccount = ChartOfAccount::where('account_code', '1005')->where('created_by', creatorId())->first();
+        $pettyCashAccount = $this->pettyCashLedgerAccount();
 
         $journalEntry = JournalEntry::create([
             'journal_date' => $pettyCash->date ?? now(),
@@ -3069,15 +3071,14 @@ class JournalService
 
     /**
      * Approved petty cash spending (a request or a reimbursement): the category's expense account is debited
-     * and the petty cash account (1005) credited, on the approval date.
+     * and the petty cash account credited, on the approval date.
      */
     public function pettyCashExpenseJournal($expense, int $expenseAccountId, $date, string $description)
     {
-        $this->validateAccounts(['1005']);
         $amount = round((float) $expense->amount, 2);
         $this->validateBalance($amount, $amount);
 
-        $pettyCashAccount = ChartOfAccount::where('account_code', '1005')->where('created_by', creatorId())->firstOrFail();
+        $pettyCashAccount = $this->pettyCashLedgerAccount();
         $expenseAccount = ChartOfAccount::whereKey($expenseAccountId)->where('created_by', creatorId())->firstOrFail();
 
         $journalEntry = JournalEntry::create([
@@ -3116,6 +3117,23 @@ class JournalService
         $this->updateAccountBalances($journalEntry);
 
         return $journalEntry;
+    }
+
+    /**
+     * The company's petty cash ledger account: the one chosen in the Zoho migration's Petty cash step
+     * (setting pettyCashAccountId), else account 1005 as before.
+     */
+    public function pettyCashLedgerAccount(): ChartOfAccount
+    {
+        $chosenId = (int) company_setting(self::PETTY_CASH_ACCOUNT_SETTING, creatorId());
+        $account = $chosenId ? ChartOfAccount::whereKey($chosenId)->where('created_by', creatorId())->first() : null;
+        $account ??= ChartOfAccount::where('account_code', '1005')->where('created_by', creatorId())->first();
+
+        if (!$account) {
+            throw new \Exception('Petty cash account not found. Add account 1005 to the Chart of Accounts or choose the petty cash account in the migration.');
+        }
+
+        return $account;
     }
 
     /** Removes the journal of a petty cash expense whose request or reimbursement is deleted. */

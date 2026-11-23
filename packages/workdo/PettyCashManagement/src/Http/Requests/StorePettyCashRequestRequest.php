@@ -17,6 +17,7 @@ class StorePettyCashRequestRequest extends FormRequest
             'user_id'          => 'required|exists:users,id',
             'categorie_id'     => 'required|exists:petty_cash_categories,id',
             'requested_amount' => 'required',
+            'request_date'     => 'required|date',
             'remarks'          => 'nullable',
         ] + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::rules();
     }

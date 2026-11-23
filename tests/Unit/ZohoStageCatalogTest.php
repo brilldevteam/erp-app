@@ -11,15 +11,18 @@ class ZohoStageCatalogTest extends TestCase
     {
         $stages = (new ZohoStageCatalog())->all();
 
-        $this->assertCount(23, $stages);
-        $this->assertSame(range(1, 23), array_column($stages, 'position'));
+        $this->assertCount(24, $stages);
+        $this->assertSame(range(1, 24), array_column($stages, 'position'));
         $this->assertSame('configuration', $stages[0]['key']);
         $this->assertSame('chart_of_accounts', $stages[1]['key']);
         $this->assertSame(['taxes', 'categories_units', 'items'], array_column(array_slice($stages, 2, 3), 'key'));
         $this->assertSame('categories_units', $stages[4]['previous_key']);
-        $this->assertSame('reconciliation', $stages[22]['key']);
+        $this->assertSame('reconciliation', $stages[23]['key']);
+        $this->assertSame('petty_cash', $stages[20]['key']);
         $this->assertSame('configuration', $stages[1]['previous_key']);
-        $this->assertSame('accounting', $stages[22]['previous_key']);
+        $this->assertSame(['income_expenses', 'bank_activity', 'petty_cash', 'inventory_cutover', 'accounting'], array_column(array_slice($stages, 18, 5), 'key'));
+        $this->assertSame('bank_activity', $stages[20]['previous_key']);
+        $this->assertSame('accounting', $stages[23]['previous_key']);
     }
 
     public function test_only_verified_profiles_are_enabled(): void

@@ -86,6 +86,7 @@ class ReimbursementController extends Controller
             $reimbursement->user_id      = $validated['user_id'];
             $reimbursement->category_id  = $validated['category_id'];
             $reimbursement->amount       = $validated['amount'];
+            $reimbursement->request_date = $validated['request_date'];
             $reimbursement->status       = 0;
             $reimbursement->description  = $validated['description'];
             if ($request->hasFile('receipt_path')) {
@@ -125,6 +126,7 @@ class ReimbursementController extends Controller
             $reimbursement->user_id      = $validated['user_id'];
             $reimbursement->category_id  = $validated['category_id'];
             $reimbursement->amount       = $validated['amount'];
+            $reimbursement->request_date = $validated['request_date'];
             $reimbursement->status       = 0;
             $reimbursement->description  = $validated['description'];
             if ($request->hasFile('receipt_path')) {

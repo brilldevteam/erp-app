@@ -54,13 +54,14 @@ type Stage = {
     executable?: boolean;
     multi_source?: boolean;
     top_up?: boolean;
+    ledger_review?: boolean;
     status: string;
     locked: boolean;
     accepted_count: number;
     rejected_count: number;
     warning_count: number;
     completed_at: string | null;
-    summary?: { no_records_used?: boolean; no_taxes_used?: boolean; existing_records_used?: boolean } | null;
+    summary?: { no_records_used?: boolean; no_taxes_used?: boolean; existing_records_used?: boolean; added_after_completion?: boolean; [key: string]: unknown } | null;
     destination_url: string | null;
     upload_guide?: UploadGuide | null;
     files: MigrationFile[];
@@ -327,7 +328,7 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
                                     {selectedBatch.stages.map((stage, index) => <TimelineStage key={stage.key} stage={stage} isSelected={selectedStage?.key === stage.key} connectorComplete={stage.status === 'completed'} isLast={index === selectedBatch.stages.length - 1} onSelect={() => setSelectedStageKey(stage.key)} />)}
                                 </div>
                             </section>
-                            <StagePanel stage={selectedStage} batch={selectedBatch} permissions={permissions} busy={busy} error={error} uploadProgress={uploadProgress} fileInput={fileInput} onUpload={uploadFile} onRemove={removeFile} onValidate={validateStage} onExecute={executeStage} onManualImport={importManualPrerequisite} onManualUpload={uploadManualPrerequisite} />
+                            <StagePanel stage={selectedStage} batch={selectedBatch} permissions={permissions} busy={busy} error={error} uploadProgress={uploadProgress} fileInput={fileInput} onUpload={uploadFile} onRemove={removeFile} onValidate={validateStage} onExecute={executeStage} onManualImport={importManualPrerequisite} onManualUpload={uploadManualPrerequisite} onRefresh={() => refreshBatch(selectedBatch.id, false)} />
                         </div>
                     </>
                 ) : !showCreate ? (
@@ -353,7 +354,7 @@ function TimelineStage({ stage, isSelected, connectorComplete, isLast, onSelect 
     </button>;
 }
 
-function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fileInput, onUpload, onRemove, onValidate, onExecute, onManualImport, onManualUpload }: { stage: Stage | null; batch: Batch; permissions: Props['permissions']; busy: boolean; error: string | null; uploadProgress: number | null; fileInput: React.RefObject<HTMLInputElement>; onUpload: (file: File) => void; onRemove: (file: MigrationFile) => Promise<void>; onValidate: () => void; onExecute: () => void; onManualImport: (pastedData: string, noRecordsUsed?: boolean) => Promise<void>; onManualUpload: ManualUpload }) {
+function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fileInput, onUpload, onRemove, onValidate, onExecute, onManualImport, onManualUpload, onRefresh }: { stage: Stage | null; batch: Batch; permissions: Props['permissions']; busy: boolean; error: string | null; uploadProgress: number | null; fileInput: React.RefObject<HTMLInputElement>; onUpload: (file: File) => void; onRemove: (file: MigrationFile) => Promise<void>; onValidate: () => void; onExecute: () => void; onManualImport: (pastedData: string, noRecordsUsed?: boolean) => Promise<void>; onManualUpload: ManualUpload; onRefresh: () => Promise<void> }) {
     const [guideOpen, setGuideOpen] = useState(false);
     const [removing, setRemoving] = useState<MigrationFile | null>(null);
     if (!stage) return null;
@@ -364,7 +365,7 @@ function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fi
     const stageIssues = batch.issues?.filter(issue => issue.stage_key === stage.key) ?? [];
     const stageEvents = batch.events?.filter(event => event.stage_key === stage.key) ?? [];
     // An imported step takes no new file, except a top-up step (a newer full export).
-    const canUpload = permissions.upload && stage.supported && !stage.manual_entry && !stage.locked && stage.key !== 'configuration' && (stage.status !== 'completed' || Boolean(stage.top_up));
+    const canUpload = permissions.upload && stage.supported && !stage.manual_entry && !stage.ledger_review && !stage.locked && stage.key !== 'configuration' && (stage.status !== 'completed' || Boolean(stage.top_up));
     // Files can be taken off until the step is imported (and not while a check or import is running).
     const canRemove = (file: MigrationFile) => permissions.upload && file.status !== 'superseded' && !['completed', 'processing'].includes(stage.status);
     const guide = stage.upload_guide;
@@ -389,9 +390,12 @@ function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fi
         {stage.status === 'ready' && (stage.executable || stage.manual_entry) && <Notice icon={CheckCircle2} title="Validation passed" text={`${stage.accepted_count} rows passed validation. Review the counts, then import them into ERP.`} />}
         {stage.status === 'ready' && !stage.executable && !stage.manual_entry && <Notice icon={Clock3} title="Checked, import not available yet" text={`${stage.accepted_count} rows passed the file checks, but importing this stage into ERP is not built yet. The file stays attached and can be imported once it is.`} />}
         {stage.status === 'completed' && confirmedUnused && stage.key === 'inventory_cutover' && <Notice icon={CheckCircle2} title="No stock confirmed" text="This company was confirmed as holding no stock (all items are services). No opening stock was recorded. The next journey stage is now available." />}
-        {stage.status === 'completed' && confirmedUnused && stage.key !== 'inventory_cutover' && <Notice icon={CheckCircle2} title={`No ${rowEntry?.nounPlural ?? 'records'} confirmed`} text={`This migration was confirmed as using no ${rowEntry?.nounPlural ?? 'records'}. No ${rowEntry?.noun ?? ''} records were created. The next journey stage is now available.`} />}
-        {stage.status === 'completed' && usedExisting && <Notice icon={CheckCircle2} title="Existing records confirmed" text={`This step was completed with the ${rowEntry?.nounPlural ?? 'categories and units'} already in ERP. No new records were created. The next journey stage is now available.`} />}
-        {stage.status === 'completed' && !confirmedUnused && !usedExisting && <Notice icon={CheckCircle2} title="Import completed" text={`${stage.accepted_count} validated rows were processed successfully. The next journey stage is now available.`} />}
+        {stage.status === 'completed' && confirmedUnused && stage.key !== 'inventory_cutover' && !stage.ledger_review && <Notice icon={CheckCircle2} title={`No ${rowEntry?.nounPlural ?? 'records'} confirmed`} text={`This migration was confirmed as using no ${rowEntry?.nounPlural ?? 'records'}. No ${rowEntry?.noun ?? ''} records were created. The next journey stage is now available.`} />}
+        {stage.status === 'completed' && usedExisting && !stage.ledger_review && <Notice icon={CheckCircle2} title="Existing records confirmed" text={`This step was completed with the ${rowEntry?.nounPlural ?? 'categories and units'} already in ERP. No new records were created. The next journey stage is now available.`} />}
+        {stage.status === 'completed' && !confirmedUnused && !usedExisting && !stage.ledger_review && <Notice icon={CheckCircle2} title="Import completed" text={`${stage.accepted_count} validated rows were processed successfully. The next journey stage is now available.`} />}
+
+        {stage.ledger_review && stage.status === 'completed' && <PettyCashDoneNotice summary={stage.summary ?? {}} />}
+        {stage.ledger_review && stage.status !== 'completed' && !stage.locked && permissions.execute && <PettyCashPanel key={`${batch.id}-${stage.key}`} batchId={batch.id} onDone={onRefresh} />}
 
         {stage.manual_entry && !stage.locked && permissions.upload && (
             rowEntry ? <RowEntryPanel key={stage.key} config={rowEntry} busy={busy} onImport={onManualImport} />
@@ -1057,6 +1061,376 @@ function ManualPrerequisitePanel({ stage, batchId, busy, onImport }: { stage: St
 }
 
 /** The file attached for a guide entry, matched on the kind of file the check recognised. */
+type PettyCashAccount = { id: number; code: string; name: string; bank_account_id: number | null; bank_account_name: string | null; account_type: string; lines: number; balance: number; suggested: boolean };
+type PettyCashSource = { source_key: string; account_id: number | null; account_code: string; account_name: string; kind: 'spend' | 'returned' | 'unknown'; default_name: string; count: number; amount: number };
+type PettyCashOverview = {
+    module_active: boolean;
+    existing: { funds: number; requests: number; reimbursements: number; categories: number };
+    accounts: PettyCashAccount[];
+    holders: Array<{ id: number; name: string }>;
+    expense_accounts: Array<{ id: number; code: string; name: string }>;
+    analysis: null | {
+        account_id: number; sources: PettyCashSource[]; line_count: number; top_ups: number; spends: number;
+        money_in: number; money_out: number; balance: number; spend_before_top_up: boolean; went_negative: boolean;
+        first_date: string | null; last_date: string | null;
+    };
+};
+type PettyCashCategoryChoice = { name: string; account_id: string };
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const money = (value: number) => Number(value ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function PettyCashDoneNotice({ summary }: { summary: Record<string, unknown> }) {
+    if (summary.added_after_completion && summary.existing_records_used) {
+        return <Notice icon={CheckCircle2} title="Petty cash already in the Petty Cash menu" text="This migration's petty cash was moved into the Petty Cash menu before this step existed, so the step was marked done. Nothing was imported or changed." />;
+    }
+    if (summary.added_after_completion) {
+        return <Notice icon={CheckCircle2} title="Completed before this step existed" text="This migration was reconciled before the Petty cash step was added, so the step was marked done. Nothing was imported or changed." />;
+    }
+    if (summary.no_records_used) {
+        return <Notice icon={CheckCircle2} title="No petty cash confirmed" text="This company was confirmed as having no petty cash. Nothing was imported. The next journey stage is now available." />;
+    }
+    if (summary.existing_records_used) {
+        return <Notice icon={CheckCircle2} title="Existing petty cash kept" text={`The petty cash already in the Petty Cash menu was kept (${summary.funds ?? 0} funds, ${summary.requests ?? 0} requests, ${summary.reimbursements ?? 0} reimbursements). Nothing was imported.`} />;
+    }
+
+    if (summary.source === 'template') {
+        const check = (summary.ledger_check ?? {}) as { matches?: boolean; journals_pending?: boolean; money_in?: number; money_out?: number };
+        const counts = `${plural(Number(summary.funds ?? 0), 'top-up')}, ${plural(Number(summary.requests ?? 0), 'request')} and ${plural(Number(summary.reimbursements ?? 0), 'reimbursement')} (${summary.pending ?? 0} pending, ${summary.rejected ?? 0} rejected)`;
+        return check.matches
+            ? <Notice icon={CheckCircle2} title="Petty cash sheet imported" text={`${counts} are in the Petty Cash menu. The approved amounts match ${summary.account ?? 'the petty cash account'} in the books; no journals were posted.`} />
+            : <Notice icon={AlertTriangle} title="Petty cash sheet imported, books not matching yet" text={`${counts} are in the Petty Cash menu. The books show money in ${money(Number(check.money_in ?? 0))} and money out ${money(Number(check.money_out ?? 0))} on ${summary.account ?? 'the petty cash account'}, against ${money(Number(summary.money_in ?? 0))} and ${money(Number(summary.money_out ?? 0))} in the sheet. ${check.journals_pending ? 'This is checked again when the Manual journals step (23) is imported.' : 'Check the sheet against the old system.'}`} />;
+    }
+    const fromJournals = Number(summary.added_by_manual_journals ?? 0);
+    return <Notice icon={CheckCircle2} title="Petty cash imported" text={`${summary.account ?? 'The petty cash account'}: ${summary.funds ?? 0} top-ups (${money(Number(summary.money_in ?? 0))}) and ${summary.requests ?? 0} approved requests (${money(Number(summary.money_out ?? 0))}) are in the Petty Cash menu. Balance ${money(Number(summary.balance ?? 0))} matches the ledger; no journals were posted.${fromJournals ? ` ${fromJournals} of these entries came in later with the Manual journals step and were added automatically.` : ' Petty cash entries in the Manual journals step (23) will be added automatically when it is imported.'}`} />;
+}
+
+function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Promise<void> }) {
+    const [overview, setOverview] = useState<PettyCashOverview | null>(null);
+    const [accountId, setAccountId] = useState('');
+    const [holderId, setHolderId] = useState('none');
+    const [choices, setChoices] = useState<Record<string, PettyCashCategoryChoice>>({});
+    const [noPettyCash, setNoPettyCash] = useState(false);
+    const [mode, setMode] = useState<'accounts' | 'sheet'>('accounts');
+    const [confirmed, setConfirmed] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const load = async (account: string) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const response = await axios.get<PettyCashOverview>(route('zoho-migrations.petty-cash.show', batchId), { params: account ? { account_id: account } : {} });
+            setOverview(response.data);
+            // Each spending source starts with the name and account it was booked to in Zoho.
+            setChoices(Object.fromEntries((response.data.analysis?.sources ?? []).map(source => [source.source_key, {
+                name: source.default_name,
+                account_id: source.account_id && response.data.expense_accounts.some(option => option.id === source.account_id) ? String(source.account_id) : '',
+            }])));
+            setConfirmed(false);
+        } catch (exception: any) {
+            setError(importErrorMessage(exception, 'The petty cash details could not be loaded.'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => { void load(''); }, [batchId]);
+
+    const chooseAccount = (value: string) => { setAccountId(value); void load(value); };
+    const setChoice = (key: string, field: keyof PettyCashCategoryChoice, value: string) => {
+        setChoices(current => ({ ...current, [key]: { ...current[key], [field]: value } }));
+        setConfirmed(false);
+    };
+
+    const complete = async (mode: 'none' | 'existing') => {
+        setSaving(true);
+        setError(null);
+        try {
+            await axios.post(route('zoho-migrations.petty-cash.complete', batchId), { mode });
+            toast.success(mode === 'none' ? 'No petty cash confirmed' : 'Existing petty cash kept');
+            await onDone();
+        } catch (exception: any) {
+            setError(importErrorMessage(exception, 'The step could not be completed.'));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const submit = async () => {
+        if (!overview?.analysis) return;
+        setSaving(true);
+        setError(null);
+        try {
+            await axios.post(route('zoho-migrations.petty-cash.import', batchId), {
+                account_id: Number(accountId),
+                holder_id: holderId === 'none' ? null : Number(holderId),
+                categories: overview.analysis.sources.map(source => ({
+                    source_key: source.source_key,
+                    name: choices[source.source_key]?.name ?? '',
+                    account_id: choices[source.source_key]?.account_id ? Number(choices[source.source_key].account_id) : null,
+                })),
+                accuracy_confirmed: true,
+            });
+            toast.success('Petty cash imported successfully');
+            await onDone();
+        } catch (exception: any) {
+            setError(importErrorMessage(exception, 'The petty cash history could not be imported.'));
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    if (!overview) {
+        return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5 text-sm text-slate-600">
+            {loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</span> : <span className="text-red-700">{error}</span>}
+        </div>;
+    }
+    if (!overview.module_active) {
+        return <Notice icon={AlertTriangle} title="Petty Cash module is off" text="Turn on the Petty Cash module for this company, then open this step again." />;
+    }
+
+    const existingRecords = overview.existing.funds + overview.existing.requests + overview.existing.reimbursements;
+    if (existingRecords > 0) {
+        return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5">
+            <h3 className="text-sm font-semibold text-slate-900">Petty cash is already in the Petty Cash menu</h3>
+            <p className="mt-1 text-sm text-slate-600">This company already has {overview.existing.funds} petty cash funds, {overview.existing.requests} requests and {overview.existing.reimbursements} reimbursements. Importing the history again would show it twice, so it is not offered. Keep what is there to complete this step.</p>
+            {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+            <SubmitButton disabled={false} busy={saving} label="Keep the existing petty cash" onClick={() => complete('existing')} />
+        </div>;
+    }
+
+    const analysis = overview.analysis;
+    const sources = analysis?.sources ?? [];
+    const nameOf = (source: PettyCashSource) => (choices[source.source_key]?.name ?? '').trim().toLowerCase();
+    const accountOf = (source: PettyCashSource) => choices[source.source_key]?.account_id ?? '';
+    const conflict = sources.some(source => nameOf(source) !== '' && sources.some(other => other.source_key !== source.source_key && nameOf(other) === nameOf(source) && accountOf(other) !== accountOf(source)));
+    const allChosen = sources.length > 0 && sources.every(source => nameOf(source) !== '' && accountOf(source) !== '');
+    const categoryCount = new Set(sources.map(nameOf).filter(Boolean)).size;
+    const canImport = Boolean(analysis && analysis.line_count > 0 && allChosen && !conflict && confirmed);
+
+    return <div className="mt-6 space-y-5">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+            <label className="flex items-start gap-3 border-b border-slate-200 pb-4 text-sm text-slate-700">
+                <input type="checkbox" checked={noPettyCash} onChange={event => { setNoPettyCash(event.target.checked); setConfirmed(false); }} className="mt-0.5 h-4 w-4" />
+                <span><strong className="block font-semibold text-slate-900">This company had no petty cash</strong>Nothing will be imported and the Petty Cash menu stays empty.</span>
+            </label>
+            {noPettyCash ? <>
+                {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+                <SubmitButton disabled={false} busy={saving} label="Confirm no petty cash" onClick={() => complete('none')} />
+            </> : <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {([['accounts', 'Read from the accounts', 'For Zoho, or when petty cash was only an account in the books. Categories come from the accounts the money was spent on.'], ['sheet', 'Upload a petty cash sheet', 'For an old system with its own petty cash section: people, categories, statuses and numbers come from the sheet.']] as const).map(([value, title, text]) =>
+                    <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm ${mode === value ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-white'}`}>
+                        <input type="radio" name="petty-cash-mode" checked={mode === value} onChange={() => { setMode(value); setConfirmed(false); }} className="mt-0.5 h-4 w-4" />
+                        <span><strong className="block font-semibold text-slate-900">{title}</strong><span className="text-slate-600">{text}</span></span>
+                    </label>)}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <FormField label="Petty cash account" htmlFor="petty-cash-account" required>
+                    <Select value={accountId} onValueChange={chooseAccount}>
+                        <SelectTrigger id="petty-cash-account"><SelectValue placeholder="Choose the petty cash account" /></SelectTrigger>
+                        <SelectContent>{overview.accounts.map(account => <SelectItem key={account.id} value={String(account.id)}>{account.code} {account.name}{account.bank_account_name && account.bank_account_name !== account.name ? ` (${account.bank_account_name})` : ''} · {account.lines} entries · {money(account.balance)}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <p className="mt-1 text-xs text-slate-500">Only one petty cash account can be shown in the Petty Cash menu. Other cash accounts stay in Bank Accounts.</p>
+                </FormField>
+                {mode === 'accounts' && <FormField label="Petty cash holder" htmlFor="petty-cash-holder">
+                    <Select value={holderId} onValueChange={value => { setHolderId(value); setConfirmed(false); }}>
+                        <SelectTrigger id="petty-cash-holder"><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="none">No holder (leave the user empty)</SelectItem>{overview.holders.map(holder => <SelectItem key={holder.id} value={String(holder.id)}>{holder.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <p className="mt-1 text-xs text-slate-500">Optional. Shown as the user on every imported request.</p>
+                </FormField>}
+            </div>
+            </>}
+            {!noPettyCash && mode === 'accounts' && loading && <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</p>}
+            {!noPettyCash && mode === 'accounts' && !loading && error && !analysis && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+        </div>
+
+        {!noPettyCash && mode === 'sheet' && <PettyCashSheetPanel batchId={batchId} accountId={accountId} onDone={onDone} />}
+
+        {!noPettyCash && mode === 'accounts' && analysis && !loading && (analysis.line_count === 0
+            ? <Notice icon={AlertTriangle} title="No entries on this account" text="This account has no posted entries, so there is no petty cash history to show. Choose another account, or tick “This company had no petty cash”." />
+            : <>
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+                    <h3 className="text-sm font-semibold text-slate-900">Categories</h3>
+                    <p className="mt-1 text-sm text-slate-600">Each row is an account the petty cash was spent on. Check the category name and the account the category posts to when new requests are approved. Rows with the same name become one category.</p>
+                    <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+                        {sources.map(source => <div key={source.source_key} className="grid gap-3 px-3 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
+                            <div className="min-w-0 text-sm">
+                                <p className="truncate font-medium text-slate-900">{source.account_name ? `${source.account_code} ${source.account_name}` : 'No other account in the journal'}</p>
+                                <p className="mt-0.5 text-xs text-slate-500">{source.count} {source.count === 1 ? 'spend' : 'spends'} · {money(source.amount)}{source.kind === 'returned' ? ' · money returned to a bank or cash account' : source.kind === 'unknown' ? ' · choose an account' : ''}</p>
+                            </div>
+                            <Input aria-label={`Category name for ${source.account_name || 'other spending'}`} value={choices[source.source_key]?.name ?? ''} onChange={event => setChoice(source.source_key, 'name', event.target.value)} placeholder="Category name" />
+                            <Select value={accountOf(source)} onValueChange={value => setChoice(source.source_key, 'account_id', value)}>
+                                <SelectTrigger aria-label={`Account for ${source.account_name || 'other spending'}`}><SelectValue placeholder="Choose the account" /></SelectTrigger>
+                                <SelectContent>{overview.expense_accounts.map(option => <SelectItem key={option.id} value={String(option.id)}>{option.code} {option.name}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </div>)}
+                    </div>
+                    {conflict && <p className="mt-3 text-sm font-medium text-red-700">Two rows share a category name but have different accounts. Use the same account, or give them different names.</p>}
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+                    <h3 className="text-sm font-semibold text-slate-900">Check before import</h3>
+                    <p className="mt-1 text-sm text-slate-600">{analysis.first_date} to {analysis.last_date}. The Petty Cash menu will show exactly these figures. They are checked against the ledger again when saving, and nothing is saved if they differ.</p>
+                    <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                        <Metric label={`Top-ups (${analysis.top_ups})`} value={money(analysis.money_in)} />
+                        <Metric label={`Spending (${analysis.spends})`} value={money(analysis.money_out)} />
+                        <Metric label="Categories" value={String(categoryCount)} />
+                        <Metric label="Balance" value={money(analysis.balance)} accent="text-emerald-700" />
+                    </div>
+                    {analysis.spend_before_top_up && <p className="mt-3 text-sm text-amber-700">Some spending comes before the first top-up (an opening balance carried in Zoho). It is placed in an opening petty cash fund so the totals still match.</p>}
+                    {analysis.went_negative && <p className="mt-2 text-sm text-amber-700">The balance goes below zero at some point in the history, exactly as in the ledger.</p>}
+                    <p className="mt-3 text-xs text-slate-500">No journals are posted: the accounts already hold these amounts from the earlier steps. Petty cash entries that come in later with the Manual journals step (23) are added to the Petty Cash menu automatically, with these categories.</p>
+                    <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked the petty cash account, the holder and every category name and account." />
+                    {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+                    <SubmitButton disabled={!canImport} busy={saving} label={`Import ${analysis.top_ups} top-ups and ${analysis.spends} requests`} onClick={submit} />
+                </div>
+            </>)}
+    </div>;
+}
+
+type PettyCashSheetPreview = {
+    rows: number;
+    errors: Array<{ row: number; message: string }>;
+    totals: { top_ups: number; money_in: number; requests: number; reimbursements: number; approved: number; pending: number; rejected: number; money_out: number; balance: number };
+    categories: Array<{ name: string; count: number; amount: number; account_id: number | null; existing: boolean; existing_account_id: number | null }>;
+    category_accounts: Array<{ id: number; code: string; name: string }>;
+    ledger: null | { money_in: number; money_out: number; balance: number; matches: boolean; journals_pending: boolean };
+};
+
+function PettyCashSheetPanel({ batchId, accountId, onDone }: { batchId: number; accountId: string; onDone: () => Promise<void> }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<PettyCashSheetPreview | null>(null);
+    const [accounts, setAccounts] = useState<Record<string, string>>({});
+    const [confirmed, setConfirmed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const input = useRef<HTMLInputElement>(null);
+
+    const send = async (chosen: File, dryRun: boolean) => {
+        const data = new FormData();
+        data.append('file', chosen);
+        data.append('dry_run', dryRun ? '1' : '0');
+        if (accountId) data.append('account_id', accountId);
+        if (!dryRun) {
+            data.append('accuracy_confirmed', '1');
+            data.append('categories', JSON.stringify((preview?.categories ?? []).map(category => ({ name: category.name, account_id: accounts[category.name.toLowerCase()] ? Number(accounts[category.name.toLowerCase()]) : null }))));
+        }
+        return axios.post(route('zoho-migrations.petty-cash.sheet', batchId), data, { headers: { 'Content-Type': 'multipart/form-data' } });
+    };
+
+    const check = async (chosen: File) => {
+        setBusy(true);
+        setError(null);
+        setPreview(null);
+        setConfirmed(false);
+        try {
+            const response = await send(chosen, true);
+            const result = response.data as PettyCashSheetPreview;
+            setPreview(result);
+            setAccounts(Object.fromEntries(result.categories.map(category => [category.name.toLowerCase(), category.account_id ? String(category.account_id) : ''])));
+        } catch (exception: any) {
+            setError(importErrorMessage(exception, 'The sheet could not be checked.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    // The comparison with the books depends on the account, so check again when it changes.
+    useEffect(() => { if (file) void check(file); }, [accountId]);
+
+    const choose = (chosen: File | undefined) => {
+        if (!chosen) return;
+        setFile(chosen);
+        void check(chosen);
+        if (input.current) input.current.value = '';
+    };
+
+    const submit = async () => {
+        if (!file) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await send(file, false);
+            toast.success('Petty cash sheet imported successfully');
+            await onDone();
+        } catch (exception: any) {
+            setError(importErrorMessage(exception, 'The petty cash sheet could not be imported.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const categories = preview?.categories ?? [];
+    const allChosen = categories.every(category => (accounts[category.name.toLowerCase()] ?? '') !== '');
+    const ledger = preview?.ledger;
+    const blocked = Boolean(ledger && !ledger.matches && !ledger.journals_pending);
+    const canImport = Boolean(file && preview && preview.errors.length === 0 && preview.rows > 0 && accountId && allChosen && !blocked && confirmed);
+
+    return <div className="space-y-5">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+            <h3 className="text-sm font-semibold text-slate-900">Petty cash sheet</h3>
+            <p className="mt-1 text-sm text-slate-600">For a client whose old system had its own petty cash section. Fill one row per top-up, request or reimbursement, with its date, person, category, amount, status and the old system's number. Nothing is posted: the money is already in the books from the other steps.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+                <Button variant="outline" asChild><a href={route('zoho-migrations.petty-cash.template', [batchId, { format: 'xlsx' }])}><Download className="mr-2 h-4 w-4" />Template (XLSX)</a></Button>
+                <Button variant="outline" asChild><a href={route('zoho-migrations.petty-cash.template', [batchId, { format: 'csv' }])}><Download className="mr-2 h-4 w-4" />Template (CSV)</a></Button>
+                <input ref={input} className="hidden" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => choose(event.target.files?.[0])} />
+                <Button disabled={busy} onClick={() => input.current?.click()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}{file ? 'Choose another sheet' : 'Upload sheet'}</Button>
+            </div>
+            {file && <p className="mt-2 text-xs text-slate-500">{file.name}</p>}
+            {!accountId && <p className="mt-3 text-sm text-amber-700">Choose the petty cash account above: the sheet is compared with it in the books, and new approvals will post to it.</p>}
+            {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+        </div>
+
+        {preview && preview.errors.length > 0 && <div className="rounded-xl border border-red-200 bg-white px-4 py-5">
+            <h3 className="text-sm font-semibold text-red-700">Correct these rows, then upload the sheet again</h3>
+            <div className="mt-3 max-h-72 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200">
+                {preview.errors.map((rowError, index) => <p key={index} className="px-3 py-2 text-sm text-slate-700"><span className="font-medium">Row {rowError.row}:</span> {rowError.message}</p>)}
+            </div>
+        </div>}
+
+        {preview && preview.errors.length === 0 && preview.rows > 0 && <>
+            {categories.length > 0 && <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+                <h3 className="text-sm font-semibold text-slate-900">Categories</h3>
+                <p className="mt-1 text-sm text-slate-600">The categories in the sheet. Choose the account each one posts to when new requests are approved. Categories already in Wazely keep their account.</p>
+                <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+                    {categories.map(category => <div key={category.name} className="grid gap-3 px-3 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
+                        <div className="min-w-0 text-sm">
+                            <p className="truncate font-medium text-slate-900">{category.name}{category.existing && <span className="ml-2 text-xs font-normal text-slate-500">already in Wazely</span>}</p>
+                            <p className="mt-0.5 text-xs text-slate-500">{category.count} {category.count === 1 ? 'row' : 'rows'} · {money(category.amount)}</p>
+                        </div>
+                        <Select value={accounts[category.name.toLowerCase()] ?? ''} disabled={Boolean(category.existing_account_id)} onValueChange={value => { setAccounts(current => ({ ...current, [category.name.toLowerCase()]: value })); setConfirmed(false); }}>
+                            <SelectTrigger aria-label={`Account for ${category.name}`}><SelectValue placeholder="Choose the account" /></SelectTrigger>
+                            <SelectContent>{preview.category_accounts.map(option => <SelectItem key={option.id} value={String(option.id)}>{option.code} {option.name}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>)}
+                </div>
+            </div>}
+
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
+                <h3 className="text-sm font-semibold text-slate-900">Check before import</h3>
+                <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                    <Metric label={`Top-ups (${preview.totals.top_ups})`} value={money(preview.totals.money_in)} />
+                    <Metric label={`Approved spending (${preview.totals.approved})`} value={money(preview.totals.money_out)} />
+                    <Metric label="Pending / rejected" value={`${preview.totals.pending} / ${preview.totals.rejected}`} />
+                    <Metric label="Balance" value={money(preview.totals.balance)} accent="text-emerald-700" />
+                </div>
+                <p className="mt-3 text-sm text-slate-600">{plural(preview.totals.requests, 'request')} and {plural(preview.totals.reimbursements, 'reimbursement')}. Pending and rejected rows are kept with their status and hold no money.</p>
+                {ledger && (ledger.matches
+                    ? <p className="mt-3 text-sm font-medium text-emerald-700">The approved amounts match the petty cash account in the books (money in {money(ledger.money_in)}, money out {money(ledger.money_out)}).</p>
+                    : ledger.journals_pending
+                        ? <p className="mt-3 text-sm text-amber-700">The books show money in {money(ledger.money_in)} and money out {money(ledger.money_out)} on this account so far. The rest usually comes with the Manual journals step (23), so the sheet can be imported now; it is checked against the books again when step 23 is imported.</p>
+                        : <p className="mt-3 text-sm font-medium text-red-700">The sheet does not match the petty cash account in the books (books: money in {money(ledger.money_in)}, money out {money(ledger.money_out)}). Correct the sheet or choose the right account; nothing can be imported until they match.</p>)}
+                <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked the sheet, the petty cash account and every category's account." />
+                <SubmitButton disabled={!canImport} busy={busy} label={`Import ${preview.rows} rows`} onClick={submit} />
+            </div>
+        </>}
+    </div>;
+}
+
 function attachedFor(entry: UploadGuideFile, files: MigrationFile[]) {
     return files.find(file => file.dataset_type !== null && entry.datasets.includes(file.dataset_type));
 }

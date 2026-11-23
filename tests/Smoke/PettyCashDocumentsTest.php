@@ -59,11 +59,13 @@ class PettyCashDocumentsTest extends TestCase
         $category = $this->category();
 
         $this->from(route('petty-cash-management.petty-cash-requests.index'))->post(route('petty-cash-management.petty-cash-requests.store'), [
-            'user_id' => 950, 'categorie_id' => $category->id, 'requested_amount' => 55, 'remarks' => 'Receipt attached',
+            'request_date' => '2026-10-20', 'user_id' => 950, 'categorie_id' => $category->id, 'requested_amount' => 55, 'remarks' => 'Receipt attached',
             'attachments' => [UploadedFile::fake()->create('receipt.pdf', 120, 'application/pdf'), UploadedFile::fake()->image('bill.jpg')],
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
 
         $request = PettyCashRequest::where('categorie_id', $category->id)->firstOrFail();
+        // The date chosen on the form is kept, not the day the record was entered.
+        $this->assertSame('2026-10-20', $request->request_date->format('Y-m-d'));
         $files = $request->attachments()->get();
         $this->assertCount(2, $files);
         $this->assertEqualsCanonicalizing(['receipt.pdf', 'bill.jpg'], $files->pluck('file_name')->all());
@@ -86,7 +88,7 @@ class PettyCashDocumentsTest extends TestCase
         $category = $this->category();
 
         $this->from(route('petty-cash-management.petty-cash-requests.index'))->post(route('petty-cash-management.petty-cash-requests.store'), [
-            'user_id' => 950, 'categorie_id' => $category->id, 'requested_amount' => 55, 'remarks' => '',
+            'request_date' => '2026-10-20', 'user_id' => 950, 'categorie_id' => $category->id, 'requested_amount' => 55, 'remarks' => '',
             'attachments' => [UploadedFile::fake()->create('script.exe', 10, 'application/octet-stream')],
         ])->assertSessionHasErrors('attachments.0');
 
@@ -186,7 +188,7 @@ class PettyCashDocumentsTest extends TestCase
         $request = $this->pendingRequest();
         $request->update(['status' => '1', 'approved_amount' => 40]);
         $this->from(route('petty-cash-management.petty-cash-requests.index'))->put(route('petty-cash-management.petty-cash-requests.update', $request->id), [
-            'user_id' => 950, 'categorie_id' => $request->categorie_id, 'requested_amount' => 99, 'remarks' => 'changed',
+            'request_date' => '2026-10-20', 'user_id' => 950, 'categorie_id' => $request->categorie_id, 'requested_amount' => 99, 'remarks' => 'changed',
         ])->assertSessionHas('error');
         $this->assertSame('1', (string) $request->fresh()->status);
         $this->assertEqualsWithDelta(40, (float) $request->fresh()->requested_amount, 0.001);
@@ -201,13 +203,38 @@ class PettyCashDocumentsTest extends TestCase
         ]);
 
         $this->from(route('petty-cash-management.petty-cash-requests.index'))->put(route('petty-cash-management.petty-cash-requests.update', $request->id), [
-            'user_id' => 950, 'categorie_id' => $request->categorie_id, 'requested_amount' => 65, 'remarks' => 'More',
+            'request_date' => '2026-10-05', 'user_id' => 950, 'categorie_id' => $request->categorie_id, 'requested_amount' => 65, 'remarks' => 'More',
         ])->assertSessionHas('success');
         $this->assertEqualsWithDelta(65, (float) $request->fresh()->requested_amount, 0.001);
+        $this->assertSame('2026-10-05', $request->fresh()->request_date->format('Y-m-d'));
 
         $this->from(route('petty-cash-management.petty-cash-requests.index'))->delete(route('petty-cash-management.petty-cash-requests.destroy', $request->id))
             ->assertSessionHas('success');
         $this->assertNull(PettyCashRequest::find($request->id));
         $this->assertSame(0, PettyCashAttachment::where('attachable_type', 'request')->where('attachable_id', $request->id)->count());
+    }
+
+    public function test_request_needs_a_request_date(): void
+    {
+        $category = $this->category();
+
+        $this->from(route('petty-cash-management.petty-cash-requests.index'))->post(route('petty-cash-management.petty-cash-requests.store'), [
+            'user_id' => 950, 'categorie_id' => $category->id, 'requested_amount' => 55, 'remarks' => '',
+        ])->assertSessionHasErrors('request_date');
+
+        $this->assertFalse(PettyCashRequest::where('categorie_id', $category->id)->exists());
+    }
+
+    public function test_reimbursement_keeps_the_chosen_request_date(): void
+    {
+        $category = $this->category();
+
+        $this->from(route('petty-cash-management.reimbursements.index'))->post(route('petty-cash-management.reimbursements.store'), [
+            'request_date' => '2026-10-12', 'user_id' => 950, 'category_id' => $category->id, 'amount' => 30, 'description' => 'Taxi',
+            'receipt_path' => UploadedFile::fake()->create('taxi.pdf', 50, 'application/pdf'),
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $reimbursement = \Workdo\PettyCashManagement\Models\PettyCashReimbursement::where('category_id', $category->id)->firstOrFail();
+        $this->assertSame('2026-10-12', $reimbursement->request_date->format('Y-m-d'));
     }
 }

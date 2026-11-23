@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CurrencyInput } from '@/components/ui/currency-input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { EditPettyCashRequestProps, EditPettyCashRequestFormData } from './types';
 import { usePage } from '@inertiajs/react';
@@ -19,6 +20,7 @@ export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: Ed
     const [filteredCreatedBies, setFilteredCreatedBies] = useState(users || []);
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<EditPettyCashRequestFormData>({
+        request_date: (pettycashrequest.request_date || pettycashrequest.created_at || '').slice(0, 10) || new Date().toLocaleDateString('en-CA'),
         user_id: pettycashrequest.user_id?.toString() || '',
         categorie_id: pettycashrequest.categorie_id?.toString() || '',
         requested_amount: pettycashrequest.requested_amount ?? '',
@@ -54,7 +56,7 @@ export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: Ed
             <DialogHeader>
                 <DialogTitle>{t('Edit Petty Cash Request')}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4 !pt-5">
                 <div>
                     <Label htmlFor="user_id" required>{t('User')}</Label>
                     <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
@@ -70,6 +72,17 @@ export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: Ed
                         </SelectContent>
                     </Select>
                     <InputError message={errors.user_id} />
+                </div>
+
+                <div>
+                    <Label required>{t('Request Date')}</Label>
+                    <DatePicker
+                        value={data.request_date}
+                        onChange={(date) => setData('request_date', date)}
+                        placeholder={t('Select Date')}
+                        required
+                    />
+                    <InputError message={errors.request_date} />
                 </div>
 
                 <div>

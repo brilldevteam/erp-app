@@ -65,6 +65,11 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
         Route::get('{zohoMigration}/stages/{stageKey}/export-template/{template}', [ZohoMigrationController::class, 'exportTemplate'])->name('stages.export-template');
         Route::post('{zohoMigration}/stages/{stageKey}/manual-upload', [ZohoMigrationController::class, 'uploadManualPrerequisite'])->name('stages.manual-upload');
         Route::get('{zohoMigration}/stages/{stageKey}/issues', [ZohoMigrationController::class, 'issueReport'])->name('stages.issues');
+        Route::get('{zohoMigration}/petty-cash', [ZohoMigrationController::class, 'pettyCashOverview'])->name('petty-cash.show');
+        Route::post('{zohoMigration}/petty-cash/import', [ZohoMigrationController::class, 'pettyCashImport'])->name('petty-cash.import');
+        Route::post('{zohoMigration}/petty-cash/complete', [ZohoMigrationController::class, 'pettyCashComplete'])->name('petty-cash.complete');
+        Route::get('{zohoMigration}/petty-cash/template', [ZohoMigrationController::class, 'pettyCashTemplate'])->name('petty-cash.template');
+        Route::post('{zohoMigration}/petty-cash/sheet', [ZohoMigrationController::class, 'pettyCashSheet'])->name('petty-cash.sheet');
     });
 
     Route::prefix('bulk-imports')->name('bulk-imports.')->group(function () {

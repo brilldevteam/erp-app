@@ -15,6 +15,7 @@ class PettyCashRequest extends Model
         'user_id',
         'categorie_id',
         'requested_amount',
+        'request_date',
         'status',
         'remarks',
         'approved_at',
@@ -31,6 +32,7 @@ class PettyCashRequest extends Model
             'user_id' => 'integer',
             'categorie_id' => 'integer',
             'requested_amount' => 'decimal:2',
+            'request_date' => 'date:Y-m-d',
             'approved_at' => 'datetime',
             'approved_by' => 'integer',
             'approved_amount' => 'decimal:2'

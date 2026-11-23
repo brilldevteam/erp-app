@@ -67,7 +67,7 @@ export default function View({ pettycashrequest, canEdit = false }: ViewProps) {
                             <Calendar className="h-4 w-4 text-gray-500" />
                             <div>
                                 <p className="text-sm text-gray-500">{t('Request Date')}</p>
-                                <p className="font-medium">{formatDate(pettycashrequest.created_at)}</p>
+                                <p className="font-medium">{formatDate(pettycashrequest.request_date || pettycashrequest.created_at)}</p>
                             </div>
                         </div>
                     </div>

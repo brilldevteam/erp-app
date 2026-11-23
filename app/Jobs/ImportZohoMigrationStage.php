@@ -15,6 +15,7 @@ use App\Services\ZohoMigration\ZohoCustomerService;
 use App\Services\ZohoMigration\ZohoExpenseService;
 use App\Services\ZohoMigration\ZohoIncomeExpenseCategoryService;
 use App\Services\ZohoMigration\ZohoManualJournalService;
+use App\Services\ZohoMigration\ZohoPettyCashService;
 use App\Services\ZohoMigration\ZohoQuotationService;
 use App\Services\ZohoMigration\ZohoReconciliationService;
 use App\Services\ZohoMigration\ZohoSalesInvoiceService;
@@ -23,6 +24,7 @@ use App\Services\ZohoMigration\ZohoVendorPaymentService;
 use App\Services\ZohoMigration\ZohoVendorService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ImportZohoMigrationStage implements ShouldQueue
@@ -57,6 +59,7 @@ class ImportZohoMigrationStage implements ShouldQueue
         ZohoManualJournalService $manualJournals,
         ZohoCreditApplicationService $creditApplications,
         ZohoReconciliationService $reconciliation,
+        ZohoPettyCashService $pettyCash,
     ): void {
         $batch = ZohoMigrationBatch::findOrFail($this->batchId);
 
@@ -76,7 +79,14 @@ class ImportZohoMigrationStage implements ShouldQueue
                 'vendor_payments' => $vendorPayments->import($batch, $this->actorId),
                 'income_expenses' => $expenses->import($batch, $this->actorId),
                 'bank_activity' => $bankActivity->import($batch, $this->actorId),
-                'accounting' => $manualJournals->import($batch, $this->actorId),
+                // Petty cash (step 21) comes before Manual journals, so any journals on the petty cash account are
+                // added to the Petty Cash menu in the same transaction: both are saved, or neither.
+                'accounting' => DB::transaction(function () use ($manualJournals, $pettyCash, $batch) {
+                    $result = $manualJournals->import($batch, $this->actorId);
+                    $pettyCash->refreshAfterJournals($batch, $this->actorId);
+
+                    return $result;
+                }),
                 'credit_applications' => $creditApplications->import($batch, $this->actorId),
                 'reconciliation' => $reconciliation->import($batch, $this->actorId),
                 default => throw new \RuntimeException('This migration stage is not executable yet.'),

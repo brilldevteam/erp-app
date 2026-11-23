@@ -91,6 +91,7 @@ class PettyCashRequestController extends Controller
                     $pettycashrequest->user_id          = $validated['user_id'];
                     $pettycashrequest->categorie_id     = $validated['categorie_id'];
                     $pettycashrequest->requested_amount = $validated['requested_amount'];
+                    $pettycashrequest->request_date     = $validated['request_date'];
                     $pettycashrequest->status           = 0;
                     $pettycashrequest->remarks          = $validated['remarks'];
                     $pettycashrequest->creator_id       = Auth::id();
@@ -126,6 +127,7 @@ class PettyCashRequestController extends Controller
             $pettycashrequest->user_id          = $validated['user_id'];
             $pettycashrequest->categorie_id     = $validated['categorie_id'];
             $pettycashrequest->requested_amount = $validated['requested_amount'];
+            $pettycashrequest->request_date     = $validated['request_date'];
             $pettycashrequest->status           = '0';
             $pettycashrequest->remarks          = $validated['remarks'];
             $pettycashrequest->save();

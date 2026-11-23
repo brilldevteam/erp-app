@@ -169,7 +169,7 @@ export default function Index() {
             render: (value: number) => value ? formatCurrency(value) : '-'
         },
         {
-            key: 'created_at',
+            key: 'request_date',
             header: t('Request Date'),
             sortable: false,
             render: (value: string) => value ? formatDate(value) : '-'
@@ -462,7 +462,7 @@ export default function Index() {
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Request Date')}</p>
-                                                        <p className="font-medium text-xs">{pettycashrequest.created_at ? formatDate(pettycashrequest.created_at) : '-'}</p>
+                                                        <p className="font-medium text-xs">{(pettycashrequest.request_date || pettycashrequest.created_at) ? formatDate(pettycashrequest.request_date || pettycashrequest.created_at) : '-'}</p>
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>

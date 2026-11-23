@@ -25,6 +25,7 @@ export interface PettyCashRequest {
     approver?: User;
     created_by?: number;
     creator?: User;
+    request_date?: string;
     created_at: string;
     approved_amount?: number;
     rejection_reason?: string;
@@ -35,6 +36,7 @@ export interface PettyCashRequest {
 export interface CreatePettyCashRequestFormData {
     user_id: string;
     categorie_id: string;
+    request_date: string;
     requested_amount: string;
     remarks: string;
     attachments: File[];
@@ -43,6 +45,7 @@ export interface CreatePettyCashRequestFormData {
 export interface EditPettyCashRequestFormData {
     user_id: string;
     categorie_id: string;
+    request_date: string;
     requested_amount: string;
     status: string;
     remarks: string;
