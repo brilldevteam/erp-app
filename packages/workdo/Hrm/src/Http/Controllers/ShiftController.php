@@ -35,6 +35,7 @@ class ShiftController extends Controller
                     });
                 })
                 ->when(request('creator_id') && request('creator_id') !== '', fn($q) => $q->where('creator_id', request('creator_id')))
+                ->when(in_array(request('night'), ['0', '1'], true), fn($q) => $q->where('is_night_shift', (int) request('night')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();

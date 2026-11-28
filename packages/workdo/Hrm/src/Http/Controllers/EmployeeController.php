@@ -62,8 +62,24 @@ class EmployeeController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $employeeScope = Employee::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-employees')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-employees')) {
+                    $q->where('creator_id', Auth::id())->orWhere('user_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $employeeScope)->count(),
+                'login_disabled' => (clone $employeeScope)->whereHas('user', fn ($user) => $user->where('is_disable', 1))->count(),
+            ];
+
             return Inertia::render('Hrm/Employees/Index', [
                 'employees' => $employees,
+                'summary' => $summary,
                 'users' => User::emp([], ['hr'])->where('created_by', creatorId())->select('id', 'name')->get(),
                 'branches' => Branch::where('created_by', creatorId())->select('id', 'branch_name')->get(),
                 'departments' => Department::where('created_by', creatorId())->select('id', 'department_name', 'branch_id')->get(),

@@ -35,7 +35,7 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('manage-expenses')){
             $query = Expense::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'approvedBy:id,name'])
-                ->select('id', 'expense_number', 'expense_date', 'category_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
+                ->select('id', 'expense_number', 'expense_date', 'category_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-expenses')) {
                         $q->where('created_by', creatorId());
@@ -68,11 +68,36 @@ class ExpenseController extends Controller
             if ($request->bank_account_id) {
                 $query->where('bank_account_id', $request->bank_account_id);
             }
+            if ($request->chart_of_account_id) {
+                $query->where('chart_of_account_id', $request->chart_of_account_id);
+            }
 
-            if ($request->sort) {
-                $query->orderBy($request->sort, $request->direction ?? 'asc');
+            // Company-wide totals for the summary boxes (same visibility as the list, before filters).
+            $scope = Expense::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-expenses')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-expenses')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $scope)->count(),
+                'to_approve' => (clone $scope)->where('status', 'draft')->count(),
+                'to_post' => (clone $scope)->where('status', 'approved')->count(),
+                'spent_this_month' => round((float) (clone $scope)->where('status', 'posted')
+                    ->whereBetween('expense_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                    ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(base_amount, amount)')), 2),
+            ];
+
+            // Only known columns can be sorted on.
+            $sort = in_array($request->sort, ['expense_number', 'expense_date', 'amount', 'status', 'created_at'], true) ? $request->sort : null;
+            $direction = strtolower((string) $request->direction) === 'asc' ? 'asc' : 'desc';
+            if ($sort) {
+                $query->orderBy($sort, $direction)->orderBy('id', $direction);
             } else {
-                $query->latest();
+                $query->latest()->orderByDesc('id');
             }
 
             $expenses = $query->paginate($request->per_page ?? 10)->withQueryString();
@@ -99,7 +124,8 @@ class ExpenseController extends Controller
                 'categories' => $categories,
                 'bankAccounts' => $bankAccounts,
                 'chartOfAccounts' => $chartOfAccounts,
-                'filters' => $request->only(['search', 'category_id', 'status', 'date_from', 'date_to', 'bank_account_id'])
+                'summary' => $summary,
+                'filters' => $request->only(['search', 'category_id', 'status', 'date_from', 'date_to', 'bank_account_id', 'chart_of_account_id'])
             ]);
         }
         else{

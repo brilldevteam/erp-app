@@ -42,11 +42,16 @@ class SetSalaryController extends Controller
                     }
                 })
                 ->when(request('search'), function ($q) {
-                    $q->whereHas('user', function ($query) {
-                        $query->where('name', 'like', '%' . request('search') . '%');
-                    })->orWhere('employee_id', 'like', '%' . request('search') . '%');
+                    // Grouped so the search never widens the company scope above.
+                    $q->where(function ($match) {
+                        $match->whereHas('user', function ($query) {
+                            $query->where('name', 'like', '%' . request('search') . '%');
+                        })->orWhere('employee_id', 'like', '%' . request('search') . '%');
+                    });
                 })
                 ->when(request('employee_id'), fn($q) => $q->where('id', request('employee_id')))
+                ->when(request('salary') === 'set', fn($q) => $q->where('basic_salary', '>', 0))
+                ->when(request('salary') === 'not_set', fn($q) => $q->where(fn($none) => $none->whereNull('basic_salary')->orWhere('basic_salary', '<=', 0)))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();

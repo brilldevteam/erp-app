@@ -46,6 +46,7 @@ class EmployeeTransferController extends Controller
                 })
                 ->when(request('employee_id') && request('employee_id') !== 'all', fn($q) => $q->where('employee_id', request('employee_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
+                ->when(request('to_branch_id'), fn($q) => $q->where('to_branch_id', request('to_branch_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
@@ -55,8 +56,27 @@ class EmployeeTransferController extends Controller
                 ->select('id', 'name')
                 ->get();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $transferScope = EmployeeTransfer::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-employee-transfers')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-employee-transfers')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id())->where('status', 'approved');
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $transferScope)->count(),
+                'waiting' => (clone $transferScope)->whereIn('status', ['pending', 'in progress'])->count(),
+                'starting_soon' => (clone $transferScope)->where('status', 'approved')->whereDate('effective_date', '>=', $today)->whereDate('effective_date', '<=', now()->addDays(30)->toDateString())->count(),
+                'approved_this_year' => (clone $transferScope)->where('status', 'approved')->whereYear('effective_date', now()->year)->count(),
+            ];
+
             return Inertia::render('Hrm/EmployeeTransfers/Index', [
                 'employeetransfers' => $employeetransfers,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'branches' => Branch::where('created_by', creatorId())->select('id', 'branch_name')->get(),
                 'departments' => Department::where('created_by', creatorId())->select('id', 'department_name', 'branch_id')->get(),

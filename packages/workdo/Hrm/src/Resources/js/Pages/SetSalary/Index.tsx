@@ -1,360 +1,109 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ChevronRight, LoaderCircle, Search, Wallet, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Eye, DollarSign, UserIcon } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import NoRecordsFound from '@/components/no-records-found';
-import { formatCurrency } from '@/utils/helpers';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
+import { formatCurrency, getImagePath } from '@/utils/helpers';
 
 interface Employee {
     id: number;
     employee_id: string;
     basic_salary?: number;
-    user?: {
-        id: number;
-        name: string;
-        avatar?: string;
-    };
-    branch?: {
-        branch_name: string;
-    };
-    department?: {
-        department_name: string;
-    };
-    designation?: {
-        designation_name: string;
-    };
+    user?: { id: number; name: string; avatar?: string };
+    branch?: { branch_name: string };
+    department?: { department_name: string };
+    designation?: { designation_name: string };
 }
 
 interface SetSalaryIndexProps {
-    employees: {
-        data: Employee[];
-        links: any[];
-        meta: any;
-    };
+    employees: any;
     auth: any;
-    allEmployees: any[];
+    [key: string]: any;
 }
+
+const views = [['', 'All employees'], ['set', 'Salary set'], ['not_set', 'Salary not set']];
 
 export default function Index() {
     const { t } = useTranslation();
-    const { employees, auth, allEmployees } = usePage<SetSalaryIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState({
-        search: urlParams.get('search') || '',
-        employee_id: urlParams.get('employee_id') || '',
-    });
-
-    const [showFilters, setShowFilters] = useState(false);
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-
+    const { employees, auth } = usePage<SetSalaryIndexProps>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.search || '');
+    const [isSearching, setIsSearching] = useState(false);
     useFlashMessages();
 
-    const handleFilter = () => {
-        router.get(route('hrm.set-salary.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
+    const canView = Boolean(auth.user?.permissions?.includes('view-set-salary'));
+    const rows: Employee[] = employees?.data || [];
+    const activeView = filters.salary || '';
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.set-salary.index'), { ...filters, search: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const open = (employee: Employee) => { if (canView) router.get(route('hrm.set-salary.show', employee.id)); };
 
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.set-salary.index'), { ...filters, per_page: perPage, sort: field, direction, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            search: '',
-            employee_id: '',
-        });
-        router.get(route('hrm.set-salary.index'), { per_page: perPage, view: viewMode });
-    };
-
-    const tableColumns = [
-        {
-            key: 'employee_id',
-            header: t('Employee ID'),
-            sortable: true,
-            render: (value: string, employee: Employee) =>
-                auth.user?.permissions?.includes('view-set-salary') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('hrm.set-salary.show', employee.id))}>{value}</span>
-                ) : (
-                    <span>{value}</span>
-                )
-        },
-        {
-            key: 'user.name',
-            header: t('Employee Name'),
-            sortable: false,
-            render: (value: any, row: any) => (
-                <div className="flex items-center gap-2">
-                    <span>{row.user?.name || '-'}</span>
-                </div>
-            )
-        },
-        {
-            key: 'branch.branch_name',
-            header: t('Branch'),
-            sortable: false,
-            render: (value: any, row: any) => row.branch?.branch_name || '-'
-        },
-        {
-            key: 'department.department_name',
-            header: t('Department'),
-            sortable: false,
-            render: (value: any, row: any) => row.department?.department_name || '-'
-        },
-        {
-            key: 'designation.designation_name',
-            header: t('Designation'),
-            sortable: false,
-            render: (value: any, row: any) => row.designation?.designation_name || '-'
-        },
-        {
-            key: 'basic_salary',
-            header: t('Basic Salary'),
-            sortable: true,
-            render: (value: number) => value ? formatCurrency(value) : '-'
-        },
-        ...(auth.user?.permissions?.includes('view-set-salary') ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, employee: Employee) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('view-set-salary') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => router.get(route('hrm.set-salary.show', employee.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
-                                    >
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.search || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.set-salary.index'), { ...filters, search: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['employees'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Payslip') },
-                { label: t('Set Salary') }
-            ]}
-            pageTitle={t('Manage Set Salary')}
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Payslip') }, { label: t('Set Salary') }]}
+            pageTitle={t('Set Salary')}
         >
             <Head title={t('Set Salary')} />
-
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search}
-                                onChange={(value) => setFilters({ ...filters, search: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by employee name or ID...')}
-                            />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <Card className="overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <CardContent className="p-0">
+                        <div className="p-4 sm:p-5">
+                            <form className="relative" role="search" onSubmit={event => { event.preventDefault(); navigate({ search: search.trim(), page: 1 }); }}>
+                                <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                                <Input className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" value={search} onChange={event => setSearch(event.target.value)} autoComplete="off" placeholder={t('Search employees by name or employee ID')} />
+                                {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                            </form>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.set-salary.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.set-salary.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.employee_id].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            {auth.user?.permissions?.includes('manage-employees') && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
-                                    <Select value={filters.employee_id} onValueChange={(value) => setFilters({ ...filters, employee_id: value })}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('Filter by Employee')} />
-                                        </SelectTrigger>
-                                        <SelectContent searchable={true}>
-                                            {allEmployees?.map((employee: any) => (
-                                                <SelectItem key={employee.id} value={employee.id.toString()}>
-                                                    {employee.user?.name || employee.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Salary views')}>
+                            {views.map(([value, label]) => <button key={label} type="button" role="tab" aria-selected={activeView === value} onClick={() => navigate({ salary: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}
                         </div>
                     </CardContent>
-                )}
+                </Card>
 
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={employees?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={DollarSign}
-                                            title={t('No Salary Records found')}
-                                            description={t('No employees available for salary management.')}
-                                            hasFilters={!!(filters.search || filters.employee_id)}
-                                            onClearFilters={clearFilters}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {employees?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {employees?.data?.map((employee) => (
-                                        <Card key={employee.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <DollarSign className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <a className="font-semibold text-sm text-gray-900 cursor-pointer transition-colors">
-                                                            {employee.user?.name || employee.employee_id}
-                                                        </a>
-                                                        {auth.user?.permissions?.includes('view-set-salary') ? (
-                                                            <h3 className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('hrm.set-salary.show', employee.id))}>
-                                                                {employee.employee_id || '-'}
-                                                            </h3>
-                                                        ) : (
-                                                            <span className="text-xs font-medium text-primary">
-                                                                {employee.employee_id || '-'}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Branch')}</p>
-                                                            <p className="font-medium text-xs">{employee.branch?.branch_name || '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Department')}</p>
-                                                            <p className="font-medium text-xs">{employee.department?.department_name || '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Designation')}</p>
-                                                            <p className="font-medium text-xs">{employee.designation?.designation_name || '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Basic Salary')}</p>
-                                                            <p className="font-medium text-xs">{employee.basic_salary ? formatCurrency(employee.basic_salary) : '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => router.get(route('hrm.set-salary.show', employee.id))}
-                                                    className="w-full border-green-600 text-green-600 hover:text-green-700"
-                                                >
-                                                    <Eye className="h-4 w-4 mr-2" />
-                                                    {t('View Salary')}
-                                                </Button>
-                                            </div>
-                                        </Card>
-                                    ))}
+                <Card className="overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_136px_124px_48px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 md:grid">
+                        <span>{t('Employee')}</span><span>{t('Branch & department')}</span><span>{t('Designation')}</span><span className="text-right">{t('Basic salary')}</span><span>{t('Status')}</span><span />
+                    </div>
+                    <div className="divide-y">
+                        {rows.map(employee => {
+                            const name = employee.user?.name || employee.employee_id;
+                            const hasPhoto = employee.user?.avatar && !String(employee.user.avatar).endsWith('avatar.png');
+                            const isSet = Number(employee.basic_salary) > 0;
+                            return <div key={employee.id} role="button" tabIndex={0} onClick={() => open(employee)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') open(employee); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_136px_124px_48px] md:items-center md:px-6 md:py-4 ${canView ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5">
+                                    {hasPhoto
+                                        ? <img src={getImagePath(employee.user!.avatar!)} alt={name} className="h-11 w-11 shrink-0 rounded-xl border border-blue-100 object-cover" />
+                                        : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">{String(name).charAt(0).toUpperCase()}</span>}
+                                    <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name}</p><p className="mt-0.5 text-xs text-slate-500">{employee.employee_id}</p></div>
                                 </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={DollarSign}
-                                    title={t('No Salary Records found')}
-                                    description={t('No employees available for salary management.')}
-                                    hasFilters={!!(filters.search || filters.employee_id)}
-                                    onClearFilters={clearFilters}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={employees || { data: [], links: [], meta: {} }}
-                        routeName="hrm.set-salary.index"
-                        filters={{ ...filters, per_page: perPage, view: viewMode }}
-                    />
-                </CardContent>
-            </Card>
+                                <div className="min-w-0 text-sm"><p className="truncate font-medium text-slate-700">{employee.branch?.branch_name || t('No branch')}</p><p className="mt-0.5 truncate text-xs text-slate-500">{employee.department?.department_name || t('No department')}</p></div>
+                                <div className="min-w-0 text-sm"><span className="mr-2 text-slate-500 md:hidden">{t('Designation')}:</span><span className="text-slate-700">{employee.designation?.designation_name || '-'}</span></div>
+                                <div className="flex justify-between text-sm md:block md:text-right"><span className="text-slate-500 md:hidden">{t('Basic salary')}</span><strong className={`font-semibold tabular-nums ${isSet ? 'text-slate-900' : 'text-slate-400'}`}>{isSet ? formatCurrency(employee.basic_salary!) : t('Not set')}</strong></div>
+                                <div><span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${isSet ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700' : 'border-amber-200 bg-amber-50/70 text-amber-700'}`}><span className={`h-1.5 w-1.5 rounded-full ${isSet ? 'bg-emerald-500' : 'bg-amber-500'}`} />{isSet ? t('Salary set') : t('Not set')}</span></div>
+                                <div className="flex justify-end opacity-100 transition-opacity md:opacity-20 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={event => event.stopPropagation()}>
+                                    {canView && <Button type="button" size="icon" variant="ghost" title={t('Open salary')} onClick={() => open(employee)}><ChevronRight className="h-4 w-4" /></Button>}
+                                </div>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><Wallet className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No employees found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add employees in HRM first.')}</p></div>}
+                    </div>
+                    {(employees?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={employees} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
         </AuthenticatedLayout>
     );
 }

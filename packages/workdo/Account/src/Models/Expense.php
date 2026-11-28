@@ -31,7 +31,7 @@ class Expense extends Model
     protected function casts(): array
     {
         return [
-            'expense_date' => 'date',
+            'expense_date' => 'date:Y-m-d', // plain day for the browser, so editing does not shift it a day
             'amount' => 'decimal:2',
             'exchange_rate' => 'decimal:8',
             'base_amount' => 'decimal:2',

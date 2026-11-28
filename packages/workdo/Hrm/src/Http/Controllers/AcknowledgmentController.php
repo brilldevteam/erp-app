@@ -50,8 +50,26 @@ class AcknowledgmentController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $acknowledgmentScope = Acknowledgment::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-acknowledgments')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-acknowledgments')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $acknowledgmentScope)->count(),
+                'pending' => (clone $acknowledgmentScope)->where('status', 'pending')->count(),
+                'acknowledged' => (clone $acknowledgmentScope)->where('status', 'acknowledged')->count(),
+                'employees' => (clone $acknowledgmentScope)->distinct()->count('employee_id'),
+            ];
+
             return Inertia::render('Hrm/Acknowledgments/Index', [
                 'acknowledgments' => $acknowledgments,
+                'summary' => $summary,
                 'users' => User::whereIn('id', Employee::where('created_by', creatorId())->pluck('user_id'))->select('id', 'name')->get(),
                 'hrmdocuments' => HrmDocument::where('created_by', creatorId())->where('status', 'approve')->select('id', 'title')->get(),
             ]);

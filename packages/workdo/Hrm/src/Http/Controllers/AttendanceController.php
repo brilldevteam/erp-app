@@ -102,8 +102,27 @@ class AttendanceController extends Controller
                 ->withQueryString();
 
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $attendanceScope = Attendance::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-attendances')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-attendances')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'employees' => $canManageAny ? Employee::where('created_by', creatorId())->count() : null,
+                'present_today' => (clone $attendanceScope)->whereDate('date', $today)->whereIn('status', ['present', 'half day', 'half_day'])->distinct()->count('employee_id'),
+                'clocked_in' => (clone $attendanceScope)->whereIn('work_status', ['working', 'paused'])->distinct()->count('employee_id'),
+                'needs_review' => (clone $attendanceScope)->whereIn('work_status', ['working', 'paused'])->where('is_abnormally_long', true)->count(),
+            ];
+
             return Inertia::render('Hrm/Attendances/Index', [
                 'attendances' => $attendances,
+                'summary' => $summary,
                 'attendanceView' => $attendanceView,
                 'employeeAttendanceSummaries' => $canManageAny
                     ? $this->getEmployeeAttendanceSummaries()

@@ -28,8 +28,8 @@ class Termination extends Model
     protected function casts(): array
     {
         return [
-            'notice_date' => 'date',
-            'termination_date' => 'date',
+            'notice_date' => 'date:Y-m-d',
+            'termination_date' => 'date:Y-m-d',
             'document' => 'string'
         ];
     }

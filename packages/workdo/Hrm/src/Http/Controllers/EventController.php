@@ -56,8 +56,34 @@ class EventController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $eventScope = Event::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-events')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-events')) {
+                    $employee = Employee::where('user_id', Auth::id())->first();
+                    if ($employee && $employee->department_id) {
+                        $q->whereHas('departments', function ($query) use ($employee) {
+                            $query->where('department_id', $employee->department_id)->where('status', 'approved');
+                        });
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $eventScope)->count(),
+                'pending' => (clone $eventScope)->where('status', 'pending')->count(),
+                'today' => (clone $eventScope)->where('status', 'approved')->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->count(),
+                'upcoming' => (clone $eventScope)->where('status', 'approved')->whereDate('start_date', '>', $today)->count(),
+            ];
+
             return Inertia::render('Hrm/Events/Index', [
                 'events' => $events,
+                'summary' => $summary,
                 'eventtypes' => EventType::where('created_by', creatorId())->select('id', 'event_type')->get(),
                 'users' => User::where('created_by', creatorId())->select('id', 'name')->get(),
                 'departments' => Department::where('created_by', creatorId())->with('branch')->select('id', 'department_name', 'branch_id')->get(),

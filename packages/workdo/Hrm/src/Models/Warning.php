@@ -28,7 +28,7 @@ class Warning extends Model
     {
         return [
             'severity' => 'string',
-            'warning_date' => 'date',
+            'warning_date' => 'date:Y-m-d',
             'document' => 'string'
         ];
     }

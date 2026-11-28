@@ -39,19 +39,21 @@ class PurchaseReturnController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-purchase-return-invoices')){
-            $query = PurchaseReturn::with(['vendor', 'originalInvoice', 'items.product', 'warehouse'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-purchase-return-invoices')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-purchase-return-invoices')) {
-                        $q->where('creator_id', Auth::id())->orWhere('vendor_id',Auth::id());
-                        if(Auth::user()->type == 'vendor') {
-                            $q->where('status','!=', 'draft');
-                        }
-                    } else {
-                        $q->whereRaw('1 = 0');
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-purchase-return-invoices')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-purchase-return-invoices')) {
+                    $q->where('creator_id', Auth::id())->orWhere('vendor_id',Auth::id());
+                    if(Auth::user()->type == 'vendor') {
+                        $q->where('status','!=', 'draft');
                     }
-                });
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $query = PurchaseReturn::with(['vendor', 'vendorDetails:id,user_id,company_name,vendor_code', 'originalInvoice:id,invoice_number', 'items.product:id,name', 'warehouse'])
+                ->where($scope);
 
         // Apply filters
         if ($request->vendor_id) {
@@ -63,6 +65,9 @@ class PurchaseReturnController extends Controller
         if ($request->status) {
             $query->where('status', $request->status);
         }
+        if (in_array($request->reason, ['defective', 'wrong_item', 'damaged', 'excess_quantity', 'other'], true)) {
+            $query->where('reason', $request->reason);
+        }
         if ($request->search) {
             $search = trim($request->search);
             $query->where(function ($q) use ($search) {
@@ -71,7 +76,8 @@ class PurchaseReturnController extends Controller
                     ->orWhereHas('vendorDetails', function ($vendor) use ($search) {
                         $vendor->where('company_name', 'like', "%{$search}%")
                             ->orWhere('contact_person_name', 'like', "%{$search}%");
-                    });
+                    })
+                    ->orWhereHas('originalInvoice', fn ($bill) => $bill->where('invoice_number', 'like', "%{$search}%"));
             });
         }
         if ($request->date_range) {
@@ -83,7 +89,7 @@ class PurchaseReturnController extends Controller
 
         // Apply sorting
         $sortField = $request->get('sort', 'created_at');
-        $sortDirection = $request->get('direction', 'desc');
+        $sortDirection = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         // Validate sort field to prevent SQL injection
         $allowedSortFields = ['return_number', 'return_date', 'total_amount', 'status', 'created_at'];
@@ -91,19 +97,30 @@ class PurchaseReturnController extends Controller
             $sortField = 'created_at';
         }
 
-        $query->orderBy($sortField, $sortDirection);
+        $query->orderBy($sortField, $sortDirection)->orderBy('id', $sortDirection);
 
         $perPage = $request->get('per_page', 10);
-        $returns = $query->paginate($perPage);
+        $returns = $query->paginate($perPage)->withQueryString();
 
         $vendors = User::where('type', 'vendor')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
         $warehouses = Warehouse::where('is_active', true)->select('id', 'name')->where('created_by', creatorId())->get();
+
+        $summaryQuery = fn () => PurchaseReturn::query()->where($scope);
+        $summary = [
+            'total' => $summaryQuery()->count(),
+            'to_approve' => $summaryQuery()->where('status', 'draft')->count(),
+            'to_complete' => $summaryQuery()->where('status', 'approved')->count(),
+            'returned_this_month' => round((float) $summaryQuery()->whereIn('status', ['approved', 'completed'])
+                ->whereBetween('return_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                ->sum(DB::raw('COALESCE(base_amount, total_amount)')), 2),
+        ];
 
             return Inertia::render('PurchaseReturns/Index', [
                 'returns' => $returns,
                 'vendors' => $vendors,
                 'warehouses' => $warehouses,
-                'filters' => $request->only(['vendor_id', 'warehouse_id', 'status', 'search', 'date_range'])
+                'summary' => $summary,
+                'filters' => $request->only(['vendor_id', 'warehouse_id', 'status', 'reason', 'search', 'date_range'])
             ]);
         }
         else{
@@ -211,10 +228,25 @@ class PurchaseReturnController extends Controller
                 return redirect()->route('purchase-returns.index')->with('error', __('Permission denied'));
             }
 
-            $return->load(['vendor', 'vendorDetails', 'warehouse', 'originalInvoice', 'items.product']);
+            $return->load([
+                'vendor:id,name,email',
+                'vendorDetails',
+                'warehouse:id,name',
+                'originalInvoice:id,invoice_number,invoice_date,due_date,total_amount,balance_amount,status,currency_code',
+                'items.product:id,name,sku,unit',
+                'items.taxes',
+            ]);
+
+            // The model's debitNote() points at a class that does not exist, so read the notes directly.
+            $debitNotes = \Workdo\Account\Models\DebitNote::where('return_id', $return->id)
+                ->where('created_by', creatorId())
+                ->orderBy('id')
+                ->get(['id', 'debit_note_number', 'debit_note_date', 'status', 'total_amount', 'applied_amount', 'balance_amount', 'currency_code']);
 
             return Inertia::render('PurchaseReturns/View', [
-                'return' => $return
+                'return' => $return,
+                'debitNotes' => $debitNotes,
+                'creatorName' => User::whereKey($return->creator_id)->value('name'),
             ]);
         }
         else{
@@ -237,7 +269,7 @@ class PurchaseReturnController extends Controller
 
             $return->update(['status' => 'approved']);
 
-            return redirect()->route('purchase-returns.index')->with('success', __('The purchase return has been approved successfully. Debit note has been created automatically.'));
+            return redirect()->back()->with('success', __('The purchase return has been approved successfully. Debit note has been created automatically.'));
         }
         else{
             return redirect()->route('purchase-returns.index')->with('error', __('Permission denied'));
@@ -255,7 +287,7 @@ class PurchaseReturnController extends Controller
 
         $return->update(['status' => 'completed']);
 
-            return redirect()->route('purchase-returns.index')->with('success', __('The purchase return has been completed successfully.'));
+            return redirect()->back()->with('success', __('The purchase return has been completed successfully.'));
         }
         else{
             return redirect()->route('purchase-returns.index')->with('error', __('Permission denied'));

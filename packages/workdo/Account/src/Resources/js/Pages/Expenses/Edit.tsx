@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useFormFields } from '@/hooks/useFormFields';
+import TransactionCurrencyFields from '@/components/transaction-currency-fields';
 
 interface Category {
     id: number;
@@ -36,6 +37,8 @@ interface Expense {
     amount: string;
     description: string;
     reference_number: string;
+    currency_code?: string | null;
+    exchange_rate?: string | number | null;
     status: 'draft' | 'approved' | 'posted';
 }
 
@@ -55,6 +58,8 @@ interface EditExpenseFormData {
     amount: string;
     description: string;
     reference_number: string;
+    currency_code: string;
+    exchange_rate: string;
 }
 
 export default function Edit({ expense, categories, bankAccounts, chartOfAccounts, onSuccess }: EditExpenseProps) {
@@ -68,6 +73,9 @@ export default function Edit({ expense, categories, bankAccounts, chartOfAccount
         amount: expense.amount,
         description: expense.description || '',
         reference_number: expense.reference_number || '',
+        // The server needs the currency on every save; keep the expense's own (empty = company currency).
+        currency_code: expense.currency_code || '',
+        exchange_rate: String(expense.exchange_rate || '1.00000000'),
     });
 
     // AI hooks for description field
@@ -164,6 +172,16 @@ export default function Edit({ expense, categories, bankAccounts, chartOfAccount
                                     required
                                 />
                             </div>
+
+                            <TransactionCurrencyFields
+                                currencyCode={data.currency_code}
+                                exchangeRate={data.exchange_rate}
+                                amount={data.amount}
+                                transactionDate={data.expense_date}
+                                onCurrencyChange={(value) => setData('currency_code', value)}
+                                onRateChange={(value) => setData('exchange_rate', value)}
+                                errors={errors as Record<string, string>}
+                            />
 
                             <div>
                                 <Label htmlFor="reference_number">{t('Reference Number')}</Label>

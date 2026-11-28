@@ -15,40 +15,18 @@ use Workdo\Account\Events\DestroyVendor;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Workdo\Account\Services\PartyAttachmentService;
+use Workdo\Account\Services\VendorDirectoryService;
+use Illuminate\Http\Request;
 
 class VendorController extends Controller
 {
-    public function index()
+    public function index(Request $request, VendorDirectoryService $directory)
     {
         if(Auth::user()->can('manage-vendors')){
-            $vendors = Vendor::query()
-                ->with(['user:id,name,email,mobile_no,avatar,is_disable,is_enable_login', 'attachments.uploader:id,name'])
-                ->when(Schema::hasTable('project_contracts'), function ($query) {
-                    $query->with(['projectContracts' => function ($contractQuery) {
-                        $contractQuery->where('created_by', creatorId())
-                            ->with('project:id,name')
-                            ->withSum('purchaseInvoices as amount_paid', 'paid_amount')
-                            ->latest();
-                    }]);
-                })
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-vendors')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-vendors')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
-                ->when(request('company_name'), fn($q) => $q->where('company_name', 'like', '%' . request('company_name') . '%'))
-                ->when(request('vendor_code'), fn($q) => $q->where('vendor_code', 'like', '%' . request('vendor_code') . '%'))
-                ->when(request('tax_number'), fn($q) => $q->where('tax_number', 'like', '%' . request('tax_number') . '%'))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
-
             return Inertia::render('Account/Vendors/Index', [
-                'vendors' => $vendors,
+                'vendors' => $directory->directory($request, creatorId()),
+                'summary' => $directory->summary(creatorId()),
+                'filters' => $request->only(['search', 'view', 'sort', 'direction', 'currency', 'portal', 'activity_from']),
                 'editVendor' => request('edit') ? Vendor::with('user:id,email,preferred_currency_code,is_enable_login,is_disable')->where('created_by', creatorId())->find(request('edit')) : null,
                 'openCreate' => request()->boolean('create'),
                 'returnTo' => request('return_to') === 'project.contractors.index' ? request('return_to') : null,

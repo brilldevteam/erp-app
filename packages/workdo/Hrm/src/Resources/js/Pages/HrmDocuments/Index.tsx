@@ -1,464 +1,164 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, Check, CheckCircle2, ChevronDown, Clock3, Download, Edit3, ExternalLink, Eye, FileImage, FileSpreadsheet, FileText, Files, Filter, LoaderCircle, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, Check, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditDocument from './Edit';
 import View from './View';
-import Action from './Action';
-import NoRecordsFound from '@/components/no-records-found';
-import { Document, DocumentsIndexProps, DocumentFilters, DocumentModalState } from './types';
+import { Document, DocumentModalState } from './types';
 import { formatDate, getImagePath } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
+const statuses: Array<[string, string, [string, string]]> = [
+    ['pending', 'Pending', ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500']],
+    ['approve', 'Approved', ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500']],
+    ['reject', 'Rejected', ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500']],
+];
+const statusInfo = (value?: string | null) => statuses.find(([key]) => key === (value || '').toLowerCase()) || statuses[0];
+const sorts = [['created_at', 'Date added'], ['title', 'Title'], ['effective_date', 'Effective date']];
+
+// File tile colour and icon from the file extension.
+function fileKind(path?: string | null): { icon: any; tone: string; ext: string } {
+    const ext = (String(path || '').split('?')[0].split('.').pop() || '').toLowerCase();
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return { icon: FileImage, tone: 'border-violet-100 bg-violet-50 text-violet-600', ext };
+    if (['xls', 'xlsx', 'csv'].includes(ext)) return { icon: FileSpreadsheet, tone: 'border-emerald-100 bg-emerald-50 text-emerald-600', ext };
+    if (ext === 'pdf') return { icon: FileText, tone: 'border-rose-100 bg-rose-50 text-rose-600', ext };
+    return { icon: FileText, tone: 'border-blue-100 bg-blue-50 text-blue-600', ext };
+}
+
 export default function Index() {
     const { t } = useTranslation();
-    const pageProps = usePage<DocumentsIndexProps>().props;
-    const { cases, accounts, contacts, caseTypes, imageUrlPrefix } = pageProps;
-    const { documents, auth, documentcategories, users } = usePage<DocumentsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<DocumentFilters>({
-        title: urlParams.get('title') || '',
-        document_category_id: urlParams.get('document_category_id') || '',
-        status: urlParams.get('status') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-
-    const [modalState, setModalState] = useState<DocumentModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
+    const { documents, auth, documentcategories = [], summary } = usePage<any>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.title || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filters.document_category_id ? 1 : 0;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [modalState, setModalState] = useState<DocumentModalState>({ isOpen: false, mode: '', data: null });
     const [viewingItem, setViewingItem] = useState<Document | null>(null);
-    const [actionItem, setActionItem] = useState<Document | null>(null);
-
-    const [showFilters, setShowFilters] = useState(false);
-
-
 
     useFlashMessages();
     const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Document', settingKey: 'GoogleDrive Document' });
     const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Document', settingKey: 'OneDrive Document' });
     const dropboxButtons = usePageButtons('dropboxBtn', { module: 'Document', settingKey: 'Dropbox Document' });
     const boxButtons = usePageButtons('boxBtn', { module: 'Document', settingKey: 'Box Document' });
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.documents.destroy', defaultMessage: t('Are you sure you want to delete this document?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.documents.destroy',
-        defaultMessage: t('Are you sure you want to delete this document?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (documents?.data || []) as any[];
+    const documentTotal = Number(summary?.total ?? documents?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.documents.index'), { ...filters, title: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const openModal = (mode: 'add' | 'edit', data: Document | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const openView = (doc: Document) => { if (can('view-hrm-documents')) setViewingItem(doc); };
+    const updateStatus = (id: number, status: 'approve' | 'reject') => router.put(route('hrm.documents.update-status', id), { status }, { preserveScroll: true });
+    const views: Array<[string, string]> = [['', 'All documents'], ...statuses.map(([value, label]) => [value, label] as [string, string])];
 
-    const updateStatus = (documentId: number, newStatus: string) => {
-        router.put(route('hrm.documents.update-status', documentId), { status: newStatus }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Status updated successfully
-            }
-        });
-    };
-
-    const handleFilter = () => {
-        router.get(route('hrm.documents.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.documents.index'), { ...filters, per_page: perPage, sort: field, direction }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            title: '',
-            document_category_id: '',
-            status: '',
-        });
-        router.get(route('hrm.documents.index'), { per_page: perPage });
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: Document | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const tableColumns = [
-        {
-            key: 'title',
-            header: t('Title'),
-            sortable: true
-        },
-        {
-            key: 'document_category_id',
-            header: t('Document Category'),
-            sortable: false,
-            render: (value: string, row: any) => {
-                return row.document_category?.document_type || '-';
-            }
-        },
-        {
-            key: 'effective_date',
-            header: t('Effective Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'uploaded_by',
-            header: t('Uploaded By'),
-            sortable: false,
-            render: (value: any, row: any) => row.uploaded_by?.name || '-'
-        },
-        {
-            key: 'approved_by',
-            header: t('Approved By'),
-            sortable: false,
-            render: (value: any, row: any) => row.approved_by?.name || '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: any, row: any) => {
-                const statusColors = {
-                    'pending': 'bg-yellow-100 text-yellow-700',
-                    'approve': 'bg-green-100 text-green-700',
-                    'reject': 'bg-red-100 text-red-700'
-                };
-                const statusLabels = { 'pending': 'Pending', 'approve': 'Approved', 'reject': 'Rejected' };
-                const status = statusLabels[value] || value;
-
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || 'bg-gray-100 text-gray-800'}`}>
-                        {t(status)}
-                    </span>
-                );
-            }
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['view-hrm-documents', 'manage-hrm-documents-status', 'download-hrm-documents', 'edit-hrm-documents', 'delete-hrm-documents'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, docItem: Document) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {docItem.document && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
-                                        <a href={getImagePath(docItem.document)} target="_blank" rel="noopener noreferrer">
-                                            <FileImage className="h-4 w-4" />
-                                        </a>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Document')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-hrm-documents-status') && docItem.status === 'pending' && (
-                            <>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(docItem.id, 'approve')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <Check className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Approve')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(docItem.id, 'reject')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Reject')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
-
-                        {docItem.document && (
-                            <>
-                                {auth.user?.permissions?.includes('download-hrm-documents') && docItem.document && docItem.status === 'approve' && (
-                                    <Tooltip delayDuration={0}>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                                <a href={getImagePath(docItem.document)} download>
-                                                    <Download className="h-4 w-4" />
-                                                </a>
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent><p>{t('Download')}</p></TooltipContent>
-                                    </Tooltip>
-                                )}
-                            </>
-                        )}
-                        {auth.user?.permissions?.includes('view-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(docItem)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', docItem)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(docItem.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.title || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.documents.index'), { ...filters, title: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['documents'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Documents') }
-            ]}
-            pageTitle={t('Manage Documents')}
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Documents') }]}
+            pageTitle={t('Documents')}
             pageActions={
-                <TooltipProvider>
-                    <div className="flex items-center gap-2">
-                        {googleDriveButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
-                        ))}
-                        {oneDriveButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
-                        ))}
-                        {dropboxButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
-                        ))}
-                        {boxButtons.map((button) => (
-                            <div key={button.id}>{button.component}</div>
-                        ))}
-                        {auth.user?.permissions?.includes('create-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => openModal('add')}>
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Create')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </div>
-                </TooltipProvider>
+                <div className="flex gap-2">
+                    <TooltipProvider>{[...googleDriveButtons, ...oneDriveButtons, ...dropboxButtons, ...boxButtons].map(button => <div key={button.id}>{button.component}</div>)}</TooltipProvider>
+                    {can('create-hrm-documents') && <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New document')}</Button>}
+                </div>
             }
         >
             <Head title={t('Documents')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Document summary')} cards={[
+                    { label: t('Documents'), value: documentTotal, icon: Files, tone: 'blue', show: documentTotal > 0 },
+                    { label: t('Waiting for approval'), value: summary?.pending ?? 0, icon: Clock3, tone: 'amber', highlight: true, show: (summary?.pending ?? 0) > 0 },
+                    { label: t('Approved'), value: summary?.approved ?? 0, icon: CheckCircle2, tone: 'emerald', show: (summary?.approved ?? 0) > 0 },
+                    { label: t('Rejected'), value: summary?.rejected ?? 0, icon: XCircle, tone: 'rose', show: (summary?.rejected ?? 0) > 0 },
+                ]} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({ ...filters, title: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Documents...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.documents.index"
-                                filters={{ ...filters }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.document_category_id, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search documents by title')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort documents')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Document views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Category')}</span><select value={filters.document_category_id || ''} onChange={e => navigate({ document_category_id: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{t('Any category')}</option>{documentcategories.map((category: any) => <option key={category.id} value={String(category.id)}>{category.document_type}</option>)}</select></label>
+                        <div className="hidden lg:block" /><div className="hidden lg:block" />
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={() => navigate({ document_category_id: '', page: 1 })} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Document Category')}</label>
-                                <Select value={filters.document_category_id} onValueChange={(value) => setFilters({ ...filters, document_category_id: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Document Category')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        {documentcategories?.map((item: any) => (
-                                            <SelectItem key={item.id} value={item.id.toString()}>
-                                                {item.document_type}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="pending">{t('Pending')}</SelectItem>
-                                        <SelectItem value="approve">{t('Approved')}</SelectItem>
-                                        <SelectItem value="reject">{t('Rejected')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
-                            <DataTable
-                                data={documents?.data || []}
-                                columns={tableColumns}
-                                onSort={handleSort}
-                                sortKey={sortField}
-                                sortDirection={sortDirection as 'asc' | 'desc'}
-                                className="rounded-none"
-                                emptyState={
-                                    <NoRecordsFound
-                                        icon={FileTextIcon}
-                                        title={t('No Documents found')}
-                                        description={t('Get started by creating your first Document.')}
-                                        hasFilters={!!(filters.title || filters.document_category_id || filters.status)}
-                                        onClearFilters={clearFilters}
-                                        createPermission="create-hrm-documents"
-                                        onCreateClick={() => openModal('add')}
-                                        createButtonText={t('Create Document')}
-                                        className="h-auto"
-                                    />
-                                }
-                            />
-                        </div>
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,.9fr)_200px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Document')}</span><span>{t('Category')}</span><span>{t('Uploaded')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(row => {
+                            const kind = fileKind(row.document);
+                            const Icon = kind.icon;
+                            const [statusValue, statusLabel, tone] = statusInfo(row.status);
+                            const fileUrl = row.document ? getImagePath(row.document) : '';
+                            return <div key={row.id} role="button" tabIndex={0} onClick={() => openView(row)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openView(row); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.6fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,.9fr)_200px] xl:items-center xl:px-6 xl:py-4 ${can('view-hrm-documents') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${kind.tone}`}><Icon className="h-5 w-5" />{kind.ext && <span className="absolute -bottom-1.5 rounded bg-white px-1 text-[8px] font-bold uppercase leading-3 ring-1 ring-current">{kind.ext.slice(0, 4)}</span>}</span><div className="min-w-0"><p className="line-clamp-2 break-words font-semibold text-slate-900 group-hover:text-primary" title={row.title}>{row.title}</p><p className="mt-0.5 truncate text-xs text-slate-500" title={row.description || ''}>{row.description || t('No description')}</p></div></div>
+                                <div className="min-w-0 text-sm"><span className="mr-2 text-slate-500 xl:hidden">{t('Category')}:</span><span className="font-medium text-slate-700">{row.document_category?.document_type || t('No category')}</span></div>
+                                <div className="min-w-0 text-sm"><p className="truncate text-slate-700" title={row.uploaded_by?.name || ''}>{row.uploaded_by?.name || '-'}</p><p className="mt-0.5 text-xs text-slate-500">{row.created_at ? formatDate(row.created_at) : '-'}</p></div>
+                                <div className="min-w-0"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(statusLabel)}</span>{statusValue !== 'pending' && row.effective_date && <p className="mt-1 truncate text-xs text-slate-500" title={row.approved_by?.name ? `${t('by')} ${row.approved_by.name}` : ''}>{formatDate(row.effective_date)}</p>}</div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {can('manage-hrm-documents-status') && statusValue === 'pending' && <>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50" title={t('Approve')} aria-label={t('Approve document')} onClick={() => updateStatus(row.id, 'approve')}><Check className="h-4 w-4 text-emerald-600" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Reject')} aria-label={t('Reject document')} onClick={() => updateStatus(row.id, 'reject')}><X className="h-4 w-4 text-rose-500" /></Button>
+                                    </>}
+                                    {fileUrl && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Open file')} aria-label={t('Open file')} asChild><a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" /></a></Button>}
+                                    {fileUrl && can('download-hrm-documents') && statusValue === 'approve' && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Download')} aria-label={t('Download file')} asChild><a href={fileUrl} download><Download className="h-4 w-4" /></a></Button>}
+                                    {can('edit-hrm-documents') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit document')} onClick={() => openModal('edit', row)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-hrm-documents') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete document')} onClick={() => openDeleteDialog(row.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-hrm-documents') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View document')} onClick={() => openView(row)}><Eye className="h-4 w-4" /></Button>}
+                                </div>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><Files className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No documents found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new document.')}</p>{can('create-hrm-documents') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New document')}</Button>}</div>}
                     </div>
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={documents || { data: [], links: [], meta: {} }}
-                        routeName="hrm.documents.index"
-                        filters={{ ...filters, per_page: perPage }}
-                    />
-                </CardContent>
-            </Card>
+                    {(documents?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={documents} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditDocument
-                        document={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditDocument document={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
             <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
                 {viewingItem && <View document={viewingItem} />}
             </Dialog>
-
-            <Dialog open={!!actionItem} onOpenChange={() => setActionItem(null)}>
-                {actionItem && <Action document={actionItem} onSuccess={() => setActionItem(null)} />}
-            </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Document')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Document')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

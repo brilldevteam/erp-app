@@ -26,7 +26,7 @@ class Resignation extends Model
     protected function casts(): array
     {
         return [
-            'last_working_date' => 'date',
+            'last_working_date' => 'date:Y-m-d',
         ];
     }
 

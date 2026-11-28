@@ -46,7 +46,18 @@ class PurchaseOrderController extends Controller
         $sort=$request->get('sort','created_at'); $direction=$request->get('direction','desc');
         if(!in_array($sort,['purchase_order_number','order_date','expected_delivery_date','total_amount','order_status','billing_status','created_at'],true))$sort='created_at';
         if(!in_array($direction,['asc','desc'],true))$direction='desc';
+        // Company-wide totals for the summary cards, limited exactly like the list (any / own orders).
+        $scope=PurchaseOrder::query()->where('created_by',creatorId());
+        if(!Auth::user()->can('manage-any-purchase-orders'))$scope->where('creator_id',Auth::id());
+        $open=['closed','cancelled','rejected'];
+        $summary=[
+            'total'=>(clone $scope)->count(),
+            'pending_approval'=>(clone $scope)->where('order_status','pending_approval')->count(),
+            'to_bill'=>(clone $scope)->whereIn('order_status',['approved','issued'])->where('billing_status','!=','billed')->count(),
+            'late'=>(clone $scope)->whereNotIn('order_status',$open)->whereNotNull('expected_delivery_date')->whereDate('expected_delivery_date','<',today())->count(),
+        ];
         return Inertia::render('PurchaseOrder/PurchaseOrders/Index',[
+            'summary'=>$summary,
             'orders'=>$query->orderBy($sort,$direction)->paginate($request->integer('per_page',10))->withQueryString(),
             'vendors'=>User::where('type','vendor')->where('created_by',creatorId())->select('id','name')->orderBy('name')->get(),
             'warehouses'=>Warehouse::where('created_by',creatorId())->where('is_active',true)->select('id','name')->orderBy('name')->get(),

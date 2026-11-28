@@ -40,12 +40,32 @@ class TerminationController extends Controller
                 })
                 ->when(request('employee_id') && request('employee_id') !== 'all', fn($q) => $q->where('employee_id', request('employee_id')))
                 ->when(request('status') && request('status') !== '', fn($q) => $q->where('status', request('status')))
+                ->when(request('termination_type_id'), fn($q) => $q->where('termination_type_id', request('termination_type_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $terminationScope = Termination::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-terminations')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-terminations')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $terminationScope)->count(),
+                'pending' => (clone $terminationScope)->where('status', 'pending')->count(),
+                'leaving_soon' => (clone $terminationScope)->where('status', 'approved')->whereDate('termination_date', '>=', $today)->whereDate('termination_date', '<=', now()->addDays(30)->toDateString())->count(),
+                'approved_this_year' => (clone $terminationScope)->where('status', 'approved')->whereYear('termination_date', now()->year)->count(),
+            ];
+
             return Inertia::render('Hrm/Terminations/Index', [
                 'terminations' => $terminations,
+                'summary' => $summary,
                 'users' => $this->getFilteredEmployees(),
                 'terminationtypes' => TerminationType::where('created_by', creatorId())->select('id', 'termination_type')->get(),
             ]);

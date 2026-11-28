@@ -1,247 +1,212 @@
-import { lineDiscountLabel } from '@/utils/line-discount';
-import React from 'react';
-import { Head, usePage, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
-import { PurchaseReturn } from './types';
+import { AlertCircle, Check, CheckCheck, CheckCircle2, FileMinus2, FileText, Mail, MapPin, MoreHorizontal, Package, Phone, ReceiptText, StickyNote, Trash2, Undo2, UserRound, Warehouse } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
-import { formatCurrency, formatDate } from '@/utils/helpers';
-import { getStatusBadgeClasses } from './utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Download, CheckCircle } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { useDeleteHandler } from '@/hooks/useDeleteHandler';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import { formatDate, formatDateTime } from '@/utils/helpers';
 
-interface ViewProps {
-    return: PurchaseReturn;
-    auth: any;
-    [key: string]: any;
+const tones: Record<string, [string, string]> = {
+    draft: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
+    approved: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
+    completed: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    cancelled: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+    partial: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    applied: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    posted: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
+    paid: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    partially_paid: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    overdue: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+};
+const steps: Array<[string, string, string]> = [['draft', 'Draft', 'Waiting for approval'], ['approved', 'Approved', 'Debit note created'], ['completed', 'Completed', 'Goods back with the vendor']];
+const reasons: Record<string, string> = { defective: 'Defective', wrong_item: 'Wrong item', damaged: 'Damaged', excess_quantity: 'Excess quantity', other: 'Other' };
+const label = (value?: string) => String(value || '').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+const num = (value: any) => Number(value || 0);
+const money = (value: any, currency?: string | null) => `${num(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
+const qty = (value: any) => num(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+function Pill({ value, t }: { value: string; t: (key: string) => string }) {
+    const tone = tones[value] || tones.draft;
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(label(value))}</span>;
 }
 
-function View() {
+// Document numbers wrap at the dashes instead of being cut off.
+function Metric({ label: text, value, icon: Icon, tone = 'text-foreground', note, wrap = false }: { label: string; value: string; icon: any; tone?: string; note?: string; wrap?: boolean }) {
+    return <Card><CardContent className="flex items-start justify-between gap-3 p-5"><div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{text}</p><p className={`mt-2 font-semibold ${wrap ? 'break-words text-xl leading-snug' : 'truncate text-2xl'} ${tone}`} title={value}>{value}</p>{note && <p className="mt-1 truncate text-xs text-muted-foreground" title={note}>{note}</p>}</div><span className="shrink-0 rounded-xl bg-primary/10 p-2.5 text-primary"><Icon className="h-5 w-5" /></span></CardContent></Card>;
+}
+
+function Row({ label: text, value }: { label: string; value?: any }) {
+    return <div className="flex justify-between gap-4 text-sm"><span className="shrink-0 text-muted-foreground">{text}</span><span className="min-w-0 break-words text-right font-medium">{value}</span></div>;
+}
+
+export default function View() {
     const { t } = useTranslation();
-    const { return: purchaseReturn, auth } = usePage<ViewProps>().props;
-
+    const { return: item, debitNotes = [], creatorName, auth }: any = usePage().props;
     useFlashMessages();
+    const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'purchase-returns.destroy', defaultMessage: t('Delete purchase return :number? This cannot be undone.').replace(':number', item.return_number) });
 
-    const downloadPDF = () => {
-        const printUrl = route('purchase-returns.print', purchaseReturn.id) + '?download=pdf';
-        window.open(printUrl, '_blank');
+    const status: string = item.status || 'draft';
+    const lines: any[] = item.items || [];
+    const notes: any[] = debitNotes;
+    const bill = item.original_invoice;
+    const vendor = item.vendor_details;
+    const vendorName = vendor?.company_name || item.vendor?.name || t('Unknown vendor');
+    const currency = item.currency_code;
+    const units = lines.reduce((sum, line) => sum + num(line.return_quantity), 0);
+    const reason = reasons[item.reason] || label(item.reason);
+    const debitNote = notes[0];
+    const currentIndex = Math.max(0, steps.findIndex(([value]) => value === status));
+
+    const canApprove = status === 'draft' && can('approve-purchase-returns-invoices');
+    const canComplete = status === 'approved' && can('complete-purchase-returns-invoices');
+    const canDelete = status === 'draft' && can('delete-purchase-return-invoices');
+    const canOpenBill = bill && can('view-purchase-invoices');
+    const canOpenNote = can('view-debit-notes');
+    const post = (name: string) => router.post(route(name, item.id), {}, { preserveScroll: true });
+
+    const attention = [
+        status === 'draft' && t('Approve this return to create the debit note for the vendor'),
+        status === 'approved' && t('Mark it completed when the vendor has taken the goods back'),
+        status !== 'draft' && !debitNote && t('No debit note found for this return'),
+        ...notes.filter(note => note.status === 'draft').map(note => t('Debit note :number is still a draft – approve it to reduce what you owe').replace(':number', note.debit_note_number)),
+    ].filter(Boolean) as string[];
+
+    const address = (value: any) => {
+        const text = value && typeof value === 'object' ? [value.name, value.address_line_1, value.address_line_2, [value.city, value.state, value.zip_code].filter(Boolean).join(', '), value.country].filter(Boolean).join('\n') : String(value || '');
+        return text.trim() ? <p className="whitespace-pre-line break-words text-sm">{text}</p> : <p className="text-sm text-muted-foreground">{t('Not provided')}</p>;
     };
 
     return (
-        <AuthenticatedLayout
-            breadcrumbs={[
-                {label: t('Purchase Returns'), url: route('purchase-returns.index')},
-                {label: t('Purchase Return Details')}
-            ]}
-            pageTitle={`${t('Purchase Return')} #${purchaseReturn.return_number}`}
-        >
-            <Head title={`${t('Purchase Return')} #${purchaseReturn.return_number}`} />
-
-            <div className="space-y-6">
-                {/* Return Header */}
-                <Card>
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <div>
-                                <p className="text-lg text-muted-foreground">#{purchaseReturn.return_number}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className={getStatusBadgeClasses(purchaseReturn.status)}>
-                                    {t(purchaseReturn.status.toUpperCase())}
-                                </span>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold">{formatCurrency(purchaseReturn.total_amount)}</div>
-                                    <div className="text-sm text-muted-foreground">{t('Total Amount')}</div>
-                                </div>
+        <AuthenticatedLayout breadcrumbs={[{ label: t('Purchase Returns'), url: route('purchase-returns.index') }, { label: item.return_number }]} pageTitle="">
+            <Head title={item.return_number} />
+            <div className="mx-auto max-w-[1500px] space-y-5 pb-8">
+                <section className="rounded-2xl border bg-background p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Undo2 className="h-6 w-6" /></span>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2"><h1 className="min-w-0 truncate text-xl font-semibold sm:text-2xl" title={item.return_number}>{item.return_number}</h1><Pill value={status} t={t} />{reason && <span className="whitespace-nowrap rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600">{t(reason)}</span>}</div>
+                                <p className="mt-1 min-w-0 break-words text-sm text-muted-foreground">{vendorName} · {t('Returned')} {item.return_date ? formatDate(item.return_date) : '—'} · <span className="font-medium text-foreground">{money(item.total_amount, currency)}</span></p>
                             </div>
                         </div>
-
-                        <div className={`grid grid-cols-1 gap-6 ${purchaseReturn.vendor_details?.billing_address || purchaseReturn.vendor_details?.shipping_address ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('VENDOR')}</h3>
-                                <div className="text-sm space-y-1">
-                                    <div className="font-medium">{purchaseReturn.vendor?.name}</div>
-                                    <div className="text-muted-foreground">{purchaseReturn.vendor?.email}</div>
-                                </div>
-                                {purchaseReturn.vendor_details?.billing_address && (
-                                    <div className="mt-3">
-                                        <div className="font-medium text-sm mb-1">{t('Billing Address')}</div>
-                                        <div className="text-sm text-muted-foreground space-y-1">
-                                            <div>{purchaseReturn.vendor_details.billing_address.name}</div>
-                                            <div>{purchaseReturn.vendor_details.billing_address.address_line_1}</div>
-                                            <div>{purchaseReturn.vendor_details.billing_address.city}, {purchaseReturn.vendor_details.billing_address.state} {purchaseReturn.vendor_details.billing_address.zip_code}</div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            {purchaseReturn.vendor_details?.shipping_address && (
-                                <div>
-                                    <h3 className="font-semibold mb-2">{t('SHIPPING ADDRESS')}</h3>
-                                    <div className="text-sm text-muted-foreground space-y-1">
-                                        <div>{purchaseReturn.vendor_details.shipping_address.name}</div>
-                                        <div>{purchaseReturn.vendor_details.shipping_address.address_line_1}</div>
-                                        <div>{purchaseReturn.vendor_details.shipping_address.city}, {purchaseReturn.vendor_details.shipping_address.state} {purchaseReturn.vendor_details.shipping_address.zip_code}</div>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('DETAILS')}</h3>
-                                <div className="space-y-1 text-sm">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Return Date')}</span>
-                                        <span>{formatDate(purchaseReturn.return_date)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Warehouse')}</span>
-                                        <span>{purchaseReturn.warehouse?.name || '-'}</span>
-                                    </div>
-                                </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex gap-2">
-                                            {auth.user?.permissions?.includes('print-purchase-returns') && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={downloadPDF}
-                                                >
-                                                    <Download className="h-4 w-4 mr-2" />
-                                                    {t('Download PDF')}
-                                                </Button>
-                                            )}
-                                            {purchaseReturn.status === 'draft' && auth.user?.permissions?.includes('approve-purchase-returns-invoices') && (
-                                                <Button
-                                                    size="sm"
-                                                    onClick={() => router.post(route('purchase-returns.approve', purchaseReturn.id), {}, {
-                                                        onSuccess: () => {
-                                                            router.reload();
-                                                        }
-                                                    })}
-                                                >
-                                                    <CheckCircle className="h-4 w-4 mr-2" />
-                                                    {t('Approve Return')}
-                                                </Button>
-                                            )}
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(purchaseReturn.total_amount)}</div>
-                                            <div className="text-sm text-muted-foreground">{t('Return Amount')}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="flex shrink-0 flex-wrap gap-2 xl:flex-nowrap">
+                            {canApprove && <Button onClick={() => post('purchase-returns.approve')}><CheckCircle2 className="mr-2 h-4 w-4" />{t('Approve')}</Button>}
+                            {canComplete && <Button onClick={() => post('purchase-returns.complete')}><CheckCheck className="mr-2 h-4 w-4" />{t('Mark completed')}</Button>}
+                            {debitNote && canOpenNote && <Button variant="outline" onClick={() => router.visit(route('account.debit-notes.show', debitNote.id))}><FileMinus2 className="mr-2 h-4 w-4" />{t('Debit note')}</Button>}
+                            {canOpenBill && <Button variant="outline" onClick={() => router.visit(route('purchase-invoices.show', bill.id))}><FileText className="mr-2 h-4 w-4" />{t('Original bill')}</Button>}
+                            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">{t('More actions')}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => router.visit(route('purchase-returns.index'))}><Undo2 className="mr-2 h-4 w-4" />{t('All purchase returns')}</DropdownMenuItem>
+                                {vendor && can('view-vendor-detail-report') && <DropdownMenuItem onClick={() => router.visit(route('account.reports.vendor-detail', vendor.user_id))}><FileText className="mr-2 h-4 w-4" />{t('Vendor report')}</DropdownMenuItem>}
+                                {canDelete && <><DropdownMenuSeparator /><DropdownMenuItem className="text-rose-600 focus:text-rose-700" onClick={() => openDeleteDialog(item.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem></>}
+                            </DropdownMenuContent></DropdownMenu>
                         </div>
+                    </div>
 
-                        {purchaseReturn.notes && (
-                            <div className="mt-4 pt-4 border-t">
-                                <span className="font-medium text-sm">{t('Notes')}:</span>
-                                <span className="text-sm text-muted-foreground ml-2">{purchaseReturn.notes}</span>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                    <ol className="mt-6 grid gap-3 border-t pt-5 sm:grid-cols-3" aria-label={t('Return progress')}>
+                        {steps.map(([value, text, hint], index) => {
+                            const done = index < currentIndex || (index === currentIndex && status === 'completed');
+                            const current = index === currentIndex && !done;
+                            return <li key={value} className="flex min-w-0 items-center gap-2.5">
+                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${done ? 'border-primary bg-primary text-primary-foreground' : current ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 bg-slate-50 text-slate-400'}`}>{done ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
+                                <span className="min-w-0"><span className={`block text-sm leading-tight ${current ? 'font-semibold text-foreground' : done ? 'text-foreground' : 'text-muted-foreground'}`}>{t(text)}</span><span className="block text-xs text-muted-foreground">{t(hint)}</span></span>
+                            </li>;
+                        })}
+                    </ol>
+                </section>
 
-                {/* Return Items */}
-                <Card>
-                    <CardHeader>
-                        <h3 className="text-lg font-semibold">
-                            {t('Return Items')}
-                        </h3>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {purchaseReturn.items?.map((item, index) => (
-                                        <tr key={index}>
-                                            <td className="px-4 py-4">
-                                                <div className="font-medium">{item.product?.name}</div>
-                                                {item.product?.sku && (
-                                                    <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
-                                                )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-4 text-right">{item.return_quantity || item.quantity}</td>
-                                            <td className="px-4 py-4 text-right">{formatCurrency(item.unit_price)}</td>
-                                            <td className="px-4 py-4 text-right">
-                                                {lineDiscountLabel(item) ?? '-'}
-                                            </td>
-                                            <td className="px-4 py-4 text-right">
-                                                {item.taxes && item.taxes.length > 0 ? (
-                                                    <div>
-                                                        {item.taxes.map((tax, taxIndex) => (
-                                                            <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
-                                                        ))}
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
-                                                    </div>
-                                                ) : item.tax_percentage > 0 ? (
-                                                    <div>
-                                                        <div>{item.tax_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
-                                                    </div>
-                                                ) : '-'}
-                                            </td>
-                                            <td className="px-4 py-4 text-right font-semibold">
-                                                {formatCurrency(item.total_amount)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Metric label={t('Return total')} value={money(item.total_amount)} icon={ReceiptText} note={`${currency || ''}${currency ? ' · ' : ''}${num(item.tax_amount) > 0 ? `${t('Includes tax')} ${money(item.tax_amount)}` : t('No tax')}`} />
+                    <Metric label={t('Items returned')} value={`${lines.length}`} icon={Package} note={`${qty(units)} ${units === 1 ? t('unit') : t('units')}`} />
+                    <Metric label={t('Debit note')} value={debitNote ? debitNote.debit_note_number : '—'} icon={FileMinus2} wrap tone={debitNote?.status === 'draft' ? 'text-amber-700' : ''} note={debitNote ? `${t(label(debitNote.status))} · ${t('Balance')} ${money(debitNote.balance_amount)}` : status === 'draft' ? t('Created when the return is approved') : t('No debit note found')} />
+                    <Metric label={t('Original bill')} value={bill?.invoice_number || '—'} icon={FileText} wrap note={bill ? `${t('Bill total')} ${money(bill.total_amount, bill.currency_code)}` : t('No bill linked')} />
+                </section>
 
-                        {/* Return Summary */}
-                        <div className="mt-6 flex justify-end">
-                            <div className="w-80 space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
-                                    <span className="font-medium">{formatCurrency(purchaseReturn.subtotal)}</span>
+                <section className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                    <div className="min-w-0 space-y-5">
+                        <Card className="overflow-hidden">
+                            <CardHeader><CardTitle>{t('Items returned')}</CardTitle><p className="text-sm text-muted-foreground">{t('What is going back to the vendor, out of what was billed')}</p></CardHeader>
+                            <CardContent className="p-0">
+                                <div className="hidden grid-cols-[minmax(0,1fr)_130px_100px_110px] gap-4 border-y bg-slate-50/70 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 lg:grid">
+                                    <span>{t('Item')}</span><span>{t('Returned · billed')}</span><span className="text-right">{t('Rate')}</span><span className="text-right">{t('Total')}</span>
                                 </div>
-                                {purchaseReturn.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(purchaseReturn.discount_amount)}</span>
-                                    </div>
-                                )}
-                                {purchaseReturn.tax_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Tax')}</span>
-                                        <span className="font-medium">{formatCurrency(purchaseReturn.tax_amount)}</span>
-                                    </div>
-                                )}
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold">{t('Total Return Amount')}</span>
-                                        <span className="font-bold text-lg">{formatCurrency(purchaseReturn.total_amount)}</span>
+                                <div className="divide-y">
+                                    {lines.map(line => {
+                                        const returned = num(line.return_quantity);
+                                        const billed = num(line.original_quantity);
+                                        const percent = billed > 0 ? Math.min(100, returned / billed * 100) : 0;
+                                        return <div key={line.id} className="grid gap-3 px-6 py-4 lg:grid-cols-[minmax(0,1fr)_130px_100px_110px] lg:items-start lg:gap-4">
+                                            <div className="min-w-0">
+                                                <p className="break-words font-medium text-slate-900">{line.product?.name || t('Item')}</p>
+                                                {line.product?.sku && <p className="mt-0.5 text-xs text-muted-foreground">{t('SKU')} {line.product.sku}</p>}
+                                                {line.reason && <p className="mt-1 break-words text-xs text-slate-600">{t('Reason')}: {line.reason}</p>}
+                                                {(line.taxes || []).length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{line.taxes.map((tax: any) => <span key={tax.id} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{tax.tax_name}{tax.tax_rate !== undefined && tax.tax_rate !== null ? ` ${num(tax.tax_rate)}%` : ''}</span>)}</div>}
+                                            </div>
+                                            <div className="text-sm"><div className="flex items-baseline justify-between gap-2"><span className="whitespace-nowrap font-medium">{qty(returned)}{line.product?.unit ? ` ${line.product.unit}` : ''}</span>{billed > 0 && <span className="text-xs text-muted-foreground">{t('of')} {qty(billed)}</span>}</div>{billed > 0 && <div className="mt-1.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-amber-500" style={{ width: `${percent}%` }} /></div>}</div>
+                                            <div className="flex justify-between text-sm lg:block lg:text-right"><span className="text-muted-foreground lg:hidden">{t('Rate')}</span><span className="whitespace-nowrap">{money(line.unit_price)}</span>{num(line.discount_amount) > 0 && <span className="block whitespace-nowrap text-xs text-muted-foreground">−{money(line.discount_amount)}</span>}{num(line.tax_amount) > 0 && <span className="block whitespace-nowrap text-xs text-muted-foreground">{t('Tax')} {money(line.tax_amount)}</span>}</div>
+                                            <div className="flex justify-between text-sm lg:block lg:text-right"><span className="text-muted-foreground lg:hidden">{t('Total')}</span><span className="whitespace-nowrap font-semibold">{money(line.total_amount)}</span></div>
+                                        </div>;
+                                    })}
+                                    {lines.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{t('No items on this return.')}</p>}
+                                </div>
+                                <div className="border-t bg-slate-50/50 px-6 py-5">
+                                    <div className="ml-auto max-w-sm space-y-2">
+                                        <Row label={t('Subtotal')} value={money(item.subtotal)} />
+                                        {num(item.discount_amount) > 0 && <Row label={t('Discount')} value={`−${money(item.discount_amount)}`} />}
+                                        <Row label={t('Tax')} value={money(item.tax_amount)} />
+                                        <div className="flex justify-between gap-4 border-t pt-3 text-base font-semibold"><span>{t('Return total')}</span><span className="whitespace-nowrap">{money(item.total_amount, currency)}</span></div>
+                                        {num(item.exchange_rate) > 0 && num(item.exchange_rate) !== 1 && <p className="text-right text-xs text-muted-foreground">{t('Exchange rate')} {num(item.exchange_rate)} · {t('Base')} {money(item.base_amount ?? num(item.total_amount) * num(item.exchange_rate))}</p>}
                                     </div>
                                 </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card><CardHeader><CardTitle>{t('Notes')}</CardTitle></CardHeader><CardContent>
+                            {item.notes ? <div className="flex gap-3"><StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><p className="min-w-0 whitespace-pre-line break-words text-sm">{item.notes}</p></div> : <p className="text-sm text-muted-foreground">{t('No notes.')}</p>}
+                        </CardContent></Card>
+                    </div>
+
+                    <div className="min-w-0 space-y-5">
+                        {attention.length > 0 && <Card><CardHeader><CardTitle>{t('Attention')}</CardTitle></CardHeader><CardContent className="space-y-3">{attention.map(text => <div key={text} className="flex gap-3 rounded-xl border p-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><p className="text-sm font-medium">{text}</p></div>)}</CardContent></Card>}
+
+                        <Card><CardHeader><CardTitle>{t('Return details')}</CardTitle></CardHeader><CardContent className="space-y-3">
+                            <Row label={t('Return date')} value={item.return_date ? formatDate(item.return_date) : '—'} />
+                            <Row label={t('Reason')} value={reason ? t(reason) : '—'} />
+                            <Row label={t('Warehouse')} value={<span className="inline-flex items-center gap-1.5"><Warehouse className="h-3.5 w-3.5 text-muted-foreground" />{item.warehouse?.name || t('No warehouse')}</span>} />
+                            <Row label={t('Currency')} value={currency || '—'} />
+                            <Row label={t('Original bill')} value={bill ? (canOpenBill ? <button type="button" className="text-primary hover:underline" onClick={() => router.visit(route('purchase-invoices.show', bill.id))}>{bill.invoice_number}</button> : bill.invoice_number) : '—'} />
+                            {bill?.invoice_date && <Row label={t('Bill date')} value={formatDate(bill.invoice_date)} />}
+                            <div className="space-y-3 border-t pt-3">
+                                <Row label={t('Created by')} value={creatorName || '—'} />
+                                <Row label={t('Created on')} value={item.created_at ? formatDateTime(item.created_at) : '—'} />
+                                {item.updated_at && item.updated_at !== item.created_at && <Row label={t('Last updated')} value={formatDateTime(item.updated_at)} />}
                             </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                        </CardContent></Card>
+
+                        <Card><CardHeader><CardTitle>{t('Debit note')}</CardTitle></CardHeader><CardContent>
+                            {notes.length ? <div className="divide-y rounded-xl border">{notes.map(note => {
+                                const body = <><span className="min-w-0"><span className={`block truncate text-sm font-medium ${canOpenNote ? 'text-primary' : ''}`}>{note.debit_note_number}</span><span className="block text-xs text-muted-foreground">{note.debit_note_date ? formatDate(note.debit_note_date) : ''}{num(note.applied_amount) > 0 ? ` · ${t('Used')} ${money(note.applied_amount)}` : ''}</span></span><span className="flex shrink-0 items-center gap-2"><span className="text-sm font-medium">{money(note.total_amount)}</span><Pill value={note.status} t={t} /></span></>;
+                                return canOpenNote
+                                    ? <button key={note.id} type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-blue-50/40" onClick={() => router.visit(route('account.debit-notes.show', note.id))}>{body}</button>
+                                    : <div key={note.id} className="flex items-center justify-between gap-3 px-4 py-3">{body}</div>;
+                            })}</div> : <p className="text-sm text-muted-foreground">{status === 'draft' ? t('A debit note is created automatically when this return is approved.') : t('No debit note found.')}</p>}
+                        </CardContent></Card>
+
+                        <Card><CardHeader><CardTitle>{t('Vendor')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+                            <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-semibold text-primary">{String(vendorName).charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate font-semibold" title={vendorName}>{vendorName}</p>{vendor?.vendor_code && <p className="text-xs text-muted-foreground">{vendor.vendor_code}</p>}</div></div>
+                            {vendor?.contact_person_name && <div className="flex gap-3"><UserRound className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-words">{vendor.contact_person_name}</span></div>}
+                            <div className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-all">{vendor?.contact_person_email || item.vendor?.email || t('No email')}</span></div>
+                            {vendor?.contact_person_mobile && <div className="flex gap-3"><Phone className="h-4 w-4 shrink-0 text-muted-foreground" /><span>{vendor.contact_person_mobile}</span></div>}
+                            {vendor && <div className="flex gap-3 border-t pt-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('Address')}</p>{address(vendor.billing_address || vendor.shipping_address)}</div></div>}
+                        </CardContent></Card>
+                    </div>
+                </section>
             </div>
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Purchase Return')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }
-
-export default View;

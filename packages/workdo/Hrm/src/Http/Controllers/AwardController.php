@@ -42,8 +42,26 @@ class AwardController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $awardScope = Award::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-awards')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-awards')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $awardScope)->count(),
+                'this_year' => (clone $awardScope)->whereYear('award_date', now()->year)->count(),
+                'employees' => (clone $awardScope)->distinct()->count('employee_id'),
+                'with_certificate' => (clone $awardScope)->whereNotNull('certificate')->where('certificate', '!=', '')->count(),
+            ];
+
             return Inertia::render('Hrm/Awards/Index', [
                 'awards' => $awards,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'awardTypes' => AwardType::where('created_by', creatorId())->select('id', 'name')->get(),
             ]);

@@ -34,8 +34,8 @@ class EmployeeTransfer extends Model
     protected function casts(): array
     {
         return [
-            'transfer_date' => 'date',
-            'effective_date' => 'date',
+            'transfer_date' => 'date:Y-m-d',
+            'effective_date' => 'date:Y-m-d',
             'document' => 'string'
         ];
     }

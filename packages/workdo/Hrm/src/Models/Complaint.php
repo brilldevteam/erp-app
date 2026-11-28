@@ -26,8 +26,8 @@ class Complaint extends Model
     ];
 
     protected $casts = [
-        'complaint_date' => 'date',
-        'resolution_date' => 'date',
+        'complaint_date' => 'date:Y-m-d',
+        'resolution_date' => 'date:Y-m-d',
     ];
 
     public function employee()

@@ -1,0 +1,61 @@
+import type { ComponentType, ReactNode } from 'react';
+
+type Tone = 'blue' | 'amber' | 'emerald' | 'rose' | 'violet';
+
+export interface SummaryCard {
+    label: string;
+    value: ReactNode;
+    icon: ComponentType<{ className?: string }>;
+    tone: Tone;
+    /** Colour the number in the card's tone (e.g. something that needs attention). */
+    highlight?: boolean;
+    /** Leave the card out when false (nothing to report). Defaults to true. */
+    show?: boolean;
+}
+
+const toneClasses: Record<Tone, [string, string]> = {
+    blue: ['bg-blue-50 text-blue-600', 'text-blue-700'],
+    amber: ['bg-amber-50 text-amber-700', 'text-amber-700'],
+    emerald: ['bg-emerald-50 text-emerald-600', 'text-emerald-700'],
+    rose: ['bg-rose-50 text-rose-600', 'text-rose-600'],
+    violet: ['bg-violet-50 text-violet-600', 'text-violet-700'],
+};
+
+// Column layout per number of cards (literal classes so Tailwind keeps them).
+const layouts: Record<number, string> = {
+    1: 'sm:grid-cols-2 xl:grid-cols-3',
+    2: 'sm:grid-cols-2',
+    3: 'sm:grid-cols-3',
+    4: 'sm:grid-cols-2 xl:grid-cols-4',
+};
+
+/**
+ * Row of summary cards used on the redesigned list pages (HR, Purchases, ...). Only the cards that have something to say are shown,
+ * so a page can have one to four cards; when none are left the row is not rendered at all.
+ */
+export default function SummaryCards({ cards, label }: { cards: SummaryCard[]; label: string }) {
+    const visible = cards.filter(card => card.show !== false).slice(0, 4);
+    if (!visible.length) return null;
+
+    return (
+        <section className={`grid grid-cols-2 gap-3 ${layouts[visible.length]}`} aria-label={label}>
+            {visible.map((card, index) => {
+                const [iconTone, valueTone] = toneClasses[card.tone];
+                const Icon = card.icon;
+                // On phones the cards sit two per row; a lone first card takes the full row.
+                const wide = index === 0 && visible.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : '';
+                return (
+                    <div key={card.label} className={`rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 ${wide}`}>
+                        <div className="flex items-center gap-3">
+                            <span className={`shrink-0 rounded-xl p-2.5 ${iconTone}`}><Icon className="h-5 w-5" /></span>
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
+                                <p className={`mt-0.5 truncate text-xl font-semibold tabular-nums ${card.highlight ? valueTone : ''}`}>{card.value}</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+        </section>
+    );
+}

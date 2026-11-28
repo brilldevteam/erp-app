@@ -55,8 +55,34 @@ class AnnouncementController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $announcementScope = Announcement::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-announcements')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-announcements')) {
+                    $employee = Employee::where('user_id', Auth::id())->first();
+                    if ($employee && $employee->department_id) {
+                        $q->whereHas('departments', function ($query) use ($employee) {
+                            $query->where('department_id', $employee->department_id)->where('status', 'active');
+                        });
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $announcementScope)->count(),
+                'live' => (clone $announcementScope)->where('status', 'active')->whereDate('start_date', '<=', $today)->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today))->count(),
+                'draft' => (clone $announcementScope)->where('status', 'draft')->count(),
+                'urgent' => (clone $announcementScope)->where('status', 'active')->where('priority', 'urgent')->count(),
+            ];
+
             return Inertia::render('Hrm/Announcements/Index', [
                 'announcements' => $announcements,
+                'summary' => $summary,
                 'announcementcategories' => AnnouncementCategory::where('created_by', creatorId())->select('id', 'announcement_category as name')->get(),
                 'departments' => Department::where('created_by', creatorId())->select('id', 'department_name as name')->get(),
             ]);

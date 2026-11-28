@@ -46,8 +46,39 @@ class HolidayController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $holidayScope = Holiday::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-holidays')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-holidays')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->startOfDay();
+            $yearStart = now()->startOfYear();
+            $yearEnd = now()->endOfYear()->startOfDay();
+            // Days off this year: each holiday's days that fall inside the current year.
+            $daysOffThisYear = (clone $holidayScope)
+                ->whereDate('start_date', '<=', $yearEnd)
+                ->whereDate('end_date', '>=', $yearStart)
+                ->get(['start_date', 'end_date'])
+                ->sum(function ($holiday) use ($yearStart, $yearEnd) {
+                    $from = $holiday->start_date->copy()->max($yearStart);
+                    $to = ($holiday->end_date ?? $holiday->start_date)->copy()->min($yearEnd);
+                    return $to->lt($from) ? 0 : $from->diffInDays($to) + 1;
+                });
+            $summary = [
+                'total' => (clone $holidayScope)->count(),
+                'today' => (clone $holidayScope)->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->count(),
+                'upcoming' => (clone $holidayScope)->whereDate('start_date', '>', $today)->count(),
+                'days_off_this_year' => (int) $daysOffThisYear,
+            ];
+
             return Inertia::render('Hrm/Holidays/Index', [
                 'holidays' => $holidays,
+                'summary' => $summary,
                 'holidayTypes' => HolidayType::where('created_by', creatorId())->select('id', 'holiday_type')->get(),
             ]);
         }

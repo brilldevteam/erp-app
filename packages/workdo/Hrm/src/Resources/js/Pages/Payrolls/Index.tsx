@@ -1,585 +1,146 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, Banknote, Calculator, CalendarDays, ChevronDown, ChevronRight, Edit3, FileText, Filter, LoaderCircle, Play, Plus, Search, Trash2, Users, WalletCards, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Calculator as CalculatorIcon, Download, FileImage, Play } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditPayroll from './Edit';
-import Show from './Show';
-import NoRecordsFound from '@/components/no-records-found';
-import { Payroll, PayrollsIndexProps, PayrollFilters, PayrollModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { Payroll, PayrollsIndexProps, PayrollModalState } from './types';
+import { formatDate, formatCurrency } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
+
+const views = [['', 'All payrolls'], ['draft', 'Draft'], ['processing', 'Processing'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
+const sorts = [['created_at', 'Date added'], ['title', 'Title'], ['pay_date', 'Pay date']];
+const frequencies: Record<string, string> = { weekly: 'Weekly', biweekly: 'Bi-Weekly', monthly: 'Monthly' };
+const statusTone: Record<string, [string, string]> = {
+    draft: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    processing: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
+    completed: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    cancelled: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+};
+
+function Pill({ label, tone }: { label: string; tone: [string, string] }) {
+    return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{label}</span>;
+}
 
 export default function Index() {
     const { t } = useTranslation();
-    const { payrolls, auth } = usePage<PayrollsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<PayrollFilters>({
-        title: urlParams.get('title') || '',
-        payroll_frequency: urlParams.get('payroll_frequency') || '',
-        status: urlParams.get('status') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [modalState, setModalState] = useState<PayrollModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
-    const [viewingItem, setViewingItem] = useState<Payroll | null>(null);
-
-    const [showFilters, setShowFilters] = useState(false);
-
-
+    const { payrolls, auth, summary } = usePage<PayrollsIndexProps>().props as any;
+    const payrollTotal = Number(summary?.total ?? payrolls?.total ?? 0);
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.title || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const [showAdvanced, setShowAdvanced] = useState(Boolean(filters.payroll_frequency));
+    const [modalState, setModalState] = useState<PayrollModalState>({ isOpen: false, mode: '', data: null });
 
     useFlashMessages();
     const dropboxButtons = usePageButtons('dropboxBtn', { module: 'Payslip', settingKey: 'Dropbox Payslip' });
     const boxButtons = usePageButtons('boxBtn', { module: 'Payslip', settingKey: 'Box Payslip' });
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.payrolls.destroy', defaultMessage: t('Are you sure you want to delete this payroll?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.payrolls.destroy',
-        defaultMessage: t('Are you sure you want to delete this payroll?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (payrolls?.data || []) as Payroll[];
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.payrolls.index'), { ...filters, title: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const openPayroll = (payroll: Payroll) => { if (can('view-payrolls')) router.get(route('hrm.payrolls.show', payroll.id)); };
+    const openModal = (mode: 'add' | 'edit', data: Payroll | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const activeFilterCount = filters.payroll_frequency ? 1 : 0;
 
-    const handleFilter = () => {
-        router.get(route('hrm.payrolls.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.payrolls.index'), { ...filters, per_page: perPage, sort: field, direction, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            title: '',
-            payroll_frequency: '',
-            status: '',
-        });
-        router.get(route('hrm.payrolls.index'), { per_page: perPage, view: viewMode });
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: Payroll | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const runPayroll = (payrollId: number) => {
-        router.post(route('hrm.payrolls.run', payrollId));
-    };
-
-    const tableColumns = [
-        {
-            key: 'title',
-            header: t('Title'),
-            sortable: true
-        },
-        {
-            key: 'payroll_frequency',
-            header: t('Payroll Frequency'),
-            sortable: false,
-            render: (value: string) => {
-                const frequencyLabels = {
-                    weekly: 'Weekly',
-                    biweekly: 'Bi-Weekly',
-                    monthly: 'Monthly'
-                };
-                return frequencyLabels[value as keyof typeof frequencyLabels] || value?.charAt(0).toUpperCase() + value?.slice(1) || '-';
-            }
-        },
-        {
-            key: 'pay_period_start',
-            header: t('Pay Period Start'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'pay_period_end',
-            header: t('Pay Period End'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'pay_date',
-            header: t('Pay Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'total_net_pay',
-            header: t('Total Net Pay'),
-            sortable: false,
-            render: (value: number) => value ? formatCurrency(value) : '-'
-        },
-        {
-            key: 'employee_count',
-            header: t('Employee Count'),
-            sortable: false,
-            render: (value: number) => value || '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => {
-                const statusColors = {
-                    draft: 'bg-yellow-100 text-yellow-800',
-                    processing: 'bg-blue-100 text-blue-800',
-                    completed: 'bg-green-100 text-green-800',
-                    cancelled: 'bg-red-100 text-red-800'
-                };
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value as keyof typeof statusColors] || statusColors.draft}`}>
-                        {t(value?.charAt(0).toUpperCase() + value?.slice(1) || 'Draft')}
-                    </span>
-                );
-            }
-        },
-        {
-            key: 'is_payroll_paid',
-            header: t('Payment Status'),
-            sortable: false,
-            render: (value: string) => {
-                const isPaid = value === 'paid';
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${
-                        isPaid
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-red-100 text-red-800'
-                    }`}>
-                        {t(isPaid ? 'Paid' : 'Unpaid')}
-                    </span>
-                );
-            }
-        },
-        ...(auth.user?.permissions?.some((p: string) => ['run-payrolls','view-payrolls', 'edit-payrolls', 'delete-payrolls'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, payroll: Payroll) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('run-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => runPayroll(payroll.id)} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
-                                        <Play className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Run Payroll')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('view-payrolls') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('hrm.payrolls.show', payroll.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', payroll)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(payroll.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.title || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.payrolls.index'), { ...filters, title: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['payrolls'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Payslip') },
-                { label: t('Payroll') }
-            ]}
-            pageTitle={t('Manage Payrolls')}
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Payslip') }, { label: t('Payroll') }]}
+            pageTitle={t('Payrolls')}
             pageActions={
                 <div className="flex gap-2">
-                    <TooltipProvider>
-                            {dropboxButtons.map((button) => (
-                                <div key={button.id}>{button.component}</div>
-                            ))}
-                            {boxButtons.map((button) => (
-                                <div key={button.id}>{button.component}</div>
-                            ))}
-                        {auth.user?.permissions?.includes('create-payrolls') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => openModal('add')}>
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Create')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
+                    <TooltipProvider>{[...dropboxButtons, ...boxButtons].map(button => <div key={button.id}>{button.component}</div>)}</TooltipProvider>
+                    {can('create-payrolls') && <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New payroll')}</Button>}
                 </div>
             }
         >
             <Head title={t('Payrolls')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Payroll summary')} cards={[
+                    { label: t('Payroll runs'), value: payrollTotal, icon: Calculator, tone: 'blue', show: payrollTotal > 0 },
+                    { label: t('Waiting for payment'), value: summary?.unpaid ?? 0, icon: WalletCards, tone: 'amber', highlight: true, show: (summary?.unpaid ?? 0) > 0 },
+                    { label: t('Drafts'), value: summary?.draft ?? 0, icon: FileText, tone: 'violet', show: (summary?.draft ?? 0) > 0 },
+                    { label: t('Net pay paid'), value: formatCurrency(summary?.paid_net ?? 0), icon: Banknote, tone: 'emerald', show: Number(summary?.paid_net ?? 0) > 0 },
+                ]} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({ ...filters, title: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Payrolls...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.payrolls.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.payrolls.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.payroll_frequency, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ title: search.trim(), page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search payrolls by title')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort payrolls')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-44">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Payroll views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Payroll frequency')}</span><select value={filters.payroll_frequency || ''} onChange={e => navigate({ payroll_frequency: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{t('Any frequency')}</option>{Object.entries(frequencies).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
+                        <div className="hidden lg:block" /><div className="hidden lg:block" />
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={() => navigate({ payroll_frequency: '', page: 1 })} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Payroll Frequency')}</label>
-                                <Select value={filters.payroll_frequency} onValueChange={(value) => setFilters({ ...filters, payroll_frequency: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Payroll Frequency')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="weekly">{t('Weekly')}</SelectItem>
-                                        <SelectItem value="biweekly">{t('Bi-Weekly')}</SelectItem>
-                                        <SelectItem value="monthly">{t('Monthly')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="draft">{t('Draft')}</SelectItem>
-                                        <SelectItem value="processing">{t('Processing')}</SelectItem>
-                                        <SelectItem value="completed">{t('Completed')}</SelectItem>
-                                        <SelectItem value="cancelled">{t('Cancelled')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={payrolls?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={CalculatorIcon}
-                                            title={t('No Payrolls found')}
-                                            description={t('Get started by creating your first Payroll.')}
-                                            hasFilters={!!(filters.title || filters.payroll_frequency || filters.status)}
-                                            onClearFilters={clearFilters}
-                                            createPermission="create-payrolls"
-                                            onCreateClick={() => openModal('add')}
-                                            createButtonText={t('Create Payroll')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {payrolls?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {payrolls?.data?.map((payroll) => (
-                                        <Card key={payroll.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <CalculatorIcon className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">{payroll.title}</h3>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Frequency')}</p>
-                                                            <p className="font-medium text-xs">{payroll.payroll_frequency ? ({
-                                                                weekly: 'Weekly',
-                                                                biweekly: 'Bi-Weekly',
-                                                                monthly: 'Monthly'
-                                                            }[payroll.payroll_frequency] || payroll.payroll_frequency.charAt(0).toUpperCase() + payroll.payroll_frequency.slice(1)) : '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Pay Date')}</p>
-                                                            <p className="font-medium text-xs">{payroll.pay_date ? formatDate(payroll.pay_date) : '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Period Start')}</p>
-                                                            <p className="font-medium text-xs">{payroll.pay_period_start ? formatDate(payroll.pay_period_start) : '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Period End')}</p>
-                                                            <p className="font-medium text-xs">{payroll.pay_period_end ? formatDate(payroll.pay_period_end) : '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Net Pay')}</p>
-                                                            <p className="font-medium text-xs">{payroll.total_net_pay ? formatCurrency(payroll.total_net_pay) : '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Employee Count')}</p>
-                                                            <p className="font-medium text-xs">{payroll.employee_count || '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                                                payroll.status === 'draft' ? 'bg-yellow-100 text-yellow-800' :
-                                                                payroll.status === 'processing' ? 'bg-blue-100 text-blue-800' :
-                                                                payroll.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                                                'bg-red-100 text-red-800'
-                                                            }`}>
-                                                                {t(payroll.status?.charAt(0).toUpperCase() + payroll.status?.slice(1) || 'Draft')}
-                                                            </span>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Payment')}</p>
-                                                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                                                payroll.is_payroll_paid === 'paid' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                                            }`}>
-                                                                {t(payroll.is_payroll_paid === 'paid' ? 'Paid' : 'Unpaid')}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="flex justify-end items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <div className="flex gap-1">
-                                                    <TooltipProvider>
-                                                        {auth.user?.permissions?.includes('run-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => runPayroll(payroll.id)} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
-                                                                        <Play className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Run Payroll')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('view-payrolls') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('hrm.payrolls.show', payroll.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('edit-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', payroll)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <EditIcon className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Edit')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('delete-payrolls') && payroll.is_payroll_paid !== 'paid' && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => openDeleteDialog(payroll.id)}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Delete')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))}
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_120px_minmax(0,1fr)_128px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Payroll')}</span><span>{t('Pay period')}</span><span className="text-right">{t('Employees')}</span><span className="text-right">{t('Net pay')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(payroll => {
+                            const paid = payroll.is_payroll_paid === 'paid';
+                            const status = payroll.status || 'draft';
+                            return <div key={payroll.id} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openPayroll(payroll); }} onClick={() => openPayroll(payroll)} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_120px_minmax(0,1fr)_128px] xl:items-center xl:px-6 xl:py-4 ${can('view-payrolls') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><Calculator className="h-5 w-5" /></span><div className="min-w-0"><p className="line-clamp-2 break-words font-semibold text-slate-900 group-hover:text-primary" title={payroll.title}>{payroll.title}</p><p className="mt-0.5 text-xs text-slate-500">{t(frequencies[payroll.payroll_frequency] || payroll.payroll_frequency || 'No frequency')}</p></div></div>
+                                <div className="min-w-0 text-sm"><p className="flex items-start gap-2 text-slate-700"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span><span className="whitespace-nowrap">{payroll.pay_period_start ? formatDate(payroll.pay_period_start) : '-'}</span> – <span className="whitespace-nowrap">{payroll.pay_period_end ? formatDate(payroll.pay_period_end) : '-'}</span></span></p><p className="mt-0.5 truncate pl-[22px] text-xs text-slate-500">{t('Pay date')} {payroll.pay_date ? formatDate(payroll.pay_date) : '-'}</p></div>
+                                <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 xl:hidden">{t('Employees')}</span><span className="font-medium tabular-nums text-slate-700">{payroll.employee_count || 0}</span></div>
+                                <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 xl:hidden">{t('Net pay')}</span><strong className="font-semibold tabular-nums text-slate-900">{formatCurrency(payroll.total_net_pay || 0)}</strong></div>
+                                <div className="flex flex-wrap items-center gap-2"><Pill label={t(status.charAt(0).toUpperCase() + status.slice(1))} tone={statusTone[status] || statusTone.draft} /><Pill label={paid ? t('Paid') : t('Unpaid')} tone={paid ? statusTone.completed : ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400']} /></div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {can('run-payrolls') && !paid && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Run payroll')} aria-label={t('Run payroll')} onClick={() => router.post(route('hrm.payrolls.run', payroll.id))}><Play className="h-4 w-4 text-primary" /></Button>}
+                                    {can('edit-payrolls') && !paid && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit payroll')} onClick={() => openModal('edit', payroll)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-payrolls') && !paid && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete payroll')} onClick={() => openDeleteDialog(payroll.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-payrolls') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Open')} aria-label={t('Open payroll')} onClick={() => openPayroll(payroll)}><ChevronRight className="h-4 w-4" /></Button>}
                                 </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={CalculatorIcon}
-                                    title={t('No Payrolls found')}
-                                    description={t('Get started by creating your first Payroll.')}
-                                    hasFilters={!!(filters.title || filters.payroll_frequency || filters.status)}
-                                    onClearFilters={clearFilters}
-                                    createPermission="create-payrolls"
-                                    onCreateClick={() => openModal('add')}
-                                    createButtonText={t('Create Payroll')}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={payrolls || { data: [], links: [], meta: {} }}
-                        routeName="hrm.payrolls.index"
-                        filters={{ ...filters, per_page: perPage, view: viewMode }}
-                    />
-                </CardContent>
-            </Card>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><Calculator className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No payrolls found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or create a new payroll.')}</p>{can('create-payrolls') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New payroll')}</Button>}</div>}
+                    </div>
+                    {(payrolls?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={payrolls} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditPayroll
-                        payroll={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditPayroll payroll={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
-            <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
-                {viewingItem && <Show payroll={viewingItem} />}
-            </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Payroll')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Payroll')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

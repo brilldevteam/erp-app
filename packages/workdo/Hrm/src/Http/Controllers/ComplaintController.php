@@ -46,8 +46,26 @@ class ComplaintController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $complaintScope = Complaint::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-complaints')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-complaints')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id())->orWhere('against_employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $complaintScope)->count(),
+                'open' => (clone $complaintScope)->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'resolved'))->count(),
+                'pending' => (clone $complaintScope)->where('status', 'pending')->count(),
+                'resolved_this_year' => (clone $complaintScope)->where('status', 'resolved')->whereYear('resolution_date', now()->year)->count(),
+            ];
+
             return Inertia::render('Hrm/Complaints/Index', [
                 'complaints' => $complaints,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'allEmployees' =>  User::emp([], ['hr'])
                     ->where('created_by', creatorId())

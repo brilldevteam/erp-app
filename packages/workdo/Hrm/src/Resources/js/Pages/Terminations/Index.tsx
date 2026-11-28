@@ -1,559 +1,169 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Clock3, Edit3, Eye, Filter, LoaderCircle, Paperclip, Plus, Search, Trash2, UserX, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, UserX as UserXIcon, Download, FileImage, Check, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditTermination from './Edit';
 import View from './View';
+import { Termination, TerminationModalState } from './types';
+import { formatDate, getImagePath } from '@/utils/helpers';
 
-import NoRecordsFound from '@/components/no-records-found';
-import { Termination, TerminationsIndexProps, TerminationFilters, TerminationModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+const views = [['', 'All terminations'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
+const sorts = [['created_at', 'Date added'], ['termination_date', 'Termination date'], ['notice_date', 'Notice date']];
+const filterKeys = ['employee_id', 'termination_type_id'];
+const statusTone: Record<string, [string, string]> = {
+    pending: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    approved: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    rejected: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+};
+
+// Dates come as plain "YYYY-MM-DD"; read them as a local calendar day.
+function day(value?: string | null) {
+    const raw = String(value || '');
+    const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = plain ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) : new Date(raw);
+    if (!raw || Number.isNaN(parsed.getTime())) return null;
+    return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
 
 export default function Index() {
     const { t } = useTranslation();
-    const { terminations, auth, users, terminationtypes } = usePage<TerminationsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<TerminationFilters>({
-        name: urlParams.get('name') || '',
-        employee_id: urlParams.get('employee_id') || 'all',
-        status: urlParams.get('status') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [modalState, setModalState] = useState<TerminationModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
+    const { terminations, auth, users = [], terminationtypes = [], summary } = usePage<any>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.name || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key] && filters[key] !== 'all').length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [modalState, setModalState] = useState<TerminationModalState>({ isOpen: false, mode: '', data: null });
     const [viewingItem, setViewingItem] = useState<Termination | null>(null);
 
-
-    const [showFilters, setShowFilters] = useState(false);
-
-
-
     useFlashMessages();
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.terminations.destroy', defaultMessage: t('Are you sure you want to delete this termination?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.terminations.destroy',
-        defaultMessage: t('Are you sure you want to delete this termination?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (terminations?.data || []) as any[];
+    const terminationTotal = Number(summary?.total ?? terminations?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.terminations.index'), { ...filters, name: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ employee_id: '', termination_type_id: '', page: 1 });
+    const openModal = (mode: 'add' | 'edit', data: Termination | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const openView = (termination: Termination) => { if (can('view-terminations')) setViewingItem(termination); };
+    const updateStatus = (id: number, status: 'approved' | 'rejected') => router.put(route('hrm.terminations.update-status', id), { status }, { preserveScroll: true });
 
-    const handleFilter = () => {
-        router.get(route('hrm.terminations.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const countdown = (value?: string | null) => {
+        const last = day(value);
+        if (!last) return '';
+        const days = Math.round((last.getTime() - today.getTime()) / 86400000);
+        if (days === 0) return t('Last day is today');
+        if (days === 1) return t('Tomorrow');
+        if (days > 1) return `${t('In')} ${days} ${t('days')}`;
+        return days === -1 ? t('Left yesterday') : `${t('Left')} ${-days} ${t('days ago')}`;
     };
 
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.terminations.index'), { ...filters, per_page: perPage, sort: field, direction, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            name: '',
-            employee_id: 'all',
-            status: '',
-        });
-        router.get(route('hrm.terminations.index'), { per_page: perPage, view: viewMode });
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: Termination | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const updateStatus = (terminationId: number, newStatus: string) => {
-        router.put(route('hrm.terminations.update-status', terminationId), {
-            status: newStatus
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Status updated successfully
-            }
-        });
-    };
-
-    const tableColumns = [
-        {
-            key: 'employee.name',
-            header: t('Employee Name'),
-            sortable: false,
-            render: (value: any, row: any) => row.employee?.name || '-'
-        },
-        {
-            key: 'terminationType.termination_type',
-            header: t('Termination Type'),
-            sortable: false,
-            render: (value: any, row: any) => row.termination_type?.termination_type || '-'
-        },
-        {
-            key: 'approved_by.name',
-            header: t('Approved By'),
-            sortable: false,
-            render: (value: any, row: any) => row.approved_by?.name || '-'
-        },
-        {
-            key: 'notice_date',
-            header: t('Notice Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'termination_date',
-            header: t('Termination Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => {
-                const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    approved: 'bg-green-100 text-green-700',
-                    rejected: 'bg-red-100 text-red-700'
-                };
-
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium h-auto ${statusColors[value] || statusColors.pending}`}>
-                        {t(value?.charAt(0).toUpperCase() + value?.slice(1) || 'Pending')}
-                    </span>
-                );
-            }
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['manage-termination-status', 'view-terminations', 'edit-terminations', 'delete-terminations'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, termination: Termination) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {termination.document && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                        <a href={getImagePath(termination.document)} target="_blank" rel="noopener noreferrer">
-                                            <FileImage className="h-4 w-4" />
-                                        </a>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Document')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('manage-termination-status') && termination.status === 'pending' && (
-                            <>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(termination.id, 'approved')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <Check className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Approve')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(termination.id, 'rejected')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Reject')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
-                        {auth.user?.permissions?.includes('view-terminations') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(termination)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-terminations') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', termination)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-terminations') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(termination.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.name || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.terminations.index'), { ...filters, name: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['terminations'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Terminations') }
-            ]}
-            pageTitle={t('Manage Terminations')}
-            pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-terminations') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            }
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Terminations') }]}
+            pageTitle={t('Terminations')}
+            pageActions={can('create-terminations') ? <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New termination')}</Button> : undefined}
         >
             <Head title={t('Terminations')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Termination summary')} cards={[
+                    { label: t('Terminations'), value: terminationTotal, icon: UserX, tone: 'blue', show: terminationTotal > 0 },
+                    { label: t('Waiting for approval'), value: summary?.pending ?? 0, icon: Clock3, tone: 'amber', highlight: true, show: (summary?.pending ?? 0) > 0 },
+                    { label: t('Leaving within 30 days'), value: summary?.leaving_soon ?? 0, icon: CalendarClock, tone: 'rose', highlight: true, show: (summary?.leaving_soon ?? 0) > 0 },
+                    { label: t('Approved this year'), value: summary?.approved_this_year ?? 0, icon: CheckCircle2, tone: 'emerald', show: (summary?.approved_this_year ?? 0) > 0 },
+                ]} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({ ...filters, name: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by Employee Name...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.terminations.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.terminations.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.employee_id !== 'all' ? filters.employee_id : '', filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search terminations by employee name')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort terminations')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-52">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Termination views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        {can('manage-employees') && <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Employee')}</span><select value={filters.employee_id && filters.employee_id !== 'all' ? filters.employee_id : ''} onChange={e => navigate({ employee_id: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{t('Any employee')}</option>{users.map((user: any) => <option key={user.id} value={String(user.id)}>{user.name}</option>)}</select></label>}
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Termination type')}</span><select value={filters.termination_type_id || ''} onChange={e => navigate({ termination_type_id: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{t('Any type')}</option>{terminationtypes.map((type: any) => <option key={type.id} value={String(type.id)}>{type.termination_type}</option>)}</select></label>
+                        <div className="hidden lg:block" />
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        {auth.user?.permissions?.includes('manage-employees') && (
-                            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
-                                    <Select value={filters.employee_id} onValueChange={(value) => setFilters({ ...filters, employee_id: value })}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('All Employees')} />
-                                        </SelectTrigger>
-                                        <SelectContent searchable={true}>
-                                            <SelectItem value="all">{t('All Employees')}</SelectItem>
-                                            {users?.map((employee: any) => (
-                                                <SelectItem key={employee.id} value={employee.id.toString()}>
-                                                    {employee.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.9fr)_200px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Employee')}</span><span>{t('Type & reason')}</span><span>{t('Notice → last day')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(row => {
+                            const name = row.employee?.name || '-';
+                            const status = row.status || 'pending';
+                            const pending = status === 'pending';
+                            const tone = statusTone[status] || statusTone.pending;
+                            return <div key={row.id} role="button" tabIndex={0} onClick={() => openView(row)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openView(row); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.9fr)_200px] xl:items-center xl:px-6 xl:py-4 ${can('view-terminations') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">{name.charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate font-semibold text-slate-900 group-hover:text-primary">{name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{t('Added')} {row.created_at ? formatDate(row.created_at) : '-'}</p></div></div>
+                                <div className="min-w-0 text-sm"><p className="truncate font-medium text-slate-700">{row.termination_type?.termination_type || t('No type')}</p><p className="mt-0.5 truncate text-xs text-slate-500" title={row.reason || ''}>{row.reason || t('No reason given')}</p></div>
+                                <div className="min-w-0 text-sm">
+                                    <p className="flex items-start gap-2 text-slate-700"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span><span className="whitespace-nowrap">{row.notice_date ? formatDate(row.notice_date) : '-'}</span> → <span className="whitespace-nowrap font-medium">{row.termination_date ? formatDate(row.termination_date) : '-'}</span></span></p>
+                                    {row.termination_date && status !== 'rejected' && <p className="mt-0.5 pl-[22px] text-xs text-slate-500">{countdown(row.termination_date)}</p>}
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                    <Select value={filters.status || 'all'} onValueChange={(value) => setFilters({ ...filters, status: value === 'all' ? '' : value })}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('All Status')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">{t('All Status')}</SelectItem>
-                                            <SelectItem value="pending">{t('Pending')}</SelectItem>
-                                            <SelectItem value="approved">{t('Approved')}</SelectItem>
-                                            <SelectItem value="rejected">{t('Rejected')}</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                <div className="min-w-0"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(status.charAt(0).toUpperCase() + status.slice(1))}</span>{row.approved_by?.name && status === 'approved' && <p className="mt-1 truncate text-xs text-slate-500">{t('by')} {row.approved_by.name}</p>}</div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {can('manage-termination-status') && pending && <>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50" title={t('Approve')} aria-label={t('Approve termination')} onClick={() => updateStatus(row.id, 'approved')}><Check className="h-4 w-4 text-emerald-600" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Reject')} aria-label={t('Reject termination')} onClick={() => updateStatus(row.id, 'rejected')}><X className="h-4 w-4 text-rose-500" /></Button>
+                                    </>}
+                                    {row.document && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Document')} aria-label={t('Open document')} asChild><a href={getImagePath(row.document)} target="_blank" rel="noopener noreferrer"><Paperclip className="h-4 w-4" /></a></Button>}
+                                    {can('edit-terminations') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit termination')} onClick={() => openModal('edit', row)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-terminations') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete termination')} onClick={() => openDeleteDialog(row.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-terminations') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View termination')} onClick={() => openView(row)}><Eye className="h-4 w-4" /></Button>}
                                 </div>
-                                <div className="flex items-end gap-2">
-                                    <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                    <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                                </div>
-                            </div>
-                        )}
-                    </CardContent>
-                )}
-
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={terminations?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={UserXIcon}
-                                            title={t('No Terminations found')}
-                                            description={t('Get started by creating your first Termination.')}
-                                            hasFilters={!!(filters.name || (filters.employee_id !== 'all' && filters.employee_id) || filters.status)}
-                                            onClearFilters={clearFilters}
-                                            createPermission="create-terminations"
-                                            onCreateClick={() => openModal('add')}
-                                            createButtonText={t('Create Termination')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {terminations?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {terminations?.data?.map((termination) => (
-                                        <Card key={termination.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <UserXIcon className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">{termination.employee?.name || '-'}</h3>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Notice Date')}</p>
-                                                            <p className="font-medium text-xs">{termination.notice_date ? formatDate(termination.notice_date) : '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Termination Date')}</p>
-                                                            <p className="font-medium text-xs">{termination.termination_date ? formatDate(termination.termination_date) : '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Termination Type')}</p>
-                                                            <p className="font-medium text-xs">{termination.termination_type?.termination_type || '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved By')}</p>
-                                                            <p className="font-medium text-xs">{termination.approved_by?.name || '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Actions Footer */}
-                                            <div className="flex justify-between items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                    termination.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                    termination.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    termination.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                    'bg-gray-100 text-gray-800'
-                                                }`}>
-                                                    {t(termination.status?.charAt(0).toUpperCase() + termination.status?.slice(1) || 'Pending')}
-                                                </span>
-                                                <div className="flex gap-1">
-                                                    <TooltipProvider>
-                                                    {termination.document && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                                                    <a href={getImagePath(termination.document)} target="_blank" rel="noopener noreferrer">
-                                                                        <FileImage className="h-4 w-4" />
-                                                                    </a>
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Document')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('view-terminations') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(termination)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                    <Eye className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('View')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('edit-terminations') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', termination)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                    <EditIcon className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Edit')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('delete-terminations') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => openDeleteDialog(termination.id)}
-                                                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Delete')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))}
-                                </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={UserXIcon}
-                                    title={t('No Terminations found')}
-                                    description={t('Get started by creating your first Termination.')}
-                                    hasFilters={!!(filters.name || (filters.employee_id !== 'all' && filters.employee_id) || filters.status)}
-                                    onClearFilters={clearFilters}
-                                    createPermission="create-terminations"
-                                    onCreateClick={() => openModal('add')}
-                                    createButtonText={t('Create Termination')}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={terminations || { data: [], links: [], meta: {} }}
-                        routeName="hrm.terminations.index"
-                        filters={{ ...filters, per_page: perPage, view: viewMode }}
-                    />
-                </CardContent>
-            </Card>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><UserX className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No terminations found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new termination.')}</p>{can('create-terminations') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New termination')}</Button>}</div>}
+                    </div>
+                    {(terminations?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={terminations} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditTermination
-                        termination={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditTermination termination={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
-
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Termination')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
-
             <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
                 {viewingItem && <View termination={viewingItem} />}
             </Dialog>
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Termination')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

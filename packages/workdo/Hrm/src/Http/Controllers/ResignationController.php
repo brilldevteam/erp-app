@@ -54,8 +54,27 @@ class ResignationController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $resignationScope = Resignation::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-resignations')) {
+                    $q->where('resignations.created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-resignations')) {
+                    $q->where('resignations.creator_id', Auth::id())->orWhere('resignations.employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $resignationScope)->count(),
+                'pending' => (clone $resignationScope)->where('status', 'pending')->count(),
+                'leaving_soon' => (clone $resignationScope)->where('status', 'accepted')->whereDate('last_working_date', '>=', $today)->whereDate('last_working_date', '<=', now()->addDays(30)->toDateString())->count(),
+                'accepted_this_year' => (clone $resignationScope)->where('status', 'accepted')->whereYear('last_working_date', now()->year)->count(),
+            ];
+
             return Inertia::render('Hrm/Resignations/Index', [
                 'resignations' => $resignations,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'users' => User::where('created_by', creatorId())->select('id', 'name')->get(),
             ]);

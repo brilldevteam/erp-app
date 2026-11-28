@@ -30,7 +30,7 @@ export default function View({ promotion }: ViewProps) {
                         <User className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                        <DialogTitle className="text-xl font-semibold">{t('Award Details')}</DialogTitle>
+                        <DialogTitle className="text-xl font-semibold">{t('Promotion Details')}</DialogTitle>
                         <p className="text-sm text-muted-foreground">{promotion.employee?.name}</p>
                     </div>
                 </div>
@@ -62,26 +62,8 @@ export default function View({ promotion }: ViewProps) {
                         {/* Timeline Line */}
                         <div className="absolute left-1/2 top-8 bottom-8 w-0.5 bg-gradient-to-b from-purple-400 to-blue-400 transform -translate-x-1/2"></div>
                         
-                        {/* Previous Position */}
-                        <div className="flex items-center mb-8">
-                            <div className="w-1/2 pr-8 text-right">
-                                <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-400">
-                                    <h5 className="font-semibold text-red-700 mb-2">{t('Previous Position')}</h5>
-                                    <div className="space-y-1 text-sm text-gray-600">
-                                        <p>{promotion.previous_designation?.designation_name || '-'}</p>
-                                        <p>{promotion.previous_department?.department_name || '-'}</p>
-                                        <p>{promotion.previous_branch?.branch_name || '-'}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="w-8 h-8 bg-red-400 rounded-full flex items-center justify-center z-10">
-                                <Building className="h-4 w-4 text-white" />
-                            </div>
-                            <div className="w-1/2 pl-8"></div>
-                        </div>
-                        
                         {/* Current Position */}
-                        <div className="flex items-center">
+                        <div className="flex items-center mb-8">
                             <div className="w-1/2 pr-8"></div>
                             <div className="w-8 h-8 bg-green-400 rounded-full flex items-center justify-center z-10">
                                 <Building className="h-4 w-4 text-white" />
@@ -96,6 +78,24 @@ export default function View({ promotion }: ViewProps) {
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Previous Position */}
+                        <div className="flex items-center">
+                            <div className="w-1/2 pr-8 text-right">
+                                <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-400">
+                                    <h5 className="font-semibold text-red-700 mb-2">{t('Previous Position')}</h5>
+                                    <div className="space-y-1 text-sm text-gray-600">
+                                        <p>{promotion.previous_designation?.designation_name || '-'}</p>
+                                        <p>{promotion.previous_department?.department_name || '-'}</p>
+                                        <p>{promotion.previous_branch?.branch_name || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="w-8 h-8 bg-red-400 rounded-full flex items-center justify-center z-10">
+                                <Building className="h-4 w-4 text-white" />
+                            </div>
+                            <div className="w-1/2 pl-8"></div>
                         </div>
                     </div>
                 </div>

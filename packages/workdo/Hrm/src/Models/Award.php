@@ -24,7 +24,7 @@ class Award extends Model
     protected function casts(): array
     {
         return [
-            'award_date' => 'date',
+            'award_date' => 'date:Y-m-d',
         ];
     }
 

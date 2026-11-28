@@ -1,586 +1,158 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, CalendarDays, Check, CheckCircle2, ChevronDown, Clock3, Edit3, Eye, Filter, LoaderCircle, Paperclip, Plus, Search, Trash2, TrendingUp, Users, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Tag as TagIcon, Download, FileImage, Check, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditPromotion from './Edit';
 import View from './View';
+import { Promotion, PromotionModalState } from './types';
+import { formatDate, getImagePath } from '@/utils/helpers';
 
-import NoRecordsFound from '@/components/no-records-found';
-import { Promotion, PromotionsIndexProps, PromotionFilters, PromotionModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
-
-const getStatusBadge = (status: string) => {
-    const statusColors = {
-        pending: 'bg-yellow-100 text-yellow-800',
-        approved: 'bg-green-100 text-green-800',
-        rejected: 'bg-red-100 text-red-800'
-    };
-    return statusColors[status as keyof typeof statusColors] || statusColors.pending;
+const views = [['', 'All promotions'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
+const sorts = [['created_at', 'Date added'], ['effective_date', 'Effective date']];
+const filterKeys = ['employee_id', 'previous_branch_id', 'current_branch_id'];
+const statusTone: Record<string, [string, string]> = {
+    pending: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    approved: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    rejected: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
 };
+
+// Two clear lines: "FROM  Barista · Charger Cafe · Kitchen" and "TO  Shift Supervisor · Paws Cafe · Front of House".
+function FromTo({ from, to, fromLabel, toLabel }: { from: Array<string | null | undefined>; to: Array<string | null | undefined>; fromLabel: string; toLabel: string }) {
+    const fromText = from.filter(Boolean).join(' · ') || '—';
+    const toText = to.filter(Boolean).join(' · ') || '—';
+    return <div className="min-w-0 space-y-1 text-sm">
+        <p className="flex min-w-0 items-start gap-2" title={fromText}><span className="mt-[3px] w-9 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{fromLabel}</span><span className="line-clamp-2 break-words text-slate-600">{fromText}</span></p>
+        <p className="flex min-w-0 items-start gap-2" title={toText}><span className="mt-[3px] w-9 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{toLabel}</span><span className="line-clamp-2 break-words font-medium text-primary">{toText}</span></p>
+    </div>;
+}
 
 export default function Index() {
     const { t } = useTranslation();
-    const { promotions, auth, employees, branches, departments, designations } = usePage<PromotionsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-    
-    const [filters, setFilters] = useState<PromotionFilters>({
-        name: urlParams.get('name') || '',
-        employee_id: urlParams.get('employee_id') || '',
-        previous_branch_id: urlParams.get('previous_branch_id') || '',
-        current_branch_id: urlParams.get('current_branch_id') || '',
-        status: urlParams.get('status') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-
-    const [modalState, setModalState] = useState<PromotionModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
+    const { promotions, auth, employees = [], branches = [], summary } = usePage<any>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.name || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key]).length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [modalState, setModalState] = useState<PromotionModalState>({ isOpen: false, mode: '', data: null });
     const [viewingItem, setViewingItem] = useState<Promotion | null>(null);
 
-    const [showFilters, setShowFilters] = useState(false);
-
-
-
     useFlashMessages();
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.promotions.destroy', defaultMessage: t('Are you sure you want to delete this promotion?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.promotions.destroy',
-        defaultMessage: t('Are you sure you want to delete this promotion?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (promotions?.data || []) as any[];
+    const promotionTotal = Number(summary?.total ?? promotions?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.promotions.index'), { ...filters, name: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ employee_id: '', previous_branch_id: '', current_branch_id: '', page: 1 });
+    const openModal = (mode: 'add' | 'edit', data: Promotion | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const openView = (promotion: Promotion) => { if (can('view-promotions')) setViewingItem(promotion); };
+    const updateStatus = (id: number, status: 'approved' | 'rejected') => router.put(route('hrm.promotions.update-status', id), { status }, { preserveScroll: true });
 
-    const handleFilter = () => {
-        router.get(route('hrm.promotions.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.name || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.promotions.index'), { ...filters, name: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['promotions'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.promotions.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const updateStatus = (promotionId: number, newStatus: string) => {
-        router.put(route('hrm.promotions.update-status', promotionId), {
-            status: newStatus
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Status updated successfully
-            }
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            name: '',
-            employee_id: '',
-            previous_branch_id: '',
-            current_branch_id: '',
-            status: '',
-        });
-        router.get(route('hrm.promotions.index'), {per_page: perPage, view: viewMode});
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: Promotion | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const tableColumns = [
-        {
-            key: 'employee.name',
-            header: t('Employee'),
-            sortable: false,
-            render: (value: any, row: any) => row.employee?.name || '-'
-        },
-        {
-            key: 'previous_branch.branch_name',
-            header: t('Previous Branch'),
-            sortable: false,
-            render: (value: any, row: any) => row.previous_branch?.branch_name || '-'
-        },
-        {
-            key: 'current_branch.branch_name',
-            header: t('Current Branch'),
-            sortable: false,
-            render: (value: any, row: any) => row.current_branch?.branch_name || '-'
-        },
-        {
-            key: 'current_designation.designation_name',
-            header: t('Current Designation'),
-            sortable: false,
-            render: (value: any, row: any) => row.current_designation?.designation_name || '-'
-        },
-        {
-            key: 'approved_by.name',
-            header: t('Approved By'),
-            sortable: false,
-            render: (value: any, row: any) => row.approved_by?.name || '-'
-        },
-        {
-            key: 'effective_date',
-            header: t('Effective Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => {
-                const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    approved: 'bg-green-100 text-green-700',
-                    rejected: 'bg-red-100 text-red-700'
-                };
-
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || statusColors.pending}`}>
-                        {t(value?.charAt(0).toUpperCase() + value?.slice(1) || 'Pending')}
-                    </span>
-                );
-            }
-        },
-        ...(auth.user?.permissions?.some((p: string) => ['view-promotions', 'edit-promotions', 'delete-promotions'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, promotion: Promotion) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('manage-promotions-status') && promotion.status === 'pending' && (
-                            <>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(promotion.id, 'approved')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <Check className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Approve')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(promotion.id, 'rejected')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Reject')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
-                        {auth.user?.permissions?.includes('view-promotions') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(promotion)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-promotions') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', promotion)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-promotions') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(promotion.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    const branchSelect = (key: string, label: string, anyLabel: string) => (
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{label}</span><select value={filters[key] || ''} onChange={e => navigate({ [key]: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{anyLabel}</option>{branches.map((branch: any) => <option key={branch.id} value={String(branch.id)}>{branch.branch_name}</option>)}</select></label>
+    );
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                {label: t('Promotions')}
-            ]}
-            pageTitle={t('Manage Promotions')}
-            pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-promotions') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            }
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Promotions') }]}
+            pageTitle={t('Promotions')}
+            pageActions={can('create-promotions') ? <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New promotion')}</Button> : undefined}
         >
             <Head title={t('Promotions')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Promotion summary')} cards={[
+                    { label: t('Promotions'), value: promotionTotal, icon: TrendingUp, tone: 'blue', show: promotionTotal > 0 },
+                    { label: t('Waiting for approval'), value: summary?.pending ?? 0, icon: Clock3, tone: 'amber', highlight: true, show: (summary?.pending ?? 0) > 0 },
+                    { label: t('Approved this year'), value: summary?.approved_this_year ?? 0, icon: CheckCircle2, tone: 'emerald', show: (summary?.approved_this_year ?? 0) > 0 },
+                    { label: t('Employees promoted'), value: summary?.employees_promoted ?? 0, icon: Users, tone: 'violet', show: (summary?.employees_promoted ?? 0) > 0 },
+                ]} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Promotions...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.promotions.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.promotions.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.employee_id, filters.previous_branch_id, filters.current_branch_id, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()
-                                }
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ name: search.trim(), page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search promotions by employee name')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort promotions')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Promotion views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Employee')}</span><select value={filters.employee_id || ''} onChange={e => navigate({ employee_id: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{t('Any employee')}</option>{employees.map((employee: any) => <option key={employee.id} value={String(employee.id)}>{employee.name}</option>)}</select></label>
+                        {branchSelect('previous_branch_id', t('From branch'), t('Any branch'))}
+                        {branchSelect('current_branch_id', t('To branch'), t('Any branch'))}
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
-                                <Select value={filters.employee_id || 'all'} onValueChange={(value) => setFilters({...filters, employee_id: value === 'all' ? '' : value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Employees')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        <SelectItem value="all">{t('All Employees')}</SelectItem>
-                                        {employees?.map((employee: any) => (
-                                            <SelectItem key={employee.id} value={employee.id.toString()}>
-                                                {employee.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Previous Branch')}</label>
-                                <Select value={filters.previous_branch_id || 'all'} onValueChange={(value) => setFilters({...filters, previous_branch_id: value === 'all' ? '' : value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Branches')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        <SelectItem value="all">{t('All Branches')}</SelectItem>
-                                        {branches?.map((branch: any) => (
-                                            <SelectItem key={branch.id} value={branch.id.toString()}>
-                                                {branch.branch_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Current Branch')}</label>
-                                <Select value={filters.current_branch_id || 'all'} onValueChange={(value) => setFilters({...filters, current_branch_id: value === 'all' ? '' : value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Branches')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        <SelectItem value="all">{t('All Branches')}</SelectItem>
-                                        {branches?.map((branch: any) => (
-                                            <SelectItem key={branch.id} value={branch.id.toString()}>
-                                                {branch.branch_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status || 'all'} onValueChange={(value) => setFilters({...filters, status: value === 'all' ? '' : value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{t('All Status')}</SelectItem>
-                                        <SelectItem value="pending">{t('Pending')}</SelectItem>
-                                        <SelectItem value="approved">{t('Approved')}</SelectItem>
-                                        <SelectItem value="rejected">{t('Rejected')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                            <DataTable
-                                data={promotions?.data || []}
-                                columns={tableColumns}
-                                onSort={handleSort}
-                                sortKey={sortField}
-                                sortDirection={sortDirection as 'asc' | 'desc'}
-                                className="rounded-none"
-                                emptyState={
-                                    <NoRecordsFound
-                                        icon={TagIcon}
-                                        title={t('No Promotions found')}
-                                        description={t('Get started by creating your first Promotion.')}
-                                        hasFilters={!!(filters.name || filters.employee_id || filters.previous_branch_id || filters.current_branch_id || filters.status)}
-                                        onClearFilters={clearFilters}
-                                        createPermission="create-promotions"
-                                        onCreateClick={() => openModal('add')}
-                                        createButtonText={t('Create Promotion')}
-                                        className="h-auto"
-                                    />
-                                }
-                            />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {promotions?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {promotions?.data?.map((promotion) => (
-                                        <Card key={promotion.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <TagIcon className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{promotion.employee?.name || '-'}</h3>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Previous Branch')}</p>
-                                                        <p className="font-medium text-xs">{promotion.previous_branch?.branch_name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Current Branch')}</p>
-                                                        <p className="font-medium text-xs">{promotion.current_branch?.branch_name || '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Current Designation')}</p>
-                                                        <p className="font-medium text-xs">{promotion.current_designation?.designation_name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Effective Date')}</p>
-                                                        <p className="font-medium text-xs">{promotion.effective_date ? formatDate(promotion.effective_date) : '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved By')}</p>
-                                                        <p className="font-medium text-xs">{promotion.approved_by?.name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            promotion.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                            promotion.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                            promotion.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                            'bg-gray-100 text-gray-800'
-                                                        }`}>
-                                                            {t(promotion.status?.charAt(0).toUpperCase() + promotion.status?.slice(1) || 'Pending')}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Actions Footer */}
-                                            <div className="flex justify-end gap-1 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <TooltipProvider>
-                                                        {auth.user?.permissions?.includes('view-promotions') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(promotion)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('edit-promotions') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', promotion)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <EditIcon className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Edit')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('delete-promotions') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => openDeleteDialog(promotion.id)}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Delete')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                    </TooltipProvider>
-                                            </div>
-                                        </Card>
-                                    ))}
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.8fr)_minmax(0,.7fr)_minmax(0,.9fr)_200px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Employee')}</span><span>{t('Promotion (from → to)')}</span><span>{t('Effective date')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(row => {
+                            const name = row.employee?.name || '-';
+                            const status = row.status || 'pending';
+                            const pending = status === 'pending';
+                            return <div key={row.id} role="button" tabIndex={0} onClick={() => openView(row)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openView(row); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.8fr)_minmax(0,.7fr)_minmax(0,.9fr)_200px] xl:items-center xl:px-6 xl:py-4 ${can('view-promotions') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">{name.charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate font-semibold text-slate-900 group-hover:text-primary">{name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{t('Added')} {row.created_at ? formatDate(row.created_at) : '-'}</p></div></div>
+                                <FromTo fromLabel={t('From')} toLabel={t('To')} from={[row.previous_designation?.designation_name, row.previous_branch?.branch_name, row.previous_department?.department_name]} to={[row.current_designation?.designation_name, row.current_branch?.branch_name, row.current_department?.department_name]} />
+                                <div className="flex items-center gap-2 text-sm text-slate-700"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="whitespace-nowrap">{row.effective_date ? formatDate(row.effective_date) : '-'}</span></div>
+                                <div className="min-w-0"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${(statusTone[status] || statusTone.pending)[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${(statusTone[status] || statusTone.pending)[1]}`} />{t(status.charAt(0).toUpperCase() + status.slice(1))}</span>{row.approved_by?.name && !pending && <p className="mt-1 truncate text-xs text-slate-500">{t('by')} {row.approved_by.name}</p>}</div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {can('manage-promotions-status') && pending && <>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50" title={t('Approve')} aria-label={t('Approve promotion')} onClick={() => updateStatus(row.id, 'approved')}><Check className="h-4 w-4 text-emerald-600" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Reject')} aria-label={t('Reject promotion')} onClick={() => updateStatus(row.id, 'rejected')}><X className="h-4 w-4 text-rose-500" /></Button>
+                                    </>}
+                                    {row.document && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Document')} aria-label={t('Open document')} asChild><a href={getImagePath(row.document)} target="_blank" rel="noopener noreferrer"><Paperclip className="h-4 w-4" /></a></Button>}
+                                    {can('edit-promotions') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit promotion')} onClick={() => openModal('edit', row)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-promotions') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete promotion')} onClick={() => openDeleteDialog(row.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-promotions') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View promotion')} onClick={() => openView(row)}><Eye className="h-4 w-4" /></Button>}
                                 </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={TagIcon}
-                                    title={t('No Promotions found')}
-                                    description={t('Get started by creating your first Promotion.')}
-                                    hasFilters={!!(filters.name || filters.employee_id || filters.previous_branch_id || filters.current_branch_id || filters.status)}
-                                    onClearFilters={clearFilters}
-                                    createPermission="create-promotions"
-                                    onCreateClick={() => openModal('add')}
-                                    createButtonText={t('Create Promotion')}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={promotions || { data: [], links: [], meta: {} }}
-                        routeName="hrm.promotions.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
-                    />
-                </CardContent>
-            </Card>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><TrendingUp className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No promotions found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new promotion.')}</p>{can('create-promotions') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New promotion')}</Button>}</div>}
+                    </div>
+                    {(promotions?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={promotions} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditPromotion
-                        promotion={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditPromotion promotion={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
             <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
                 {viewingItem && <View promotion={viewingItem} />}
             </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Promotion')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Promotion')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

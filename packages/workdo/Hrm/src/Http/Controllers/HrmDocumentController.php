@@ -38,8 +38,26 @@ class HrmDocumentController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $documentScope = HrmDocument::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-hrm-documents')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-hrm-documents')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $documentScope)->count(),
+                'pending' => (clone $documentScope)->where('status', 'pending')->count(),
+                'approved' => (clone $documentScope)->where('status', 'approve')->count(),
+                'rejected' => (clone $documentScope)->where('status', 'reject')->count(),
+            ];
+
             return Inertia::render('Hrm/HrmDocuments/Index', [
                 'documents' => $documents,
+                'summary' => $summary,
                 'documentcategories' => DocumentCategory::where('status',1)->where('created_by', creatorId())->select('id', 'document_type')->get(),
                 'users' => User::where('created_by', creatorId())->select('id', 'name')->get(),
             ]);

@@ -61,8 +61,26 @@ class PayrollController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $payrollScope = Payroll::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-payrolls')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-payrolls')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $payrollScope)->count(),
+                'draft' => (clone $payrollScope)->where('status', 'draft')->count(),
+                'unpaid' => (clone $payrollScope)->where(fn ($q) => $q->whereNull('is_payroll_paid')->orWhere('is_payroll_paid', '!=', 'paid'))->count(),
+                'paid_net' => (float) (clone $payrollScope)->where('is_payroll_paid', 'paid')->sum('total_net_pay'),
+            ];
+
             return Inertia::render('Hrm/Payrolls/Index', [
                 'payrolls' => $payrolls,
+                'summary' => $summary,
 
             ]);
         } else {

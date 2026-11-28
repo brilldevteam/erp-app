@@ -1,460 +1,153 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, CalendarDays, CheckCircle2, ChevronDown, Clock3, Edit3, Eye, Filter, FolderOpen, LoaderCircle, MessageSquareWarning, Paperclip, Plus, Search, Trash2, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, MessageSquareWarning, FileImage, Settings, Eye, Play, ChevronDown } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination } from '@/components/ui/pagination';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import Create from './Create';
 import EditComplaint from './Edit';
-import ComplaintStatus from './ComplaintStatus';
 import Show from './Show';
-import NoRecordsFound from '@/components/no-records-found';
-import { Complaint, ComplaintsIndexProps, ComplaintFilters, ComplaintModalState } from './types';
+import { Complaint } from './types';
 import { formatDate, getImagePath } from '@/utils/helpers';
+
+type Mode = '' | 'add' | 'edit' | 'show';
+
+const statuses: Array<[string, string, [string, string]]> = [
+    ['pending', 'Pending', ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500']],
+    ['in review', 'In Review', ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500']],
+    ['assigned', 'Assigned', ['border-violet-200 bg-violet-50/70 text-violet-700', 'bg-violet-500']],
+    ['in progress', 'In Progress', ['border-orange-200 bg-orange-50/70 text-orange-700', 'bg-orange-500']],
+    ['resolved', 'Resolved', ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500']],
+];
+const statusInfo = (value?: string | null) => statuses.find(([key]) => key === (value || '').toLowerCase()) || statuses[0];
+const sorts = [['created_at', 'Date added'], ['complaint_date', 'Complaint date']];
+const filterKeys = ['employee_id', 'complaint_type_id'];
 
 export default function Index() {
     const { t } = useTranslation();
-    const { complaints, auth, employees, complaintTypes } = usePage<ComplaintsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<ComplaintFilters>({
-        subject: urlParams.get('subject') || '',
-        employee_id: urlParams.get('employee_id') || 'all',
-        complaint_type_id: urlParams.get('complaint_type_id') || 'all',
-        status: urlParams.get('status') || 'all',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-
-    const [modalState, setModalState] = useState<ComplaintModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
-    const [showFilters, setShowFilters] = useState(false);
+    const { complaints, auth, employees = [], complaintTypes = [], summary } = usePage<any>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.subject || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key] && filters[key] !== 'all').length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [modal, setModal] = useState<{ mode: Mode; data: Complaint | null }>({ mode: '', data: null });
 
     useFlashMessages();
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.complaints.destroy', defaultMessage: t('Are you sure you want to delete this complaint?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.complaints.destroy',
-        defaultMessage: t('Are you sure you want to delete this complaint?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (complaints?.data || []) as any[];
+    const complaintTotal = Number(summary?.total ?? complaints?.total ?? 0);
+    const activeView = filters.status && filters.status !== 'all' ? filters.status : '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.complaints.index'), { ...filters, subject: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ employee_id: '', complaint_type_id: '', page: 1 });
+    const open = (mode: Mode, data: Complaint | null = null) => setModal({ mode, data });
+    const close = () => setModal({ mode: '', data: null });
+    const openView = (complaint: Complaint) => { if (can('view-complaints')) open('show', complaint); };
+    const updateStatus = (id: number, status: string) => router.put(route('hrm.complaints.update-status', id), { status }, { preserveScroll: true });
+    const views: Array<[string, string]> = [['', 'All complaints'], ...statuses.map(([value, label]) => [value, label] as [string, string])];
 
-    const handleFilter = () => {
-        router.get(route('hrm.complaints.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection }, {
-            preserveState: true,
-            replace: true
-        });
-    };
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.subject || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.complaints.index'), { ...filters, subject: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['complaints'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.complaints.index'), { ...filters, per_page: perPage, sort: field, direction }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            subject: '',
-            employee_id: 'all',
-            complaint_type_id: 'all',
-            status: 'all',
-        });
-        router.get(route('hrm.complaints.index'), { per_page: perPage });
-    };
-
-    const openModal = (mode: 'add' | 'edit' | 'status' | 'show', data: Complaint | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const updateStatus = (complaintId: number, newStatus: string) => {
-        router.put(route('hrm.complaints.update-status', complaintId), {
-            status: newStatus
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Status updated successfully
-            }
-        });
-    };
-
-
-
-    const tableColumns = [
-        {
-            key: 'employee.name',
-            header: t('Employee Name'),
-            sortable: false,
-            render: (value: any, row: any) => row.employee?.name || '-'
-        },
-        {
-            key: 'against_employee.name',
-            header: t('Against Employee'),
-            sortable: false,
-            render: (value: any, row: any) => row.against_employee?.name || '-'
-        },
-        {
-            key: 'complaint_type.complaint_type',
-            header: t('Complaint Type'),
-            sortable: false,
-            render: (value: any, row: any) => row.complaint_type?.complaint_type || '-'
-        },
-        {
-            key: 'subject',
-            header: t('Subject'),
-            sortable: true
-        },
-        {
-            key: 'complaint_date',
-            header: t('Complaint Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string, row: any) => {
-                const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    'in review': 'bg-blue-100 text-blue-700',
-                    assigned: 'bg-purple-100 text-purple-700',
-                    'in progress': 'bg-orange-100 text-orange-700',
-                    resolved: 'bg-green-100 text-green-700'
-                };
-                const normalizedStatus = value?.toLowerCase() || '';
-                const displayValue = normalizedStatus === 'in review' ? 'In Review' : normalizedStatus === 'in progress' ? 'In Progress' : (value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Pending');
-
-                if (auth.user?.permissions?.includes('manage-complaint-status')) {
-                    return (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className={`px-2 py-1 rounded-full text-sm font-medium h-auto hover:opacity-80 ${statusColors[normalizedStatus] || statusColors.pending}`}>
-                                    {t(displayValue)} <ChevronDown className="h-2 w-2 ml-1" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                                <DropdownMenuItem onClick={() => updateStatus(row.id, 'pending')}>
-                                    {t('Pending')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatus(row.id, 'in review')}>
-                                    {t('In Review')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatus(row.id, 'assigned')}>
-                                    {t('Assigned')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatus(row.id, 'in progress')}>
-                                    {t('In Progress')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatus(row.id, 'resolved')}>
-                                    {t('Resolved')}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    );
-                }
-
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[normalizedStatus] || 'bg-gray-100 text-gray-800'}`}>
-                        {t(displayValue)}
-                    </span>
-                );
-            }
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['view-complaints', 'manage-complaint-status', 'edit-complaints', 'delete-complaints'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, complaint: Complaint) => (
-                <div className="flex gap-1">
-
-
-                    <TooltipProvider>
-                        {complaint.document && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                        <a href={getImagePath(complaint.document)} target="_blank" rel="noopener noreferrer">
-                                            <FileImage className="h-4 w-4" />
-                                        </a>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Document')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('view-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('show', complaint)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('edit-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', complaint)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(complaint.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    const select = (key: string, label: string, options: Array<[string, string]>, anyLabel: string) => (
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{label}</span><select value={filters[key] && filters[key] !== 'all' ? filters[key] : ''} onChange={e => navigate({ [key]: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{anyLabel}</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+    );
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Complaints') }
-            ]}
-            pageTitle={t('Manage Complaints')}
-            pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-complaints') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            }
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Complaints') }]}
+            pageTitle={t('Complaints')}
+            pageActions={can('create-complaints') ? <Button size="sm" onClick={() => open('add')}><Plus className="mr-2 h-4 w-4" />{t('New complaint')}</Button> : undefined}
         >
             <Head title={t('Complaints')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Complaint summary')} cards={[
+                    { label: t('Complaints'), value: complaintTotal, icon: MessageSquareWarning, tone: 'blue', show: complaintTotal > 0 },
+                    { label: t('Open complaints'), value: summary?.open ?? 0, icon: FolderOpen, tone: 'rose', highlight: true, show: (summary?.open ?? 0) > 0 },
+                    { label: t('Not started yet'), value: summary?.pending ?? 0, icon: Clock3, tone: 'amber', highlight: true, show: (summary?.pending ?? 0) > 0 },
+                    { label: t('Resolved this year'), value: summary?.resolved_this_year ?? 0, icon: CheckCircle2, tone: 'emerald', show: (summary?.resolved_this_year ?? 0) > 0 },
+                ]} />
 
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.subject}
-                                onChange={(value) => setFilters({ ...filters, subject: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Complaints...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.complaints.index"
-                                filters={{ ...filters }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [
-                                        filters.employee_id !== 'all' ? filters.employee_id : '',
-                                        filters.complaint_type_id !== 'all' ? filters.complaint_type_id : '',
-                                        filters.status !== 'all' ? filters.status : ''
-                                    ].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search complaints by subject or employee')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort complaints')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Complaint views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        {can('manage-employees') && select('employee_id', t('Complaint from'), employees.map((employee: any) => [String(employee.id), employee.name]), t('Any employee'))}
+                        {select('complaint_type_id', t('Complaint type'), complaintTypes.map((type: any) => [String(type.id), type.complaint_type]), t('Any type'))}
+                        <div className="hidden lg:block" />
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            {auth.user?.permissions?.includes('manage-employees') && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
-                                    <Select value={filters.employee_id} onValueChange={(value) => setFilters({ ...filters, employee_id: value })}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('All Employees')} />
-                                        </SelectTrigger>
-                                        <SelectContent searchable={true}>
-                                            <SelectItem value="all">{t('All Employees')}</SelectItem>
-                                            {employees?.map((employee: any) => (
-                                                <SelectItem key={employee.id} value={employee.id.toString()}>
-                                                    {employee.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_112px_minmax(0,.9fr)_136px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('From → against')}</span><span>{t('Complaint')}</span><span>{t('Date')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(row => {
+                            const from = row.employee?.name || t('Not an employee');
+                            const [statusValue, statusLabel, tone] = statusInfo(row.status);
+                            const resolved = statusValue === 'resolved';
+                            const pill = <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(statusLabel)}</span>;
+                            return <div key={row.id} role="button" tabIndex={0} onClick={() => openView(row)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openView(row); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_112px_minmax(0,.9fr)_136px] xl:items-center xl:px-6 xl:py-4 ${can('view-complaints') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">{from.charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate font-semibold text-slate-900 group-hover:text-primary">{from}</p><p className="mt-0.5 truncate text-xs text-slate-500" title={row.against_employee?.name || ''}>{t('Against')} {row.against_employee?.name || '-'}</p></div></div>
+                                <div className="min-w-0 text-sm"><p className="truncate font-medium text-slate-700" title={row.subject || ''}>{row.subject || t('No subject')}</p><p className="mt-0.5 truncate text-xs text-slate-500">{row.complaint_type?.complaint_type || t('No complaint type')}</p></div>
+                                <div className="flex items-center gap-2 text-sm text-slate-700"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="whitespace-nowrap">{row.complaint_date ? formatDate(row.complaint_date) : '-'}</span></div>
+                                <div className="min-w-0" onClick={e => e.stopPropagation()}>
+                                    {can('manage-complaint-status')
+                                        ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="inline-flex items-center gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={t('Change status')} title={t('Change status')}>{pill}<ChevronDown className="h-3.5 w-3.5 text-slate-400" /></button></DropdownMenuTrigger><DropdownMenuContent align="start">{statuses.map(([value, label]) => <DropdownMenuItem key={value} disabled={value === statusValue} onClick={() => updateStatus(row.id, value)}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+                                        : pill}
+                                    {resolved && row.resolution_date && <p className="mt-1 truncate text-xs text-slate-500">{t('Resolved')} {formatDate(row.resolution_date)}</p>}
                                 </div>
-                            )}
-
-                            {auth.user?.permissions?.includes('manage-complaint-types') && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Complaint Type')}</label>
-                                    <Select value={filters.complaint_type_id} onValueChange={(value) => setFilters({ ...filters, complaint_type_id: value })}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('All Types')} />
-                                        </SelectTrigger>
-                                        <SelectContent searchable={true}>
-                                            <SelectItem value="all">{t('All Types')}</SelectItem>
-                                            {complaintTypes?.map((type: any) => (
-                                                <SelectItem key={type.id} value={type.id.toString()}>
-                                                    {type.complaint_type}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {row.document && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Document')} aria-label={t('Open document')} asChild><a href={getImagePath(row.document)} target="_blank" rel="noopener noreferrer"><Paperclip className="h-4 w-4" /></a></Button>}
+                                    {can('edit-complaints') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit complaint')} onClick={() => open('edit', row)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-complaints') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete complaint')} onClick={() => openDeleteDialog(row.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-complaints') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View complaint')} onClick={() => openView(row)}><Eye className="h-4 w-4" /></Button>}
                                 </div>
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{t('All Status')}</SelectItem>
-                                        <SelectItem value="pending">{t('Pending')}</SelectItem>
-                                        <SelectItem value="in review">{t('In Review')}</SelectItem>
-                                        <SelectItem value="assigned">{t('Assigned')}</SelectItem>
-                                        <SelectItem value="in progress">{t('Progress')}</SelectItem>
-                                        <SelectItem value="resolved">{t('Resolved')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
-                            <DataTable
-                                data={complaints?.data || []}
-                                columns={tableColumns}
-                                onSort={handleSort}
-                                sortKey={sortField}
-                                sortDirection={sortDirection as 'asc' | 'desc'}
-                                className="rounded-none"
-                                emptyState={
-                                    <NoRecordsFound
-                                        icon={MessageSquareWarning}
-                                        title={t('No Complaints found')}
-                                        description={t('Get started by creating your first Complaint.')}
-                                        hasFilters={!!(filters.subject || (filters.employee_id !== 'all' && filters.employee_id) || (filters.complaint_type_id !== 'all' && filters.complaint_type_id) || (filters.status !== 'all' && filters.status))}
-                                        onClearFilters={clearFilters}
-                                        createPermission="create-complaints"
-                                        onCreateClick={() => openModal('add')}
-                                        createButtonText={t('Create Complaint')}
-                                        className="h-auto"
-                                    />
-                                }
-                            />
-                        </div>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><MessageSquareWarning className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No complaints found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new complaint.')}</p>{can('create-complaints') && <Button size="sm" className="mt-4" onClick={() => open('add')}><Plus className="mr-2 h-4 w-4" />{t('New complaint')}</Button>}</div>}
                     </div>
-                </CardContent>
+                    {(complaints?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={complaints} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={complaints || { data: [], links: [], meta: {} }}
-                        routeName="hrm.complaints.index"
-                        filters={{ ...filters, per_page: perPage }}
-                    />
-                </CardContent>
-            </Card>
-
-            <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditComplaint
-                        complaint={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
-                {modalState.mode === 'status' && modalState.data && (
-                    <ComplaintStatus
-                        complaint={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
-                {modalState.mode === 'show' && modalState.data && (
-                    <Show
-                        complaint={modalState.data}
-                        onClose={closeModal}
-                    />
-                )}
+            <Dialog open={modal.mode !== ''} onOpenChange={openState => { if (!openState) close(); }}>
+                {modal.mode === 'add' && <Create onSuccess={close} />}
+                {modal.mode === 'edit' && modal.data && <EditComplaint complaint={modal.data} onSuccess={close} />}
+                {modal.mode === 'show' && modal.data && <Show complaint={modal.data} onClose={close} />}
             </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Complaint')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Complaint')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

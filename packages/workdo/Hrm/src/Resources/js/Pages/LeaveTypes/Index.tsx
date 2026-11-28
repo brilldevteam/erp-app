@@ -1,334 +1,112 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { CalendarDays, Eye, LoaderCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Calendar as CalendarIcon, Download, FileImage } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditLeaveType from './Edit';
 import View from './View';
-import NoRecordsFound from '@/components/no-records-found';
-import { LeaveType, LeaveTypesIndexProps, LeaveTypeFilters, LeaveTypeModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { LeaveType, LeaveTypesIndexProps, LeaveTypeModalState } from './types';
+
+const views = [['', 'All leave types'], ['1', 'Paid'], ['0', 'Unpaid']];
 
 export default function Index() {
     const { t } = useTranslation();
     const { leavetypes, auth } = usePage<LeaveTypesIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-    
-    const [filters, setFilters] = useState<LeaveTypeFilters>({
-        name: urlParams.get('name') || '',
-        is_paid: urlParams.get('is_paid') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-
-    const [modalState, setModalState] = useState<LeaveTypeModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.name || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const [modalState, setModalState] = useState<LeaveTypeModalState>({ isOpen: false, mode: '', data: null });
     const [viewingItem, setViewingItem] = useState<LeaveType | null>(null);
 
-    const [showFilters, setShowFilters] = useState(false);
-
-
-
     useFlashMessages();
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.leave-types.destroy', defaultMessage: t('Are you sure you want to delete this leave type?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.leave-types.destroy',
-        defaultMessage: t('Are you sure you want to delete this leave type?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (leavetypes?.data || []) as LeaveType[];
+    const activeView = filters.is_paid ?? '';
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.leave-types.index'), { ...filters, name: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const openModal = (mode: 'add' | 'edit', data: LeaveType | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const openView = (leavetype: LeaveType) => { if (can('view-leave-types')) setViewingItem(leavetype); };
 
-    const handleFilter = () => {
-        router.get(route('hrm.leave-types.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.leave-types.index'), {...filters, per_page: perPage, sort: field, direction}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            name: '',
-            is_paid: '',
-        });
-        router.get(route('hrm.leave-types.index'), {per_page: perPage});
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: LeaveType | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const tableColumns = [
-        {
-            key: 'name',
-            header: t('Name'),
-            sortable: true,
-            render: (value: string, leavetype: LeaveType) => (
-                <div className="flex items-center gap-2">
-                    <div 
-                        className="w-3 h-3 rounded-full border border-gray-300" 
-                        style={{ backgroundColor: leavetype.color || '#FF6B6B' }}
-                    ></div>
-                    <span>{value}</span>
-                </div>
-            )
-        },
-
-        {
-            key: 'max_days_per_year',
-            header: t('Max Days Per Year'),
-            sortable: false,
-            render: (value: number) => value || '-'
-        },
-        {
-            key: 'is_paid',
-            header: t('Is Paid'),
-            sortable: false,
-            render: (value: boolean) => (
-                <span className={`px-2 py-1 rounded-full font-medium text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800 '
-                }`}>
-                    {value ? t('Paid') : t('Unpaid')}
-                </span>
-            )
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['view-leave-types', 'edit-leave-types', 'delete-leave-types'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, leavetype: LeaveType) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('view-leave-types') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(leavetype)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-leave-types') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', leavetype)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-leave-types') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(leavetype.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.name || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.leave-types.index'), { ...filters, name: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['leavetypes'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                {label: t('Leave Management')},
-                {label: t('Leave Types')}
-            ]}
-            pageTitle={t('Manage Leave Types')}
-            pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-leave-types') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            }
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Leave Management') }, { label: t('Leave Types') }]}
+            pageTitle={t('Leave Types')}
+            pageActions={can('create-leave-types') ? <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New leave type')}</Button> : undefined}
         >
             <Head title={t('Leave Types')} />
-
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Leave Types...')}
-                            />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <Card className="overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <CardContent className="p-0">
+                        <div className="p-4 sm:p-5">
+                            <form className="relative" role="search" onSubmit={event => { event.preventDefault(); navigate({ name: search.trim(), page: 1 }); }}>
+                                <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                                <Input className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" value={search} onChange={event => setSearch(event.target.value)} autoComplete="off" placeholder={t('Search leave types by name')} />
+                                {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                            </form>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.leave-types.index"
-                                filters={{...filters}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.is_paid].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Is Paid')}</label>
-                                <Select value={filters.is_paid} onValueChange={(value) => setFilters({ ...filters, is_paid: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Payment Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1">{t('Paid')}</SelectItem>
-                                        <SelectItem value="0">{t('Unpaid')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Leave type views')}>
+                            {views.map(([value, label]) => <button key={label} type="button" role="tab" aria-selected={activeView === value} onClick={() => navigate({ is_paid: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}
                         </div>
                     </CardContent>
-                )}
+                </Card>
 
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
-                        <DataTable
-                            data={leavetypes?.data || []}
-                            columns={tableColumns}
-                            onSort={handleSort}
-                            sortKey={sortField}
-                            sortDirection={sortDirection as 'asc' | 'desc'}
-                            className="rounded-none"
-                            emptyState={
-                                <NoRecordsFound
-                                    icon={CalendarIcon}
-                                    title={t('No Leave Types found')}
-                                    description={t('Get started by creating your first Leave Type.')}
-                                    hasFilters={!!(filters.name || filters.is_paid)}
-                                    onClearFilters={clearFilters}
-                                    createPermission="create-leave-types"
-                                    onCreateClick={() => openModal('add')}
-                                    createButtonText={t('Create Leave Type')}
-                                    className="h-auto"
-                                />
-                            }
-                        />
-                        </div>
+                <Card className="overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,.7fr)_112px_120px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 md:grid">
+                        <span>{t('Leave type')}</span><span>{t('Days per year')}</span><span>{t('Pay')}</span><span />
                     </div>
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={leavetypes || { data: [], links: [], meta: {} }}
-                        routeName="hrm.leave-types.index"
-                        filters={{...filters, per_page: perPage}}
-                    />
-                </CardContent>
-            </Card>
+                    <div className="divide-y">
+                        {rows.map(leavetype => {
+                            const color = /^#[0-9a-f]{6}$/i.test(String(leavetype.color || '')) ? leavetype.color : '#64748b';
+                            const paid = Boolean(Number(leavetype.is_paid));
+                            return <div key={leavetype.id} role="button" tabIndex={0} onClick={() => openView(leavetype)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') openView(leavetype); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:grid-cols-[minmax(0,1.4fr)_minmax(0,.7fr)_112px_120px] md:items-center md:px-6 md:py-4 ${can('view-leave-types') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5">
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border" style={{ backgroundColor: `${color}1a`, borderColor: `${color}33`, color }}><CalendarDays className="h-5 w-5" /></span>
+                                    <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{leavetype.name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{leavetype.description || t('No description')}</p></div>
+                                </div>
+                                <div className="text-sm"><span className="mr-2 text-slate-500 md:hidden">{t('Days per year')}:</span><strong className="font-semibold tabular-nums text-slate-900">{leavetype.max_days_per_year || 0}</strong> <span className="text-slate-500">{t('days')}</span></div>
+                                <div><span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${paid ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}><span className={`h-1.5 w-1.5 rounded-full ${paid ? 'bg-emerald-500' : 'bg-slate-400'}`} />{paid ? t('Paid') : t('Unpaid')}</span></div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity md:opacity-20 md:group-hover:opacity-100 md:group-focus-within:opacity-100" onClick={event => event.stopPropagation()}>
+                                    {can('edit-leave-types') && <Button type="button" size="icon" variant="ghost" title={t('Edit')} aria-label={t('Edit leave type')} onClick={() => openModal('edit', leavetype)}><Pencil className="h-4 w-4" /></Button>}
+                                    {can('delete-leave-types') && <Button type="button" size="icon" variant="ghost" className="hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete leave type')} onClick={() => openDeleteDialog(leavetype.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-leave-types') && <Button type="button" size="icon" variant="ghost" title={t('View')} aria-label={t('View leave type')} onClick={() => openView(leavetype)}><Eye className="h-4 w-4" /></Button>}
+                                </div>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><CalendarDays className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No leave types found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new leave type.')}</p>{can('create-leave-types') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New leave type')}</Button>}</div>}
+                    </div>
+                    {(leavetypes?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={leavetypes} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditLeaveType
-                        leavetype={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditLeaveType leavetype={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
             <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
                 {viewingItem && <View leavetype={viewingItem} />}
             </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Leave Type')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Leave Type')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

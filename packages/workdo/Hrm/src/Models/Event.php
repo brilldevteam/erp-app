@@ -33,8 +33,8 @@ class Event extends Model
     {
         return [
             'event_type_id' => 'integer',
-            'start_date' => 'date',
-            'end_date' => 'date',
+            'start_date' => 'date:Y-m-d',
+            'end_date' => 'date:Y-m-d',
             'approved_by' => 'integer'
         ];
     }

@@ -1,593 +1,172 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, BellRing, CalendarDays, Check, ChevronDown, Edit3, Eye, FilePen, Filter, LoaderCircle, Megaphone, Plus, Radio, Search, Trash2, X } from 'lucide-react';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '../../Components/SummaryCards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Megaphone as MegaphoneIcon, Download, FileImage, Check, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination } from '@/components/ui/pagination';
 import Create from './Create';
 import EditAnnouncement from './Edit';
 import View from './View';
-import NoRecordsFound from '@/components/no-records-found';
-import { Announcement, AnnouncementsIndexProps, AnnouncementFilters, AnnouncementModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { Announcement, AnnouncementModalState } from './types';
+import { formatDate } from '@/utils/helpers';
+
+const views = [['', 'All announcements'], ['draft', 'Draft'], ['active', 'Active'], ['inactive', 'Inactive']];
+const sorts = [['created_at', 'Date added'], ['start_date', 'Start date'], ['title', 'Title']];
+const filterKeys = ['announcement_category_id', 'priority'];
+const statusTone: Record<string, [string, string]> = {
+    draft: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
+    active: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+    inactive: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
+};
+const priorityTone: Record<string, [string, string]> = {
+    low: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
+    medium: ['border-sky-200 bg-sky-50/70 text-sky-700', 'bg-sky-500'],
+    high: ['border-orange-200 bg-orange-50/70 text-orange-700', 'bg-orange-500'],
+    urgent: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+};
+
+function Pill({ label, tone }: { label: string; tone: [string, string] }) {
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{label}</span>;
+}
+
+// Dates come as plain "YYYY-MM-DD"; read them as a local calendar day.
+function day(value?: string | null) {
+    const raw = String(value || '');
+    const plain = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = plain ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) : new Date(raw);
+    if (!raw || Number.isNaN(parsed.getTime())) return null;
+    return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+const capital = (value?: string | null) => (value || '').charAt(0).toUpperCase() + (value || '').slice(1);
 
 export default function Index() {
     const { t } = useTranslation();
-    const { announcements, auth, announcementcategories } = usePage<AnnouncementsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<AnnouncementFilters>({
-        title: urlParams.get('title') || '',
-        description: urlParams.get('description') || '',
-        priority: urlParams.get('priority') || '',
-        status: urlParams.get('status') || '',
-        announcement_category_id: urlParams.get('announcement_category_id') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [modalState, setModalState] = useState<AnnouncementModalState>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
+    const { announcements, auth, announcementcategories = [], summary } = usePage<any>().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.title || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key]).length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [modalState, setModalState] = useState<AnnouncementModalState>({ isOpen: false, mode: '', data: null });
     const [viewingItem, setViewingItem] = useState<Announcement | null>(null);
 
-    const [showFilters, setShowFilters] = useState(false);
-
-
-
     useFlashMessages();
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'hrm.announcements.destroy', defaultMessage: t('Are you sure you want to delete this announcement?') });
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'hrm.announcements.destroy',
-        defaultMessage: t('Are you sure you want to delete this announcement?')
-    });
+    const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    const rows = (announcements?.data || []) as any[];
+    const announcementTotal = Number(summary?.total ?? announcements?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || (filters.sort ? 'asc' : 'desc');
+    const navigate = (extra: Record<string, string | number>) => router.get(route('hrm.announcements.index'), { ...filters, title: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ announcement_category_id: '', priority: '', page: 1 });
+    const openModal = (mode: 'add' | 'edit', data: Announcement | null = null) => setModalState({ isOpen: true, mode, data });
+    const closeModal = () => setModalState({ isOpen: false, mode: '', data: null });
+    const openView = (item: Announcement) => { if (can('view-announcements')) setViewingItem(item); };
+    const updateStatus = (id: number, status: 'active' | 'inactive') => router.put(route('hrm.announcements.update-status', id), { status }, { preserveScroll: true });
 
-    const handleFilter = () => {
-        router.get(route('hrm.announcements.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.announcements.index'), { ...filters, per_page: perPage, sort: field, direction, view: viewMode }, {
-            preserveState: true,
-            replace: true
-        });
-    };
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.title || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('hrm.announcements.index'), { ...filters, title: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['announcements'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
-    const clearFilters = () => {
-        setFilters({
-            title: '',
-            description: '',
-            priority: '',
-            status: '',
-            announcement_category_id: '',
-        });
-        router.get(route('hrm.announcements.index'), { per_page: perPage, view: viewMode });
-    };
-
-    const getPriorityBadge = (priority: string) => {
-        const priorityColors = {
-            'low': 'bg-slate-100 text-slate-800',
-            'medium': 'bg-blue-100 text-blue-800',
-            'high': 'bg-orange-100 text-orange-800',
-            'urgent': 'bg-red-100 text-red-800'
-        };
-        return `<span class="px-2 py-1 text-xs font-medium rounded-full ${priorityColors[priority as keyof typeof priorityColors] || 'bg-gray-100 text-gray-800'}">${t(priority?.charAt(0).toUpperCase() + priority?.slice(1) || 'Unknown')}</span>`;
-    };
-
-    const getStatusBadge = (status: string) => {
-        const statusColors = {
-            'active': 'bg-green-100 text-green-800',
-            'inactive': 'bg-red-100 text-red-800',
-            'draft': 'bg-blue-100 text-blue-800'
-        };
-        return `<span class="px-2 py-1 text-xs font-medium rounded-full ${statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}">${t(status?.charAt(0).toUpperCase() + status?.slice(1) || 'Unknown')}</span>`;
-    };
-
-    const openModal = (mode: 'add' | 'edit', data: Announcement | null = null) => {
-        setModalState({ isOpen: true, mode, data });
-    };
-
-    const closeModal = () => {
-        setModalState({ isOpen: false, mode: '', data: null });
-    };
-
-    const updateStatus = (announcementId: number, newStatus: string) => {
-        router.put(route('hrm.announcements.update-status', announcementId), {
-            status: newStatus
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Status updated successfully
-            }
-        });
-    };
-
-    const tableColumns = [
-        {
-            key: 'title',
-            header: t('Title'),
-            sortable: true
-        },
-        {
-            key: 'announcement_category.announcement_category',
-            header: t('Announcement Category '),
-            sortable: false,
-            render: (value: any, row: any) => row.announcement_category?.announcement_category || '-'
-        },
-        {
-            key: 'approved_by',
-            header: t('Approved By'),
-            sortable: false,
-            render: (value: any, row: any) => row.approved_by?.name ? String(row.approved_by.name) : '-'
-        },
-        {
-            key: 'start_date',
-            header: t('Start Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'end_date',
-            header: t('End Date'),
-            sortable: false,
-            render: (value: string) => {
-                if (!value) return '-';
-                const isOverdue = new Date(value) < new Date();
-
-                return (
-                    <span className={isOverdue ? 'text-red-600' : ''}>
-                        {formatDate(value)}
-                    </span>
-                );
-            }
-        },
-        {
-            key: 'priority',
-            header: t('Priority'),
-            sortable: false,
-            render: (value: string) => {
-                const priorityColors = {
-                    'low': 'bg-slate-100 text-slate-800',
-                    'medium': 'bg-blue-100 text-blue-800',
-                    'high': 'bg-orange-100 text-orange-800',
-                    'urgent': 'bg-red-100 text-red-800'
-                };
-                const colorClass = priorityColors[value as keyof typeof priorityColors] || 'bg-gray-100 text-gray-800';
-                return (
-                    <span className={`px-2 py-1 text-sm font-medium rounded-full ${colorClass}`}>
-                        {t(value?.charAt(0).toUpperCase() + value?.slice(1) || 'Unknown')}
-                    </span>
-                );  
-            }
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => {
-                const statusColors = {
-                    active: 'bg-green-100 text-green-700',
-                    inactive: 'bg-red-100 text-red-700',
-                    draft: 'bg-blue-100 text-blue-700'
-                };
-
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || statusColors.draft}`}>
-                        {t(value?.charAt(0).toUpperCase() + value?.slice(1) || 'Draft')}
-                    </span>
-                );
-            }
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['manage-announcements-status', 'view-announcements', 'edit-announcements', 'delete-announcements'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, announcement: Announcement) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('manage-announcements-status') && announcement.status === 'draft' && (
-                            <>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(announcement.id, 'active')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <Check className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Active')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(announcement.id, 'inactive')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Inactive')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
-                        {auth.user?.permissions?.includes('view-announcements') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(announcement)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-announcements') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', announcement)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-announcements') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(announcement.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    const select = (key: string, label: string, options: Array<[string, string]>, anyLabel: string) => (
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{label}</span><select value={filters[key] || ''} onChange={e => navigate({ [key]: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{anyLabel}</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+    );
 
     return (
         <AuthenticatedLayout
-            breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Announcements') }
-            ]}
-            pageTitle={t('Manage Announcements')}
-            pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-announcements') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            }
+            breadcrumbs={[{ label: t('Hrm'), url: route('hrm.index') }, { label: t('Announcements') }]}
+            pageTitle={t('Announcements')}
+            pageActions={can('create-announcements') ? <Button size="sm" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New announcement')}</Button> : undefined}
         >
             <Head title={t('Announcements')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Announcement summary')} cards={[
+                    { label: t('Announcements'), value: announcementTotal, icon: Megaphone, tone: 'blue', show: announcementTotal > 0 },
+                    { label: t('Live now'), value: summary?.live ?? 0, icon: Radio, tone: 'emerald', show: (summary?.live ?? 0) > 0 },
+                    { label: t('Drafts to publish'), value: summary?.draft ?? 0, icon: FilePen, tone: 'amber', highlight: true, show: (summary?.draft ?? 0) > 0 },
+                    { label: t('Urgent'), value: summary?.urgent ?? 0, icon: BellRing, tone: 'rose', highlight: true, show: (summary?.urgent ?? 0) > 0 },
+                ]} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({ ...filters, title: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Announcements...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.announcements.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.announcements.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.priority, filters.status, filters.announcement_category_id].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
+                <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                    <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                        <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search announcements by title or text')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                            {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                        </form>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort announcements')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, label]) => <option key={value} value={value}>{t(`Sort: ${label}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                            <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                            <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
                         </div>
                     </div>
-                </CardContent>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Announcement views')}>{views.map(([value, label]) => <button key={label} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(label)}</button>)}</div>
+                    {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                        {select('announcement_category_id', t('Category'), announcementcategories.map((category: any) => [String(category.id), category.name || category.announcement_category]), t('Any category'))}
+                        {select('priority', t('Priority'), [['low', t('Low')], ['medium', t('Medium')], ['high', t('High')], ['urgent', t('Urgent')]], t('Any priority'))}
+                        <div className="hidden lg:block" />
+                        <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                    </div>}
+                </CardContent></Card>
 
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
-                                <Select value={filters.announcement_category_id} onValueChange={(value) => setFilters({ ...filters, announcement_category_id: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Category')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        {announcementcategories && announcementcategories.length > 0 ? (
-                                            announcementcategories.map((category: any) => (
-                                                <SelectItem key={category.id} value={category.id.toString()}>
-                                                    {category.announcement_category || category.name}
-                                                </SelectItem>
-                                            ))
-                                        ) : (
-                                            <SelectItem value="" disabled>
-                                                {t('No Categories Available')}
-                                            </SelectItem>
-                                        )}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Priority')}</label>
-                                <Select value={filters.priority} onValueChange={(value) => setFilters({ ...filters, priority: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Priority')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="low">{t('Low')}</SelectItem>
-                                        <SelectItem value="medium">{t('Medium')}</SelectItem>
-                                        <SelectItem value="high">{t('High')}</SelectItem>
-                                        <SelectItem value="urgent">{t('Urgent')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="draft">{t('Draft')}</SelectItem>
-                                        <SelectItem value="active">{t('Active')}</SelectItem>
-                                        <SelectItem value="inactive">{t('Inactive')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={announcements?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={MegaphoneIcon}
-                                            title={t('No Announcements found')}
-                                            description={t('Get started by creating your first Announcement.')}
-                                            hasFilters={!!(filters.title || filters.description || filters.priority || filters.status || filters.announcement_category_id)}
-                                            onClearFilters={clearFilters}
-                                            createPermission="create-announcements"
-                                            onCreateClick={() => openModal('add')}
-                                            createButtonText={t('Create Announcement')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {announcements?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {announcements?.data?.map((announcement) => (
-                                        <Card key={announcement.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <MegaphoneIcon className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">{announcement.title}</h3>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Start Date')}</p>
-                                                            <p className="font-medium text-xs">{announcement.start_date ? formatDate(announcement.start_date) : '-'}</p>
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('End Date')}</p>
-                                                            <p className={`font-medium text-xs ${announcement.end_date && new Date(announcement.end_date) < new Date() ? 'text-red-600' : ''}`}>{announcement.end_date ? formatDate(announcement.end_date) : '-'}</p>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Category')}</p>
-                                                        <p className="font-medium text-xs">{announcement.announcement_category?.announcement_category || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved By')}</p>
-                                                        <p className="font-medium text-xs">{announcement.approved_by?.name || '-'}</p>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Priority')}</p>
-                                                            <span dangerouslySetInnerHTML={{ __html: announcement.priority ? getPriorityBadge(announcement.priority) : '-' }} />
-                                                        </div>
-                                                        <div className="text-xs min-w-0">
-                                                            <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                            <span dangerouslySetInnerHTML={{ __html: announcement.status ? getStatusBadge(announcement.status) : '-' }} />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex justify-end items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <div className="flex gap-1">
-                                                    <TooltipProvider>
-                                                        {auth.user?.permissions?.includes('view-announcements') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(announcement)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('edit-announcements') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', announcement)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <EditIcon className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Edit')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('delete-announcements') && (
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => openDeleteDialog(announcement.id)}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Delete')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))}
+                <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                    <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_96px_minmax(0,.8fr)_136px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Announcement')}</span><span>{t('For')}</span><span>{t('Runs')}</span><span>{t('Priority')}</span><span>{t('Status')}</span><span /></div>
+                    <div className="divide-y">
+                        {rows.map(row => {
+                            const status = statusTone[row.status] ? row.status : 'draft';
+                            const end = day(row.end_date);
+                            const ended = end ? end < today : false;
+                            const departments: any[] = row.departments || [];
+                            return <div key={row.id} role="button" tabIndex={0} onClick={() => openView(row)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openView(row); }} className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_96px_minmax(0,.8fr)_136px] xl:items-center xl:px-6 xl:py-4 ${can('view-announcements') ? 'cursor-pointer' : ''}`}>
+                                <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><Megaphone className="h-5 w-5" /></span><div className="min-w-0"><p className="line-clamp-2 break-words font-semibold text-slate-900 group-hover:text-primary" title={row.title}>{row.title}</p><p className="mt-0.5 truncate text-xs text-slate-500">{row.announcement_category?.announcement_category || t('No category')}</p></div></div>
+                                <div className="flex min-w-0 flex-wrap items-center gap-1">{departments.length ? <>{departments.slice(0, 2).map(dept => <span key={dept.id} className="max-w-full truncate rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600" title={dept.department_name || dept.name}>{dept.department_name || dept.name}</span>)}{departments.length > 2 && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500" title={departments.slice(2).map(dept => dept.department_name || dept.name).join(', ')}>+{departments.length - 2}</span>}</> : <span className="text-sm text-slate-500">{t('No departments')}</span>}</div>
+                                <div className="flex items-start gap-2 text-sm text-slate-700"><CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span><span className="whitespace-nowrap">{row.start_date ? formatDate(row.start_date) : '-'}</span>{' – '}{row.end_date ? <span className={`whitespace-nowrap ${ended ? 'text-rose-600' : ''}`}>{formatDate(row.end_date)}</span> : <span className="text-slate-500">{t('no end date')}</span>}{ended && <span className="block text-xs text-rose-600">{t('Ended')}</span>}</span></div>
+                                <div><span className="mr-2 text-sm text-slate-500 xl:hidden">{t('Priority')}:</span><Pill label={t(capital(row.priority) || 'Low')} tone={priorityTone[row.priority] || priorityTone.low} /></div>
+                                <div className="min-w-0"><Pill label={t(capital(status))} tone={statusTone[status]} />{status !== 'draft' && row.approved_by?.name && <p className="mt-1 truncate text-xs text-slate-500" title={row.approved_by.name}>{t('by')} {row.approved_by.name}</p>}</div>
+                                <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                    {can('manage-announcements-status') && status === 'draft' && <>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50" title={t('Publish (make active)')} aria-label={t('Publish announcement')} onClick={() => updateStatus(row.id, 'active')}><Check className="h-4 w-4 text-emerald-600" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Make inactive')} aria-label={t('Make announcement inactive')} onClick={() => updateStatus(row.id, 'inactive')}><X className="h-4 w-4 text-rose-500" /></Button>
+                                    </>}
+                                    {can('edit-announcements') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit announcement')} onClick={() => openModal('edit', row)}><Edit3 className="h-4 w-4" /></Button>}
+                                    {can('delete-announcements') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete announcement')} onClick={() => openDeleteDialog(row.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                    {can('view-announcements') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View announcement')} onClick={() => openView(row)}><Eye className="h-4 w-4" /></Button>}
                                 </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={MegaphoneIcon}
-                                    title={t('No Announcements found')}
-                                    description={t('Get started by creating your first Announcement.')}
-                                    hasFilters={!!(filters.title || filters.description || filters.priority || filters.status || filters.announcement_category_id)}
-                                    onClearFilters={clearFilters}
-                                    createPermission="create-announcements"
-                                    onCreateClick={() => openModal('add')}
-                                    createButtonText={t('Create Announcement')}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={announcements || { data: [], links: [], meta: {} }}
-                        routeName="hrm.announcements.index"
-                        filters={{ ...filters, per_page: perPage, view: viewMode }}
-                    />
-                </CardContent>
-            </Card>
+                            </div>;
+                        })}
+                        {!rows.length && <div className="p-14 text-center"><Megaphone className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No announcements found')}</p><p className="mt-1 text-sm text-muted-foreground">{t('Adjust your search or add a new announcement.')}</p>{can('create-announcements') && <Button size="sm" className="mt-4" onClick={() => openModal('add')}><Plus className="mr-2 h-4 w-4" />{t('New announcement')}</Button>}</div>}
+                    </div>
+                    {(announcements?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={announcements} onPageChange={page => navigate({ page })} /></div>}
+                </Card>
+            </div>
 
             <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create onSuccess={closeModal} />
-                )}
-                {modalState.mode === 'edit' && modalState.data && (
-                    <EditAnnouncement
-                        announcement={modalState.data}
-                        onSuccess={closeModal}
-                    />
-                )}
+                {modalState.mode === 'add' && <Create onSuccess={closeModal} />}
+                {modalState.mode === 'edit' && modalState.data && <EditAnnouncement announcement={modalState.data} onSuccess={closeModal} />}
             </Dialog>
-
             <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
                 {viewingItem && <View announcement={viewingItem} />}
             </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Announcement')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
+            <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Announcement')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
         </AuthenticatedLayout>
     );
 }

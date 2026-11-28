@@ -56,8 +56,27 @@ class LeaveApplicationController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $leaveScope = LeaveApplication::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-leave-applications')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-leave-applications')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $today = now()->toDateString();
+            $summary = [
+                'total' => (clone $leaveScope)->count(),
+                'pending' => (clone $leaveScope)->where('status', 'pending')->count(),
+                'on_leave_today' => (clone $leaveScope)->where('status', 'approved')->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->distinct()->count('employee_id'),
+                'approved_days_this_year' => (int) (clone $leaveScope)->where('status', 'approved')->whereYear('start_date', now()->year)->sum('total_days'),
+            ];
+
             return Inertia::render('Hrm/LeaveApplications/Index', [
                 'leaveapplications' => $leaveapplications,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'leavetypes' => LeaveType::where('created_by', creatorId())->select('id', 'name')->get(),
             ]);

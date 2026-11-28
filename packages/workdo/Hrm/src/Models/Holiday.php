@@ -24,8 +24,9 @@ class Holiday extends Model
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
-            'end_date' => 'date',
+            // Sent to the browser as plain "Y-m-d": a UTC timestamp made the edit form save the day before.
+            'start_date' => 'date:Y-m-d',
+            'end_date' => 'date:Y-m-d',
             'holiday_type_id' => 'integer',
             'is_paid' => 'boolean',
         ];

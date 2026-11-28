@@ -1,660 +1,151 @@
-import { useState } from 'react';
-import { Head, usePage, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
-import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { DateRangePicker } from '@/components/ui/date-range-picker';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import { ArrowDownAZ, ArrowUpAZ, BookOpen, CalendarDays, CheckCircle2, ChevronDown, Edit, Eye, Filter, Landmark, LoaderCircle, Plus, ReceiptText, Search, Send, Trash2, Wallet, X } from 'lucide-react';
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Dialog } from '@/components/ui/dialog';
+import { Pagination } from '@/components/ui/pagination';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit, Trash2, Eye, CheckCircle, DollarSign } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { Badge } from "@/components/ui/badge";
-import NoRecordsFound from '@/components/no-records-found';
-import { formatDate, formatCurrency } from '@/utils/helpers';
+import { useDeleteHandler } from '@/hooks/useDeleteHandler';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import { formatCurrency, formatDate } from '@/utils/helpers';
 import Create from './Create';
 import EditExpense from './Edit';
 import View from './View';
 
-interface Expense {
-    id: number;
-    expense_number: string;
-    expense_date: string;
-    category: { id: number; category_name: string };
-    bank_account: { id: number; account_name: string };
-    chart_of_account?: { id: number; account_code: string; account_name: string };
-    amount: string;
-    reference_number: string;
-    status: 'draft' | 'approved' | 'posted';
-    approved_by: { id: number; name: string } | null;
-    created_at: string;
-}
+const statuses = ['draft', 'approved', 'posted'];
+const tones: Record<string, [string, string]> = {
+    draft: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
+    approved: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
+    posted: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
+};
+const sorts = [['created_at', 'Date added'], ['expense_date', 'Expense date'], ['amount', 'Amount'], ['expense_number', 'Expense number']];
+const filterKeys = ['category_id', 'bank_account_id', 'chart_of_account_id', 'date_from'];
+const label = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+// Amount in the expense's own currency when it has one, otherwise in the company currency.
+const amountText = (value: any, currency?: string | null) => currency
+    ? `${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+    : formatCurrency(value);
 
-interface Category {
-    id: number;
-    category_name: string;
-}
-
-interface BankAccount {
-    id: number;
-    account_name: string;
-}
-
-interface ChartOfAccount {
-    id: number;
-    account_code: string;
-    account_name: string;
-}
-
-interface ExpenseFilters {
-    search: string;
-    category_id: string;
-    status: string;
-    date_range: string;
-    bank_account_id: string;
-}
-
-interface ExpenseIndexProps {
-    expenses: {
-        data: Expense[];
-        meta?: any;
-    };
-    categories: Category[];
-    bankAccounts: BankAccount[];
-    chartOfAccounts: ChartOfAccount[];
-    filters?: ExpenseFilters;
-    auth: any;
+function Pill({ value, t }: { value: string; t: (key: string) => string }) {
+    const tone = tones[value] || tones.draft;
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(label(value))}</span>;
 }
 
 export default function Index() {
     const { t } = useTranslation();
-    const { expenses, categories, bankAccounts, chartOfAccounts, filters: initialFilters, auth } = usePage<ExpenseIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<ExpenseFilters>({
-        search: initialFilters?.search || '',
-        category_id: initialFilters?.category_id || '',
-        status: initialFilters?.status || '',
-        date_range: (() => {
-            const fromDate = urlParams.get('date_from');
-            const toDate = urlParams.get('date_to');
-            return (fromDate && toDate) ? `${fromDate} - ${toDate}` : '';
-        })(),
-        bank_account_id: initialFilters?.bank_account_id || ''
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || 'created_at');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'desc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [showFilters, setShowFilters] = useState(false);
-    const [modalState, setModalState] = useState<{
-        isOpen: boolean;
-        mode: string;
-        data: Expense | null;
-    }>({
-        isOpen: false,
-        mode: '',
-        data: null
-    });
-    const [editingItem, setEditingItem] = useState<Expense | null>(null);
-    const [viewingItem, setViewingItem] = useState<Expense | null>(null);
-
-    const openModal = (mode: string, data: Expense | null = null) => {
-        setModalState({
-            isOpen: true,
-            mode,
-            data
-        });
-    };
-
-    const closeModal = () => {
-        setModalState({
-            isOpen: false,
-            mode: '',
-            data: null
-        });
-    };
-
+    const { expenses, categories = [], bankAccounts = [], chartOfAccounts = [], summary, auth }: any = usePage().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.search || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key]).length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const [creating, setCreating] = useState(false);
+    const [editingItem, setEditingItem] = useState<any>(null);
+    const [viewingItem, setViewingItem] = useState<any>(null);
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'account.expenses.destroy', defaultMessage: t('Are you sure you want to delete this expense?') });
     useFlashMessages();
 
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'account.expenses.destroy',
-        defaultMessage: t('Are you sure you want to delete this expense?')
-    });
+    const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
+    const rows = (expenses?.data || []) as any[];
+    const total = Number(summary?.total ?? expenses?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || 'desc';
+    const navigate = (extra: Record<string, string | number>) => router.get(route('account.expenses.index'), { ...filters, search: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ category_id: '', bank_account_id: '', chart_of_account_id: '', date_from: '', date_to: '', page: 1 });
+    const views: Array<[string, string]> = [['', 'All expenses'], ...statuses.map(value => [value, label(value)] as [string, string])];
+    const dateRange = filters.date_from && filters.date_to ? `${filters.date_from} - ${filters.date_to}` : '';
 
-    const handleFilter = () => {
-        const filterParams = {...filters};
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.search || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('account.expenses.index'), { ...filters, search: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['expenses'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
-        if (filters.date_range) {
-            const [fromDate, toDate] = filters.date_range.split(' - ');
-            filterParams.date_from = fromDate;
-            filterParams.date_to = toDate;
-        }
-        delete filterParams.date_range;
-
-        router.get(route('account.expenses.index'), {...filterParams, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-
-        const filterParams = {...filters};
-        if (filters.date_range) {
-            const [fromDate, toDate] = filters.date_range.split(' - ');
-            filterParams.date_from = fromDate;
-            filterParams.date_to = toDate;
-        }
-        delete filterParams.date_range;
-
-        router.get(route('account.expenses.index'), {...filterParams, per_page: perPage, sort: field, direction, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({ search: '', category_id: '', status: '', date_range: '', bank_account_id: '' });
-        router.get(route('account.expenses.index'), {per_page: perPage, view: viewMode});
-    };
-
-    const tableColumns = [
-        {
-            key: 'expense_number',
-            header: t('Expense Number'),
-            sortable: true,
-            render: (value: string, expense: Expense) => (
-                <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(expense)}>{value}</span>
-            )
-        },
-        {
-            key: 'expense_date',
-            header: t('Date'),
-            sortable: true,
-            render: (value: string) => formatDate(value)
-        },
-        {
-            key: 'category.category_name',
-            header: t('Category'),
-            render: (value: any, row: Expense) => row.category?.category_name || '-'
-        },
-        {
-            key: 'bank_account.account_name',
-            header: t('Bank Account'),
-            render: (value: any, row: Expense) => row.bank_account?.account_name || '-'
-        },
-        {
-            key: 'chart_of_account.account_name',
-            header: t('Chart of Account'),
-            render: (value: any, row: Expense) => row.chart_of_account ? `${row.chart_of_account.account_code} - ${row.chart_of_account.account_name}` : '-'
-        },
-        {
-            key: 'amount',
-            header: t('Amount'),
-            sortable: true,
-            render: (value: string) => formatCurrency(value)
-        },
-        {
-            key: 'reference_number',
-            header: t('Reference'),
-            render: (value: string) => value || '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: true,
-            render: (value: string) => (
-                <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'posted' ? 'bg-green-100 text-green-800' :
-                    value === 'approved' ? 'bg-blue-100 text-blue-800' :
-                    'bg-gray-100 text-gray-800'
-                }`}>
-                    {value === 'posted' ? t('Posted') :
-                     value === 'approved' ? t('Approved') :
-                     t('Draft')}
-                </span>
-            )
-        },
-        {
-            key: 'approved_by.name',
-            header: t('Approved By'),
-            render: (value: any, row: Expense) => row.approved_by?.name || '-'
-        },
-        {
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, expense: Expense) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {expense.status === 'draft' && auth.user.permissions.includes('approve-expenses') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.expenses.approve', expense.id))} className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700">
-                                        <CheckCircle className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Approve')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {expense.status === 'approved' && auth.user.permissions.includes('post-expenses') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.expenses.post', expense.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <CheckCircle className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Post')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user.permissions.includes('view-expenses') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(expense)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {expense.status === 'draft' && (
-                            <>
-                                {auth.user.permissions.includes('edit-expenses') && (
-                                    <Tooltip delayDuration={0}>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(expense)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                <Edit className="h-4 w-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t('Edit')}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                                {auth.user.permissions.includes('delete-expenses') && (
-                                    <Tooltip delayDuration={0}>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(expense.id)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{t('Delete')}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                            </>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }
-    ];
-
-    return (
-        <AuthenticatedLayout
-            breadcrumbs={[
-                {label: t('Accounting'), url: route('account.index')},
-                {label: t('Expenses')}
-            ]}
-            pageTitle={t('Manage Expenses')}
-            pageActions={
-                <div className="flex items-center gap-2">
-                    {auth.user.permissions.includes('create-expenses') && (
-                    <TooltipProvider>
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                    )}
-                </div>
-            }
-        >
-            <Head title={t('Expenses')} />
-
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search || ''}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search expenses...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="account.expenses.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="account.expenses.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.category_id, filters.status, filters.date_range, filters.bank_account_id].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
-                                <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by category')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {categories.map((category) => (
-                                            <SelectItem key={category.id} value={category.id.toString()}>
-                                                {category.category_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="draft">{t('Draft')}</SelectItem>
-                                        <SelectItem value="approved">{t('Approved')}</SelectItem>
-                                        <SelectItem value="posted">{t('Posted')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
-                                <DateRangePicker
-                                    value={filters.date_range}
-                                    onChange={(value) => setFilters({...filters, date_range: value})}
-                                    placeholder={t('Select date range')}
-                                />
-                            </div>
-                            {auth.user?.permissions?.includes('manage-bank-accounts') && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Bank Account')}</label>
-                                    <Select value={filters.bank_account_id} onValueChange={(value) => setFilters({...filters, bank_account_id: value})}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('Filter by bank account')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {bankAccounts.map((account) => (
-                                                <SelectItem key={account.id} value={account.id.toString()}>
-                                                    {account.account_name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={expenses.data || expenses}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={DollarSign}
-                                            title={t('No expenses found')}
-                                            description={t('Get started by creating your first expense.')}
-                                            hasFilters={!!(filters.search || filters.category_id || filters.status || filters.date_range || filters.bank_account_id)}
-                                            onClearFilters={clearFilters}
-                                            onCreateClick={auth.user.permissions.includes('create-expenses') ? () => openModal('add') : undefined}
-                                            createButtonText={t('Create Expense')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {(expenses.data || expenses).length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-5 gap-4">
-                                    {(expenses.data || expenses).map((expense: Expense) => (
-                                        <Card key={expense.id} className="border border-gray-200 flex flex-col">
-                                            <div className="p-4 flex-1">
-                                                <div className="mb-3">
-                                                    <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(expense)}>{expense.expense_number}</h3>
-                                                </div>
-
-                                                <div className="space-y-3 mb-3">
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Category')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{expense.category?.category_name}</p>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(expense.expense_date)}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Bank Account')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{expense.bank_account?.account_name || '-'}</p>
-                                                        </div>
-                                                    </div>
-                                                    {expense.chart_of_account && (
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Chart of Account')}</p>
-                                                            <p className="text-xs text-gray-900">{expense.chart_of_account.account_code} - {expense.chart_of_account.account_name}</p>
-                                                        </div>
-                                                    )}
-                                                    <div className="bg-gray-50 rounded-lg p-3">
-                                                        <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Amount')}</span>
-                                                            <span className="text-lg font-bold text-green-600">{formatCurrency(expense.amount)}</span>
-                                                        </div>
-                                                    </div>
-                                                    {expense.reference_number && (
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Reference')}</p>
-                                                            <p className="text-xs text-gray-900">{expense.reference_number}</p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
-                                                <span className={`px-2 py-1 rounded-full text-sm ${
-                                                    expense.status === 'posted' ? 'bg-green-100 text-green-800' :
-                                                    expense.status === 'approved' ? 'bg-blue-100 text-blue-800' :
-                                                    'bg-gray-100 text-gray-800'
-                                                }`}>
-                                                    {expense.status === 'posted' ? t('Posted') :
-                                                     expense.status === 'approved' ? t('Approved') :
-                                                     t('Draft')}
-                                                </span>
-                                                <div className="flex gap-1">
-                                                    <TooltipProvider>
-                                                        {expense.status === 'draft' && auth.user.permissions.includes('approve-expenses') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.expenses.approve', expense.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <CheckCircle className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Approve')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {expense.status === 'approved' && auth.user.permissions.includes('post-expenses') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.expenses.post', expense.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <CheckCircle className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Post')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user.permissions.includes('view-expenses') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(expense)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {expense.status === 'draft' && (
-                                                            <>
-                                                                {auth.user.permissions.includes('edit-expenses') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(expense)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                                <Edit className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('Edit')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {auth.user.permissions.includes('delete-expenses') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(expense.id)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                                                                <Trash2 className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('Delete')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                            </>
-                                                        )}
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))}
-                                </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={DollarSign}
-                                    title={t('No expenses found')}
-                                    description={t('Get started by creating your first expense.')}
-                                    hasFilters={!!(filters.search || filters.category_id || filters.status || filters.date_range || filters.bank_account_id)}
-                                    onClearFilters={clearFilters}
-                                    onCreateClick={auth.user.permissions.includes('create-expenses') ? () => openModal('add') : undefined}
-                                    createButtonText={t('Create Expense')}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={expenses}
-                        routeName="account.expenses.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
-                    />
-                </CardContent>
-            </Card>
-
-            <Dialog open={modalState.isOpen} onOpenChange={closeModal}>
-                {modalState.mode === 'add' && (
-                    <Create
-                        categories={categories}
-                        bankAccounts={bankAccounts}
-                        chartOfAccounts={chartOfAccounts}
-                        onSuccess={closeModal}
-                    />
-                )}
-            </Dialog>
-
-            <Dialog open={!!editingItem} onOpenChange={() => setEditingItem(null)}>
-                {editingItem && (
-                    <EditExpense
-                        expense={editingItem}
-                        categories={categories}
-                        bankAccounts={bankAccounts}
-                        chartOfAccounts={chartOfAccounts}
-                        onSuccess={() => setEditingItem(null)}
-                    />
-                )}
-            </Dialog>
-
-            <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
-                {viewingItem && <View expense={viewingItem} />}
-            </Dialog>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Expense')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
-        </AuthenticatedLayout>
+    const select = (key: string, text: string, options: Array<[string, string]>, anyLabel: string) => (
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{text}</span><select value={filters[key] || ''} onChange={e => navigate({ [key]: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{anyLabel}</option>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
     );
+
+    const newButton = can('create-expenses') ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="mr-2 h-4 w-4" />{t('New expense')}</Button> : undefined;
+
+    return <AuthenticatedLayout breadcrumbs={[{ label: t('Accounting'), url: route('account.index') }, { label: t('Expenses') }]} pageTitle={t('Expenses')} pageActions={newButton}>
+        <Head title={t('Expenses')} />
+        <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+            <SummaryCards label={t('Expense summary')} cards={[
+                { label: t('Expenses'), value: total, icon: ReceiptText, tone: 'blue', show: total > 0 },
+                { label: t('Waiting for approval'), value: summary?.to_approve ?? 0, icon: CheckCircle2, tone: 'amber', highlight: true, show: (summary?.to_approve ?? 0) > 0 },
+                { label: t('Approved, not posted'), value: summary?.to_post ?? 0, icon: Send, tone: 'violet', show: (summary?.to_post ?? 0) > 0 },
+                { label: t('Spent this month'), value: formatCurrency(summary?.spent_this_month ?? 0), icon: Wallet, tone: 'emerald', show: Number(summary?.spent_this_month ?? 0) > 0 },
+            ]} />
+
+            <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                    <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                        <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search by number, reference, description, category or bank')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                        {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                    </form>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort expenses')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, text]) => <option key={value} value={value}>{t(`Sort: ${text}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                        <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                        <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
+                    </div>
+                </div>
+                <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Expense views')}>{views.map(([value, text]) => <button key={text} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(text)}</button>)}</div>
+                {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                    {select('category_id', t('Category'), categories.map((category: any) => [String(category.id), category.category_name]), t('Any category'))}
+                    {can('manage-bank-accounts') && select('bank_account_id', t('Paid from'), bankAccounts.map((account: any) => [String(account.id), account.account_name]), t('Any bank account'))}
+                    {select('chart_of_account_id', t('Expense account'), chartOfAccounts.map((account: any) => [String(account.id), `${account.account_code} - ${account.account_name}`]), t('Any expense account'))}
+                    <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Expense date')}</span><DateRangePicker value={dateRange} onChange={(value: string) => { const [from = '', to = ''] = (value || '').split(' - '); navigate({ date_from: from, date_to: to, page: 1 }); }} placeholder={t('Select date range')} /></label>
+                    <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                </div>}
+            </CardContent></Card>
+
+            <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                <div className="hidden grid-cols-[minmax(0,1.3fr)_108px_minmax(0,1.5fr)_124px_minmax(0,.85fr)_136px] gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>{t('Expense')}</span><span>{t('Date')}</span><span>{t('Accounts')}</span><span className="text-right">{t('Amount')}</span><span>{t('Status')}</span><span /></div>
+                <div className="divide-y">
+                    {rows.map(expense => {
+                        const isDraft = expense.status === 'draft';
+                        return <div key={expense.id} role="button" tabIndex={0} onClick={() => setViewingItem(expense)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setViewingItem(expense); }} className="group grid cursor-pointer gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:grid-cols-[minmax(0,1.3fr)_108px_minmax(0,1.5fr)_124px_minmax(0,.85fr)_136px] xl:items-center xl:px-6 xl:py-4">
+                            <div className="flex min-w-0 items-center gap-3.5"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><ReceiptText className="h-5 w-5" /></span><div className="min-w-0"><p className="break-all font-semibold leading-snug text-slate-900 group-hover:text-primary">{expense.expense_number}</p><p className="mt-0.5 truncate text-xs font-medium text-slate-600" title={expense.category?.category_name || ''}>{expense.category?.category_name || t('No category')}</p>{(expense.reference_number || expense.description) && <p className="mt-0.5 line-clamp-1 break-words text-xs text-slate-500" title={[expense.reference_number, expense.description].filter(Boolean).join(' · ')}>{expense.reference_number ? `${t('Ref')} ${expense.reference_number}` : ''}{expense.reference_number && expense.description ? ' · ' : ''}{expense.description || ''}</p>}</div></div>
+                            <div className="flex items-center gap-2 text-sm text-slate-700"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="whitespace-nowrap">{expense.expense_date ? formatDate(expense.expense_date) : '-'}</span></div>
+                            <div className="min-w-0 space-y-1 text-sm text-slate-700"><p className="flex min-w-0 items-start gap-2"><Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="min-w-0 break-words" title={t('Paid from')}>{expense.bank_account?.account_name || t('No bank account')}</span></p><p className="flex min-w-0 items-start gap-2"><BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="min-w-0 break-words" title={t('Expense account')}>{expense.chart_of_account ? <><span className="text-slate-500">{expense.chart_of_account.account_code}</span> {expense.chart_of_account.account_name}</> : t('No expense account')}</span></p></div>
+                            <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 xl:hidden">{t('Amount')}</span><strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900">{amountText(expense.amount, expense.currency_code)}</strong></div>
+                            <div className="min-w-0"><Pill value={expense.status || 'draft'} t={t} />{expense.approved_by?.name && <p className="mt-1 truncate text-xs text-slate-500" title={expense.approved_by.name}>{t('by')} {expense.approved_by.name}</p>}</div>
+                            <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                {isDraft && can('approve-expenses') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50" title={t('Approve')} aria-label={t('Approve expense')} onClick={() => router.post(route('account.expenses.approve', expense.id), {}, { preserveScroll: true })}><CheckCircle2 className="h-4 w-4 text-emerald-600" /></Button>}
+                                {expense.status === 'approved' && can('post-expenses') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50" title={t('Post')} aria-label={t('Post expense')} onClick={() => router.post(route('account.expenses.post', expense.id), {}, { preserveScroll: true })}><Send className="h-4 w-4 text-blue-600" /></Button>}
+                                {isDraft && can('edit-expenses') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('Edit')} aria-label={t('Edit expense')} onClick={() => setEditingItem(expense)}><Edit className="h-4 w-4" /></Button>}
+                                {isDraft && can('delete-expenses') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50" title={t('Delete')} aria-label={t('Delete expense')} onClick={() => openDeleteDialog(expense.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                {can('view-expenses') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View expense')} onClick={() => setViewingItem(expense)}><Eye className="h-4 w-4" /></Button>}
+                            </div>
+                        </div>;
+                    })}
+                    {!rows.length && <div className="p-14 text-center"><ReceiptText className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No expenses found')}</p><p className="mt-1 text-sm text-muted-foreground">{search || activeView || activeFilterCount ? t('Adjust your search or filters.') : t('Get started by creating your first expense.')}</p>{can('create-expenses') && <Button size="sm" className="mt-4" onClick={() => setCreating(true)}><Plus className="mr-2 h-4 w-4" />{t('New expense')}</Button>}</div>}
+                </div>
+                {(expenses?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 px-3"><Pagination data={expenses} onPageChange={page => navigate({ page })} /></div>}
+            </Card>
+        </div>
+
+        <Dialog open={creating} onOpenChange={setCreating}>
+            {creating && <Create categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} onSuccess={() => setCreating(false)} />}
+        </Dialog>
+        <Dialog open={!!editingItem} onOpenChange={() => setEditingItem(null)}>
+            {editingItem && <EditExpense expense={editingItem} categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} onSuccess={() => setEditingItem(null)} />}
+        </Dialog>
+        <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
+            {viewingItem && <View expense={viewingItem} />}
+        </Dialog>
+        <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Expense')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
+    </AuthenticatedLayout>;
 }

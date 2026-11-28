@@ -55,8 +55,26 @@ class PromotionController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            // Company-wide totals for the summary cards, limited exactly like the list above.
+            $promotionScope = Promotion::query()->where(function ($q) {
+                if (Auth::user()->can('manage-any-promotions')) {
+                    $q->where('created_by', creatorId());
+                } elseif (Auth::user()->can('manage-own-promotions')) {
+                    $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id())->where('status', 'approved');
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+            $summary = [
+                'total' => (clone $promotionScope)->count(),
+                'pending' => (clone $promotionScope)->where('status', 'pending')->count(),
+                'approved_this_year' => (clone $promotionScope)->where('status', 'approved')->whereYear('effective_date', now()->year)->count(),
+                'employees_promoted' => (clone $promotionScope)->where('status', 'approved')->distinct()->count('employee_id'),
+            ];
+
             return Inertia::render('Hrm/Promotions/Index', [
                 'promotions' => $promotions,
+                'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'branches' => Branch::where('created_by', creatorId())->select('id', 'branch_name')->get(),
                 'departments' => Department::where('created_by', creatorId())->select('id', 'department_name', 'branch_id')->get(),

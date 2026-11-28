@@ -13,7 +13,8 @@ class PurchaseOrder extends Model
 
     protected $guarded = [];
     protected $casts = [
-        'order_date' => 'date', 'expected_delivery_date' => 'date',
+        // Sent to the browser as plain Y-m-d: a UTC timestamp made the edit form save the day before.
+        'order_date' => 'date:Y-m-d', 'expected_delivery_date' => 'date:Y-m-d',
         'billing_address' => 'array', 'delivery_address' => 'array',
         'approved_at' => 'datetime', 'issued_at' => 'datetime', 'closed_at' => 'datetime',
         'exchange_rate' => 'decimal:8', 'base_amount' => 'decimal:2', 'subtotal' => 'decimal:2',
