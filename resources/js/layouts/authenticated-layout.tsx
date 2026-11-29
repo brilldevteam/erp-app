@@ -11,6 +11,9 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { NavUser } from "@/components/nav-user";
+import { useWorkspaceMode } from "@/hooks/use-workspace";
+import { AppSwitcher } from "@/components/workspace/app-switcher";
+import { CommandPalette } from "@/components/workspace/command-palette";
 import { usePage, Head, Link, router } from "@inertiajs/react";
 import { PageProps } from "@/types";
 import { BrandProvider, useBrand } from "@/contexts/brand-context";
@@ -43,6 +46,7 @@ function AuthenticatedLayoutContent({
     const { auth, companyAllSetting, adminAllSetting } = usePage<PageProps>().props as any;
     const { settings } = useBrand();
     useFavicon();
+    const workspaceOn = useWorkspaceMode().mode === 'workspace';
 
     const generalAlerts = useFormFields('generalAlert', {}, () => {}, {});
 
@@ -83,6 +87,8 @@ function AuthenticatedLayoutContent({
                     <div className={`flex min-w-0 flex-1 items-center gap-1 sm:gap-2 ${ settings.layoutDirection === "rtl" ? "order-2 flex-row-reverse" : "order-1" }`} >
                         {/* SidebarTrigger */}
                         <SidebarTrigger className={`-ml-1 ${ settings.layoutDirection === "rtl" ? "order-3" : "order-1" }`} />
+
+                        {workspaceOn && <div className="order-2"><AppSwitcher /></div>}
 
                         {/* Separator */}
                         {!hideBreadcrumbs && <Separator orientation="vertical" className="order-2 hidden h-4 sm:block" />}
@@ -147,6 +153,7 @@ function AuthenticatedLayoutContent({
             </SidebarInset>
         </SidebarProvider>
         <CookieConsent settings={adminAllSetting || {}} />
+        {workspaceOn && <CommandPalette />}
         <HelpdeskPopupNotifications />
         {generalAlerts.map((alert) => (
             <div key={alert.id}>{alert.component}</div>

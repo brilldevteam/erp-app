@@ -1,0 +1,169 @@
+import {
+    Boxes, Calculator, CalendarDays, FolderKanban, LifeBuoy, Receipt, ShoppingCart, SlidersHorizontal, Store, Target, UsersRound, Wrench,
+    type LucideIcon,
+} from 'lucide-react';
+import type { NavItem } from '@/types';
+import data from './module-rules.json';
+
+/*
+ * The workspace navigation: every menu page belongs to one app (module). The grouping lives in module-rules.json;
+ * this file turns the user's permission-filtered menu into apps with sections. No page or URL moves.
+ */
+
+export type Tone = 'blue' | 'amber' | 'emerald' | 'violet' | 'teal' | 'rose' | 'slate';
+
+interface ModuleDef {
+    id: string;
+    name: string;
+    blurb: string;
+    icon: string;
+    tone: Tone;
+    groups: string[];
+    hidden?: boolean;
+}
+
+type Rule = [prefix: string, moduleId: string, group: string];
+
+const icons: Record<string, LucideIcon> = {
+    Receipt, ShoppingCart, Boxes, Store, Calculator, UsersRound, Target, FolderKanban, CalendarDays, LifeBuoy, SlidersHorizontal, Wrench,
+};
+
+/** Icon tile colours per tone (literal classes so Tailwind keeps them). */
+export const toneClasses: Record<Tone, string> = {
+    blue: 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300',
+    amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+    emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300',
+    violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300',
+    teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
+    rose: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300',
+    slate: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const MODULES = data.modules as ModuleDef[];
+const DASHBOARDS = new Set<string>(data.dashboards);
+// Longest prefix first, so '/account/customers' wins over '/account'.
+const RULES = [...(data.rules as Rule[])].sort((a, b) => b[0].length - a[0].length);
+
+export interface WorkspaceLeaf {
+    title: string;
+    href: string;
+    path: string;
+    moduleId: string;
+    group: string | null;
+    isDashboard: boolean;
+}
+
+export interface WorkspaceSection {
+    label: string;
+    items: WorkspaceLeaf[];
+}
+
+export interface WorkspaceModule {
+    id: string;
+    name: string;
+    blurb: string;
+    icon: LucideIcon;
+    tone: Tone;
+    hidden: boolean;
+    dashboard: WorkspaceLeaf | null;
+    sections: WorkspaceSection[];
+    /** Every page of the app, dashboard first. */
+    pages: WorkspaceLeaf[];
+    /** Where the app opens: its dashboard, otherwise its first page. */
+    href: string;
+}
+
+/** The path of a menu link on this site, or null for an external link. */
+export function pathOf(href?: string): string | null {
+    if (!href) return null;
+    try {
+        const url = new URL(href, window.location.origin);
+        if (url.origin !== window.location.origin) return null;
+        return url.pathname.replace(/\/+$/, '') || '/';
+    } catch {
+        return null;
+    }
+}
+
+const matches = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/');
+
+/** Which app (and group) a page belongs to, from its URL. */
+export function ruleFor(path: string): { moduleId: string; group: string | null; isDashboard: boolean } | null {
+    const rule = RULES.find(([prefix]) => matches(path, prefix));
+    if (!rule) return null;
+
+    return { moduleId: rule[1], group: DASHBOARDS.has(path) ? null : rule[2], isDashboard: DASHBOARDS.has(path) };
+}
+
+function flatten(items: NavItem[], out: NavItem[] = []): NavItem[] {
+    items.forEach(item => {
+        if (item.href) out.push(item);
+        if (item.children?.length) flatten(item.children, out);
+    });
+    return out;
+}
+
+/** Turns the user's permission-filtered menu into apps. Pages the rules do not know about go to Admin, under More. */
+export function buildWorkspace(menu: NavItem[], t: (key: string) => string): WorkspaceModule[] {
+    const seen = new Set<string>();
+    const byModule = new Map<string, WorkspaceLeaf[]>();
+
+    flatten(menu).forEach(item => {
+        const path = pathOf(item.href);
+        if (!path || path === '/dashboard' || seen.has(path)) return;
+        seen.add(path);
+
+        const rule = ruleFor(path);
+        const leaf: WorkspaceLeaf = {
+            title: rule?.isDashboard ? t('Dashboard') : item.title,
+            href: item.href as string,
+            path,
+            moduleId: rule?.moduleId ?? 'admin',
+            group: rule ? rule.group : 'More',
+            isDashboard: Boolean(rule?.isDashboard),
+        };
+        if (!rule && import.meta.env?.DEV) {
+            console.warn('[workspace] No app rule for', path, '- shown under Admin > More. Add it to module-rules.json.');
+        }
+        byModule.set(leaf.moduleId, [...(byModule.get(leaf.moduleId) ?? []), leaf]);
+    });
+
+    return MODULES.filter(def => byModule.has(def.id)).map(def => {
+        const leaves = byModule.get(def.id) as WorkspaceLeaf[];
+        const dashboard = leaves.find(l => l.isDashboard) ?? null;
+        const labels = [...def.groups, ...leaves.map(l => l.group).filter((g): g is string => Boolean(g))];
+        const sections = Array.from(new Set(labels))
+            .map(label => ({ label: t(label), items: leaves.filter(l => !l.isDashboard && l.group === label) }))
+            .filter(section => section.items.length > 0);
+        const pages = [...(dashboard ? [dashboard] : []), ...sections.flatMap(s => s.items)];
+
+        return {
+            id: def.id,
+            name: t(def.name),
+            blurb: t(def.blurb),
+            icon: icons[def.icon] ?? Boxes,
+            tone: def.tone,
+            hidden: Boolean(def.hidden),
+            dashboard,
+            sections,
+            pages,
+            href: pages[0].href,
+        };
+    });
+}
+
+/** The app and page the current URL belongs to. Pages that are not in the menu still resolve through the rules. */
+export function currentLocation(modules: WorkspaceModule[], pathname: string): { module: WorkspaceModule; leaf: WorkspaceLeaf | null } | null {
+    const path = pathname.replace(/\/+$/, '') || '/';
+    let best: { module: WorkspaceModule; leaf: WorkspaceLeaf } | null = null;
+
+    modules.forEach(module => module.pages.forEach(leaf => {
+        if (matches(path, leaf.path) && (!best || leaf.path.length > best.leaf.path.length)) best = { module, leaf };
+    }));
+    if (best) return best;
+
+    const rule = ruleFor(path);
+    const module = rule ? modules.find(m => m.id === rule.moduleId) : undefined;
+
+    return module ? { module, leaf: null } : null;
+}

@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { Link } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, ChevronDown, Home, LayoutDashboard, Search } from 'lucide-react';
+import {
+    SidebarGroup, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar,
+} from '@/components/ui/sidebar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useWorkspace } from '@/hooks/use-workspace';
+import { toneClasses, type WorkspaceModule } from '@/utils/workspace/modules';
+
+export const openPalette = () => window.dispatchEvent(new Event('wazely-open-palette'));
+
+function AppTile({ module, className = '' }: { module: WorkspaceModule; className?: string }) {
+    const Icon = module.icon;
+    return <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneClasses[module.tone]} ${className}`}><Icon className="h-4 w-4" /></span>;
+}
+
+/** The sidebar of the workspace navigation: the pages of the app you are in, or the list of apps. */
+export function WorkspaceNav() {
+    const { t } = useTranslation();
+    const { state } = useSidebar();
+    const { visibleModules, here } = useWorkspace();
+    const [open, setOpen] = useState<Record<string, boolean>>({});
+
+    const searchButton = (
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <SidebarMenuButton tooltip={t('Search')} onClick={openPalette} className="h-10 rounded-xl px-3 text-sm text-slate-500">
+                    <Search className="h-4 w-4" />
+                    <span>{t('Search pages')}</span>
+                    <kbd className="ml-auto rounded border border-slate-200 px-1.5 text-[10px] font-semibold text-slate-400 group-data-[collapsible=icon]:hidden">Ctrl K</kbd>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+    );
+
+    // Collapsed to icons, or not inside an app: show the apps.
+    if (state === 'collapsed' || !here) {
+        return (
+            <SidebarGroup className="gap-1 p-0">
+                {searchButton}
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild tooltip={t('Home')} className="h-10 rounded-xl px-3 text-sm font-medium">
+                            <Link href={route('workspace.home')}><Home className="h-4 w-4" /><span>{t('Home')}</span></Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    {visibleModules.map(module => (
+                        <SidebarMenuItem key={module.id}>
+                            <SidebarMenuButton asChild tooltip={module.name} isActive={here?.module.id === module.id} className="h-10 rounded-xl px-2 text-sm font-medium">
+                                <Link href={module.href}><AppTile module={module} className="h-7 w-7" /><span>{module.name}</span></Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    ))}
+                </SidebarMenu>
+            </SidebarGroup>
+        );
+    }
+
+    const { module, leaf } = here;
+    const dashboard = module.dashboard;
+
+    return (
+        <SidebarGroup className="gap-1 p-0">
+            {searchButton}
+            <Link href={route('workspace.home')} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-primary">
+                <ArrowLeft className="h-3.5 w-3.5" />{t('All apps')}
+            </Link>
+            <div className="flex items-center gap-3 px-3 pb-2 pt-1">
+                <AppTile module={module} className="h-9 w-9" />
+                <span className="text-base font-semibold text-slate-900 dark:text-white">{module.name}</span>
+            </div>
+            <SidebarMenu>
+                {dashboard && (
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive={leaf?.href === dashboard.href} className="h-9 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-primary/10 data-[active=true]:text-primary">
+                            <Link href={dashboard.href}><LayoutDashboard className="h-4 w-4" /><span>{dashboard.title}</span></Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                )}
+                {module.sections.map((section, index) => {
+                    const key = `${module.id}|${section.label}`;
+                    const active = section.items.some(item => item.href === leaf?.href);
+                    const isOpen = active || (open[key] ?? (index < 2 || module.sections.length <= 3));
+                    return (
+                        <Collapsible key={key} open={isOpen} onOpenChange={value => setOpen(current => ({ ...current, [key]: value }))} className="group/collapsible">
+                            <SidebarMenuItem>
+                                <CollapsibleTrigger asChild>
+                                    <SidebarMenuButton className="mt-1 h-8 rounded-lg px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:bg-transparent hover:text-slate-600">
+                                        <span>{section.label}</span>
+                                        <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
+                                    </SidebarMenuButton>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <SidebarMenuSub className="mx-0 border-l-0 px-0">
+                                        {section.items.map(item => (
+                                            <SidebarMenuSubItem key={item.path} className="before:hidden after:hidden">
+                                                <SidebarMenuSubButton asChild isActive={leaf?.href === item.href} className="h-9 rounded-lg px-3 text-sm data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary">
+                                                    <Link href={item.href}><span>{item.title}</span></Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        ))}
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </SidebarMenuItem>
+                        </Collapsible>
+                    );
+                })}
+            </SidebarMenu>
+        </SidebarGroup>
+    );
+}

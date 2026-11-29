@@ -30,6 +30,7 @@ use App\Http\Controllers\HelpdeskReplyController;
 use App\Http\Controllers\HelpdeskPopupNotificationController;
 use App\Http\Controllers\SupportAgentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\MessengerController;
@@ -87,6 +88,7 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
     // })->name('dashboard');
 
     Route::get('dashboard', [HomeController::class, 'Dashboard'])->name('dashboard');
+    Route::get('workspace', [WorkspaceController::class, 'index'])->name('workspace.home');
 
     // Profile management routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

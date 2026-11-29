@@ -8,6 +8,7 @@ import {
   Sun,
   Monitor,
   ShieldCheck,
+  LayoutGrid,
 } from "lucide-react"
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './language-switcher'
@@ -38,6 +39,7 @@ import {useTheme} from "next-themes";
 import { Button } from "@/components/ui/button";
 import { getImagePath } from "@/utils/helpers";
 import React from "react";
+import { useWorkspaceMode } from "@/hooks/use-workspace";
 import { PageProps } from "@/types";
 
 
@@ -53,6 +55,7 @@ export function NavUser({
   const {setTheme} = useTheme()
   const { i18n, t } = useTranslation()
   const { auth } = usePage<PageProps>().props
+  const { mode: navMode, eligible, setMode: setNavMode } = useWorkspaceMode()
 
   React.useEffect(() => {
     if (user.lang) {
@@ -111,6 +114,15 @@ export function NavUser({
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
+          {eligible && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="cursor-pointer" onClick={() => setNavMode(navMode === 'workspace' ? 'classic' : 'workspace')}>
+                <LayoutGrid className="mr-2 h-4 w-4" />
+                {navMode === 'workspace' ? t('Use the classic menu') : t('Try the workspace menu (beta)')}
+              </DropdownMenuItem>
+            </>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/20">
             <Link
@@ -202,6 +214,15 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            {eligible && (
+              <>
+                <DropdownMenuItem onClick={() => setNavMode(navMode === 'workspace' ? 'classic' : 'workspace')}>
+                  <LayoutGrid className="mr-2 h-4 w-4" />
+                  {navMode === 'workspace' ? t('Use the classic menu') : t('Try the workspace menu (beta)')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuGroup>
               <DropdownMenuLabel className="px-2 py-1.5 text-sm font-semibold">{t('Language')}</DropdownMenuLabel>
               <div className="px-2">

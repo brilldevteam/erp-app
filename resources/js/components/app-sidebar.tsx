@@ -21,6 +21,8 @@ import {Link, usePage} from "@inertiajs/react";
 import {PageProps} from "@/types";
 import { allMenuItems } from "@/utils/menu";
 import { useBrand } from "@/contexts/brand-context";
+import { useWorkspaceMode } from "@/hooks/use-workspace";
+import { WorkspaceNav } from "@/components/workspace/workspace-nav";
 
 
 
@@ -28,6 +30,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { auth } = usePage<PageProps>().props;
     const { settings, getCompleteSidebarProps, getLogoSrc } = useBrand();
     const [searchQuery, setSearchQuery] = React.useState("");
+    const { mode } = useWorkspaceMode();
+    const workspace = mode === 'workspace';
     const scrollRef = React.useRef<HTMLDivElement>(null);
 
     // Preserve scroll position on navigation
@@ -59,7 +63,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="h-12 rounded-xl hover:bg-slate-50 group-data-[collapsible=icon]:justify-center dark:hover:bg-slate-900">
-              <Link href={route('dashboard')} className="flex items-center justify-start px-1">
+              <Link href={workspace ? route('workspace.home') : route('dashboard')} className="flex items-center justify-start px-1">
                 {/* Logo for expanded sidebar */}
                 <div className="group-data-[collapsible=icon]:hidden flex items-center">
                   {(() => {
@@ -103,7 +107,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="px-2 group-data-[collapsible=icon]:px-2">
+        {!workspace && <div className="px-2 group-data-[collapsible=icon]:px-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-data-[collapsible=icon]:hidden" />
             <SidebarInput
@@ -113,10 +117,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               className="h-10 rounded-xl border-slate-200 bg-slate-50/80 pl-9 text-sm shadow-none placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 group-data-[collapsible=icon]:hidden dark:border-slate-800 dark:bg-slate-900/70"
             />
           </div>
-        </div>
+        </div>}
       </SidebarHeader>
       <SidebarContent ref={scrollRef} onScroll={handleScroll} className="px-2 pb-4">
-        <NavMain items={allMenuItems()} searchQuery={searchQuery} />
+        {workspace ? <WorkspaceNav /> : <NavMain items={allMenuItems()} searchQuery={searchQuery} />}
       </SidebarContent>
       <SidebarFooter className="border-t border-slate-200/80 px-3 py-3 group-data-[collapsible=icon]:px-2 dark:border-slate-800">
         <NavUser user={auth.user} />
