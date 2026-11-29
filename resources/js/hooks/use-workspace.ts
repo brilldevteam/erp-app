@@ -5,8 +5,9 @@ import { allMenuItems } from '@/utils/menu';
 import { buildWorkspace, currentLocation, type WorkspaceLeaf, type WorkspaceModule } from '@/utils/workspace/modules';
 
 /*
- * The workspace navigation is an opt-in preview. Each person chooses it for themselves (stored in this browser),
- * and the classic menu stays the default. `?nav=workspace` or `?nav=classic` in the address switches it.
+ * The workspace navigation. Each person can choose it for themselves (stored in this browser); a person who has not
+ * chosen gets the company default (set by a company admin, shared from the server). `?nav=workspace` or `?nav=classic`
+ * in the address switches it. The classic menu is always available.
  */
 
 export type NavMode = 'classic' | 'workspace';
@@ -15,36 +16,43 @@ const MODE_KEY = 'wazely-nav-mode';
 const RECENT_KEY = 'wazely-recent-pages';
 const CHANGED = 'wazely-nav-changed';
 
-function readMode(): NavMode {
+/** The person's own choice, or null when they have not made one. */
+function readChoice(): NavMode | null {
     try {
-        return window.localStorage.getItem(MODE_KEY) === 'workspace' ? 'workspace' : 'classic';
+        const value = window.localStorage.getItem(MODE_KEY);
+        return value === 'workspace' || value === 'classic' ? value : null;
     } catch {
-        return 'classic';
+        return null;
     }
 }
 
-function writeMode(mode: NavMode) {
+function store(mode: NavMode) {
     try {
         window.localStorage.setItem(MODE_KEY, mode);
     } catch {
         // storage can be blocked; the choice then lasts until the page is reloaded
     }
+}
+
+function writeMode(mode: NavMode) {
+    store(mode);
     window.dispatchEvent(new Event(CHANGED));
 }
 
 export function useWorkspaceMode() {
-    const { auth } = usePage<{ auth: { user?: { roles?: string[] } } }>().props;
+    const { auth, workspaceNav } = usePage<{ auth: { user?: { roles?: string[] } }; workspaceNav?: { default?: NavMode; canManage?: boolean } }>().props;
     // Platform admins have their own menu, so the workspace is for company users only.
     const eligible = !auth?.user?.roles?.includes('superadmin');
-    const [mode, setMode] = useState<NavMode>(() => {
-        if (typeof window === 'undefined') return 'classic';
+    const companyDefault: NavMode = workspaceNav?.default === 'workspace' ? 'workspace' : 'classic';
+    const [choice, setChoice] = useState<NavMode | null>(() => {
+        if (typeof window === 'undefined') return null;
         const wanted = new URLSearchParams(window.location.search).get('nav');
-        if (wanted === 'workspace' || wanted === 'classic') writeMode(wanted);
-        return readMode();
+        if (wanted === 'workspace' || wanted === 'classic') store(wanted); // no event here: other components are rendering
+        return readChoice();
     });
 
     useEffect(() => {
-        const sync = () => setMode(readMode());
+        const sync = () => setChoice(readChoice());
         window.addEventListener(CHANGED, sync);
         window.addEventListener('storage', sync);
         return () => {
@@ -53,7 +61,8 @@ export function useWorkspaceMode() {
         };
     }, []);
 
-    return { mode: eligible ? mode : ('classic' as NavMode), eligible, setMode: writeMode };
+    const mode: NavMode = choice ?? companyDefault;
+    return { mode: eligible ? mode : ('classic' as NavMode), eligible, setMode: writeMode, companyDefault, hasOwnChoice: choice !== null, canManageDefault: !!workspaceNav?.canManage };
 }
 
 export interface RecentPage {

@@ -88,6 +88,10 @@ class HandleInertiaRequests extends Middleware
                     ...app(CentralAISettingsService::class)->availability(),
                 ]
                 : [],
+            // The menu the company opens by default (a plain word) and whether this user may change it. Not a secret.
+            'workspaceNav' => $request->user() && \App\Services\Workspace\WorkspaceDefault::appliesTo($request->user())
+                ? ['default' => \App\Services\Workspace\WorkspaceDefault::get($request->user()), 'canManage' => \App\Services\Workspace\WorkspaceDefault::canManage($request->user())]
+                : ['default' => 'classic', 'canManage' => false],
             'loginBrandSetting' => $request->user() ? [] : $this->getPublicLoginBrandSetting(),
             'imageUrlPrefix' =>  getImageUrlPrefix(),
             'baseUrl' =>  url('/'),

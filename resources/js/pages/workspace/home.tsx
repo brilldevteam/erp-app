@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronRight, Clock, LayoutGrid, Receipt, Search, Store, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Clock, LayoutGrid, Receipt, Search, Store, Wallet, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,13 +21,40 @@ const figureStyle: Record<string, { icon: SummaryCard['icon']; tone: SummaryCard
     'we-owe': { icon: Wallet, tone: 'amber' },
 };
 
+const HINT_KEY = 'wazely-workspace-hint-seen';
+
 const attentionDot = { amber: 'bg-amber-500', rose: 'bg-rose-500', blue: 'bg-blue-500' } as const;
 
 export default function WorkspaceHome({ attention = [], figures = [] }: { attention?: AttentionItem[]; figures?: Figure[] }) {
     const { t } = useTranslation();
     const { auth } = usePage<{ auth: { user: { name: string } } }>().props;
     const { modules, visibleModules, recent } = useWorkspace();
-    const { mode, eligible, setMode } = useWorkspaceMode();
+    const { mode, eligible, setMode, companyDefault, hasOwnChoice, canManageDefault } = useWorkspaceMode();
+
+    // First-run hint: shown once per browser, in the workspace menu only.
+    const [hintSeen, setHintSeen] = useState(() => {
+        try {
+            return window.localStorage.getItem(HINT_KEY) === '1';
+        } catch {
+            return true;
+        }
+    });
+    const dismissHint = () => {
+        setHintSeen(true);
+        try {
+            window.localStorage.setItem(HINT_KEY, '1');
+        } catch {
+            // best effort only
+        }
+    };
+
+    // Signing in lands here (`landing=1`) when the company default is the workspace. A person who chose the classic menu
+    // themselves (kept in their browser) is sent on to the classic dashboard.
+    const arrivedBySignIn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('landing') === '1';
+    const backToClassic = eligible && arrivedBySignIn && mode === 'classic';
+    useEffect(() => {
+        if (backToClassic) router.visit(route('dashboard', { classic: 1 }), { replace: true });
+    }, [backToClassic]);
 
     const byId = new Map(modules.map(module => [module.id, module]));
 
@@ -56,8 +83,26 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                         <h1 className="text-2xl font-semibold text-slate-950 dark:text-white">{greeting}, {auth.user.name.split(' ')[0]}</h1>
                         <p className="mt-1 text-sm text-muted-foreground">{t('Open an app to see only its pages. Press Ctrl K to jump to any page.')}</p>
                     </div>
-                    <Button variant="outline" onClick={openPalette}><Search className="mr-2 h-4 w-4" />{t('Search pages')}<kbd className="ml-3 rounded border px-1.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd></Button>
+                    <Button variant="outline" onClick={openPalette}><Search className="me-2 h-4 w-4" />{t('Search pages')}<kbd className="ms-3 rounded border px-1.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd></Button>
                 </div>
+
+                {eligible && mode === 'workspace' && !hintSeen && (
+                    <Card className="relative rounded-2xl border-primary/30 bg-primary/5 p-4 pe-12" role="note">
+                        <button type="button" onClick={dismissHint} aria-label={t('Dismiss')} className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-primary/10 hover:text-foreground">
+                            <X className="h-4 w-4" />
+                        </button>
+                        <p className="text-sm font-semibold">{t('What changed')}</p>
+                        <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-muted-foreground">
+                            <li>{t('The sidebar now shows only the app you are in. Open another app from Home or from the app button at the top.')}</li>
+                            <li>{t('Press Ctrl K to jump to any page by name.')}</li>
+                            <li>{t('Nothing was removed. You can go back with "Use the classic menu" at the bottom of the sidebar.')}</li>
+                            <li>{t('If something is hard to find, tell your manager the page name and what you expected. Nothing is sent from this screen.')}</li>
+                        </ul>
+                        <Button size="sm" variant="outline" className="mt-3" onClick={dismissHint}>{t('Got it')}</Button>
+                    </Card>
+                )}
+
+                {backToClassic && <p className="text-sm text-muted-foreground">{t('Opening the classic dashboard...')}</p>}
 
                 {onlyApp && <p className="text-sm text-muted-foreground">{t('Opening')} {onlyApp.name}...</p>}
 
@@ -73,6 +118,28 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                     </Card>
                 )}
 
+                {canManageDefault && (
+                    <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+                        <div className="min-w-0 text-sm">
+                            <p className="font-semibold">{t('Menu for your company')}</p>
+                            <p className="text-muted-foreground">
+                                {companyDefault === 'workspace'
+                                    ? t('People who have not chosen a menu for themselves see the workspace menu. Anyone can still switch to the classic menu.')
+                                    : t('People who have not chosen a menu for themselves see the classic menu. Anyone can still try the workspace menu.')}
+                                {hasOwnChoice ? ' ' + t('Your own choice in this browser is kept.') : ''}
+                            </p>
+                        </div>
+                        <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label={t('Menu for your company')}>
+                            {(['classic', 'workspace'] as const).map(option => (
+                                <Button key={option} size="sm" variant={companyDefault === option ? 'default' : 'ghost'} aria-pressed={companyDefault === option}
+                                    onClick={() => companyDefault !== option && router.post(route('workspace.default.update'), { mode: option }, { preserveScroll: true })}>
+                                    {option === 'workspace' ? t('Workspace menu') : t('Classic menu')}
+                                </Button>
+                            ))}
+                        </div>
+                    </Card>
+                )}
+
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                     <section className="space-y-6">
                         {attention.length > 0 && (
@@ -85,7 +152,7 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                                                 <span className={`h-2 w-2 shrink-0 rounded-full ${attentionDot[item.tone]}`} />
                                                 <p className="min-w-0 flex-1 truncate text-sm font-medium">{t(item.label)}</p>
                                                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums dark:bg-slate-800">{item.count.toLocaleString()}</span>
-                                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                                                <ChevronRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
                                             </Link>
                                         ))}
                                     </div>
@@ -101,7 +168,7 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                                     <Link key={module.id} href={module.href} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 transition-colors hover:border-primary hover:shadow-md">
                                         <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
                                         <div className="min-w-0">
-                                            <p className="font-semibold text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
+                                            <p className="break-words font-semibold text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
                                             <p className="mt-0.5 text-[13px] text-muted-foreground">{module.blurb}</p>
                                         </div>
                                         <p className="mt-auto text-xs text-muted-foreground">{module.pages.length} {t('pages')}</p>
@@ -125,7 +192,7 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                                                 <p className="truncate text-sm font-medium">{page.title}</p>
                                                 <p className="truncate text-xs text-muted-foreground">{byId.get(page.moduleId)?.name}</p>
                                             </div>
-                                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                                            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
                                         </Link>
                                     ))}
                                 </div>

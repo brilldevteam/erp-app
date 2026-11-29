@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Workspace\WorkspaceDefault;
 use App\Models\HelpdeskTicket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +22,12 @@ class HomeController extends Controller
 
         if(Auth::user()->type === 'superadmin') {
             return $this->superAdminDashboard();
+        }
+
+        // Company default menu is "workspace": sign-in lands on Home (the one-app skip then applies). `classic=1` is sent by
+        // Home for people who chose the classic menu themselves (that choice lives in their browser), so it never loops.
+        if (! $request->boolean('classic') && ! Auth::user()->hasRole('production-client') && WorkspaceDefault::get(Auth::user()) === 'workspace') {
+            return redirect()->route('workspace.home', ['landing' => 1]);
         }
 
         return $this->regularDashboard();

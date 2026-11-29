@@ -29,7 +29,7 @@ export function WorkspaceNav() {
                 <SidebarMenuButton tooltip={t('Search')} onClick={openPalette} className="h-10 rounded-xl px-3 text-sm text-slate-500">
                     <Search className="h-4 w-4" />
                     <span>{t('Search pages')}</span>
-                    <kbd className="ml-auto rounded border border-slate-200 px-1.5 text-[10px] font-semibold text-slate-400 group-data-[collapsible=icon]:hidden">Ctrl K</kbd>
+                    <kbd className="ms-auto rounded border border-slate-200 px-1.5 text-[10px] font-semibold text-slate-400 group-data-[collapsible=icon]:hidden">Ctrl K</kbd>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
@@ -49,7 +49,7 @@ export function WorkspaceNav() {
                     {visibleModules.map(module => (
                         <SidebarMenuItem key={module.id}>
                             <SidebarMenuButton asChild tooltip={module.name} isActive={here?.module.id === module.id} className="h-10 rounded-xl px-2 text-sm font-medium">
-                                <Link href={module.href}><AppTile module={module} className="h-7 w-7" /><span>{module.name}</span></Link>
+                                <Link href={module.href}><AppTile module={module} className="h-7 w-7" /><span className="min-w-0 truncate">{module.name}</span></Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     ))}
@@ -65,17 +65,17 @@ export function WorkspaceNav() {
         <SidebarGroup className="gap-1 p-0">
             {searchButton}
             <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-primary">
-                <ArrowLeft className="h-3.5 w-3.5" />{t('All apps')}
+                <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />{t('All apps')}
             </Link>
             <div className="flex items-center gap-3 px-3 pb-2 pt-1">
                 <AppTile module={module} className="h-9 w-9" />
-                <span className="text-base font-semibold text-slate-900 dark:text-white">{module.name}</span>
+                <span className="min-w-0 truncate text-base font-semibold text-slate-900 dark:text-white" title={module.name}>{module.name}</span>
             </div>
             <SidebarMenu>
                 {dashboard && (
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={leaf?.href === dashboard.href} className="h-9 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-primary/10 data-[active=true]:text-primary">
-                            <Link href={dashboard.href}><LayoutDashboard className="h-4 w-4" /><span>{dashboard.title}</span></Link>
+                            <Link href={dashboard.href}><LayoutDashboard className="h-4 w-4" /><span className="min-w-0 truncate">{dashboard.title}</span></Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 )}
@@ -88,8 +88,8 @@ export function WorkspaceNav() {
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
                                     <SidebarMenuButton className="mt-1 h-8 rounded-lg px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:bg-transparent hover:text-slate-600">
-                                        <span>{section.label}</span>
-                                        <ChevronDown className="ml-auto h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
+                                        <span className="min-w-0 truncate">{section.label}</span>
+                                        <ChevronDown className="ms-auto shrink-0 h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
@@ -97,7 +97,7 @@ export function WorkspaceNav() {
                                         {section.items.map(item => (
                                             <SidebarMenuSubItem key={item.path} className="before:hidden after:hidden">
                                                 <SidebarMenuSubButton asChild isActive={leaf?.href === item.href} className="h-9 rounded-lg px-3 text-sm data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary">
-                                                    <Link href={item.href}><span>{item.title}</span></Link>
+                                                    <Link href={item.href} title={item.title}><span className="min-w-0 truncate">{item.title}</span></Link>
                                                 </SidebarMenuSubButton>
                                             </SidebarMenuSubItem>
                                         ))}

@@ -90,7 +90,7 @@ export function CommandPalette() {
     const onKeyDown = (event: React.KeyboardEvent) => {
         if (event.key === 'ArrowDown') { event.preventDefault(); setIndex(value => Math.min(value + 1, results.length - 1)); }
         else if (event.key === 'ArrowUp') { event.preventDefault(); setIndex(value => Math.max(value - 1, 0)); }
-        else if (event.key === 'Enter') { event.preventDefault(); go(results[index]); }
+        else if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); go(results[index]); }
     };
 
     const showingRecent = !query.trim() && recent.length > 0;
@@ -126,7 +126,7 @@ export function CommandPalette() {
                                 data-index={i}
                                 onMouseMove={() => setIndex(i)}
                                 onClick={() => go(entry)}
-                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left ${i === index ? 'bg-primary/10' : ''}`}
+                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start ${i === index ? 'bg-primary/10' : ''}`}
                             >
                                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneClasses[entry.tone]}`}><Icon className="h-4 w-4" /></span>
                                 <span className="min-w-0 flex-1">

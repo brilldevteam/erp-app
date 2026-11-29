@@ -2,8 +2,10 @@
 
 import * as React from "react"
 import {
+  LayoutList,
   Search,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -31,7 +33,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { auth } = usePage<PageProps>().props;
     const { settings, getCompleteSidebarProps, getLogoSrc } = useBrand();
     const [searchQuery, setSearchQuery] = React.useState("");
-    const { mode } = useWorkspaceMode();
+    const { mode, setMode: setNavMode } = useWorkspaceMode();
+    const { t } = useTranslation();
+    // allMenuItems() uses hooks, so it must run on every render (not only in classic mode) or switching menus breaks the hook order.
+    const menuItems = allMenuItems();
     const workspace = mode === 'workspace';
     const scrollRef = React.useRef<HTMLDivElement>(null);
 
@@ -121,9 +126,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </div>}
       </SidebarHeader>
       <SidebarContent ref={scrollRef} onScroll={handleScroll} className="px-2 pb-4">
-        {workspace ? <WorkspaceNav /> : <NavMain items={allMenuItems()} searchQuery={searchQuery} />}
+        {workspace ? <WorkspaceNav /> : <NavMain items={menuItems} searchQuery={searchQuery} />}
       </SidebarContent>
       <SidebarFooter className="border-t border-slate-200/80 px-3 py-3 group-data-[collapsible=icon]:px-2 dark:border-slate-800">
+        {workspace && (
+          <button
+            type="button"
+            onClick={() => setNavMode('classic')}
+            className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-primary group-data-[collapsible=icon]:hidden dark:hover:bg-slate-800"
+          >
+            <LayoutList className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{t('Use the classic menu')}</span>
+          </button>
+        )}
         <NavUser user={auth.user} />
       </SidebarFooter>
     </Sidebar>

@@ -29,9 +29,9 @@ export function AppSwitcher() {
                             const Icon = module.icon;
                             return (
                                 <Link key={module.id} href={module.href} onClick={() => setOpen(false)}
-                                    className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[13px] font-medium hover:bg-slate-100 dark:hover:bg-slate-800 ${here?.module.id === module.id ? 'bg-primary/10' : ''}`}>
+                                    className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[13px] font-medium hover:bg-slate-100 dark:hover:bg-slate-800 ${here?.module.id === module.id ? 'bg-primary/10' : ''}`}>
                                     <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
-                                    <span className="leading-tight">{module.name}</span>
+                                    <span className="line-clamp-2 min-w-0 max-w-full break-words leading-tight">{module.name}</span>
                                 </Link>
                             );
                         })}
