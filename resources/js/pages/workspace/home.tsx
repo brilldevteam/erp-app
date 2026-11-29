@@ -69,12 +69,6 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
         if (onlyApp) return visitWhenReady(onlyApp.href);
     }, [onlyApp?.href]);
 
-    const cards: SummaryCard[] = figures.map(figure => ({
-        label: t(figure.label),
-        value: figure.kind === 'money' ? formatCurrency(figure.value) : figure.value.toLocaleString(),
-        icon: figureStyle[figure.key]?.icon ?? AlertTriangle,
-        tone: figureStyle[figure.key]?.tone ?? 'blue',
-    }));
     const hour = new Date().getHours();
     const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
 
@@ -118,8 +112,6 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
 
                 {onlyApp && <p className="text-sm text-muted-foreground">{t('Opening')} {onlyApp.name}...</p>}
 
-                <SummaryCards compact cards={cards} label={t('Key figures')} />
-
                 {eligible && mode === 'classic' && (
                     <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-primary/30 bg-primary/5 p-4">
                         <div className="text-sm">
@@ -130,15 +122,27 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                     </Card>
                 )}
 
-                {canManageDefault && (
-                    <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-                        <div className="min-w-0 text-sm">
-                            <p className="font-semibold">{t('Menu for your company')}</p>
-                            <p className="text-muted-foreground"><CompanyMenuDefaultText /></p>
+                <section>
+                        <div>
+                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t('Apps')}</h2>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {visibleModules.map(module => {
+                                const Icon = module.icon;
+                                return (
+                                    <Link key={module.id} href={module.href} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 transition-colors hover:border-primary hover:shadow-md">
+                                        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
+                                        <div className="min-w-0">
+                                            <p className="break-words font-semibold text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
+                                            <p className="mt-0.5 text-[13px] text-muted-foreground">{module.blurb}</p>
+                                        </div>
+                                        <p className="mt-auto text-xs text-muted-foreground">{module.pages.length} {t('pages')}</p>
+                                    </Link>
+                                );
+                            })}
                         </div>
-                        <CompanyMenuDefaultPicker />
-                    </Card>
-                )}
+                        {visibleModules.length === 0 && <p className="text-sm text-muted-foreground">{t('No apps are available for your role yet.')}</p>}
+                        </div>
+                </section>
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                     <section className="space-y-6">
@@ -159,25 +163,6 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                                 </Card>
                             </div>
                         )}
-                        <div>
-                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t('Apps')}</h2>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                            {visibleModules.map(module => {
-                                const Icon = module.icon;
-                                return (
-                                    <Link key={module.id} href={module.href} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 transition-colors hover:border-primary hover:shadow-md">
-                                        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
-                                        <div className="min-w-0">
-                                            <p className="break-words font-semibold text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
-                                            <p className="mt-0.5 text-[13px] text-muted-foreground">{module.blurb}</p>
-                                        </div>
-                                        <p className="mt-auto text-xs text-muted-foreground">{module.pages.length} {t('pages')}</p>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                        {visibleModules.length === 0 && <p className="text-sm text-muted-foreground">{t('No apps are available for your role yet.')}</p>}
-                        </div>
                     </section>
 
                     <aside className="space-y-6">
@@ -206,6 +191,16 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                         )}
                     </aside>
                 </div>
+
+                {canManageDefault && (
+                    <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+                        <div className="min-w-0 text-sm">
+                            <p className="font-semibold">{t('Menu for your company')}</p>
+                            <p className="text-muted-foreground"><CompanyMenuDefaultText /></p>
+                        </div>
+                        <CompanyMenuDefaultPicker />
+                    </Card>
+                )}
             </div>
         </AuthenticatedLayout>
     );

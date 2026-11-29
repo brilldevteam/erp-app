@@ -48,6 +48,9 @@ function AuthenticatedLayoutContent({
     const { settings } = useBrand();
     useFavicon();
     const workspaceOn = useWorkspaceMode().mode === 'workspace';
+    // Home of the workspace menu is the place to choose an app, so it has no sidebar at all.
+    const { url } = usePage();
+    const homeOnly = workspaceOn && url.split('?')[0] === new URL(route('workspace.home'), window.location.origin).pathname;
 
     const generalAlerts = useFormFields('generalAlert', {}, () => {}, {});
 
@@ -75,7 +78,7 @@ function AuthenticatedLayoutContent({
             style={{ direction: settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr' }}
         >
         <SidebarProvider defaultOpen={true}>
-            <AppSidebar />
+            {!homeOnly && <AppSidebar />}
 
             <SidebarInset className="max-w-full overflow-x-hidden overflow-y-visible bg-slate-50/70 dark:bg-slate-950"
                 style={{ direction: settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr' }}
@@ -87,7 +90,7 @@ function AuthenticatedLayoutContent({
                     {/* Sidebar + Breadcrumb */}
                     <div className={`flex min-w-0 flex-1 items-center gap-1 sm:gap-2 ${ settings.layoutDirection === "rtl" ? "order-2 flex-row-reverse" : "order-1" }`} >
                         {/* SidebarTrigger */}
-                        <SidebarTrigger className={`-ml-1 ${ settings.layoutDirection === "rtl" ? "order-3" : "order-1" }`} />
+                        {!homeOnly && <SidebarTrigger className={`-ml-1 ${ settings.layoutDirection === "rtl" ? "order-3" : "order-1" }`} />}
 
                         {workspaceOn && <div className="order-2"><AppSwitcher /></div>}
 

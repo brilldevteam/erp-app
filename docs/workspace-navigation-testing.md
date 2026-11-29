@@ -77,7 +77,7 @@ For each person write down:
 ## Notes for the person running the test
 
 - On sign-in the person's own choice decides where they land: workspace goes to Home, classic goes straight to the classic dashboard (no stop on Home). If they have no choice, the company default decides. The choice is also kept as a small plain cookie named `wazely_nav` (one word, `classic` or `workspace`) so the server can see it; a browser that has not got the cookie yet is sent on from Home once, and the cookie is saved then.
-- The Home sidebar shows only Search and Home (the apps are the cards in the middle). Inside an app the sidebar shows that app's pages.
+- Home (workspace menu) has no sidebar and no figure boxes: the apps are first on the page. Inside an app the sidebar shows that app's pages.
 - Recent pages are kept per person in the browser and only list pages that person can open now, so a shared till or office PC does not show one person's pages to another.
 - A person's own choice is kept in their browser (per browser, not per account). Signing in from a new browser or a private window shows the company default.
 - The company default is stored as one company setting named `workspace_nav_default`. Deleting that setting is the same as choosing Classic.
