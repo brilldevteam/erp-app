@@ -64,8 +64,8 @@ For each person write down:
 
 ## Making it the company default (admin only)
 
-1. Sign in as the company admin and open Home (`/workspace?home=1`).
-2. In the **Menu for your company** box, choose **Workspace menu**.
+1. Sign in as the company admin. Either open Home (`/workspace?home=1`) and use the **Menu for your company** box, or open **Settings > System Settings** and use the same **Menu for your company** box there.
+2. Choose **Workspace menu**. It is saved at once (no Save Changes button needed).
 3. People who have never chosen a menu for themselves now land on Home after sign-in and see the workspace menu. Anyone who has chosen **Use the classic menu** keeps the classic menu, because a person's own choice always wins.
 
 ## Rollback (go back to classic)
@@ -76,6 +76,9 @@ For each person write down:
 
 ## Notes for the person running the test
 
+- On sign-in the person's own choice decides where they land: workspace goes to Home, classic goes straight to the classic dashboard (no stop on Home). If they have no choice, the company default decides. The choice is also kept as a small plain cookie named `wazely_nav` (one word, `classic` or `workspace`) so the server can see it; a browser that has not got the cookie yet is sent on from Home once, and the cookie is saved then.
+- The Home sidebar shows only Search and Home (the apps are the cards in the middle). Inside an app the sidebar shows that app's pages.
+- Recent pages are kept per person in the browser and only list pages that person can open now, so a shared till or office PC does not show one person's pages to another.
 - A person's own choice is kept in their browser (per browser, not per account). Signing in from a new browser or a private window shows the company default.
 - The company default is stored as one company setting named `workspace_nav_default`. Deleting that setting is the same as choosing Classic.
 - Platform administrators and platform support staff always use their own menu.

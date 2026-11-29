@@ -16,6 +16,9 @@ class WorkspaceDefault
 
     public const MODES = ['classic', 'workspace'];
 
+    /** Plain (unencrypted) cookie holding the person's own menu choice; it is only a display preference. */
+    public const COOKIE = 'wazely_nav';
+
     /** The company a user belongs to: the company account itself, or the company that created a staff/client user. */
     public static function companyId(User $user): int
     {

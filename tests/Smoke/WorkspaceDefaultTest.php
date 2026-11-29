@@ -118,6 +118,75 @@ class WorkspaceDefaultTest extends TestCase
         $this->assertSame('classic', WorkspaceDefault::get($staff));
     }
 
+    public function test_a_persons_own_choice_cookie_wins_over_the_company_default_in_both_directions(): void
+    {
+        $admin = User::findOrFail(self::COMPANY);
+        $this->signIn($admin);
+
+        // No cookie yet (or a junk value): the company default decides. Cookies stay on the test client once set, so these come first.
+        WorkspaceDefault::set($admin, 'classic');
+        $this->assertNotWorkspace($this->get(route('dashboard')));
+        $this->assertNotWorkspace($this->withUnencryptedCookie(WorkspaceDefault::COOKIE, 'junk')->get(route('dashboard')));
+        WorkspaceDefault::set($admin, 'workspace');
+        $this->get(route('dashboard'))->assertRedirect(route('workspace.home', ['landing' => 1]));
+
+        // Company says workspace, the person chose classic: no Home page in between.
+        $this->assertNotWorkspace($this->withUnencryptedCookie(WorkspaceDefault::COOKIE, 'classic')->get(route('dashboard')));
+
+        // Company says classic, the person chose workspace: they land on Home.
+        WorkspaceDefault::set($admin, 'classic');
+        $this->withUnencryptedCookie(WorkspaceDefault::COOKIE, 'workspace')->get(route('dashboard'))
+            ->assertRedirect(route('workspace.home', ['landing' => 1]));
+    }
+
+    /** @return array{0: User, 1: array, 2: array} */
+    private function staffWithRole(string $roleName): array
+    {
+        $role = \Spatie\Permission\Models\Role::where('name', $roleName)->where('created_by', self::OTHER_COMPANY)->first();
+        if (! $role) {
+            $this->markTestSkipped("The {$roleName} role is not in the local demo company.");
+        }
+        $user = User::forceCreate(['name' => 'Role Test', 'email' => 'role-' . uniqid() . '@example.test', 'password' => bcrypt('x'),
+            'type' => 'staff', 'created_by' => self::OTHER_COMPANY, 'is_enable_login' => 1]);
+        $user->assignRole($role);
+        $this->signIn($user);
+        // The same numbers the Home page is given (WorkspaceController passes exactly these).
+        $insights = \App\Services\Workspace\WorkspaceInsights::for($user);
+
+        return [$user, array_column($insights->figures(), 'key'), array_column($insights->attention(), 'key')];
+    }
+
+    public function test_a_cashier_sees_only_till_figures_and_no_company_menu_box(): void
+    {
+        [$user, $figures, $attention] = $this->staffWithRole('cashier');
+
+        $this->assertFalse(WorkspaceDefault::canManage($user));
+        $this->assertEmpty(array_diff($figures, ['pos-today']), 'A cashier must not get money figures: ' . json_encode($figures));
+        $this->assertEmpty(array_diff($attention, ['voided-sales']), 'A cashier must only see till items: ' . json_encode($attention));
+    }
+
+    public function test_an_hr_user_gets_no_sales_stock_or_money_figures(): void
+    {
+        [$user, $figures, $attention] = $this->staffWithRole('hr');
+
+        $this->assertFalse(WorkspaceDefault::canManage($user));
+        foreach (['invoiced-month', 'owed-to-us', 'we-owe', 'pos-today'] as $key) {
+            $this->assertNotContains($key, $figures);
+        }
+        $this->assertNotContains('out-of-stock', $attention);
+    }
+
+    public function test_the_company_default_cannot_be_changed_by_a_cashier(): void
+    {
+        [$user] = $this->staffWithRole('cashier');
+        $company = User::findOrFail(self::OTHER_COMPANY);
+        WorkspaceDefault::set($company, 'classic');
+
+        $response = $this->post(route('workspace.default.update'), ['mode' => 'workspace']);
+        $this->assertContains($response->getStatusCode(), [302, 403]);
+        $this->assertSame('classic', WorkspaceDefault::get($company));
+    }
+
     public function test_the_dashboard_lands_on_home_only_when_the_company_default_is_workspace(): void
     {
         $admin = User::findOrFail(self::COMPANY);

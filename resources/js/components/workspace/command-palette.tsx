@@ -6,6 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useWorkspace } from '@/hooks/use-workspace';
 import { toneClasses, type Tone } from '@/utils/workspace/modules';
 
+const LISTBOX_ID = 'wazely-palette-list';
+const OPTION_ID = 'wazely-palette-option';
+
 interface Entry {
     key: string;
     title: string;
@@ -24,14 +27,27 @@ export function CommandPalette() {
     const [index, setIndex] = useState(0);
     const listRef = useRef<HTMLDivElement>(null);
 
+    // The palette has no trigger element of its own, so remember what had focus and give it back when the palette closes.
+    const openerRef = useRef<HTMLElement | null>(null);
+    const remember = () => {
+        const active = document.activeElement;
+        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    };
+
     useEffect(() => {
         const toggle = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                setOpen(value => !value);
+                setOpen(value => {
+                    if (!value) remember();
+                    return !value;
+                });
             }
         };
-        const show = () => setOpen(true);
+        const show = () => {
+            remember();
+            setOpen(true);
+        };
         window.addEventListener('keydown', toggle);
         window.addEventListener('wazely-open-palette', show);
         return () => {
@@ -97,11 +113,17 @@ export function CommandPalette() {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 [&>button]:hidden">
+            <DialogContent
+                className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 [&>button]:hidden"
+                onCloseAutoFocus={event => {
+                    event.preventDefault();
+                    openerRef.current?.focus();
+                }}
+            >
                 <DialogTitle className="sr-only">{t('Search pages')}</DialogTitle>
                 <DialogDescription className="sr-only">{t('Type a page name, then press Enter to open it.')}</DialogDescription>
-                <div className="flex items-center gap-3 border-b px-4">
-                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <div className="flex items-center gap-3 border-b px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary/50">
+                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <input
                         autoFocus
                         value={query}
@@ -109,26 +131,33 @@ export function CommandPalette() {
                         onKeyDown={onKeyDown}
                         placeholder={t('Search pages, for example journal, stock or leave')}
                         aria-label={t('Search pages')}
+                        role="combobox"
+                        aria-expanded={true}
+                        aria-controls={LISTBOX_ID}
+                        aria-autocomplete="list"
+                        aria-activedescendant={results.length > 0 ? `${OPTION_ID}-${index}` : undefined}
                         className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
                     />
                 </div>
-                <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-2" role="listbox">
-                    {showingRecent && <p className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"><Clock className="h-3 w-3" />{t('Recent')}</p>}
-                    {results.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t('No page matches. Try a shorter word such as invoice, stock or leave.')}</p>}
+                {showingRecent && <p className="flex items-center gap-1.5 px-5 pb-0 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"><Clock className="h-3 w-3" aria-hidden="true" />{t('Recent')}</p>}
+                <div ref={listRef} id={LISTBOX_ID} className="max-h-[50vh] overflow-y-auto p-2" role="listbox" aria-label={showingRecent ? t('Recent pages') : t('Pages')}>
+                    {results.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground" role="status">{t('No page matches. Try a shorter word such as invoice, stock or leave.')}</p>}
                     {results.map((entry, i) => {
                         const Icon = entry.icon;
                         return (
                             <button
                                 key={entry.key}
+                                id={`${OPTION_ID}-${i}`}
                                 type="button"
                                 role="option"
+                                tabIndex={-1}
                                 aria-selected={i === index}
                                 data-index={i}
                                 onMouseMove={() => setIndex(i)}
                                 onClick={() => go(entry)}
-                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start ${i === index ? 'bg-primary/10' : ''}`}
+                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start ${i === index ? 'bg-primary/10 ring-1 ring-primary/40' : ''}`}
                             >
-                                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneClasses[entry.tone]}`}><Icon className="h-4 w-4" /></span>
+                                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneClasses[entry.tone]}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-medium">{entry.title}</span>
                                     <span className="block truncate text-xs text-muted-foreground">{entry.path}</span>

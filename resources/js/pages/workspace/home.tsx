@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ChevronRight, Clock, LayoutGrid, Receipt, Search, Store, Wallet, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import SummaryCards, { type SummaryCard } from '@/components/summary-cards';
 import { formatCurrency } from '@/utils/helpers';
-import { useWorkspace, useWorkspaceMode } from '@/hooks/use-workspace';
+import { useWorkspace, useWorkspaceMode, visitWhenReady } from '@/hooks/use-workspace';
 import { toneClasses } from '@/utils/workspace/modules';
 import { openPalette } from '@/components/workspace/workspace-nav';
+import CompanyMenuDefaultPicker, { CompanyMenuDefaultText } from '@/components/workspace/company-menu-default';
 
 interface AttentionItem { key: string; app: string; label: string; count: number; href: string; tone: 'amber' | 'rose' | 'blue' }
 interface Figure { key: string; label: string; value: number; kind: 'money' | 'number'; href: string }
@@ -29,7 +30,7 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
     const { t } = useTranslation();
     const { auth } = usePage<{ auth: { user: { name: string } } }>().props;
     const { modules, visibleModules, recent } = useWorkspace();
-    const { mode, eligible, setMode, companyDefault, hasOwnChoice, canManageDefault } = useWorkspaceMode();
+    const { mode, eligible, setMode, canManageDefault } = useWorkspaceMode();
 
     // First-run hint: shown once per browser, in the workspace menu only.
     const [hintSeen, setHintSeen] = useState(() => {
@@ -52,8 +53,11 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
     // themselves (kept in their browser) is sent on to the classic dashboard.
     const arrivedBySignIn = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('landing') === '1';
     const backToClassic = eligible && arrivedBySignIn && mode === 'classic';
+    // This is only the fallback: the server normally sends such a person straight to the classic dashboard (it sees their
+    // choice in a cookie). On a fresh page load Inertia has not registered the page yet when this first runs, so an Inertia
+    // visit would carry no page version and the server would answer 409 and reload anyway; a plain replace is the honest way.
     useEffect(() => {
-        if (backToClassic) router.visit(route('dashboard', { classic: 1 }), { replace: true });
+        if (backToClassic) window.location.replace(route('dashboard', { classic: 1 }));
     }, [backToClassic]);
 
     const byId = new Map(modules.map(module => [module.id, module]));
@@ -62,7 +66,7 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
     const stayOnHome = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('home') === '1';
     const onlyApp = eligible && mode === 'workspace' && !stayOnHome && visibleModules.length === 1 ? visibleModules[0] : null;
     useEffect(() => {
-        if (onlyApp) router.visit(onlyApp.href, { replace: true });
+        if (onlyApp) return visitWhenReady(onlyApp.href);
     }, [onlyApp?.href]);
 
     const cards: SummaryCard[] = figures.map(figure => ({
@@ -73,6 +77,16 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
     }));
     const hour = new Date().getHours();
     const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
+
+    // Someone who chose the classic menu is only passing through: show a short line, not the whole Home page, until the classic dashboard opens.
+    if (backToClassic) {
+        return (
+            <AuthenticatedLayout breadcrumbs={[]} hideBreadcrumbs={false}>
+                <Head title={t('Home')} />
+                <p className="text-sm text-muted-foreground" role="status">{t('Opening the classic dashboard...')}</p>
+            </AuthenticatedLayout>
+        );
+    }
 
     return (
         <AuthenticatedLayout breadcrumbs={[]} hideBreadcrumbs={false}>
@@ -102,8 +116,6 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                     </Card>
                 )}
 
-                {backToClassic && <p className="text-sm text-muted-foreground">{t('Opening the classic dashboard...')}</p>}
-
                 {onlyApp && <p className="text-sm text-muted-foreground">{t('Opening')} {onlyApp.name}...</p>}
 
                 <SummaryCards compact cards={cards} label={t('Key figures')} />
@@ -122,21 +134,9 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                     <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
                         <div className="min-w-0 text-sm">
                             <p className="font-semibold">{t('Menu for your company')}</p>
-                            <p className="text-muted-foreground">
-                                {companyDefault === 'workspace'
-                                    ? t('People who have not chosen a menu for themselves see the workspace menu. Anyone can still switch to the classic menu.')
-                                    : t('People who have not chosen a menu for themselves see the classic menu. Anyone can still try the workspace menu.')}
-                                {hasOwnChoice ? ' ' + t('Your own choice in this browser is kept.') : ''}
-                            </p>
+                            <p className="text-muted-foreground"><CompanyMenuDefaultText /></p>
                         </div>
-                        <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label={t('Menu for your company')}>
-                            {(['classic', 'workspace'] as const).map(option => (
-                                <Button key={option} size="sm" variant={companyDefault === option ? 'default' : 'ghost'} aria-pressed={companyDefault === option}
-                                    onClick={() => companyDefault !== option && router.post(route('workspace.default.update'), { mode: option }, { preserveScroll: true })}>
-                                    {option === 'workspace' ? t('Workspace menu') : t('Classic menu')}
-                                </Button>
-                            ))}
-                        </div>
+                        <CompanyMenuDefaultPicker />
                     </Card>
                 )}
 

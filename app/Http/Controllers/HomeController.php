@@ -24,9 +24,17 @@ class HomeController extends Controller
             return $this->superAdminDashboard();
         }
 
-        // Company default menu is "workspace": sign-in lands on Home (the one-app skip then applies). `classic=1` is sent by
-        // Home for people who chose the classic menu themselves (that choice lives in their browser), so it never loops.
-        if (! $request->boolean('classic') && ! Auth::user()->hasRole('production-client') && WorkspaceDefault::get(Auth::user()) === 'workspace') {
+        // Company default menu is "workspace": sign-in lands on Home (the one-app skip then applies). A person who chose the
+        // classic menu themselves is not sent there: the browser keeps that choice in a plain cookie (`wazely_nav`, one word),
+        // and `classic=1` is the fallback Home uses for a browser that has no cookie yet, so it never loops.
+        // The person's own choice wins over the company default, in both directions.
+        $own = $request->cookie(WorkspaceDefault::COOKIE);
+        $wantsWorkspace = $own === 'workspace' || ($own !== 'classic' && WorkspaceDefault::get(Auth::user()) === 'workspace');
+        if (
+            ! $request->boolean('classic')
+            && $wantsWorkspace
+            && ! Auth::user()->hasRole('production-client')
+        ) {
             return redirect()->route('workspace.home', ['landing' => 1]);
         }
 

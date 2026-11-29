@@ -33,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pasted spreadsheet rows end in a tab when their last cell is empty; the import trims each cell itself.
         $middleware->trimStrings(except: ['pasted_data']);
 
+        // The person's own menu choice (one word, set by the browser) is a plain cookie so the server can read it at sign-in.
+        $middleware->encryptCookies(except: [\App\Services\Workspace\WorkspaceDefault::COOKIE]);
+
         $middleware->validateCsrfTokens(
             except: [
                 'aamarpay/*',

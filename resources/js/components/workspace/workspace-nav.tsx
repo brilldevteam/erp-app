@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronDown, Home, LayoutDashboard, Search } from 'lucide-react';
 import {
@@ -21,6 +21,7 @@ export function WorkspaceNav() {
     const { t } = useTranslation();
     const { state } = useSidebar();
     const { visibleModules, here } = useWorkspace();
+    const { url } = usePage();
     const [open, setOpen] = useState<Record<string, boolean>>({});
 
     const searchButton = (
@@ -34,6 +35,23 @@ export function WorkspaceNav() {
             </SidebarMenuItem>
         </SidebarMenu>
     );
+
+    // On Home the apps are already shown as cards in the middle of the page, so the sidebar does not repeat them.
+    if (state !== 'collapsed' && !here && url.split('?')[0] === homeHref().replace(/^https?:\/\/[^/]+/, '').split('?')[0]) {
+        return (
+            <SidebarGroup className="gap-1 p-0">
+                {searchButton}
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive tooltip={t('Home')} className="h-10 rounded-xl px-3 text-sm font-medium">
+                            <Link href={homeHref()} aria-current="page"><Home className="h-4 w-4" /><span>{t('Home')}</span></Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+                <p className="px-3 pt-2 text-xs text-muted-foreground">{t('Choose an app on the right. Its pages will appear here.')}</p>
+            </SidebarGroup>
+        );
+    }
 
     // Collapsed to icons, or not inside an app: show the apps.
     if (state === 'collapsed' || !here) {
@@ -64,7 +82,7 @@ export function WorkspaceNav() {
     return (
         <SidebarGroup className="gap-1 p-0">
             {searchButton}
-            <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-primary">
+            <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary">
                 <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />{t('All apps')}
             </Link>
             <div className="flex items-center gap-3 px-3 pb-2 pt-1">
@@ -75,7 +93,7 @@ export function WorkspaceNav() {
                 {dashboard && (
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={leaf?.href === dashboard.href} className="h-9 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-primary/10 data-[active=true]:text-primary">
-                            <Link href={dashboard.href}><LayoutDashboard className="h-4 w-4" /><span className="min-w-0 truncate">{dashboard.title}</span></Link>
+                            <Link href={dashboard.href} aria-current={leaf?.href === dashboard.href ? 'page' : undefined}><LayoutDashboard className="h-4 w-4" /><span className="min-w-0 truncate">{dashboard.title}</span></Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 )}
@@ -97,7 +115,7 @@ export function WorkspaceNav() {
                                         {section.items.map(item => (
                                             <SidebarMenuSubItem key={item.path} className="before:hidden after:hidden">
                                                 <SidebarMenuSubButton asChild isActive={leaf?.href === item.href} className="h-9 rounded-lg px-3 text-sm data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary">
-                                                    <Link href={item.href} title={item.title}><span className="min-w-0 truncate">{item.title}</span></Link>
+                                                    <Link href={item.href} title={item.title} aria-current={leaf?.href === item.href ? 'page' : undefined}><span className="min-w-0 truncate">{item.title}</span></Link>
                                                 </SidebarMenuSubButton>
                                             </SidebarMenuSubItem>
                                         ))}

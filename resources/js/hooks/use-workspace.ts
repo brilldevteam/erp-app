@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { allMenuItems } from '@/utils/menu';
 import { buildWorkspace, currentLocation, type WorkspaceLeaf, type WorkspaceModule } from '@/utils/workspace/modules';
@@ -15,6 +15,7 @@ export type NavMode = 'classic' | 'workspace';
 const MODE_KEY = 'wazely-nav-mode';
 const RECENT_KEY = 'wazely-recent-pages';
 const CHANGED = 'wazely-nav-changed';
+export const COOKIE_KEY = 'wazely_nav';
 
 /** The person's own choice, or null when they have not made one. */
 function readChoice(): NavMode | null {
@@ -26,7 +27,17 @@ function readChoice(): NavMode | null {
     }
 }
 
+/** The choice is also kept in a small plain cookie so the server can send a person who chose classic straight to the classic dashboard at sign-in (no Home page in between). It holds one word and nothing else. */
+function storeCookie(mode: NavMode) {
+    try {
+        document.cookie = `${COOKIE_KEY}=${mode}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {
+        // cookies can be blocked; sign-in then falls back to the hop from Home
+    }
+}
+
 function store(mode: NavMode) {
+    storeCookie(mode);
     try {
         window.localStorage.setItem(MODE_KEY, mode);
     } catch {
@@ -51,6 +62,12 @@ export function useWorkspaceMode() {
         return readChoice();
     });
 
+    // Choices made before the cookie existed are copied to it once, so the next sign-in needs no hop.
+    useEffect(() => {
+        const saved = readChoice();
+        if (saved) storeCookie(saved);
+    }, []);
+
     useEffect(() => {
         const sync = () => setChoice(readChoice());
         window.addEventListener(CHANGED, sync);
@@ -65,6 +82,23 @@ export function useWorkspaceMode() {
     return { mode: eligible ? mode : ('classic' as NavMode), eligible, setMode: writeMode, companyDefault, hasOwnChoice: choice !== null, canManageDefault: !!workspaceNav?.canManage };
 }
 
+/**
+ * Opens a page from an effect that runs as soon as a page loads. On a fresh load Inertia has not always registered the
+ * page yet, and a visit made then carries no page version: the server answers 409 and the browser reloads everything.
+ * This waits (a second at most) until the page is registered; if it never is, a plain redirect is used. Returns a cancel function.
+ */
+export function visitWhenReady(href: string): () => void {
+    let tries = 0;
+    let timer: number | undefined;
+    const attempt = () => {
+        if ((router as unknown as { page?: { version?: string } }).page?.version) router.visit(href, { replace: true });
+        else if (tries++ > 40) window.location.replace(href);
+        else timer = window.setTimeout(attempt, 25);
+    };
+    attempt();
+    return () => window.clearTimeout(timer);
+}
+
 export interface RecentPage {
     title: string;
     href: string;
@@ -74,17 +108,19 @@ export interface RecentPage {
 /** The apps the user may open, the app and page they are on, and the pages they opened last. */
 export function useWorkspace() {
     const { t } = useTranslation();
-    const { url, props } = usePage<{ auth?: { user?: { permissions?: string[] } } }>();
+    const { url, props } = usePage<{ auth?: { user?: { id?: number; permissions?: string[] } } }>();
     const menu = allMenuItems();
     const permissions = props.auth?.user?.permissions;
+    // Recent pages are kept per person: several people can share one browser (a till, an office PC).
+    const storageKey = `${RECENT_KEY}:${props.auth?.user?.id ?? 'guest'}`;
 
     const modules: WorkspaceModule[] = useMemo(() => buildWorkspace(menu, t, permissions ?? []), [menu, t, permissions]);
     const pathname = url.split('?')[0];
     const here = useMemo(() => currentLocation(modules, pathname), [modules, pathname]);
 
-    const [recent, setRecent] = useState<RecentPage[]>(() => {
+    const [stored, setRecent] = useState<RecentPage[]>(() => {
         try {
-            return JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]') as RecentPage[];
+            return JSON.parse(window.localStorage.getItem(storageKey) ?? '[]') as RecentPage[];
         } catch {
             return [];
         }
@@ -96,13 +132,19 @@ export function useWorkspace() {
         setRecent(current => {
             const next = [{ title: leaf.title, href: leaf.href, moduleId: leaf.moduleId }, ...current.filter(r => r.href !== leaf.href)].slice(0, 8);
             try {
-                window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+                window.localStorage.setItem(storageKey, JSON.stringify(next));
             } catch {
                 // best effort only
             }
             return next;
         });
     }, [here?.leaf?.href]);
+
+    // Only pages this person can open today are listed (a role may have changed since the page was visited).
+    const recent = useMemo(() => {
+        const allowed = new Set(modules.flatMap(module => module.pages.map(page => page.href)));
+        return stored.filter(page => allowed.has(page.href));
+    }, [stored, modules]);
 
     return { modules, visibleModules: modules.filter(m => !m.hidden), here, recent };
 }

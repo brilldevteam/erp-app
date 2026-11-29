@@ -10,6 +10,7 @@ import { Settings, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { router, usePage } from '@inertiajs/react';
 import languagesData from '@/../lang/language.json';
+import CompanyMenuDefaultPicker, { CompanyMenuDefaultText } from '@/components/workspace/company-menu-default';
 
 interface Language {
     code: string;
@@ -272,6 +273,17 @@ export default function SystemSettings({ userSettings, auth }: SystemSettingsPro
             </Select>
           </div>
         </div>
+
+        {!isSuperAdmin && canEdit && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold">{t('Menu for your company')}</p>
+              <p className="text-muted-foreground"><CompanyMenuDefaultText /></p>
+              <p className="text-muted-foreground">{t('This is saved as soon as you choose; it does not need the Save Changes button.')}</p>
+            </div>
+            <CompanyMenuDefaultPicker />
+          </div>
+        )}
 
         {isSuperAdmin && (
           <>
