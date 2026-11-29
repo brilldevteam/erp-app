@@ -13,6 +13,8 @@ use Workdo\ProductService\Http\Controllers\StockMovementController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])->group(function () {
 
+    Route::get('product-service/dashboard', [\Workdo\ProductService\Http\Controllers\InventoryDashboardController::class, 'index'])->name('product-service.dashboard');
+
     foreach (['products' => 'product', 'services' => 'service'] as $path => $catalogType) {
         Route::prefix("product-service/{$path}")->name("product-service.{$path}.")->group(function () use ($catalogType) {
             Route::get('/', [ProductServiceItemController::class, 'index'])->defaults('catalogType', $catalogType)->name('index');

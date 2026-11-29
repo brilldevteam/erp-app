@@ -65,10 +65,11 @@ export interface RecentPage {
 /** The apps the user may open, the app and page they are on, and the pages they opened last. */
 export function useWorkspace() {
     const { t } = useTranslation();
-    const { url } = usePage();
+    const { url, props } = usePage<{ auth?: { user?: { permissions?: string[] } } }>();
     const menu = allMenuItems();
+    const permissions = props.auth?.user?.permissions;
 
-    const modules: WorkspaceModule[] = useMemo(() => buildWorkspace(menu, t), [menu, t]);
+    const modules: WorkspaceModule[] = useMemo(() => buildWorkspace(menu, t, permissions ?? []), [menu, t, permissions]);
     const pathname = url.split('?')[0];
     const here = useMemo(() => currentLocation(modules, pathname), [modules, pathname]);
 

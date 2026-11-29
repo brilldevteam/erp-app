@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useWorkspace } from '@/hooks/use-workspace';
-import { toneClasses, type WorkspaceModule } from '@/utils/workspace/modules';
+import { toneClasses, type WorkspaceModule, homeHref } from '@/utils/workspace/modules';
 
 export const openPalette = () => window.dispatchEvent(new Event('wazely-open-palette'));
 
@@ -43,7 +43,7 @@ export function WorkspaceNav() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={t('Home')} className="h-10 rounded-xl px-3 text-sm font-medium">
-                            <Link href={route('workspace.home')}><Home className="h-4 w-4" /><span>{t('Home')}</span></Link>
+                            <Link href={homeHref()}><Home className="h-4 w-4" /><span>{t('Home')}</span></Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     {visibleModules.map(module => (
@@ -64,7 +64,7 @@ export function WorkspaceNav() {
     return (
         <SidebarGroup className="gap-1 p-0">
             {searchButton}
-            <Link href={route('workspace.home')} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-primary">
+            <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-primary">
                 <ArrowLeft className="h-3.5 w-3.5" />{t('All apps')}
             </Link>
             <div className="flex items-center gap-3 px-3 pb-2 pt-1">

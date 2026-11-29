@@ -30,10 +30,11 @@ const layouts: Record<number, string> = {
 };
 
 /**
+ * `compact` hides the icon tile on phones so long money amounts (Home and the app dashboards) fit.
  * Row of summary cards used on the redesigned list pages (HR, Purchases, ...). Only the cards that have something to say are shown,
  * so a page can have one to four cards; when none are left the row is not rendered at all.
  */
-export default function SummaryCards({ cards, label }: { cards: SummaryCard[]; label: string }) {
+export default function SummaryCards({ cards, label, compact = false }: { cards: SummaryCard[]; label: string; compact?: boolean }) {
     const visible = cards.filter(card => card.show !== false).slice(0, 4);
     if (!visible.length) return null;
 
@@ -47,10 +48,10 @@ export default function SummaryCards({ cards, label }: { cards: SummaryCard[]; l
                 return (
                     <div key={card.label} className={`rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 ${wide}`}>
                         <div className="flex items-center gap-3">
-                            <span className={`shrink-0 rounded-xl p-2.5 ${iconTone}`}><Icon className="h-5 w-5" /></span>
+                            <span className={`shrink-0 rounded-xl p-2.5 ${iconTone} ${compact ? 'hidden sm:block' : ''}`}><Icon className="h-5 w-5" /></span>
                             <div className="min-w-0">
                                 <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
-                                <p className={`mt-0.5 truncate text-xl font-semibold tabular-nums ${card.highlight ? valueTone : ''}`}>{card.value}</p>
+                                <p className={`mt-0.5 font-semibold tabular-nums ${compact ? 'text-lg leading-tight sm:truncate sm:text-xl' : 'truncate text-xl'} ${card.highlight ? valueTone : ''}`}>{card.value}</p>
                             </div>
                         </div>
                     </div>

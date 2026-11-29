@@ -106,4 +106,16 @@ class WorkspaceModuleRulesTest extends TestCase
         $this->assertSame('inventory', $this->ruleFor('/product-service/stock/movements')[1]);
         $this->assertNull($this->ruleFor('/profile'), 'Profile pages belong to no app.');
     }
+
+    public function test_apps_without_a_menu_dashboard_have_a_real_dashboard_page(): void
+    {
+        foreach ($this->data['dashboardPages'] as $moduleId => $page) {
+            $route = Route::getRoutes()->getByName($page['route']);
+            $this->assertNotNull($route, "Dashboard route {$page['route']} does not exist.");
+            $this->assertSame($page['path'], '/' . ltrim($route->uri(), '/'), "{$moduleId}: path and route disagree.");
+            $this->assertContains($page['path'], $this->data['dashboards'], "{$moduleId}: list the path under dashboards.");
+            $this->assertSame($moduleId, $this->ruleFor($page['path'])[1], "{$moduleId}: the dashboard path belongs to another app.");
+            $this->assertNotEmpty($page['permissions']);
+        }
+    }
 }

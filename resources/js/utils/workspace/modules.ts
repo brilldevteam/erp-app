@@ -41,6 +41,8 @@ export const toneClasses: Record<Tone, string> = {
 
 const MODULES = data.modules as ModuleDef[];
 const DASHBOARDS = new Set<string>(data.dashboards);
+/** Dashboards of apps that have no menu entry of their own (Sales, Purchases, Inventory): added to the app when the user may open them. */
+const DASHBOARD_PAGES = data.dashboardPages as Record<string, { route: string; path: string; permissions: string[] }>;
 // Longest prefix first, so '/account/customers' wins over '/account'.
 const RULES = [...(data.rules as Rule[])].sort((a, b) => b[0].length - a[0].length);
 
@@ -73,6 +75,11 @@ export interface WorkspaceModule {
     href: string;
 }
 
+/**
+ * Home of the workspace. `home=1` tells Home to stay open: without it a person who can only use one app is sent straight into that app.
+ */
+export const homeHref = () => route('workspace.home', { home: 1 });
+
 /** The path of a menu link on this site, or null for an external link. */
 export function pathOf(href?: string): string | null {
     if (!href) return null;
@@ -104,7 +111,7 @@ function flatten(items: NavItem[], out: NavItem[] = []): NavItem[] {
 }
 
 /** Turns the user's permission-filtered menu into apps. Pages the rules do not know about go to Admin, under More. */
-export function buildWorkspace(menu: NavItem[], t: (key: string) => string): WorkspaceModule[] {
+export function buildWorkspace(menu: NavItem[], t: (key: string) => string, permissions: string[] = []): WorkspaceModule[] {
     const seen = new Set<string>();
     const byModule = new Map<string, WorkspaceLeaf[]>();
 
@@ -126,6 +133,13 @@ export function buildWorkspace(menu: NavItem[], t: (key: string) => string): Wor
             console.warn('[workspace] No app rule for', path, '- shown under Admin > More. Add it to module-rules.json.');
         }
         byModule.set(leaf.moduleId, [...(byModule.get(leaf.moduleId) ?? []), leaf]);
+    });
+
+    // The classic menu has no Dashboard entry for these apps, so it is added here (workspace mode only).
+    Object.entries(DASHBOARD_PAGES).forEach(([moduleId, page]) => {
+        const leaves = byModule.get(moduleId);
+        if (!leaves || leaves.some(l => l.isDashboard) || !page.permissions.some(p => permissions.includes(p))) return;
+        leaves.unshift({ title: t('Dashboard'), href: route(page.route), path: page.path, moduleId, group: null, isDashboard: true });
     });
 
     return MODULES.filter(def => byModule.has(def.id)).map(def => {

@@ -89,6 +89,8 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
 
     Route::get('dashboard', [HomeController::class, 'Dashboard'])->name('dashboard');
     Route::get('workspace', [WorkspaceController::class, 'index'])->name('workspace.home');
+    Route::get('sales-dashboard', [\App\Http\Controllers\Workspace\SalesDashboardController::class, 'index'])->name('sales.dashboard');
+    Route::get('purchases-dashboard', [\App\Http\Controllers\Workspace\PurchasesDashboardController::class, 'index'])->name('purchases.dashboard');
 
     // Profile management routes
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

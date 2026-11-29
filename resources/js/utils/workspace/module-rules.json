@@ -14,8 +14,14 @@
         { "id": "admin", "name": "Admin", "blurb": "Users, imports, workflows and plan", "icon": "SlidersHorizontal", "tone": "slate", "groups": ["People and access", "Data and documents", "Automation", "Subscription and settings", "More"] },
         { "id": "tools", "name": "Tools", "blurb": "Messenger and AI agent", "icon": "Wrench", "tone": "slate", "groups": ["Tools"], "hidden": true }
     ],
-    "dashboards": ["/pos", "/account", "/hrm", "/crm", "/project/dashboard", "/appointment"],
+    "dashboards": ["/pos", "/account", "/hrm", "/crm", "/project/dashboard", "/appointment", "/sales-dashboard", "/purchases-dashboard", "/product-service/dashboard"],
+    "dashboardPages": {
+        "sales": { "route": "sales.dashboard", "path": "/sales-dashboard", "permissions": ["manage-sales-invoices", "manage-quotations"] },
+        "purchases": { "route": "purchases.dashboard", "path": "/purchases-dashboard", "permissions": ["manage-purchase-invoices", "manage-purchase-orders"] },
+        "inventory": { "route": "product-service.dashboard", "path": "/product-service/dashboard", "permissions": ["manage-stock", "manage-products"] }
+    },
     "rules": [
+        ["/sales-dashboard", "sales", "Documents"],
         ["/sales-proposals", "sales", "Documents"],
         ["/quotations", "sales", "Documents"],
         ["/sales-invoices", "sales", "Documents"],
@@ -29,6 +35,7 @@
         ["/contract", "sales", "Agreements"],
         ["/contract-templates", "sales", "Agreements"],
 
+        ["/purchases-dashboard", "purchases", "Buying"],
         ["/purchase-orders", "purchases", "Buying"],
         ["/purchase-invoices", "purchases", "Buying"],
         ["/purchase-returns", "purchases", "Buying"],
@@ -37,6 +44,7 @@
         ["/account/vendor-payments", "purchases", "Vendors and money"],
         ["/account/expenses", "purchases", "Vendors and money"],
 
+        ["/product-service/dashboard", "inventory", "Items"],
         ["/product-service/products", "inventory", "Items"],
         ["/product-service/services", "inventory", "Items"],
         ["/product-service/recipes", "inventory", "Items"],

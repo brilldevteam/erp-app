@@ -22,6 +22,7 @@ import {PageProps} from "@/types";
 import { allMenuItems } from "@/utils/menu";
 import { useBrand } from "@/contexts/brand-context";
 import { useWorkspaceMode } from "@/hooks/use-workspace";
+import { homeHref } from "@/utils/workspace/modules";
 import { WorkspaceNav } from "@/components/workspace/workspace-nav";
 
 
@@ -63,7 +64,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="h-12 rounded-xl hover:bg-slate-50 group-data-[collapsible=icon]:justify-center dark:hover:bg-slate-900">
-              <Link href={workspace ? route('workspace.home') : route('dashboard')} className="flex items-center justify-start px-1">
+              <Link href={workspace ? homeHref() : route('dashboard')} className="flex items-center justify-start px-1">
                 {/* Logo for expanded sidebar */}
                 <div className="group-data-[collapsible=icon]:hidden flex items-center">
                   {(() => {

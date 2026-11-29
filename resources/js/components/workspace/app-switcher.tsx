@@ -5,7 +5,7 @@ import { Home, LayoutGrid, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useWorkspace } from '@/hooks/use-workspace';
-import { toneClasses } from '@/utils/workspace/modules';
+import { toneClasses, homeHref } from '@/utils/workspace/modules';
 import { openPalette } from './workspace-nav';
 
 /** Header buttons of the workspace navigation: the app switcher and the search. */
@@ -36,7 +36,7 @@ export function AppSwitcher() {
                             );
                         })}
                     </div>
-                    <Link href={route('workspace.home')} onClick={() => setOpen(false)} className="mt-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">
+                    <Link href={homeHref()} onClick={() => setOpen(false)} className="mt-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/10">
                         <Home className="h-4 w-4" />{t('Home')}
                     </Link>
                 </PopoverContent>

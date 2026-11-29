@@ -13,6 +13,7 @@ import {
 import { NavUser } from "@/components/nav-user";
 import { useWorkspaceMode } from "@/hooks/use-workspace";
 import { AppSwitcher } from "@/components/workspace/app-switcher";
+import { homeHref } from "@/utils/workspace/modules";
 import { CommandPalette } from "@/components/workspace/command-palette";
 import { usePage, Head, Link, router } from "@inertiajs/react";
 import { PageProps } from "@/types";
@@ -21,7 +22,7 @@ import CookieConsent from "@/components/cookie-consent";
 import { useFavicon } from "@/hooks/use-favicon";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
-import { UserX, Bot } from "lucide-react";
+import { UserX, Bot, MessageCircle } from "lucide-react";
 import { useFormFields } from '@/hooks/useFormFields';
 import { getImagePath } from '@/utils/helpers';
 import { SessionRevocationProvider } from '@/contexts/session-revocation-context';
@@ -98,7 +99,7 @@ function AuthenticatedLayoutContent({
                             <BreadcrumbList className={`flex-nowrap gap-1 overflow-hidden whitespace-nowrap text-xs sm:gap-2 sm:text-sm ${ settings.layoutDirection === "rtl" ? "justify-end" : "justify-start" }`} >
                             <BreadcrumbItem className="shrink-0">
                                 <BreadcrumbLink asChild>
-                                    <Link href={route("dashboard")}>{t('Dashboard')}</Link>
+                                    <Link href={workspaceOn ? homeHref() : route("dashboard")}>{workspaceOn ? t('Home') : t('Dashboard')}</Link>
                                 </BreadcrumbLink>
                             </BreadcrumbItem>
                             {breadcrumbs?.map((crumb, index) => (
@@ -135,6 +136,16 @@ function AuthenticatedLayoutContent({
                             >
                                 <UserX className="h-4 w-4 mr-2" />
                                 {t('Leave Login As User')}
+                            </Button>
+                        )}
+                        {workspaceOn && auth.user?.permissions?.includes('manage-messenger') && (
+                            <Button asChild variant="ghost" size="icon" className="h-8 w-8" title={t('Messenger')}>
+                                <Link href={route('messenger.index')} aria-label={t('Messenger')}><MessageCircle className="h-4 w-4" /></Link>
+                            </Button>
+                        )}
+                        {workspaceOn && auth.user?.permissions?.includes('manage-ai-agent') && (
+                            <Button asChild variant="ghost" size="icon" className="h-8 w-8" title={t('AI Agent')}>
+                                <Link href={route('ai-agent.chat.page')} aria-label={t('AI Agent')}><Bot className="h-4 w-4" /></Link>
                             </Button>
                         )}
                         <NavUser user={auth.user} inHeader={true} />
