@@ -49,12 +49,12 @@ export default function Addon({ data, getSectionData, updateSectionData, updateS
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-violet-100 rounded-lg">
-                            <Package className="h-5 w-5 text-violet-600" />
+                        <div className="p-2 bg-violet-100 dark:bg-violet-950/40 rounded-lg">
+                            <Package className="h-5 w-5 text-violet-600 dark:text-violet-300" />
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Add-Ons Page Settings')}</CardTitle>
-                            <p className="text-sm text-gray-500">{t('Configure the add-ons listing page appearance and filters')}</p>
+                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Configure the add-ons listing page appearance and filters')}</p>
                         </div>
                     </div>
                 </CardHeader>

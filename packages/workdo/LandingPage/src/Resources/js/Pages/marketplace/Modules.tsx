@@ -19,26 +19,26 @@ interface ModulesProps {
 
 const MODULES_VARIANTS = {
     modules1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'grid',
         defaultCard: 'card1'
     },
     modules2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'list',
         defaultCard: 'card4'
     },
     modules3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'cards',
         defaultCard: 'card2'
     },
@@ -51,10 +51,10 @@ const MODULES_VARIANTS = {
         defaultCard: 'card3'
     },
     modules5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'masonry',
         defaultCard: 'card5'
     }
@@ -167,7 +167,7 @@ export default function Modules({ settings, packages, title: propTitle, subtitle
             <div className="relative max-w-5xl mx-auto">
                 <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-10 rounded-2xl shadow-2xl">
                     <div className="text-center mb-8">
-                        <div className="inline-flex items-center space-x-2 bg-white/10 rounded-full px-4 py-2 mb-4">
+                        <div className="inline-flex items-center space-x-2 bg-white/10 dark:bg-card rounded-full px-4 py-2 mb-4">
                             <Package className="h-4 w-4 text-white" />
                             <span className="text-white text-sm font-medium">{currentSlide + 1} of {packages.length}</span>
                         </div>
@@ -194,7 +194,7 @@ export default function Modules({ settings, packages, title: propTitle, subtitle
                                 setCurrentSlide(currentSlide > 0 ? currentSlide - 1 : packages.length - 1);
                                 setIsAutoPlaying(false);
                             }}
-                            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                            className="w-10 h-10 rounded-full bg-white/10 dark:bg-card hover:bg-white/20 flex items-center justify-center transition-colors"
                         >
                             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -211,8 +211,8 @@ export default function Modules({ settings, packages, title: propTitle, subtitle
                                     }}
                                     className={`transition-all duration-300 rounded-full ${
                                         currentSlide === index 
-                                            ? 'w-8 h-3 bg-white' 
-                                            : 'w-3 h-3 bg-white/40 hover:bg-white/60'
+                                            ? 'w-8 h-3 bg-white dark:bg-card' 
+                                            : 'w-3 h-3 bg-white/40 dark:bg-card hover:bg-white/60'
                                     }`}
                                 />
                             ))}
@@ -223,7 +223,7 @@ export default function Modules({ settings, packages, title: propTitle, subtitle
                                 setCurrentSlide(currentSlide < packages.length - 1 ? currentSlide + 1 : 0);
                                 setIsAutoPlaying(false);
                             }}
-                            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                            className="w-10 h-10 rounded-full bg-white/10 dark:bg-card hover:bg-white/20 flex items-center justify-center transition-colors"
                         >
                             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

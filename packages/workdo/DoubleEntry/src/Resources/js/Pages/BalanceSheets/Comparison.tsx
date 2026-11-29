@@ -70,7 +70,7 @@ export default function Comparison() {
             >
                 <div className="flex items-center justify-center h-64">
                     <div className="text-center">
-                        <p className="text-gray-500">{t('Loading comparison data...')}</p>
+                        <p className="text-gray-500 dark:text-slate-400">{t('Loading comparison data...')}</p>
                     </div>
                 </div>
             </AuthenticatedLayout>
@@ -124,7 +124,7 @@ export default function Comparison() {
 
         return (
             <div className="mb-8">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b pb-2">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-4 border-b pb-2">
                     {sectionTitle}
                 </h3>
 
@@ -141,27 +141,27 @@ export default function Comparison() {
                         previousTotal += previousAmount;
 
                         return (
-                            <div key={accountCode} className="grid grid-cols-5 gap-4 py-2 px-4 bg-gray-50 rounded">
+                            <div key={accountCode} className="grid grid-cols-5 gap-4 py-2 px-4 bg-gray-50 dark:bg-white/5 rounded">
                                 <div className="col-span-2">
                                     <span className="font-medium">
                                         {balanceSheetLineName(currentItem ?? previousItem, t)}
                                     </span>
-                                    <span className="text-sm text-gray-500 ml-2">({accountCode})</span>
+                                    <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">({accountCode})</span>
                                 </div>
                                 <div className="text-right">{formatCurrency(currentAmount)}</div>
                                 <div className="text-right">{formatCurrency(previousAmount)}</div>
-                                <div className={`text-right font-medium ${change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                <div className={`text-right font-medium ${change >= 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}`}>
                                     {change >= 0 ? '+' : ''}{formatCurrency(change)}
                                 </div>
                             </div>
                         );
                     })}
 
-                    <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-blue-50 rounded font-bold border-2 border-blue-200">
+                    <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-blue-50 dark:bg-blue-950/40 rounded font-bold border-2 border-blue-200 dark:border-blue-800/60">
                         <div className="col-span-2">TOTAL {sectionTitle.toUpperCase()}</div>
                         <div className="text-right">{formatCurrency(currentTotal)}</div>
                         <div className="text-right">{formatCurrency(previousTotal)}</div>
-                        <div className={`text-right ${(currentTotal - previousTotal) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        <div className={`text-right ${(currentTotal - previousTotal) >= 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}`}>
                             {(currentTotal - previousTotal) >= 0 ? '+' : ''}{formatCurrency(currentTotal - previousTotal)}
                         </div>
                     </div>
@@ -186,12 +186,12 @@ export default function Comparison() {
                 <Card>
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-blue-50 rounded-lg border flex items-center justify-center">
-                                <FileText className="w-5 h-5 text-blue-600" />
+                            <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950/40 rounded-lg border flex items-center justify-center">
+                                <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                             </div>
                             <div className="flex-1">
                                 <CardTitle className="text-xl">{t('Balance Sheet Comparison')}</CardTitle>
-                                <p className="text-sm text-gray-600">
+                                <p className="text-sm text-gray-600 dark:text-slate-300">
                                     {(currentPeriod ? formatBalanceSheetPeriod(currentPeriod) : '')} vs {(previousPeriod ? formatBalanceSheetPeriod(previousPeriod) : '')}
                                 </p>
                             </div>
@@ -217,14 +217,14 @@ export default function Comparison() {
                 <Card>
                     <CardContent className="p-8">
                         <div className="text-center mb-8">
-                            <h2 className="text-2xl font-bold text-gray-900">
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
                                 {t('COMPARATIVE BALANCE SHEET')}
                             </h2>
 
                         </div>
 
                         {/* Column Headers */}
-                        <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-100 rounded font-semibold border-b-2 border-gray-300 mb-4">
+                        <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-100 dark:bg-white/5 rounded font-semibold border-b-2 border-gray-300 dark:border-white/10 mb-4">
                             <div className="col-span-2">{t('Account')}</div>
                             <div className="text-right">{(currentPeriod ? formatBalanceSheetPeriod(currentPeriod) : '')}</div>
                             <div className="text-right">{(previousPeriod ? formatBalanceSheetPeriod(previousPeriod) : '')}</div>
@@ -241,8 +241,8 @@ export default function Comparison() {
                         {renderComparisonSection('equity', t('EQUITY'))}
 
                         {/* Summary */}
-                        <div className="mt-8 pt-4 border-t-2 border-gray-300">
-                            <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-200 rounded font-bold text-lg border-2 border-gray-400">
+                        <div className="mt-8 pt-4 border-t-2 border-gray-300 dark:border-white/10">
+                            <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-200 dark:bg-white/10 rounded font-bold text-lg border-2 border-gray-400">
                                 <div className="col-span-2">TOTAL ASSETS</div>
                                 <div className="text-right">{formatCurrency(calculateSectionTotal(currentPeriod?.items, 'assets'))}</div>
                                 <div className="text-right">{formatCurrency(calculateSectionTotal(previousPeriod?.items, 'assets'))}</div>
@@ -250,7 +250,7 @@ export default function Comparison() {
                                     {formatCurrency(calculateSectionTotal(currentPeriod?.items, 'assets') - calculateSectionTotal(previousPeriod?.items, 'assets'))}
                                 </div>
                             </div>
-                            <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-100 rounded font-bold text-lg border-2 border-gray-300 mt-2">
+                            <div className="grid grid-cols-5 gap-4 py-3 px-4 bg-gray-100 dark:bg-white/5 rounded font-bold text-lg border-2 border-gray-300 dark:border-white/10 mt-2">
                                 <div className="col-span-2">TOTAL LIABILITIES AND EQUITY</div>
                                 <div className="text-right">{formatCurrency(
                                     calculateSectionTotal(currentPeriod?.items, 'liabilities') + calculateSectionTotal(currentPeriod?.items, 'equity')

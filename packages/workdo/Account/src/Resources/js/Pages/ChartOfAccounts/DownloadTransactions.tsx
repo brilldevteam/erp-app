@@ -26,7 +26,7 @@ export default function DownloadTransactions({ account, onClose }: { account: Ch
                 <div><Label htmlFor="transactions-from">{t('From Date')}</Label><Input id="transactions-from" type="date" value={from} onChange={e => {setFrom(e.target.value);setError('');}} /></div>
                 <div><Label htmlFor="transactions-to">{t('To Date')}</Label><Input id="transactions-to" type="date" value={to} min={from} onChange={e => {setTo(e.target.value);setError('');}} /></div>
             </div>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
             <DialogFooter><Button variant="outline" onClick={onClose}>{t('Cancel')}</Button><AccountingReportDownloadMenu onPdf={() => download('pdf')} onExcel={() => download('excel')} /></DialogFooter>
         </DialogContent>
     </Dialog>;

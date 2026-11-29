@@ -25,12 +25,12 @@ export default function CTA({ data, getSectionData, updateSectionData, updateSec
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-orange-100 rounded-lg">
-                                <Zap className="h-5 w-5 text-orange-600" />
+                            <div className="p-2 bg-orange-100 dark:bg-orange-950/40 rounded-lg">
+                                <Zap className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Call to Action')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Final conversion section')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Final conversion section')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

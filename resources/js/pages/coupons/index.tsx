@@ -109,7 +109,7 @@ export default function Index() {
             header: t('Code'),
             sortable: true,
             render: (value: string) => (
-                <span className="font-mono bg-gray-100 px-2 py-1 rounded-full text-sm">
+                <span className="font-mono bg-gray-100 dark:bg-white/5 px-2 py-1 rounded-full text-sm">
                     {value}
                 </span>
             )
@@ -128,7 +128,7 @@ export default function Index() {
             header: t('Type'),
             sortable: true,
             render: (value: string) => (
-                <span className="capitalize px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                <span className="capitalize px-2 py-1 bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 rounded-full text-sm">
                     {value}
                 </span>
             )
@@ -149,7 +149,7 @@ export default function Index() {
             sortable: true,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -168,7 +168,7 @@ export default function Index() {
                                         variant="ghost" 
                                         size="sm" 
                                         onClick={() => router.visit(route('coupons.show', coupon.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -181,7 +181,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-coupons') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -242,7 +242,7 @@ export default function Index() {
             <Head title={t('Coupons')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -281,10 +281,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Code')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Code')}</label>
                                 <Input
                                     placeholder={t('Filter by code')}
                                     value={filters.code}
@@ -292,7 +292,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.type} onValueChange={(value) => setFilters({...filters, type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by type')} />
@@ -305,7 +305,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -356,7 +356,7 @@ export default function Index() {
                             {coupons.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {coupons.data.map((coupon) => (
-                                        <Card key={coupon.id} className="border border-gray-200">
+                                        <Card key={coupon.id} className="border border-gray-200 dark:border-white/10">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <div className="flex items-center gap-2">
@@ -366,7 +366,7 @@ export default function Index() {
                                                         <h3 className="font-semibold text-sm break-words leading-tight">{coupon.name}</h3>
                                                     </div>
                                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                        coupon.status ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                                                        coupon.status ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'
                                                     }`}>
                                                         {coupon.status ? t('Active') : t('Inactive')}
                                                     </span>
@@ -374,20 +374,20 @@ export default function Index() {
                                                 
                                                 <div className="space-y-2 mb-3">
                                                     <div className="text-xs">
-                                                        <p className="text-gray-500 mb-1">{t('Code')}</p>
-                                                        <p className="font-mono bg-gray-100 px-2 py-1 rounded text-xs font-medium text-gray-900">{coupon.code}</p>
+                                                        <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Code')}</p>
+                                                        <p className="font-mono bg-gray-100 dark:bg-white/5 px-2 py-1 rounded text-xs font-medium text-gray-900 dark:text-slate-100">{coupon.code}</p>
                                                     </div>
                                                     
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div className="text-xs">
-                                                            <p className="text-gray-500 mb-1">{t('Discount')}</p>
-                                                            <p className="font-medium text-gray-900">
+                                                            <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Discount')}</p>
+                                                            <p className="font-medium text-gray-900 dark:text-slate-100">
                                                                 {coupon.type === 'percentage' ? `${coupon.discount}%` : `${currencySymbol}${coupon.discount}`}
                                                             </p>
                                                         </div>
                                                         <div className="text-xs">
-                                                            <p className="text-gray-500 mb-1">{t('Type')}</p>
-                                                            <p className="font-medium text-gray-900 capitalize">{coupon.type}</p>
+                                                            <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Type')}</p>
+                                                            <p className="font-medium text-gray-900 dark:text-slate-100 capitalize">{coupon.type}</p>
                                                         </div>
                                                     </div>
                                                     
@@ -395,14 +395,14 @@ export default function Index() {
                                                         <div className="grid grid-cols-2 gap-2">
                                                             {coupon.limit && (
                                                                 <div className="text-xs">
-                                                                    <p className="text-gray-500 mb-1">{t('Limit')}</p>
-                                                                    <p className="font-medium text-gray-900">{coupon.limit}</p>
+                                                                    <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Limit')}</p>
+                                                                    <p className="font-medium text-gray-900 dark:text-slate-100">{coupon.limit}</p>
                                                                 </div>
                                                             )}
                                                             {coupon.expiry_date && (
                                                                 <div className="text-xs">
-                                                                    <p className="text-gray-500 mb-1">{t('Expiry')}</p>
-                                                                    <p className="font-medium text-gray-900">{formatDate(coupon.expiry_date, pageProps)}</p>
+                                                                    <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Expiry')}</p>
+                                                                    <p className="font-medium text-gray-900 dark:text-slate-100">{formatDate(coupon.expiry_date, pageProps)}</p>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -418,7 +418,7 @@ export default function Index() {
                                                                         variant="ghost" 
                                                                         size="sm" 
                                                                         onClick={() => router.visit(route('coupons.show', coupon.id))}
-                                                                        className="h-7 w-7 p-0 text-green-600 hover:text-green-700"
+                                                                        className="h-7 w-7 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                     >
                                                                         <Eye className="h-3 w-3" />
                                                                     </Button>
@@ -431,7 +431,7 @@ export default function Index() {
                                                         {auth.user?.permissions?.includes('edit-coupons') && (
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-7 w-7 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <Edit className="h-3 w-3" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -447,7 +447,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => openDeleteDialog(coupon.id)}
-                                                                        className="h-7 w-7 p-0 text-red-600 hover:text-red-700"
+                                                                        className="h-7 w-7 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                     >
                                                                         <Trash2 className="h-3 w-3" />
                                                                     </Button>
@@ -479,7 +479,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={coupons}
                         routeName="coupons.index"

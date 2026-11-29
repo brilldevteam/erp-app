@@ -89,7 +89,7 @@ export default function Index() {
             render: (value: string) => (
                 <div className="flex items-center gap-2">
                     <div
-                        className="w-6 h-6 rounded border border-gray-200"
+                        className="w-6 h-6 rounded border border-gray-200 dark:border-white/10"
                         style={{ backgroundColor: value }}
                     />
                 </div>
@@ -104,7 +104,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-task-stages') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', taskStage)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', taskStage)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -120,7 +120,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(taskStage.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
@@ -180,25 +180,25 @@ export default function Index() {
                                                 onDragStart={(e) => handleDragStart(e, index)}
                                                 onDragOver={handleDragOver}
                                                 onDrop={(e) => handleDrop(e, index)}
-                                                className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move bg-white border-gray-200 hover:shadow-md ${
-                                                    index === taskStages.length - 1 ? 'border-green-300 bg-green-50' : ''
+                                                className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move bg-white dark:bg-card border-gray-200 dark:border-white/10 hover:shadow-md ${
+                                                    index === taskStages.length - 1 ? 'border-green-300 dark:border-green-800/60 bg-green-50 dark:bg-green-950/40' : ''
                                                 }`}
                                             >
                                                 <GripVertical className="h-5 w-5 text-gray-400" />
                                                 <div className="flex-1 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
-                                                        <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
+                                                        <span className="w-8 h-8 bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 rounded-full flex items-center justify-center text-sm font-bold">
                                                             {index + 1}
                                                         </span>
                                                         <div className="flex items-center gap-3">
                                                             <div
-                                                                className="w-6 h-6 rounded border border-gray-200"
+                                                                className="w-6 h-6 rounded border border-gray-200 dark:border-white/10"
                                                                 style={{ backgroundColor: stage.color }}
                                                             />
                                                             <div>
-                                                                <h4 className="font-medium text-gray-900">{stage.name}</h4>
+                                                                <h4 className="font-medium text-gray-900 dark:text-slate-100">{stage.name}</h4>
                                                                 {index === taskStages.length - 1 && (
-                                                                    <p className="text-sm text-green-600 font-medium">{t('Done Stage')}</p>
+                                                                    <p className="text-sm text-green-600 dark:text-green-300 font-medium">{t('Done Stage')}</p>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -208,7 +208,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-task-stages') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', stage)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', stage)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -224,7 +224,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(stage.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>

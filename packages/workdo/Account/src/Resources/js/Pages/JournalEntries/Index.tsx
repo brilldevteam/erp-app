@@ -60,7 +60,7 @@ export default function Index() {
             <Head title={t('Journal Entries')} />
 
             <Card>
-                <CardContent className="border-b bg-gray-50/50 p-6">
+                <CardContent className="border-b bg-gray-50/50 dark:bg-white/5 p-6">
                     <div className="flex max-w-xl gap-3">
                         <Input
                             value={search}
@@ -91,7 +91,7 @@ export default function Index() {
                                 {journalEntries.data.length > 0 ? (
                                     journalEntries.data.map((entry) => (
                                         <tr key={entry.id} className="border-b">
-                                            <td className="px-4 py-3 font-medium text-blue-600">{entry.journal_number}</td>
+                                            <td className="px-4 py-3 font-medium text-blue-600 dark:text-blue-300">{entry.journal_number}</td>
                                             <td className="px-4 py-3">{formatDate(entry.journal_date)}</td>
                                             <td className="px-4 py-3">{entry.reference_type || '-'}</td>
                                             <td className="px-4 py-3">
@@ -100,7 +100,7 @@ export default function Index() {
                                             <td className="px-4 py-3 text-right">{formatCurrency(entry.total_debit)}</td>
                                             <td className="px-4 py-3 text-right">{formatCurrency(entry.total_credit)}</td>
                                             <td className="px-4 py-3">
-                                                <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700">
+                                                <span className="rounded-full bg-green-100 dark:bg-green-950/40 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300">
                                                     {t(entry.status)}
                                                 </span>
                                             </td>
@@ -114,7 +114,7 @@ export default function Index() {
                                                         </Button>
                                                     )}
                                                     {auth.user?.permissions?.includes('delete-journal-entries') && (
-                                                        <Button size="sm" variant="ghost" className="text-red-600" onClick={() => deleteEntry(entry)}>
+                                                        <Button size="sm" variant="ghost" className="text-red-600 dark:text-red-300" onClick={() => deleteEntry(entry)}>
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     )}
@@ -142,7 +142,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="border-t bg-gray-50/30 px-4 py-2">
+                <CardContent className="border-t bg-gray-50/30 dark:bg-white/5 px-4 py-2">
                     <Pagination data={journalEntries} routeName="account.journal-entries.index" filters={{ search }} />
                 </CardContent>
             </Card>

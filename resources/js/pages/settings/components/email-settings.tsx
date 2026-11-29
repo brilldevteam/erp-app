@@ -349,8 +349,8 @@ export default function EmailSettings({ userSettings, auth, emailProviders = {} 
                 {testResult && (
                   <div className={`p-3 rounded-md text-sm ${
                     testResult.success
-                      ? 'bg-green-50 text-green-700 border border-green-200'
-                      : 'bg-red-50 text-red-700 border border-red-200'
+                      ? 'bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800/60'
+                      : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60'
                   }`}>
                     {testResult.message}
                   </div>

@@ -53,25 +53,25 @@ export default function PosIndex({ stats, topProducts, recentSales, salesByStatu
     
     const StatCard = ({ title, value, subtitle, color = "blue", icon: Icon }: any) => {
         const colorClasses = {
-            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200",
-            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200",
-            red: "bg-gradient-to-r from-red-50 to-red-100 border-red-200",
-            purple: "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200",
-            orange: "bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200"
+            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60",
+            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60",
+            red: "bg-gradient-to-r from-red-50 to-red-100 border-red-200 dark:border-red-800/60",
+            purple: "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60",
+            orange: "bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60"
         };
         const textColors = {
-            blue: "text-blue-700",
-            green: "text-green-700",
-            red: "text-red-700",
-            purple: "text-purple-700",
-            orange: "text-orange-700"
+            blue: "text-blue-700 dark:text-blue-300",
+            green: "text-green-700 dark:text-green-300",
+            red: "text-red-700 dark:text-red-300",
+            purple: "text-purple-700 dark:text-purple-300",
+            orange: "text-orange-700 dark:text-orange-300"
         };
         const iconColors = {
-            blue: "text-blue-600",
-            green: "text-green-600",
-            red: "text-red-600",
-            purple: "text-purple-600",
-            orange: "text-orange-600"
+            blue: "text-blue-600 dark:text-blue-300",
+            green: "text-green-600 dark:text-green-300",
+            red: "text-red-600 dark:text-red-300",
+            purple: "text-purple-600 dark:text-purple-300",
+            orange: "text-orange-600 dark:text-orange-300"
         };
         return (
             <Card className={`relative overflow-hidden ${colorClasses[color as keyof typeof colorClasses]}`}>
@@ -166,7 +166,7 @@ export default function PosIndex({ stats, topProducts, recentSales, salesByStatu
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center text-lg">
-                            <AlertTriangle className="h-5 w-5 mr-2 text-red-600" />
+                            <AlertTriangle className="h-5 w-5 mr-2 text-red-600 dark:text-red-300" />
                             {t('Out of Stock Products (Warehouse Wise)')}
                         </CardTitle>
                     </CardHeader>
@@ -178,20 +178,20 @@ export default function PosIndex({ stats, topProducts, recentSales, salesByStatu
                                         <div className="flex items-center space-x-3">
                                             <div className="h-3 w-3 rounded-full bg-red-500"></div>
                                             <div>
-                                                <h4 className="font-medium text-gray-900">{item.product_name} ({item.sku})</h4>
-                                                <p className="text-xs text-blue-600">{t('Warehouse')}: {item.warehouse_name}</p>
+                                                <h4 className="font-medium text-gray-900 dark:text-slate-100">{item.product_name} ({item.sku})</h4>
+                                                <p className="text-xs text-blue-600 dark:text-blue-300">{t('Warehouse')}: {item.warehouse_name}</p>
                                             </div>
                                         </div>
                                         <div className="text-right">
                                             <Badge variant="destructive">
                                                 {item.stock} {t('units')}
                                             </Badge>
-                                            <p className="text-xs text-gray-500 mt-1">{t('Out of Stock')}</p>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{t('Out of Stock')}</p>
                                         </div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center py-8 text-gray-500">
+                                <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                                     <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                                     <p>{t('No out of stock products')}</p>
                                 </div>
@@ -214,19 +214,19 @@ export default function PosIndex({ stats, topProducts, recentSales, salesByStatu
                             {topProducts && topProducts.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {topProducts.slice(0, 5).map((product, index) => (
-                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{product.name}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">{product.total_quantity} {t('units sold')}</p>
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{product.name}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{product.total_quantity} {t('units sold')}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-sm font-bold text-green-600">{formatCurrency(product.total_revenue)}</p>
+                                                <p className="text-sm font-bold text-green-600 dark:text-green-300">{formatCurrency(product.total_revenue)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                     <p className="text-sm font-medium">{t('No product data')}</p>
                                     <p className="text-xs">{t('Top products will appear here')}</p>
@@ -247,20 +247,20 @@ export default function PosIndex({ stats, topProducts, recentSales, salesByStatu
                             {recentSales && recentSales.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {recentSales.slice(0, 5).map((sale) => (
-                                        <div key={sale.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={sale.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{sale.sale_number}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">{sale.customer?.name || t('Walk-in')}</p>
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{sale.sale_number}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{sale.customer?.name || t('Walk-in')}</p>
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-sm font-bold">{formatCurrency(sale.total)}</p>
-                                                <p className="text-xs text-gray-500">{formatDate(sale.created_at)}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(sale.created_at)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <ShoppingCart className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                     <p className="text-sm font-medium">{t('No recent sales')}</p>
                                     <p className="text-xs">{t('New transactions will appear here')}</p>

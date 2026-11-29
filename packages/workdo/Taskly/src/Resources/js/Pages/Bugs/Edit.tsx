@@ -78,7 +78,7 @@ export default function Edit({ onSuccess, bug, project, teamMembers, bugStages }
                     <DialogTitle>{t('Edit Bug')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex items-center justify-center py-8">
-                    <p className="text-sm text-gray-500">{t('Loading bug data...')}</p>
+                    <p className="text-sm text-gray-500 dark:text-slate-400">{t('Loading bug data...')}</p>
                 </div>
             </DialogContent>
         );

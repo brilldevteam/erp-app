@@ -242,7 +242,7 @@ export default function Form() {
                 <div className="xl:sticky xl:top-6 xl:self-start">
                     <Card>
                         <CardHeader><CardTitle>{t('Live Preview')}</CardTitle></CardHeader>
-                        <CardContent className="overflow-auto bg-slate-100 p-4">
+                        <CardContent className="overflow-auto bg-slate-100 dark:bg-white/5 p-4">
                             <DocumentTemplatePreview template={data as any} document={previewDocument} compact />
                         </CardContent>
                     </Card>

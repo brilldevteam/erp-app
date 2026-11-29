@@ -27,23 +27,23 @@ export default function View({ award }: ViewAwardProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Employee Name')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{award.employee?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Employee Name')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{award.employee?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Award Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{award.award_date ? formatDate(award.award_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Award Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{award.award_date ? formatDate(award.award_date) : '-'}</p>
                     </div>
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">{t('Award Type')}</label>
-                    <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{award.award_type?.name || '-'}</p>
+                    <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Award Type')}</label>
+                    <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{award.award_type?.name || '-'}</p>
                 </div>
 
                 {award.description && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Description')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{award.description}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Description')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{award.description}</p>
                     </div>
                 )}
             </div>

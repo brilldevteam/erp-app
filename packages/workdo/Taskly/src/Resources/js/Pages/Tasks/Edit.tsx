@@ -87,7 +87,7 @@ export default function Edit({ onSuccess, task, project, milestones, teamMembers
                     <DialogTitle>{t('Edit Task')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex items-center justify-center py-8">
-                    <p className="text-sm text-gray-500">{t('Loading task data...')}</p>
+                    <p className="text-sm text-gray-500 dark:text-slate-400">{t('Loading task data...')}</p>
                 </div>
             </DialogContent>
         );
@@ -127,7 +127,7 @@ export default function Edit({ onSuccess, task, project, milestones, teamMembers
                         id="project"
                         value={taskData?.project?.name || project?.name || ''}
                         disabled
-                        className="bg-gray-50"
+                        className="bg-gray-50 dark:bg-white/5"
                         required
                     />
                 </div>

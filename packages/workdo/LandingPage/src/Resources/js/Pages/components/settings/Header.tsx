@@ -48,12 +48,12 @@ export default function Header({ data, getSectionData, updateSectionData, update
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-green-100 rounded-lg">
-                                <AlignLeft className="h-5 w-5 text-green-600" />
+                            <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-lg">
+                                <AlignLeft className="h-5 w-5 text-green-600 dark:text-green-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Header Navigation')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Logo and navigation menu')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Logo and navigation menu')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

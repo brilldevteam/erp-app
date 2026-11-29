@@ -68,12 +68,12 @@ export default function View() {
 
     const getProposalStatusColor = (status: string) => {
         switch (status?.toLowerCase()) {
-            case 'draft': return 'bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-sm';
-            case 'sent': return 'bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-sm';
-            case 'accepted': return 'bg-green-100 text-green-700 px-2 py-1 rounded-full text-sm';
-            case 'rejected': return 'bg-red-100 text-red-700 px-2 py-1 rounded-full text-sm';
-            case 'expired': return 'bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-sm';
-            default: return 'bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-sm';
+            case 'draft': return 'bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 px-2 py-1 rounded-full text-sm';
+            case 'sent': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full text-sm';
+            case 'accepted': return 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 px-2 py-1 rounded-full text-sm';
+            case 'rejected': return 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2 py-1 rounded-full text-sm';
+            case 'expired': return 'bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 px-2 py-1 rounded-full text-sm';
+            default: return 'bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 px-2 py-1 rounded-full text-sm';
         }
     };
 
@@ -125,7 +125,7 @@ export default function View() {
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(proposal.due_date) < new Date() ? 'text-red-600' : ''}>
+                                        <span className={new Date(proposal.due_date) < new Date() ? 'text-red-600 dark:text-red-300' : ''}>
                                             {formatDate(proposal.due_date)}
                                         </span>
                                     </div>
@@ -140,7 +140,7 @@ export default function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2">
                                             {auth.user?.permissions?.includes('print-sales-proposals') && (
@@ -177,7 +177,7 @@ export default function View() {
                                             )}
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(proposal.total_amount)}</div>
+                                            <div className="text-xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(proposal.total_amount)}</div>
                                             <div className="text-sm text-muted-foreground">{t('Proposal Amount')}</div>
                                         </div>
                                     </div>
@@ -283,7 +283,7 @@ export default function View() {
                                 {proposal.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(proposal.discount_amount)}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(proposal.discount_amount)}</span>
                                     </div>
                                 )}
                                 {proposal.tax_amount > 0 && (

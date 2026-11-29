@@ -45,7 +45,7 @@ export default function UpdateProfileInformation({
                 <div>
                     <Label>{t('Avatar')}</Label>
                     <div className="flex gap-6 items-center mt-3">
-                        <div className="w-24 h-24 rounded-lg border-2 border-gray-200 overflow-hidden bg-gray-50 flex items-center justify-center">
+                        <div className="w-24 h-24 rounded-lg border-2 border-gray-200 dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-white/5 flex items-center justify-center">
                             {data.avatar ? (
                                 <img
                                     src={getImagePath(data.avatar)}
@@ -68,7 +68,7 @@ export default function UpdateProfileInformation({
                                 placeholder={t('Select avatar image...')}
                                 showPreview={false}
                             />
-                            <p className="text-sm text-gray-500 mt-1">{t('Upload a profile picture. Recommended size: 200x200px')}</p>
+                            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">{t('Upload a profile picture. Recommended size: 200x200px')}</p>
                         </div>
                     </div>
                     <InputError className="mt-2" message={errors.avatar} />
@@ -136,20 +136,20 @@ export default function UpdateProfileInformation({
 
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <div>
-                        <p className="text-sm mt-2 text-gray-800">
+                        <p className="text-sm mt-2 text-gray-800 dark:text-slate-100">
                             {t('Your email address is unverified.')}
                             <Link
                                 href={route("verification.send")}
                                 method="post"
                                 as="button"
-                                className="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                                className="underline text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                             >
                                 {t('Click here to re-send the verification email.')}
                             </Link>
                         </p>
 
                         {status === "verification-link-sent" && (
-                            <div className="mt-2 font-medium text-sm text-green-600">
+                            <div className="mt-2 font-medium text-sm text-green-600 dark:text-green-300">
                                 {t('A new verification link has been sent to your email address.')}
                             </div>
                         )}

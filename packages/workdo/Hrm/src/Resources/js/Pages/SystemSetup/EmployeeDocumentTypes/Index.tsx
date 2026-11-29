@@ -67,7 +67,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm font-medium ${
-                    value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+                    value ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' : 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                 }`}>
                     {value ? t('Required') : t('Not Required')}
                 </span>
@@ -82,7 +82,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-employee-document-types') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', employeedocumenttype)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', employeedocumenttype)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>

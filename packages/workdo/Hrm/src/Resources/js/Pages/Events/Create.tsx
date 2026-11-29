@@ -88,8 +88,8 @@ export default function Create({ onSuccess }: CreateEventProps) {
                     </Select>
                     <InputError message={errors.event_type_id} />
                     {eventtypes?.length === 0 && auth?.user?.permissions?.includes('create-event-types') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create event type here.')} <button type="button" onClick={() => router.get(route('hrm.event-types.index'))} className="text-blue-600 hover:underline">{t('Create event type')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create event type here.')} <button type="button" onClick={() => router.get(route('hrm.event-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create event type')}</button>
                         </p>
                     )}
                 </div>
@@ -108,8 +108,8 @@ export default function Create({ onSuccess }: CreateEventProps) {
                     />
                     <InputError message={errors.departments} />
                     {departments?.length === 0 && auth?.user?.permissions?.includes('create-departments') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create department')}</button>
                         </p>
                     )}
                 </div>

@@ -64,7 +64,7 @@ export default function ComplaintStatus({ complaint, onSuccess }: ComplaintStatu
                             ))}
                         </SelectContent>
                     </Select>
-                    {errors.status && <p className="text-sm text-red-600">{errors.status}</p>}
+                    {errors.status && <p className="text-sm text-red-600 dark:text-red-300">{errors.status}</p>}
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4">

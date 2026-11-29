@@ -39,7 +39,7 @@ export default function ReturnAsset({ assetAssignment, onSuccess }: ReturnAssetP
             </DialogHeader>
             
             {/* Assignment Details */}
-            <div className="bg-gray-50 p-4 rounded-lg mb-4">
+            <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-lg mb-4">
                 <h4 className="font-medium mb-2">{t('Assignment Details')}</h4>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>

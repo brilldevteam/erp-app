@@ -210,8 +210,8 @@ export default function PusherSettings({ userSettings, auth }: PusherSettingsPro
                       </ul>
                     </div>
 
-                    <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
-                      <p className="text-blue-700 text-xs">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-md border border-blue-200 dark:border-blue-800/60">
+                      <p className="text-blue-700 dark:text-blue-300 text-xs">
                         {t("Get your Pusher credentials from")} <a href="https://pusher.com" target="_blank" rel="noopener noreferrer" className="underline">pusher.com</a>
                       </p>
                     </div>

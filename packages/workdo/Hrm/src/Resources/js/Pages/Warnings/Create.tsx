@@ -72,8 +72,8 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                     </Select>
                     <InputError message={errors.employee_id} />
                     {users?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
                     )}
                 </div>
@@ -121,8 +121,8 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                     </Select>
                     <InputError message={errors.warning_type_id} />
                     {warningtypes?.length === 0 && auth?.user?.permissions?.includes('create-warning-types') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create warning type here.')} <button type="button" onClick={() => router.get(route('hrm.warning-types.index'))} className="text-blue-600 hover:underline">{t('Create warning type')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create warning type here.')} <button type="button" onClick={() => router.get(route('hrm.warning-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create warning type')}</button>
                         </p>
                     )}
                 </div>

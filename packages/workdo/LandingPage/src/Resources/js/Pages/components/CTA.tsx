@@ -16,18 +16,18 @@ const CTA_VARIANTS = {
         layout: 'centered'
     },
     cta2: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6',
-        subtitle: 'text-xl text-slate-700 mb-8',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
+        subtitle: 'text-xl text-slate-700 dark:text-slate-300 mb-8',
         buttons: 'flex flex-col sm:flex-row gap-4',
         layout: 'split'
     },
     cta3: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6',
-        subtitle: 'text-lg text-slate-700 mb-8',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-8',
         buttons: 'flex flex-col sm:flex-row gap-4 justify-center',
         layout: 'card'
     },
@@ -40,10 +40,10 @@ const CTA_VARIANTS = {
         layout: 'gradient'
     },
     cta5: {
-        section: 'bg-gradient-to-b from-gray-50 to-white py-20 border-t border-gray-100',
+        section: 'bg-gradient-to-b from-gray-50 to-white py-20 border-t border-gray-100 dark:border-white/10',
         container: 'max-w-4xl mx-auto px-6 sm:px-8 lg:px-12 text-center',
-        title: 'text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 mb-6',
-        subtitle: 'text-base md:text-lg text-slate-700 mb-8',
+        title: 'text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
+        subtitle: 'text-base md:text-lg text-slate-700 dark:text-slate-300 mb-8',
         buttons: 'flex flex-col sm:flex-row gap-4 justify-center items-center',
         layout: 'minimal'
     }
@@ -88,7 +88,7 @@ export default function CTA({ settings }: CTAProps) {
                             : config.layout === 'card'
                                 ? 'text-base px-10 py-4 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1'
                                 : 'text-lg'
-                    } ${config.layout === 'split' ? 'shadow-lg hover:shadow-xl' : 'bg-white/20 hover:bg-white/30 backdrop-blur-sm'}`}
+                    } ${config.layout === 'split' ? 'shadow-lg hover:shadow-xl' : 'bg-white/20 dark:bg-card hover:bg-white/30 backdrop-blur-sm'}`}
                     style={{ 
                         backgroundColor: config.layout === 'split' || config.layout === 'minimal' || config.layout === 'card' ? colors.primary : undefined,
                         boxShadow: config.layout === 'minimal' || config.layout === 'card' ? `0 4px 14px 0 ${colors.primary}40` : undefined
@@ -101,12 +101,12 @@ export default function CTA({ settings }: CTAProps) {
                     href={secondaryLink}
                     className={`inline-flex items-center justify-center border-2 px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105 ${
                         config.layout === 'minimal' 
-                            ? 'text-base px-8 py-3.5 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 rounded-lg shadow-sm hover:shadow-md transform hover:-translate-y-0.5' 
+                            ? 'text-base px-8 py-3.5 border-gray-300 dark:border-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:border-gray-400 rounded-lg shadow-sm hover:shadow-md transform hover:-translate-y-0.5' 
                             : config.layout === 'card'
-                                ? 'text-base px-10 py-4 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 rounded-xl shadow-sm hover:shadow-lg transform hover:-translate-y-1'
+                                ? 'text-base px-10 py-4 border-gray-300 dark:border-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:border-gray-400 rounded-xl shadow-sm hover:shadow-lg transform hover:-translate-y-1'
                                 : config.layout === 'split'
-                                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:border-gray-400 shadow-md hover:shadow-lg'
-                                    : 'border-white text-white hover:bg-white hover:text-gray-900 backdrop-blur-sm'
+                                    ? 'border-gray-300 dark:border-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-slate-100 hover:border-gray-400 shadow-md hover:shadow-lg'
+                                    : 'border-white text-white hover:bg-white hover:text-gray-900 dark:hover:text-slate-100 backdrop-blur-sm'
                     }`}
                 >
                     {secondaryButton}
@@ -135,12 +135,12 @@ export default function CTA({ settings }: CTAProps) {
                             ) : (
                                 <div className="bg-gradient-to-br from-gray-100 to-gray-200 h-80 flex items-center justify-center">
                                     <div className="text-center">
-                                        <div className="w-16 h-16 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                                            <svg className="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div className="w-16 h-16 bg-gray-300 dark:bg-white/10 rounded-full mx-auto mb-4 flex items-center justify-center">
+                                            <svg className="w-8 h-8 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                             </svg>
                                         </div>
-                                        <p className="text-slate-500 font-medium">{t('Upload CTA Image')}</p>
+                                        <p className="text-slate-500 dark:text-slate-400 font-medium">{t('Upload CTA Image')}</p>
                                     </div>
                                 </div>
                             )}
@@ -155,7 +155,7 @@ export default function CTA({ settings }: CTAProps) {
         return (
             <section className={config.section}>
                 <div className={config.container}>
-                    <div className="bg-white p-8 md:p-12 lg:p-16 rounded-2xl shadow-xl text-center border border-gray-200/50 relative overflow-hidden">
+                    <div className="bg-white dark:bg-card p-8 md:p-12 lg:p-16 rounded-2xl shadow-xl text-center border border-gray-200/50 dark:border-white/10 relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-br from-gray-50/80 via-white to-gray-50/80"></div>
                         <div className="relative z-10 space-y-8">
                             <div className="space-y-6">
@@ -168,8 +168,8 @@ export default function CTA({ settings }: CTAProps) {
                                     </svg>
                                 </div>
                                 <div>
-                                    <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 mb-4 leading-tight">{title}</h2>
-                                    <p className="text-base md:text-lg text-slate-600 max-w-xl mx-auto leading-relaxed">{subtitle}</p>
+                                    <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-4 leading-tight">{title}</h2>
+                                    <p className="text-base md:text-lg text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">{subtitle}</p>
                                 </div>
                             </div>
                             <div className="pt-4">

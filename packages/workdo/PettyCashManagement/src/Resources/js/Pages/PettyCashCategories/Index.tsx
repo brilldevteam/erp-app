@@ -124,7 +124,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-petty-cash-categories') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashcategorie)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashcategorie)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -185,7 +185,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -214,7 +214,7 @@ export default function Index() {
                         <div className="flex items-center justify-center h-64">
                             <div className="text-center">
                                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                                <p className="text-gray-500">{t('Loading categories...')}</p>
+                                <p className="text-gray-500 dark:text-slate-400">{t('Loading categories...')}</p>
                             </div>
                         </div>
                     ) : viewMode === 'list' ? (
@@ -265,7 +265,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-petty-cash-categories') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashcategorie)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashcategorie)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -281,7 +281,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(pettycashcategorie.id)}
-                                                                    className="h-9 w-9 p-0 text-destructive hover:text-destructive hover:bg-red-50"
+                                                                    className="h-9 w-9 p-0 text-destructive hover:text-destructive hover:bg-red-50 dark:hover:bg-red-950/40"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -313,7 +313,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={pettycashcategories || { data: [], links: [], meta: {} }}
                         routeName="petty-cash-management.petty-cash-categories.index"

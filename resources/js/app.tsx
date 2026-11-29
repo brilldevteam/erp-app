@@ -170,5 +170,16 @@ createInertiaApp({
         );
 
     },
-    progress: false,
+    // Show the top loading bar straight away (no delay) so every click gives
+    // instant feedback while the next page loads.
+    progress: {
+        delay: 0,
+        color: "#2563eb",
+        includeCSS: true,
+        showSpinner: true,
+    },
 });
+
+// Busy cursor + slightly thicker bar while a page visit is in flight.
+router.on("start", () => document.documentElement.classList.add("is-navigating"));
+router.on("finish", () => document.documentElement.classList.remove("is-navigating"));

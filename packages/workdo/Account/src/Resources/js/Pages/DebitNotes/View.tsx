@@ -93,10 +93,10 @@ function View() {
                             </div>
                             <div className="flex items-center gap-4">
                                 <span className={`px-2 py-1 rounded-full text-sm ${
-                                    debitNote.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                    debitNote.status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
-                                    debitNote.status === 'applied' ? 'bg-blue-100 text-blue-800' :
-                                    'bg-gray-100 text-gray-800'
+                                    debitNote.status === 'approved' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                    debitNote.status === 'partial' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                    debitNote.status === 'applied' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                    'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                 }`}>
                                     {t(debitNote.status.charAt(0).toUpperCase() + debitNote.status.slice(1))}
                                 </span>
@@ -134,7 +134,7 @@ function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2">
                                             {debitNote.status === 'draft' && auth.user?.permissions?.includes('approve-debit-notes') && (
@@ -152,7 +152,7 @@ function View() {
                                             )}
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-xl font-bold text-green-600">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</div>
+                                            <div className="text-xl font-bold text-green-600 dark:text-green-300">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</div>
                                             <div className="text-sm text-muted-foreground">{t('Balance Amount')}</div>
                                         </div>
                                     </div>
@@ -244,7 +244,7 @@ function View() {
                                 {debitNote.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(parseFloat(debitNote.discount_amount.toString()))}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(parseFloat(debitNote.discount_amount.toString()))}</span>
                                     </div>
                                 )}
                                 {debitNote.tax_amount > 0 && (
@@ -265,8 +265,8 @@ function View() {
                                 </div>
                                 <div className="border-t pt-3">
                                     <div className="flex justify-between">
-                                        <span className="font-semibold text-green-600">{t('Balance Amount')}</span>
-                                        <span className="font-bold text-lg text-green-600">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</span>
+                                        <span className="font-semibold text-green-600 dark:text-green-300">{t('Balance Amount')}</span>
+                                        <span className="font-bold text-lg text-green-600 dark:text-green-300">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</span>
                                     </div>
                                 </div>
                             </div>
@@ -293,9 +293,9 @@ function View() {
                                     <tbody className="divide-y">
                                         {debitNote.applications.map((application) => (
                                             <tr key={application.id}>
-                                                <td className="px-4 py-4 text-sm text-gray-900">{application.payment.payment_number}</td>
-                                                <td className="px-4 py-4 text-right text-sm text-gray-500">{formatCurrency(parseFloat(application.applied_amount.toString()))}</td>
-                                                <td className="px-4 py-4 text-right text-sm text-gray-500">{formatDate(application.application_date)}</td>
+                                                <td className="px-4 py-4 text-sm text-gray-900 dark:text-slate-100">{application.payment.payment_number}</td>
+                                                <td className="px-4 py-4 text-right text-sm text-gray-500 dark:text-slate-400">{formatCurrency(parseFloat(application.applied_amount.toString()))}</td>
+                                                <td className="px-4 py-4 text-right text-sm text-gray-500 dark:text-slate-400">{formatDate(application.application_date)}</td>
                                             </tr>
                                         ))}
                                     </tbody>

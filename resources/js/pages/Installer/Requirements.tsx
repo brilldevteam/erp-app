@@ -24,20 +24,20 @@ export default function Requirements({ requirements }: Props) {
     return (
         <>
             <Head title={t('Installation - Requirements')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-2xl">
-                    <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">{t('Server Requirements')}</h2>
+                    <div className="bg-white dark:bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-6">{t('Server Requirements')}</h2>
                         
                         <div className="space-y-4">
                             <div className="flex items-center justify-between p-3 border rounded">
                                 <span>{requirements.php.name}</span>
                                 <div className="flex items-center space-x-2">
-                                    <span className="text-sm text-gray-500">{requirements.php.current}</span>
+                                    <span className="text-sm text-gray-500 dark:text-slate-400">{requirements.php.current}</span>
                                     {requirements.php.check ? (
-                                        <span className="text-green-600">✓</span>
+                                        <span className="text-green-600 dark:text-green-300">✓</span>
                                     ) : (
-                                        <span className="text-red-600">✗</span>
+                                        <span className="text-red-600 dark:text-red-300">✗</span>
                                     )}
                                 </div>
                             </div>
@@ -46,9 +46,9 @@ export default function Requirements({ requirements }: Props) {
                                 <div key={key} className="flex items-center justify-between p-3 border rounded">
                                     <span>{ext.name}</span>
                                     {ext.check ? (
-                                        <span className="text-green-600">✓</span>
+                                        <span className="text-green-600 dark:text-green-300">✓</span>
                                     ) : (
-                                        <span className="text-red-600">✗</span>
+                                        <span className="text-red-600 dark:text-red-300">✗</span>
                                     )}
                                 </div>
                             ))}
@@ -57,7 +57,7 @@ export default function Requirements({ requirements }: Props) {
                         <div className="mt-8 flex justify-between">
                             <Link
                                 href={route('installer.welcome')}
-                                className="py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                                className="py-2 px-4 border border-gray-300 dark:border-white/10 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-slate-300 bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-white/5"
                             >
                                 {t('Back')}
                             </Link>

@@ -35,7 +35,7 @@ export default function PublicLayout({
     }, [locale, i18n]);
 
     return (
-        <div className="min-h-screen bg-white flex flex-col">
+        <div className="min-h-screen bg-white dark:bg-card flex flex-col">
             <Head title={pageTitle}>
                 {appointmentSettings?.favicon && <link rel="icon" href={getImagePath(appointmentSettings.favicon)} />}
             </Head>

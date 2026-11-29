@@ -195,13 +195,13 @@ export default function RetainerItemsTable({ items, onChange, errors, products =
                                     {item.taxes && item.taxes.length > 0 ? (
                                         <div className="flex flex-wrap gap-1">
                                             {item.taxes.map((tax, taxIndex) => (
-                                                <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300">
                                                     {tax.tax_name} ({tax.tax_rate}%)
                                                 </span>
                                             ))}
                                         </div>
                                     ) : item.tax_percentage > 0 ? (
-                                        <span className="text-sm text-blue-800">Tax ({item.tax_percentage}%)</span>
+                                        <span className="text-sm text-blue-800 dark:text-blue-300">Tax ({item.tax_percentage}%)</span>
                                     ) : (
                                         <span className="text-sm text-muted-foreground">No tax</span>
                                     )}
@@ -217,7 +217,7 @@ export default function RetainerItemsTable({ items, onChange, errors, products =
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => removeItem(index)}
-                                        className="text-red-600 hover:text-red-800 h-8 w-8 p-0"
+                                        className="text-red-600 dark:text-red-300 hover:text-red-800 dark:hover:text-red-300 h-8 w-8 p-0"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

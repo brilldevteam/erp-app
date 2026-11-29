@@ -111,11 +111,11 @@ export default function Index({ subscribers }: IndexProps) {
             render: (_: any, subscriber: NewsletterSubscriber) => (
                 <div className="text-sm space-y-1">
                     <div>{subscriber.city ? `${subscriber.city}, ${subscriber.country}` : 'Unknown'}</div>
-                    <div className="text-gray-500">{subscriber.browser} on {subscriber.os}</div>
-                    <div className="text-gray-500 capitalize">{subscriber.device}</div>
-                    {subscriber.isp && <div className="text-gray-500">ISP: {subscriber.isp}</div>}
-                    {subscriber.org && <div className="text-gray-500">Org: {subscriber.org}</div>}
-                    {subscriber.timezone && <div className="text-gray-500">TZ: {subscriber.timezone}</div>}
+                    <div className="text-gray-500 dark:text-slate-400">{subscriber.browser} on {subscriber.os}</div>
+                    <div className="text-gray-500 dark:text-slate-400 capitalize">{subscriber.device}</div>
+                    {subscriber.isp && <div className="text-gray-500 dark:text-slate-400">ISP: {subscriber.isp}</div>}
+                    {subscriber.org && <div className="text-gray-500 dark:text-slate-400">Org: {subscriber.org}</div>}
+                    {subscriber.timezone && <div className="text-gray-500 dark:text-slate-400">TZ: {subscriber.timezone}</div>}
                 </div>
             )
         },
@@ -185,7 +185,7 @@ export default function Index({ subscribers }: IndexProps) {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -231,7 +231,7 @@ export default function Index({ subscribers }: IndexProps) {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={subscribers}
                         routeName="newsletter-subscribers.index"

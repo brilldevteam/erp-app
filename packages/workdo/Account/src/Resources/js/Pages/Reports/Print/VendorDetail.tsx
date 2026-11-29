@@ -38,31 +38,31 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Vendor Detail Report')} />
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
-            <div className="report-container bg-white max-w-7xl mx-auto p-8">
+            <div className="report-container bg-white dark:bg-card max-w-7xl mx-auto p-8">
                 <div className="border-b-2 border-gray-800 pb-6 mb-8">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                            <div className="text-sm text-gray-600 space-y-0.5">
+                            <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                            <div className="text-sm text-gray-600 dark:text-slate-300 space-y-0.5">
                                 {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
                             </div>
                         </div>
                         <div className="text-right">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-3">{t('VENDOR DETAIL REPORT')}</h2>
-                            <p className="text-sm text-gray-600">{t('Vendor')}: {data.vendor.name}</p>
-                            {filters.start_date && <p className="text-sm text-gray-600">{t('Period')}: {formatDate(filters.start_date)} - {formatDate(filters.end_date)}</p>}
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-3">{t('VENDOR DETAIL REPORT')}</h2>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Vendor')}: {data.vendor.name}</p>
+                            {filters.start_date && <p className="text-sm text-gray-600 dark:text-slate-300">{t('Period')}: {formatDate(filters.start_date)} - {formatDate(filters.end_date)}</p>}
                         </div>
                     </div>
                 </div>
@@ -83,7 +83,7 @@ export default function Print() {
                         </thead>
                         <tbody>
                             {data.invoices.map((invoice: any, idx: number) => (
-                                <tr key={idx} className="border-b border-gray-200">
+                                <tr key={idx} className="border-b border-gray-200 dark:border-white/10">
                                     <td className="py-2 px-2 text-sm">{invoice.invoice_number}</td>
                                     <td className="py-2 px-2 text-sm">{formatDate(invoice.date)}</td>
                                     <td className="py-2 px-2 text-sm">{formatDate(invoice.due_date)}</td>
@@ -111,7 +111,7 @@ export default function Print() {
                         </thead>
                         <tbody>
                             {data.returns.map((ret: any, idx: number) => (
-                                <tr key={idx} className="border-b border-gray-200">
+                                <tr key={idx} className="border-b border-gray-200 dark:border-white/10">
                                     <td className="py-2 px-2 text-sm">{ret.return_number}</td>
                                     <td className="py-2 px-2 text-sm">{formatDate(ret.date)}</td>
                                     <td className="py-2 px-2 text-sm text-right">{formatCurrency(ret.subtotal)}</td>
@@ -137,7 +137,7 @@ export default function Print() {
                         </thead>
                         <tbody>
                             {data.debit_notes.map((note: any, idx: number) => (
-                                <tr key={idx} className="border-b border-gray-200">
+                                <tr key={idx} className="border-b border-gray-200 dark:border-white/10">
                                     <td className="py-2 px-2 text-sm">{note.debit_note_number}</td>
                                     <td className="py-2 px-2 text-sm">{formatDate(note.date)}</td>
                                     <td className="py-2 px-2 text-sm text-right">{formatCurrency(note.total_amount)}</td>
@@ -162,7 +162,7 @@ export default function Print() {
                         </thead>
                         <tbody>
                             {data.payments.map((payment: any, idx: number) => (
-                                <tr key={idx} className="border-b border-gray-200">
+                                <tr key={idx} className="border-b border-gray-200 dark:border-white/10">
                                     <td className="py-2 px-2 text-sm">{payment.payment_number}</td>
                                     <td className="py-2 px-2 text-sm">{formatDate(payment.date)}</td>
                                     <td className="py-2 px-2 text-sm">{payment.bank_account || '-'}</td>
@@ -183,7 +183,7 @@ export default function Print() {
                     </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600">
+                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600 dark:text-slate-300">
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>
                 </div>
             </div>

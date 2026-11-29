@@ -54,7 +54,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                                 ))}
                             </SelectContent>
                         </Select>
-                        {errors.goal_id && <p className="text-sm text-red-600">{errors.goal_id}</p>}
+                        {errors.goal_id && <p className="text-sm text-red-600 dark:text-red-300">{errors.goal_id}</p>}
                     </div>
 
                     <div>
@@ -64,7 +64,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                             onChange={(value) => setData('contribution_date', value)}
                             placeholder={t('Select contribution date')}
                         />
-                        {errors.contribution_date && <p className="text-sm text-red-600">{errors.contribution_date}</p>}
+                        {errors.contribution_date && <p className="text-sm text-red-600 dark:text-red-300">{errors.contribution_date}</p>}
                     </div>
 
                     <div>
@@ -74,7 +74,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                             onChange={(value) => setData('contribution_amount', value)}
                             placeholder={t('Enter contribution amount')}
                         />
-                        {errors.contribution_amount && <p className="text-sm text-red-600">{errors.contribution_amount}</p>}
+                        {errors.contribution_amount && <p className="text-sm text-red-600 dark:text-red-300">{errors.contribution_amount}</p>}
                     </div>
 
                     <div>
@@ -86,7 +86,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                             rows={3}
                             placeholder={t('Enter notes...')}
                         />
-                        {errors.notes && <p className="text-sm text-red-600">{errors.notes}</p>}
+                        {errors.notes && <p className="text-sm text-red-600 dark:text-red-300">{errors.notes}</p>}
                     </div>
 
                     <div className="flex justify-end space-x-2">

@@ -54,18 +54,18 @@ export default function Index({ deal, onRegisterAddHandler }: TasksProps) {
 
     const getPriorityClass = (priority: string) => {
         switch (priority) {
-            case 'Low': return 'bg-green-100 text-green-800';
-            case 'Medium': return 'bg-yellow-100 text-yellow-800';
-            case 'High': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'Low': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            case 'Medium': return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            case 'High': return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
+            default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
     const getStatusClass = (status: string) => {
         switch (status) {
-            case 'On Going': return 'bg-yellow-100 text-yellow-800';
-            case 'Complete': return 'bg-green-100 text-green-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'On Going': return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            case 'Complete': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
@@ -87,7 +87,7 @@ export default function Index({ deal, onRegisterAddHandler }: TasksProps) {
                 taskDate.setHours(0, 0, 0, 0);
                 const isExpired = taskDate < today && task.status !== 'Complete';
                 return (
-                    <span className={isExpired ? 'text-red-600 font-medium' : ''}>
+                    <span className={isExpired ? 'text-red-600 dark:text-red-300 font-medium' : ''}>
                         {formatDate(value)}
                     </span>
                 );
@@ -125,7 +125,7 @@ export default function Index({ deal, onRegisterAddHandler }: TasksProps) {
                         {auth?.user?.permissions?.includes('edit-deal-tasks') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setEditingTask(task)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setEditingTask(task)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>

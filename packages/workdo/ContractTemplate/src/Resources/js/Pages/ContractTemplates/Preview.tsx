@@ -54,7 +54,7 @@ export default function Preview({ auth, template }: Props) {
             <Head title={`${t('Template Preview')} - ${template.subject}`} />
 
             <div className="space-y-6">
-                <Card ref={printRef} className="max-w-4xl mx-auto bg-white">
+                <Card ref={printRef} className="max-w-4xl mx-auto bg-white dark:bg-card">
                     <CardHeader className="text-center border-b print:border-b-2">
                         <CardTitle className="text-3xl font-bold">{template.subject}</CardTitle>
                         <p className="text-lg text-muted-foreground">Template #{template.template_number}</p>

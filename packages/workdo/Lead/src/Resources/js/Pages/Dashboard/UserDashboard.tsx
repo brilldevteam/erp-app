@@ -36,40 +36,40 @@ function UserDashboard({ message, stats, recentDeals, recentLeads, calendarEvent
             <div className="neumorphic-dashboard space-y-6">
                 {/* Summary Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-blue-700">{t('Assigned Deals')}</CardTitle>
-                            <Rocket className="h-5 w-5 text-blue-600" />
+                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Assigned Deals')}</CardTitle>
+                            <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-blue-800">{stats?.assigned_deals || 0}</div>
+                            <div className="text-2xl font-bold text-blue-800 dark:text-blue-300">{stats?.assigned_deals || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 dark:border-green-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-green-700">{t('Assigned Leads')}</CardTitle>
-                            <TrendingUp className="h-5 w-5 text-green-600" />
+                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Assigned Leads')}</CardTitle>
+                            <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-green-800">{stats?.assigned_leads || 0}</div>
+                            <div className="text-2xl font-bold text-green-800 dark:text-green-300">{stats?.assigned_leads || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-purple-700">{t('Completed Tasks')}</CardTitle>
-                            <CheckCircle className="h-5 w-5 text-purple-600" />
+                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Completed Tasks')}</CardTitle>
+                            <CheckCircle className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-purple-800">{stats?.completed_tasks || 0}</div>
+                            <div className="text-2xl font-bold text-purple-800 dark:text-purple-300">{stats?.completed_tasks || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-orange-700">{t('Pending Tasks')}</CardTitle>
-                            <Target className="h-5 w-5 text-orange-600" />
+                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Pending Tasks')}</CardTitle>
+                            <Target className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-orange-800">{stats?.pending_tasks || 0}</div>
+                            <div className="text-2xl font-bold text-orange-800 dark:text-orange-300">{stats?.pending_tasks || 0}</div>
                         </CardContent>
                     </Card>
                 </div>
@@ -132,7 +132,7 @@ function UserDashboard({ message, stats, recentDeals, recentLeads, calendarEvent
                                         </PieChart>
                                     </ResponsiveContainer>
                                 ) : (
-                                    <div className="h-[200px] flex items-center justify-center text-gray-500">
+                                    <div className="h-[200px] flex items-center justify-center text-gray-500 dark:text-slate-400">
                                         <p className="text-sm">{t('No task data available')}</p>
                                     </div>
                                 )}
@@ -147,33 +147,33 @@ function UserDashboard({ message, stats, recentDeals, recentLeads, calendarEvent
                             </CardHeader>
                             <CardContent>
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                                        <span className="text-sm font-medium text-blue-700">{t('Deals')}</span>
-                                        <span className="text-lg font-bold text-blue-800">{stats?.assigned_deals || 0}</span>
+                                    <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Deals')}</span>
+                                        <span className="text-lg font-bold text-blue-800 dark:text-blue-300">{stats?.assigned_deals || 0}</span>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                                        <span className="text-sm font-medium text-green-700">{t('Leads')}</span>
-                                        <span className="text-lg font-bold text-green-800">{stats?.assigned_leads || 0}</span>
+                                    <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-green-700 dark:text-green-300">{t('Leads')}</span>
+                                        <span className="text-lg font-bold text-green-800 dark:text-green-300">{stats?.assigned_leads || 0}</span>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-                                        <span className="text-sm font-medium text-purple-700">{t('Total Tasks')}</span>
-                                        <span className="text-lg font-bold text-purple-800">{(stats?.completed_tasks || 0) + (stats?.pending_tasks || 0)}</span>
+                                    <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Total Tasks')}</span>
+                                        <span className="text-lg font-bold text-purple-800 dark:text-purple-300">{(stats?.completed_tasks || 0) + (stats?.pending_tasks || 0)}</span>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                                        <span className="text-sm font-medium text-orange-700">{t('Completion Rate')}</span>
-                                        <span className="text-lg font-bold text-orange-800">
+                                    <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Completion Rate')}</span>
+                                        <span className="text-lg font-bold text-orange-800 dark:text-orange-300">
                                             {((stats?.completed_tasks || 0) + (stats?.pending_tasks || 0)) > 0 
                                                 ? Math.round(((stats?.completed_tasks || 0) / ((stats?.completed_tasks || 0) + (stats?.pending_tasks || 0))) * 100)
                                                 : 0}%
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                                        <span className="text-sm font-medium text-red-700">{t('Total Assigned')}</span>
-                                        <span className="text-lg font-bold text-red-800">{(stats?.assigned_deals || 0) + (stats?.assigned_leads || 0)}</span>
+                                    <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-red-700 dark:text-red-300">{t('Total Assigned')}</span>
+                                        <span className="text-lg font-bold text-red-800 dark:text-red-300">{(stats?.assigned_deals || 0) + (stats?.assigned_leads || 0)}</span>
                                     </div>
-                                    <div className="flex items-center justify-between p-3 bg-indigo-50 rounded-lg">
-                                        <span className="text-sm font-medium text-indigo-700">{t('Total Amount')}</span>
-                                        <span className="text-lg font-bold text-indigo-800">${stats?.total_amount || 0}</span>
+                                    <div className="flex items-center justify-between p-3 bg-indigo-50 dark:bg-indigo-950/40 rounded-lg">
+                                        <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">{t('Total Amount')}</span>
+                                        <span className="text-lg font-bold text-indigo-800 dark:text-indigo-300">${stats?.total_amount || 0}</span>
                                     </div>
                                 </div>
                             </CardContent>
@@ -195,19 +195,19 @@ function UserDashboard({ message, stats, recentDeals, recentLeads, calendarEvent
                             {recentDeals && recentDeals.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {recentDeals.map((deal) => (
-                                        <div key={deal.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={deal.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{deal.name}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">{deal.stage?.name}</p>
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{deal.name}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{deal.stage?.name}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-xs text-gray-500">{formatDate(deal.created_at)}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(deal.created_at)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                     <p className="text-sm font-medium">{t('No assigned deals')}</p>
                                 </div>
@@ -227,19 +227,19 @@ function UserDashboard({ message, stats, recentDeals, recentLeads, calendarEvent
                             {recentLeads && recentLeads.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {recentLeads.map((lead) => (
-                                        <div key={lead.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={lead.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{lead.name}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">{lead.subject}</p>
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{lead.name}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{lead.subject}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-xs text-gray-500">{formatDate(lead.created_at)}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(lead.created_at)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30 text-primary" />
                                     <p className="text-sm font-medium">{t('No assigned leads')}</p>
                                 </div>

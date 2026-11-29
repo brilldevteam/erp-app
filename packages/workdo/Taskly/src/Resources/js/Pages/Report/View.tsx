@@ -56,12 +56,12 @@ export default function View() {
 
     const getStatusColor = (status: string) => {
         const colors = {
-            'active': 'bg-green-100 text-green-800',
-            'completed': 'bg-blue-100 text-blue-800',
-            'on_hold': 'bg-yellow-100 text-yellow-800',
-            'cancelled': 'bg-red-100 text-red-800'
+            'active': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            'completed': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            'on_hold': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'cancelled': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
-        return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+        return colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
     };
 
     const completionPercentage = projectStats.total_tasks > 0
@@ -90,10 +90,10 @@ export default function View() {
                                 <div className="flex items-center gap-2">
                                     <span className="text-xs font-medium">{t('Status')} :</span>
                                     <span className={`text-xs px-2 py-1 rounded-full ${
-                                        project.status === 'Finished' ? 'bg-green-100 text-green-800' :
-                                        project.status === 'Ongoing' ? 'bg-blue-100 text-blue-800' :
-                                        project.status === 'Onhold' ? 'bg-yellow-100 text-yellow-800' :
-                                        'bg-gray-100 text-gray-800'
+                                        project.status === 'Finished' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                        project.status === 'Ongoing' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                        project.status === 'Onhold' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                        'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                     }`}>
                                         {t(project.status.replace('_', ' '))}
                                     </span>
@@ -139,11 +139,11 @@ export default function View() {
                                 </div>
                                 <div className="text-xs flex justify-between">
                                     <span>{t('Completed')} :</span>
-                                    <span className="font-semibold text-green-600">{projectStats.completed_tasks}</span>
+                                    <span className="font-semibold text-green-600 dark:text-green-300">{projectStats.completed_tasks}</span>
                                 </div>
                                 <div className="text-xs flex justify-between">
                                     <span>{t('In Progress')} :</span>
-                                    <span className="font-semibold text-orange-600">{projectStats.in_progress_tasks}</span>
+                                    <span className="font-semibold text-orange-600 dark:text-orange-300">{projectStats.in_progress_tasks}</span>
                                 </div>
                             </div>
                         </CardContent>
@@ -166,7 +166,7 @@ export default function View() {
                                         <span>{t('Complete')} :</span>
                                         <span className="font-semibold">{completionPercentage}%</span>
                                     </div>
-                                    <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                    <div className="w-full bg-gray-200 dark:bg-white/10 rounded-full h-1.5">
                                         <div
                                             className="bg-green-600 h-1.5 rounded-full transition-all duration-300"
                                             style={{ width: `${completionPercentage}%` }}
@@ -209,7 +209,7 @@ export default function View() {
                                     {/* Status List - Right Side */}
                                     <div className="w-44 space-y-3 mt-8">
                                         {taskStatusData.map((item, index) => (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
                                                 <div className="flex items-center gap-3">
                                                     <div
                                                         className="w-4 h-4 rounded-full"
@@ -330,7 +330,7 @@ export default function View() {
                                                     <td className="py-3">{milestone.name}</td>
                                                     <td className="py-3">
                                                         <div className="flex items-center gap-2">
-                                                            <div className="w-16 bg-gray-200 rounded-full h-2">
+                                                            <div className="w-16 bg-gray-200 dark:bg-white/10 rounded-full h-2">
                                                                 <div className="bg-blue-600 h-2 rounded-full" style={{width: `${milestone.progress}%`}}></div>
                                                             </div>
                                                             <span className="text-xs">{milestone.progress}%</span>
@@ -339,9 +339,9 @@ export default function View() {
                                                     <td className="py-3">{formatCurrency(milestone.cost)}</td>
                                                     <td className="py-3">
                                                         <span className={`px-2 py-1 rounded-full text-xs ${
-                                                            milestone.status === 'Complete' ? 'bg-green-100 text-green-800' :
-                                                            milestone.status === 'Ongoing' ? 'bg-yellow-100 text-yellow-800' :
-                                                            'bg-red-100 text-red-800'
+                                                            milestone.status === 'Complete' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                            milestone.status === 'Ongoing' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                                            'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                         }`}>
                                                             {t(milestone.status)}
                                                         </span>

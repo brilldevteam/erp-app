@@ -95,7 +95,7 @@ function View() {
                                         <span>{salesReturn.warehouse?.name || '-'}</span>
                                     </div>
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2">
                                             {auth.user?.permissions?.includes('print-sales-returns') && (
@@ -123,7 +123,7 @@ function View() {
                                             )}
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(salesReturn.total_amount)}</div>
+                                            <div className="text-xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(salesReturn.total_amount)}</div>
                                             <div className="text-sm text-muted-foreground">{t('Return Amount')}</div>
                                         </div>
                                     </div>
@@ -215,7 +215,7 @@ function View() {
                                 {salesReturn.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(salesReturn.discount_amount)}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(salesReturn.discount_amount)}</span>
                                     </div>
                                 )}
                                 {salesReturn.tax_amount > 0 && (

@@ -92,7 +92,7 @@ export default function Index() {
             header: t('Is Active'),
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -107,7 +107,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-account-types') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', accounttype)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', accounttype)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -124,7 +124,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(accounttype.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

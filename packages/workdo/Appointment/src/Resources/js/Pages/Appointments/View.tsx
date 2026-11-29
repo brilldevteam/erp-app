@@ -66,27 +66,27 @@ export default function ViewAppointment({ appointment, onClose }: ViewAppointmen
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-600">{t('Appointment Name')}</label>
-                                <p className="text-sm font-semibold text-gray-900 mt-1">{appointment.appointment_name}</p>
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Appointment Name')}</label>
+                                <p className="text-sm font-semibold text-gray-900 dark:text-slate-100 mt-1">{appointment.appointment_name}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-600">{t('Type')}</label>
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Type')}</label>
                                 <div className="mt-1">
-                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.appointment_type === '0' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.appointment_type === '0' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                         {appointment.appointment_type === '0' ? t('Paid') : t('Free')}
                                     </span>
                                 </div>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-600 flex items-center gap-1">
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300 flex items-center gap-1">
                                     {t('Duration')}
                                 </label>
-                                <p className="text-sm text-gray-900 mt-1">{appointment.duration} {t('minutes')}</p>
+                                <p className="text-sm text-gray-900 dark:text-slate-100 mt-1">{appointment.duration} {t('minutes')}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-600">{t('Enabled')}</label>
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Enabled')}</label>
                                 <div className="mt-1 flex items-center gap-2">
-                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.enabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.enabled ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                         {appointment.enabled ? t('On') : t('Off')}
                                     </span>
                                 </div>
@@ -104,7 +104,7 @@ export default function ViewAppointment({ appointment, onClose }: ViewAppointmen
                         </h3>
                         <div className="space-y-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-600">{t('Available Days')}</label>
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Available Days')}</label>
                                 <div className="mt-2 flex flex-wrap gap-2">
                                     {formatWeekDays(appointment.week_day).split(', ').map((day, index) => (
                                         <Badge key={index} variant="outline">{day}</Badge>
@@ -112,8 +112,8 @@ export default function ViewAppointment({ appointment, onClose }: ViewAppointmen
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                <label className="text-sm font-medium text-gray-600">{t('Phone Enabled')}</label>
-                                <span className={`px-2 py-1 rounded-full text-sm ${appointment.phone_enabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Phone Enabled')}</label>
+                                <span className={`px-2 py-1 rounded-full text-sm ${appointment.phone_enabled ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                     {appointment.phone_enabled ? t('Yes') : t('No')}
                                 </span>
                             </div>
@@ -129,8 +129,8 @@ export default function ViewAppointment({ appointment, onClose }: ViewAppointmen
                             {t('Questions & Custom Fields')}
                         </h3>
                         <div>
-                            <label className="text-sm font-medium text-gray-600">{t('Total Questions')}</label>
-                            <p className="text-sm text-gray-900 mt-1">
+                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Total Questions')}</label>
+                            <p className="text-sm text-gray-900 dark:text-slate-100 mt-1">
                                 {formatQuestions(appointment.question_ids)} {t('questions configured')}
                             </p>
                         </div>

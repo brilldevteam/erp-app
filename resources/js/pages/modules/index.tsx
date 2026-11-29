@@ -174,7 +174,7 @@ export default function Index() {
                     {filteredModules.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
                             {filteredModules.map((module) => (
-                                <Card key={module.name} className="relative hover:shadow-lg transition-all duration-200 border border-gray-200 flex flex-col">
+                                <Card key={module.name} className="relative hover:shadow-lg transition-all duration-200 border border-gray-200 dark:border-white/10 flex flex-col">
                                     <div className="p-4 flex-1 flex flex-col">
                                         <div className="flex items-start justify-between mb-3">
                                             <div className="flex items-center gap-3">
@@ -193,7 +193,7 @@ export default function Index() {
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-1 flex-shrink-0">
-                                                <span className="text-xs text-green-600 font-medium whitespace-nowrap">v{parseFloat(module.version).toFixed(1)}</span>
+                                                <span className="text-xs text-green-600 dark:text-green-300 font-medium whitespace-nowrap">v{parseFloat(module.version).toFixed(1)}</span>
                                                 <span className={`px-2 py-1 rounded-md text-xs font-medium whitespace-nowrap ${
                                                     module.is_enabled
                                                         ? 'bg-green-500 text-white'
@@ -205,8 +205,8 @@ export default function Index() {
                                         </div>
 
                                         <div className="mb-4">
-                                            <h3 className="font-semibold text-gray-900 text-sm mb-1 line-clamp-2">{module.alias}</h3>
-                                            <p className="text-xs text-gray-500 line-clamp-2">{module.description}</p>
+                                            <h3 className="font-semibold text-gray-900 dark:text-slate-100 text-sm mb-1 line-clamp-2">{module.alias}</h3>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">{module.description}</p>
                                         </div>
 
                                         <div className="mt-auto flex gap-2">
@@ -227,12 +227,12 @@ export default function Index() {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() => handleToggleModule(module.name, module.is_enabled)}
-                                                                className={`h-8 px-2 ${module.is_enabled ? 'bg-red-50 hover:bg-red-100 border-red-200' : 'bg-green-50 hover:bg-green-100 border-green-200'}`}
+                                                                className={`h-8 px-2 ${module.is_enabled ? 'bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/40 border-red-200 dark:border-red-800/60' : 'bg-green-50 dark:bg-green-950/40 hover:bg-green-100 dark:hover:bg-green-950/40 border-green-200 dark:border-green-800/60'}`}
                                                             >
                                                                 {module.is_enabled ? (
-                                                                    <PowerOff className="h-3 w-3 text-red-600" />
+                                                                    <PowerOff className="h-3 w-3 text-red-600 dark:text-red-300" />
                                                                 ) : (
-                                                                    <Power className="h-3 w-3 text-green-600" />
+                                                                    <Power className="h-3 w-3 text-green-600 dark:text-green-300" />
                                                                 )}
                                                             </Button>
                                                         </TooltipTrigger>
@@ -267,8 +267,8 @@ export default function Index() {
                     <CardContent>                        
                         <div className="flex gap-4">
                             <div className="w-60 shrink-0">
-                                <Card className="sticky top-4 border border-gray-100 shadow-sm">
-                                    <div className="px-3 pt-3 pb-2 border-b border-gray-100">
+                                <Card className="sticky top-4 border border-gray-100 dark:border-white/10 shadow-sm">
+                                    <div className="px-3 pt-3 pb-2 border-b border-gray-100 dark:border-white/10">
                                         <div className="relative">
                                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                                             <input
@@ -276,7 +276,7 @@ export default function Index() {
                                                 value={exploreSearch}
                                                 onChange={e => setExploreSearch(e.target.value)}
                                                 placeholder={t('Search add-ons...')}
-                                                className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                                                className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 dark:border-white/10 rounded-lg bg-white dark:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                                             />
                                         </div>
                                     </div>
@@ -292,7 +292,7 @@ export default function Index() {
                                                             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm text-left transition-all duration-150 ${
                                                                 isActive
                                                                     ? 'bg-primary text-primary-foreground shadow-sm'
-                                                                    : 'hover:bg-gray-50 text-gray-600 hover:text-gray-900'
+                                                                    : 'hover:bg-gray-50 dark:hover:bg-white/5 text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100'
                                                             }`}
                                                         >
                                                             <span className="flex items-center gap-2.5 truncate">
@@ -300,7 +300,7 @@ export default function Index() {
                                                                 <span className="truncate font-medium">{category.name}</span>
                                                             </span>
                                                             <span className={`shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded-md ${
-                                                                isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'
+                                                                isActive ? 'bg-white/20 dark:bg-card text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-slate-400'
                                                             }`}>
                                                                 {category.add_ons.length}
                                                             </span>
@@ -318,11 +318,11 @@ export default function Index() {
                                     {exploreSearch && filteredAddOns?.length === 0 && (
                                         <div className="flex flex-col items-center justify-center py-16 text-center">
                                             <Search className="h-10 w-10 text-gray-300 mb-3" />
-                                            <p className="font-medium text-gray-500">{t('No add-ons match')} "{exploreSearch}"</p>
+                                            <p className="font-medium text-gray-500 dark:text-slate-400">{t('No add-ons match')} "{exploreSearch}"</p>
                                             <div className="flex items-center gap-2 mt-3">
                                                 <button
                                                     onClick={() => setExploreSearch('')}
-                                                    className="inline-flex items-center gap-1.5 text-sm font-semibold border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+                                                    className="inline-flex items-center gap-1.5 text-sm font-semibold border border-gray-200 dark:border-white/10 text-gray-600 dark:text-slate-300 px-4 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                                                 >
                                                     <X className="h-3.5 w-3.5" />
                                                     {t('Clear Search')}
@@ -351,7 +351,7 @@ export default function Index() {
                                                     <i className={`${category.icon} text-xl text-primary`} />
                                                 </div>
                                                 <div>
-                                                    <h3 className="font-bold text-gray-900 text-base">{category.name}</h3>
+                                                    <h3 className="font-bold text-gray-900 dark:text-slate-100 text-base">{category.name}</h3>
                                                     <p className="text-xs text-gray-400">{category.add_ons.length} {t('add-ons')}</p>
                                                 </div>
                                             </div>
@@ -365,7 +365,7 @@ export default function Index() {
                                                         rel="noopener noreferrer"
                                                         className="group"
                                                     >
-                                                        <Card className="h-full border border-gray-300 hover:border-primary transition-colors duration-200 overflow-hidden">
+                                                        <Card className="h-full border border-gray-300 dark:border-white/10 hover:border-primary transition-colors duration-200 overflow-hidden">
                                                             <div className="h-0.5 w-full bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
                                                             <div className="p-4 flex flex-col items-center text-center gap-2.5">
                                                                 {addon.image ? (
@@ -381,7 +381,7 @@ export default function Index() {
                                                                     />
                                                                 ) : null}
                                                                 <Package className={`h-10 w-10 text-primary/40 ${addon.image ? 'hidden' : ''}`} />
-                                                                <p className="text-sm font-semibold text-gray-800 line-clamp-2 leading-snug">
+                                                                <p className="text-sm font-semibold text-gray-800 dark:text-slate-100 line-clamp-2 leading-snug">
                                                                     {addon.name}
                                                                 </p>
                                                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary/70 group-hover:text-primary transition-colors">
@@ -398,8 +398,8 @@ export default function Index() {
                                     {!exploreSearch && (
                                         <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-5 flex items-center justify-between gap-4">
                                             <div>
-                                                <p className="font-semibold text-gray-800 text-sm">{t("Can't find what you need?")}</p>
-                                                <p className="text-xs text-gray-500 mt-0.5">{t('Browse our full marketplace with 300+ add-ons across all categories.')}</p>
+                                                <p className="font-semibold text-gray-800 dark:text-slate-100 text-sm">{t("Can't find what you need?")}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{t('Browse our full marketplace with 300+ add-ons across all categories.')}</p>
                                             </div>
                                             <a
                                                 href={exploreUrl}
@@ -442,13 +442,13 @@ export default function Index() {
                     <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4 text-sm">
                             <div>
-                                <span className="font-medium text-gray-600">{t('Version')}:</span>
-                                <p className="text-green-600 font-medium">v{selectedModule?.version}</p>
+                                <span className="font-medium text-gray-600 dark:text-slate-300">{t('Version')}:</span>
+                                <p className="text-green-600 dark:text-green-300 font-medium">v{selectedModule?.version}</p>
                             </div>
                             <div>
-                                <span className="font-medium text-gray-600">{t('Status')}:</span>
+                                <span className="font-medium text-gray-600 dark:text-slate-300">{t('Status')}:</span>
                                 <p className={`font-medium ${
-                                    selectedModule?.is_enabled ? 'text-green-600' : 'text-gray-500'
+                                    selectedModule?.is_enabled ? 'text-green-600 dark:text-green-300' : 'text-gray-500 dark:text-slate-400'
                                 }`}>
                                     {selectedModule?.is_enabled ? t('Active') : t('Inactive')}
                                 </p>
@@ -456,8 +456,8 @@ export default function Index() {
                         </div>
                         {selectedModule?.package_name && (
                             <div>
-                                <span className="font-medium text-gray-600">{t('Package')}:</span>
-                                <p className="text-sm text-gray-800">{selectedModule.package_name}</p>
+                                <span className="font-medium text-gray-600 dark:text-slate-300">{t('Package')}:</span>
+                                <p className="text-sm text-gray-800 dark:text-slate-100">{selectedModule.package_name}</p>
                             </div>
                         )}
                         {auth.user?.permissions?.includes('manage-actions') && (
@@ -471,7 +471,7 @@ export default function Index() {
                                             setIsDetailsOpen(false);
                                         }
                                     }}
-                                    className={`flex-1 ${selectedModule?.is_enabled ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-600' : 'bg-green-50 hover:bg-green-100 border-green-200 text-green-600'}`}
+                                    className={`flex-1 ${selectedModule?.is_enabled ? 'bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-300' : 'bg-green-50 dark:bg-green-950/40 hover:bg-green-100 dark:hover:bg-green-950/40 border-green-200 dark:border-green-800/60 text-green-600 dark:text-green-300'}`}
                                 >
                                     {selectedModule?.is_enabled ? (
                                         <>

@@ -11,31 +11,31 @@ interface HeaderProps {
 
 const HEADER_VARIANTS = {
     header1: {
-        nav: 'bg-white border-b border-gray-200 sticky top-0 z-50',
+        nav: 'bg-white dark:bg-card border-b border-gray-200 dark:border-white/10 sticky top-0 z-50',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
         wrapper: 'flex justify-between items-center h-16',
         logo: 'text-2xl font-bold',
         desktop: 'hidden md:flex items-center space-x-2',
-        mobile: 'md:hidden text-gray-600 p-2 transition-colors',
-        mobileMenu: 'md:hidden bg-white border-t'
+        mobile: 'md:hidden text-gray-600 dark:text-slate-300 p-2 transition-colors',
+        mobileMenu: 'md:hidden bg-white dark:bg-card border-t'
     },
     header2: {
-        nav: 'bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm',
+        nav: 'bg-white dark:bg-card border-b border-gray-100 dark:border-white/10 sticky top-0 z-50 shadow-sm',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
         wrapper: 'flex flex-col items-center py-6 space-y-6',
         logo: 'text-3xl font-bold',
-        desktop: 'flex items-center space-x-2 bg-gray-50 px-6 py-3 rounded-full',
-        mobile: 'md:hidden text-gray-600 p-2 transition-colors absolute top-4 right-4 hover:bg-gray-100 rounded-lg',
-        mobileMenu: 'md:hidden bg-white border-t w-full shadow-lg'
+        desktop: 'flex items-center space-x-2 bg-gray-50 dark:bg-white/5 px-6 py-3 rounded-full',
+        mobile: 'md:hidden text-gray-600 dark:text-slate-300 p-2 transition-colors absolute top-4 right-4 hover:bg-gray-100 dark:hover:bg-white/5 rounded-lg',
+        mobileMenu: 'md:hidden bg-white dark:bg-card border-t w-full shadow-lg'
     },
     header3: {
-        nav: 'bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50',
+        nav: 'bg-white/95 dark:bg-card backdrop-blur-md border-b border-gray-100 dark:border-white/10 sticky top-0 z-50',
         container: 'max-w-6xl mx-auto px-6 sm:px-8 lg:px-10',
         wrapper: 'flex justify-between items-center h-14 py-2',
         logo: 'text-xl font-bold',
         desktop: 'hidden md:flex items-center space-x-2',
-        mobile: 'md:hidden text-gray-600 p-2 transition-colors hover:bg-gray-100 rounded-md',
-        mobileMenu: 'md:hidden bg-white/95 backdrop-blur-md border-t'
+        mobile: 'md:hidden text-gray-600 dark:text-slate-300 p-2 transition-colors hover:bg-gray-100 dark:hover:bg-white/5 rounded-md',
+        mobileMenu: 'md:hidden bg-white/95 dark:bg-card backdrop-blur-md border-t'
     },
     header4: {
         nav: 'bg-black/20 backdrop-blur-md absolute top-0 left-0 right-0 z-50 border-b border-white/10',
@@ -78,8 +78,8 @@ export default function Header({ settings }: HeaderProps) {
 
     const renderNavItems = (isMobile = false) => {
         const isTransparentOrGradient = variant === 'header4' || variant === 'header5';
-        const textColor = isTransparentOrGradient ? 'text-white' : 'text-slate-700';
-        const hoverBg = variant === 'header2' ? 'hover:bg-white hover:shadow-sm' : variant === 'header3' ? 'hover:bg-gray-50' : isTransparentOrGradient ? 'hover:bg-white/10' : 'hover:bg-gray-50';
+        const textColor = isTransparentOrGradient ? 'text-white' : 'text-slate-700 dark:text-slate-300';
+        const hoverBg = variant === 'header2' ? 'hover:bg-white hover:shadow-sm' : variant === 'header3' ? 'hover:bg-gray-50 dark:hover:bg-white/5' : isTransparentOrGradient ? 'hover:bg-white/10' : 'hover:bg-gray-50 dark:hover:bg-white/5';
 
         return navigationItems.map((item) => {
             const href = item.href?.startsWith('/page/') ? route('custom-page.show', item.href.replace('/page/', '')) : item.href;
@@ -237,8 +237,8 @@ export default function Header({ settings }: HeaderProps) {
                                 variant === 'header4' || variant === 'header5'
                                     ? 'text-white hover:bg-white/10'
                                     : variant === 'header2'
-                                        ? 'text-slate-700 hover:bg-white hover:shadow-sm'
-                                        : 'text-slate-700 hover:bg-slate-50'
+                                        ? 'text-slate-700 dark:text-slate-300 hover:bg-white hover:shadow-sm'
+                                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
                             }`}
                             onMouseEnter={(e) => {
                                 if (variant !== 'header4' && variant !== 'header5') {
@@ -257,8 +257,8 @@ export default function Header({ settings }: HeaderProps) {
                                     variant === 'header4' || variant === 'header5'
                                         ? 'text-white hover:bg-white/10'
                                         : variant === 'header2'
-                                            ? 'text-slate-700 hover:bg-white hover:shadow-sm'
-                                            : 'text-slate-700 hover:bg-slate-50'
+                                            ? 'text-slate-700 dark:text-slate-300 hover:bg-white hover:shadow-sm'
+                                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
                                 }`}
                                 onMouseEnter={(e) => {
                                     if (variant !== 'header4' && variant !== 'header5') {
@@ -271,7 +271,7 @@ export default function Header({ settings }: HeaderProps) {
                             </Link>
                         )}
                         {renderCTAButtons()}
-                        <div className="w-px h-5 bg-gray-200 mx-2" />
+                        <div className="w-px h-5 bg-gray-200 dark:bg-white/10 mx-2" />
                         <LanguageSwitcher />
                     </div>
 
@@ -294,7 +294,7 @@ export default function Header({ settings }: HeaderProps) {
                             {sectionData?.enable_addon_link !== false && (
                                 <Link
                                     href={route("addons.page")}
-                                    className="block px-3 py-2 text-base font-medium text-slate-700"
+                                    className="block px-3 py-2 text-base font-medium text-slate-700 dark:text-slate-300"
                                 >
                                     {t('Addons')}
                                 </Link>
@@ -302,7 +302,7 @@ export default function Header({ settings }: HeaderProps) {
                             {sectionData?.enable_pricing_link !== false && (
                                 <Link
                                     href={route("pricing.page")}
-                                    className="block px-3 py-2 text-base font-medium text-slate-700"
+                                    className="block px-3 py-2 text-base font-medium text-slate-700 dark:text-slate-300"
                                 >
                                     {t('Pricing')}
                                 </Link>

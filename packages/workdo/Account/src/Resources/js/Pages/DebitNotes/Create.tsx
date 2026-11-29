@@ -152,7 +152,7 @@ export default function Create() {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {errors.vendor_id && <p className="text-sm text-red-600">{errors.vendor_id}</p>}
+                                    {errors.vendor_id && <p className="text-sm text-red-600 dark:text-red-300">{errors.vendor_id}</p>}
                                 </div>
 
                                 <div>
@@ -163,7 +163,7 @@ export default function Create() {
                                         value={data.debit_note_date}
                                         onChange={(e) => setData('debit_note_date', e.target.value)}
                                     />
-                                    {errors.debit_note_date && <p className="text-sm text-red-600">{errors.debit_note_date}</p>}
+                                    {errors.debit_note_date && <p className="text-sm text-red-600 dark:text-red-300">{errors.debit_note_date}</p>}
                                 </div>
 
                                 <div>
@@ -174,7 +174,7 @@ export default function Create() {
                                         onChange={(e) => setData('reason', e.target.value)}
                                         placeholder={t('Enter reason for debit note')}
                                     />
-                                    {errors.reason && <p className="text-sm text-red-600">{errors.reason}</p>}
+                                    {errors.reason && <p className="text-sm text-red-600 dark:text-red-300">{errors.reason}</p>}
                                 </div>
                             </div>
 
@@ -252,7 +252,7 @@ export default function Create() {
                                             <div className="flex items-end">
                                                 <div className="flex-1">
                                                     <Label>{t('Total')}</Label>
-                                                    <div className="text-sm font-medium text-gray-900 mt-2">
+                                                    <div className="text-sm font-medium text-gray-900 dark:text-slate-100 mt-2">
                                                         {formatCurrency(item.total_amount)}
                                                     </div>
                                                 </div>

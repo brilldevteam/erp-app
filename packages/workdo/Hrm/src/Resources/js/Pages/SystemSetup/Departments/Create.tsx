@@ -62,8 +62,8 @@ export default function Create({ onSuccess, branches }: CreateDepartmentProps) {
                     </Select>
                     <InputError message={errors.branch_id} />
                     {branches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 hover:underline">{t('Create branch')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create branch')}</button>
                         </p>
                     )}
                 </div>

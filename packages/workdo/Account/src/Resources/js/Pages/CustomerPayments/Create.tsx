@@ -303,7 +303,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                             <div key={invoice.id} className="flex items-center justify-between p-2 border rounded">
                                                 <div>
                                                     <span className="font-medium">{invoice.invoice_number}</span>
-                                                    <span className="text-sm text-gray-500 ml-2">
+                                                    <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">
                                                         Balance: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={invoice.balance_amount || 0} currencyCode={invoice.currency_code} baseAmount={Number(invoice.balance_amount || 0) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
                                                     </span>
                                                 </div>
@@ -319,7 +319,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="text-center py-4 text-gray-500">
+                                    <div className="text-center py-4 text-gray-500 dark:text-slate-400">
                                         <p>{t('No outstanding invoices found for this customer')}</p>
                                         <p className="mt-1 text-xs text-gray-400">
                                             {t('You can still enter an amount below to record an advance payment.')}
@@ -340,7 +340,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                             <div key={creditNote.id} className="flex items-center justify-between p-2 border rounded">
                                                 <div>
                                                     <span className="font-medium">{creditNote.credit_note_number}</span>
-                                                    <span className="text-sm text-gray-500 ml-2">
+                                                    <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">
                                                         Balance: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={creditNote.balance_amount || 0} currencyCode={creditNote.currency_code} baseAmount={Number(creditNote.balance_amount || 0) * Number(creditNote.exchange_rate || 1)} baseCurrencyCode={creditNote.base_currency_code} />
                                                     </span>
                                                 </div>
@@ -369,7 +369,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="text-center py-4 text-gray-500">
+                                    <div className="text-center py-4 text-gray-500 dark:text-slate-400">
                                         {t('No credit notes available for this customer')}
                                     </div>
                                 )}
@@ -391,7 +391,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                         <div key={allocation.invoice_id} className="flex items-center gap-3 p-3 border rounded">
                                             <div className="flex-1">
                                                 <div className="font-medium">{invoice?.invoice_number}</div>
-                                                <div className="text-sm text-gray-500">
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">
                                                     {t('Balance')}: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={invoice?.balance_amount || 0} currencyCode={invoice?.currency_code} baseAmount={Number(invoice?.balance_amount || 0) * Number(invoice?.exchange_rate || 1)} baseCurrencyCode={invoice?.base_currency_code} />
                                                 </div>
                                             </div>
@@ -410,7 +410,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                                 size="sm"
                                                 onClick={() => removeAllocation(allocation.invoice_id)}
                                             >
-                                                <Trash2 className="h-4 w-4 text-red-600" />
+                                                <Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" />
                                             </Button>
                                         </div>
                                     );
@@ -418,10 +418,10 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                 {selectedCreditNotes.map((creditNote, index) => {
                                     const note = availableCreditNotes.find(c => c.id === creditNote.credit_note_id);
                                     return (
-                                        <div key={`credit-${index}`} className="flex items-center gap-3 p-3 border rounded bg-green-50">
+                                        <div key={`credit-${index}`} className="flex items-center gap-3 p-3 border rounded bg-green-50 dark:bg-green-950/40">
                                             <div className="flex-1">
-                                                <div className="font-medium text-green-700">{note?.credit_note_number}</div>
-                                                <div className="text-sm text-gray-500">
+                                                <div className="font-medium text-green-700 dark:text-green-300">{note?.credit_note_number}</div>
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">
                                                     {t('Credit applied to payment')}
                                                 </div>
                                             </div>
@@ -464,7 +464,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                                                     updateTotalAmount(selectedAllocations, newCreditNotes);
                                                 }}
                                             >
-                                                <Trash2 className="h-4 w-4 text-red-600" />
+                                                <Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" />
                                             </Button>
                                         </div>
                                     );
@@ -491,7 +491,7 @@ export default function Create({ customers, bankAccounts, onSuccess, defaultCust
                         required
                     />
                     {isAdvancePayment && (
-                        <div className="mt-2 flex gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+                        <div className="mt-2 flex gap-2 rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 p-3 text-sm text-blue-800 dark:text-blue-300">
                             <Info className="mt-0.5 h-4 w-4 shrink-0" />
                             <span>{t('No invoice is selected. This amount will be saved as an available customer deposit and can be applied to an invoice later.')}</span>
                         </div>

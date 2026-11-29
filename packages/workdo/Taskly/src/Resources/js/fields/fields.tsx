@@ -94,7 +94,7 @@ export const createTasklyProjectTaskField = (data: any, setData: any, errors: an
             order: 3,
             component: (
                 <div key={`task-${data.task_id}-${tasks.length}`}>
-                    <Label htmlFor={taskFieldId}>{t('Task')} <span className="text-gray-500 text-sm">({t('Optional')})</span></Label>
+                    <Label htmlFor={taskFieldId}>{t('Task')} <span className="text-gray-500 dark:text-slate-400 text-sm">({t('Optional')})</span></Label>
                     <Select 
                         value={data.task_id ? data.task_id.toString() : ''} 
                         onValueChange={handleTaskSelect}

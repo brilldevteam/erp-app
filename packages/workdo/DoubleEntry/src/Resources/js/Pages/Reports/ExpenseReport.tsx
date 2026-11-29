@@ -78,10 +78,10 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
@@ -89,7 +89,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
@@ -97,7 +97,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">&nbsp;</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">&nbsp;</label>
                         <div className="flex items-end gap-2">
                             <Button onClick={fetchData} disabled={loading} size="sm">
                                 {loading ? t('Loading...') : t('Generate')}
@@ -114,9 +114,9 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
             <CardContent className="p-0">
                 {data && data.expenses.length > 0 ? (
                     <>
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Expense Report by Category')}</h3>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-gray-600 dark:text-slate-300">
                                 {formatDate(data.from_date)} {t('to')} {formatDate(data.to_date)}
                             </p>
                             <p className="text-sm font-semibold mt-2">
@@ -127,7 +127,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                         <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
                             <div className="min-w-[700px]">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100 sticky top-0">
+                                    <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                         <tr>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Rank')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Code')}</th>
@@ -138,7 +138,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                                     </thead>
                                     <tbody>
                                         {data.expenses.map((expense, idx) => (
-                                            <tr key={idx} className={`border-t hover:bg-gray-50 ${idx < 5 ? 'bg-blue-50/30' : ''}`}>
+                                            <tr key={idx} className={`border-t hover:bg-gray-50 dark:hover:bg-white/5 ${idx < 5 ? 'bg-blue-50/30 dark:bg-blue-950/40' : ''}`}>
                                                 <td className="px-4 py-3 text-sm font-medium">{idx + 1}</td>
                                                 <td className="px-4 py-3 text-sm">{expense.account_code}</td>
                                                 <td className="px-4 py-3 text-sm">{expense.account_name}</td>
@@ -150,7 +150,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                                                 </td>
                                             </tr>
                                         ))}
-                                        <tr className="bg-gray-200 font-bold border-t-4 border-gray-800 sticky bottom-0">
+                                        <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4 border-gray-800 sticky bottom-0">
                                             <td colSpan={3} className="px-4 py-4 text-base">{t('Total Expenses')}</td>
                                             <td className="px-4 py-4 text-base text-right">{formatCurrency(data.total_expenses)}</td>
                                             <td className="px-4 py-4 text-base text-right">100%</td>

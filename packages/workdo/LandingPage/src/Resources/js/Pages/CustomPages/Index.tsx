@@ -89,7 +89,7 @@ export default function Index({ pages }: IndexProps) {
             key: 'slug',
             header: t('URL Slug'),
             render: (value: string) => (
-                <span className="text-sm text-gray-600">/{value}</span>
+                <span className="text-sm text-gray-600 dark:text-slate-300">/{value}</span>
             )
         },
         {
@@ -104,7 +104,7 @@ export default function Index({ pages }: IndexProps) {
             sortable: true,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -123,7 +123,7 @@ export default function Index({ pages }: IndexProps) {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => window.open(route('custom-page.show', page.slug), '_blank')}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -137,7 +137,7 @@ export default function Index({ pages }: IndexProps) {
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Link href={route('custom-pages.edit', page.id)}>
-                                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                             <Edit className="h-4 w-4" />
                                         </Button>
                                     </Link>
@@ -202,7 +202,7 @@ export default function Index({ pages }: IndexProps) {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -251,7 +251,7 @@ export default function Index({ pages }: IndexProps) {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={pages}
                         routeName="custom-pages.index"

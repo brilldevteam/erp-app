@@ -77,7 +77,7 @@ export const createProductServiceField = (data: any, setData: any, errors: any, 
                                 key={tax.id} 
                                 variant="secondary" 
                                 className={`text-xs ${
-                                    index % 2 === 0 ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
+                                    index % 2 === 0 ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                                 }`}
                             >
                                 {tax.tax_name} ({tax.rate}%)

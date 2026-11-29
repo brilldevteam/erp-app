@@ -78,7 +78,7 @@ export default function PackageSelector({
                                     <span>{formatStorage(plan.storage_limit)} {t('storage')}</span>
                                     <span>{plan.modules?.length ?? 0} {t('modules')}</span>
                                     {plan.trial && (
-                                        <span className="text-green-600">
+                                        <span className="text-green-600 dark:text-green-300">
                                             {plan.trial_days}{t('d trial')}
                                         </span>
                                     )}

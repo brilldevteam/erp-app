@@ -26,8 +26,8 @@ export default function View({ lead }: ViewProps) {
             
             <div className="overflow-y-auto flex-1 p-4">
                 <div className="text-center py-8">
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">{t('Hello World')}</h3>
-                    <p className="text-gray-500">{t('View functionality is ready for customization')}</p>
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100 mb-2">{t('Hello World')}</h3>
+                    <p className="text-gray-500 dark:text-slate-400">{t('View functionality is ready for customization')}</p>
                 </div>
             </div>
         </DialogContent>

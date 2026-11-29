@@ -11,24 +11,24 @@ interface ScreenshotsProps {
 
 const SCREENSHOTS_VARIANTS = {
     screenshots1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'grid'
     },
     screenshots2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'masonry'
     },
     screenshots3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'slider'
     },
     screenshots4: {
@@ -39,10 +39,10 @@ const SCREENSHOTS_VARIANTS = {
         layout: 'lightbox'
     },
     screenshots5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'gallery'
     }
 };
@@ -146,15 +146,15 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                                 />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
                                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                                    <div className="bg-white/30 backdrop-blur-md rounded-full p-3 transform scale-75 group-hover:scale-100 transition-transform duration-300 shadow-lg">
+                                    <div className="bg-white/30 dark:bg-card backdrop-blur-md rounded-full p-3 transform scale-75 group-hover:scale-100 transition-transform duration-300 shadow-lg">
                                         <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                         </svg>
                                     </div>
                                 </div>
                                 <div className="absolute bottom-0 left-0 right-0 p-4 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                                    <div className="bg-white/90 backdrop-blur-sm rounded-lg p-2">
-                                        <p className="text-sm font-medium text-gray-800">{t('Screenshot')} {index + 1}</p>
+                                    <div className="bg-white/90 dark:bg-card backdrop-blur-sm rounded-lg p-2">
+                                        <p className="text-sm font-medium text-gray-800 dark:text-slate-100">{t('Screenshot')} {index + 1}</p>
                                     </div>
                                 </div>
                             </div>
@@ -203,7 +203,7 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
-                            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-2">
+                            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-white/20 dark:bg-card backdrop-blur-sm rounded-full px-4 py-2">
                                 <p className="text-white text-sm font-medium">{selectedImage + 1} {t('of')} {images.length}</p>
                             </div>
                         </div>
@@ -228,7 +228,7 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                     setCurrentSlide((prev) => (prev - 1 + images.length) % images.length);
                     setIsAutoPlaying(false);
                 }}
-                className="absolute left-6 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 p-3 rounded-full shadow-xl transition-all hover:scale-110"
+                className="absolute left-6 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110"
             >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -240,7 +240,7 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                     setCurrentSlide((prev) => (prev + 1) % images.length);
                     setIsAutoPlaying(false);
                 }}
-                className="absolute right-6 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 p-3 rounded-full shadow-xl transition-all hover:scale-110"
+                className="absolute right-6 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110"
             >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -256,7 +256,7 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                             setIsAutoPlaying(false);
                         }}
                         className={`w-4 h-4 rounded-full transition-all duration-300 ${
-                            index === currentSlide ? 'scale-125' : 'bg-gray-300 hover:bg-gray-500'
+                            index === currentSlide ? 'scale-125' : 'bg-gray-300 dark:bg-white/10 hover:bg-gray-500'
                         }`}
                         style={index === currentSlide ? { backgroundColor: colors.primary } : {}}
                     />
@@ -298,16 +298,16 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                                <div className="bg-white/20 backdrop-blur-md rounded-full p-4 transform scale-75 group-hover:scale-100 transition-transform duration-300 shadow-2xl border border-white/30">
+                                <div className="bg-white/20 dark:bg-card backdrop-blur-md rounded-full p-4 transform scale-75 group-hover:scale-100 transition-transform duration-300 shadow-2xl border border-white/30">
                                     <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                     </svg>
                                 </div>
                             </div>
                             <div className="absolute bottom-0 left-0 right-0 p-4 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                                <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg">
-                                    <p className="text-sm font-semibold text-gray-800">{t('Screenshot')} {index + 1}</p>
-                                    <p className="text-xs text-gray-600 mt-1">{t('Click to view full size')}</p>
+                                <div className="bg-white/90 dark:bg-card backdrop-blur-sm rounded-lg p-3 shadow-lg">
+                                    <p className="text-sm font-semibold text-gray-800 dark:text-slate-100">{t('Screenshot')} {index + 1}</p>
+                                    <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{t('Click to view full size')}</p>
                                 </div>
                             </div>
                             <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-medium">
@@ -406,7 +406,7 @@ export default function Screenshots({ settings, title: propTitle, subtitle: prop
             <div className="space-y-6">
                 {/* Main Image Display */}
                 <div className="relative group">
-                    <div className="aspect-video bg-gray-100 rounded-xl overflow-hidden shadow-2xl">
+                    <div className="aspect-video bg-gray-100 dark:bg-white/5 rounded-xl overflow-hidden shadow-2xl">
                         <img
                             src={images[mainImage]?.startsWith('http') ? images[mainImage] : getImagePath(images[mainImage])}
                             alt={`Screenshot ${mainImage + 1}`}

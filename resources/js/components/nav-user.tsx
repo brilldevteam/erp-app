@@ -124,7 +124,7 @@ export function NavUser({
             </>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/20">
+          <DropdownMenuItem asChild className="cursor-pointer text-red-600 dark:text-red-300 focus:text-red-600 dark:hover:text-red-300 focus:bg-red-50 dark:hover:bg-red-950/40 dark:focus:bg-red-950/20">
             <Link
               className="w-full"
               href={route("logout")}

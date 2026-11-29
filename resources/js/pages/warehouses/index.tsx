@@ -129,7 +129,7 @@ export default function Index() {
             sortable: true,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -144,7 +144,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-warehouses') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', warehouse)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', warehouse)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -213,7 +213,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -253,10 +253,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('City')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('City')}</label>
                                 <Input
                                     placeholder={t('Filter by city')}
                                     value={filters.city}
@@ -264,7 +264,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.is_active} onValueChange={(value) => setFilters({...filters, is_active: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -316,46 +316,46 @@ export default function Index() {
                             {warehouses.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {warehouses.data.map((warehouse) => (
-                                        <Card key={warehouse.id} className="border border-gray-200">
+                                        <Card key={warehouse.id} className="border border-gray-200 dark:border-white/10">
                                             <div className="p-4">
                                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="p-2 bg-primary/10 rounded-lg">
                                                         <WarehouseIcon className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="flex-1">
-                                                        <h3 className="font-semibold text-base text-gray-900">{warehouse.name}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{warehouse.name}</h3>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
 
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Address')}</p>
-                                                        <p className="text-xs text-gray-900 truncate" title={warehouse.address}>{warehouse.address}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Address')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate" title={warehouse.address}>{warehouse.address}</p>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('City')}</p>
-                                                            <p className="text-xs text-gray-900 truncate">{warehouse.city}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('City')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{warehouse.city}</p>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Zip')}</p>
-                                                            <p className="text-xs text-gray-900">{warehouse.zip_code}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Zip')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{warehouse.zip_code}</p>
                                                         </div>
                                                     </div>
 
                                                     {warehouse.phone && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Phone')}</p>
-                                                            <p className="text-xs text-gray-900">{warehouse.phone}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Phone')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{warehouse.phone}</p>
                                                         </div>
                                                     )}
                                                 </div>
 
                                                 <div className="flex items-center justify-between pt-3 border-t">
                                                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${
-                                                        warehouse.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                                        warehouse.is_active ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                     }`}>
                                                         {warehouse.is_active ? t('Active') : t('Inactive')}
                                                     </span>
@@ -364,7 +364,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-warehouses') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', warehouse)} className="h-8 w-8 p-0 text-blue-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', warehouse)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -380,7 +380,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(warehouse.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -414,7 +414,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={warehouses}
                         routeName="warehouses.index"

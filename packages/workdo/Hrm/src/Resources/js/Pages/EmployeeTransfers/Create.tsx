@@ -95,8 +95,8 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                     </Select>
                     <InputError message={errors.employee_id} />
                     {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
                     )}
                 </div>
@@ -117,8 +117,8 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                     </Select>
                     <InputError message={errors.to_branch_id} />
                     {branches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create branch here.')} <button type="button" onClick={() => router.get(route('hrm.branches.index'))} className="text-blue-600 hover:underline">{t('Create branch')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create branch here.')} <button type="button" onClick={() => router.get(route('hrm.branches.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create branch')}</button>
                         </p>
                     )}
                 </div>
@@ -146,8 +146,8 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                         const branchDepartments = data.to_branch_id ? departments.filter((dept: any) => dept.branch_id.toString() === data.to_branch_id) : [];
                         return ((data.to_branch_id && branchDepartments.length === 0) || (!data.to_branch_id && departments?.length === 0)) && auth?.user?.permissions?.includes('create-departments');
                     })() && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create department')}</button>
                         </p>
                     )}
                 </div>
@@ -175,8 +175,8 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                         const departmentDesignations = data.to_department_id ? designations.filter((desig: any) => desig.department_id.toString() === data.to_department_id) : [];
                         return ((data.to_department_id && departmentDesignations.length === 0) || (!data.to_department_id && designations?.length === 0)) && auth?.user?.permissions?.includes('create-designations');
                     })() && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create designation here.')} <button type="button" onClick={() => router.get(route('hrm.designations.index'))} className="text-blue-600 hover:underline">{t('Create designation')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create designation here.')} <button type="button" onClick={() => router.get(route('hrm.designations.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create designation')}</button>
                         </p>
                     )}
                 </div>

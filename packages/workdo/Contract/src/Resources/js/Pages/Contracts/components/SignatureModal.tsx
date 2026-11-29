@@ -53,7 +53,7 @@ export default function SignatureModal({ open, onOpenChange, contractId }: Signa
                 </DialogHeader>
 
                 <div className="space-y-4 my-3">
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                    <div className="border-2 border-dashed border-gray-300 dark:border-white/10 rounded-lg p-4">
                         <SignatureCanvas
                             ref={signatureRef}
                             canvasProps={{

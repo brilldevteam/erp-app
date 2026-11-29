@@ -44,21 +44,21 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={`${t('Local Purchase Order')} ${order.purchase_order_number}`} />
 
             {isDownloading && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                    <div className="rounded-lg bg-white p-6 shadow-lg">
+                    <div className="rounded-lg bg-white dark:bg-card p-6 shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="lpo-container mx-auto max-w-4xl bg-white p-8">
+            <div className="lpo-container mx-auto max-w-4xl bg-white dark:bg-card p-8">
                 {/* Header */}
                 <div className="mb-8 flex items-start justify-between">
                     <div className="w-1/2">
@@ -123,7 +123,7 @@ export default function Print() {
                 <div className="mb-8">
                     <table className="w-full table-fixed">
                         <thead>
-                            <tr className="border-b border-gray-300">
+                            <tr className="border-b border-gray-300 dark:border-white/10">
                                 <th className="w-[40%] py-3 text-left font-bold">{t('ITEM')}</th>
                                 <th className="py-3 text-center font-bold">{t('QTY')}</th>
                                 <th className="py-3 text-right font-bold">{t('PRICE')}</th>
@@ -137,7 +137,7 @@ export default function Print() {
                                 <tr key={item.id} className="page-break-inside-avoid align-top">
                                     <td className="py-4">
                                         <div className="font-semibold">{item.item_name}</div>
-                                        {item.description && <div className="mt-1 whitespace-pre-wrap text-xs text-gray-600">{item.description}</div>}
+                                        {item.description && <div className="mt-1 whitespace-pre-wrap text-xs text-gray-600 dark:text-slate-300">{item.description}</div>}
                                     </td>
                                     <td className="py-4 text-center">{Number(item.quantity)} {item.unit}</td>
                                     <td className="py-4 text-right">{money(item.unit_price)}</td>

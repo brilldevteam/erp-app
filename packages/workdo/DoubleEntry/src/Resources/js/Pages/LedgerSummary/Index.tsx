@@ -144,7 +144,7 @@ export default function Index() {
             <Head title={t('Ledger Summary')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -185,10 +185,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account')}</label>
                                 <Select value={filters.account_id} onValueChange={(value) => setFilters({...filters, account_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Accounts')} />
@@ -203,7 +203,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
                                 <DatePicker
                                     value={filters.from_date}
                                     onChange={(value) => setFilters({...filters, from_date: value})}
@@ -211,7 +211,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
                                 <DatePicker
                                     value={filters.to_date}
                                     onChange={(value) => setFilters({...filters, to_date: value})}
@@ -252,7 +252,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={entries || { data: [], links: [], meta: {} }}
                         routeName="double-entry.ledger-summary.index"

@@ -24,12 +24,12 @@ export default function Hero({ data, getSectionData, updateSectionData, updateSe
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-orange-100 rounded-lg">
-                                <Layout className="h-5 w-5 text-orange-600" />
+                            <div className="p-2 bg-orange-100 dark:bg-orange-950/40 rounded-lg">
+                                <Layout className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Hero Content')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Main headline and supporting text')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Main headline and supporting text')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

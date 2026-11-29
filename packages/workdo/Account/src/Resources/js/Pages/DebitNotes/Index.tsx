@@ -103,11 +103,11 @@ export default function Index() {
 
     const getStatusBadgeClasses = (status: string) => {
         switch (status) {
-            case 'draft': return 'px-2 py-1 rounded-full text-sm bg-gray-100 text-gray-800';
-            case 'partial': return 'px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-800';
-            case 'approved': return 'px-2 py-1 rounded-full text-sm bg-green-100 text-green-800';
-            case 'applied': return 'px-2 py-1 rounded-full text-sm bg-blue-100 text-blue-800';
-            default: return 'px-2 py-1 rounded-full text-sm bg-gray-100 text-gray-800';
+            case 'draft': return 'px-2 py-1 rounded-full text-sm bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+            case 'partial': return 'px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            case 'approved': return 'px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            case 'applied': return 'px-2 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+            default: return 'px-2 py-1 rounded-full text-sm bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
@@ -140,7 +140,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, debitNote: DebitNote) =>
                 auth.user?.permissions?.includes('view-debit-notes') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{value}</span>
                 ) : (
                     value
                 )
@@ -151,7 +151,7 @@ export default function Index() {
             render: (value: any, debitNote: DebitNote) =>
                 value?.return_number ? (
                     auth.user?.permissions?.includes('view-purchase-return-invoices') ? (
-                        <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return?.id))}>
+                        <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return?.id))}>
                             {value.return_number}
                         </span>
                     ) : (
@@ -212,7 +212,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.post(route('account.debit-notes.approve', debitNote.id))}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <CheckCircle className="h-4 w-4" />
                                     </Button>
@@ -230,7 +230,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -248,7 +248,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(debitNote.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
@@ -296,7 +296,7 @@ export default function Index() {
             <Head title={t('Vendor Credits')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -335,11 +335,11 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             {auth.user?.permissions?.includes('manage-users') && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Vendor')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Vendor')}</label>
                                     <Select value={filters.vendor_id} onValueChange={(value) => setFilters({...filters, vendor_id: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by vendor')} />
@@ -355,7 +355,7 @@ export default function Index() {
                                 </div>
                             )}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -369,7 +369,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Purchase Return')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Purchase Return')}</label>
                                 <Select value={filters.purchase_return_id} onValueChange={(value) => setFilters({...filters, purchase_return_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by purchase return')} />
@@ -420,68 +420,68 @@ export default function Index() {
                             {debitNotes.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {debitNotes.data.map((debitNote) => (
-                                        <Card key={debitNote.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={debitNote.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="mb-3">
                                                     {auth.user?.permissions?.includes('view-debit-notes') ? (
-                                                        <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{debitNote.debit_note_number}</h3>
+                                                        <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{debitNote.debit_note_number}</h3>
                                                     ) : (
-                                                        <h3 className="font-semibold text-base text-gray-900">{debitNote.debit_note_number}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{debitNote.debit_note_number}</h3>
                                                     )}
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Vendor')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{debitNote.vendor?.name}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Vendor')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{debitNote.vendor?.name}</p>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(debitNote.debit_note_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{formatDate(debitNote.debit_note_date)}</p>
                                                         </div>
                                                         {debitNote.purchase_return && (
                                                             <div>
-                                                                <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Purchase Return')}</p>
+                                                                <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Purchase Return')}</p>
                                                                 {auth.user?.permissions?.includes('view-purchase-return-invoices') ? (
-                                                                    <p className="text-xs text-blue-600 cursor-pointer hover:text-blue-700 text-end" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return.id))}>{debitNote.purchase_return.return_number}</p>
+                                                                    <p className="text-xs text-blue-600 dark:text-blue-300 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300 text-end" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return.id))}>{debitNote.purchase_return.return_number}</p>
                                                                 ) : (
-                                                                    <p className="text-xs text-gray-900 text-end">{debitNote.purchase_return.return_number}</p>
+                                                                    <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{debitNote.purchase_return.return_number}</p>
                                                                 )}
                                                             </div>
                                                         )}
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="grid grid-cols-2 gap-2 text-xs">
                                                             <div className="flex justify-between">
-                                                                <span className="text-gray-600">{t('Total')}:</span>
+                                                                <span className="text-gray-600 dark:text-slate-300">{t('Total')}:</span>
                                                                 <span className="font-medium">{formatCurrency(parseFloat(debitNote.total_amount.toString()))}</span>
                                                             </div>
                                                             <div className="flex justify-between">
-                                                                <span className="text-gray-600">{t('Applied')}:</span>
+                                                                <span className="text-gray-600 dark:text-slate-300">{t('Applied')}:</span>
                                                                 <span className="font-medium">{formatCurrency(parseFloat(debitNote.applied_amount.toString()))}</span>
                                                             </div>
                                                         </div>
                                                         <div className="border-t mt-2 pt-2">
                                                             <div className="flex justify-between items-center">
-                                                                <span className="text-sm font-semibold text-gray-900">{t('Balance')}</span>
-                                                                <span className="text-lg font-bold text-green-600">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</span>
+                                                                <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Balance')}</span>
+                                                                <span className="text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</span>
                                                             </div>
                                                         </div>
                                                     </div>
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Reason')}</p>
-                                                        <p className="text-xs text-gray-900 line-clamp-2">{debitNote.reason}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Reason')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 line-clamp-2">{debitNote.reason}</p>
                                                     </div>
                                                     {debitNote.approved_by && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Approved By')}</p>
-                                                            <p className="text-xs text-gray-900">{debitNote.approved_by.name}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Approved By')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{debitNote.approved_by.name}</p>
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
                                                 <span className={getStatusBadgeClasses(debitNote.status)}>
                                                     {t(debitNote.status.charAt(0).toUpperCase() + debitNote.status.slice(1))}
                                                 </span>
@@ -495,7 +495,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => router.post(route('account.debit-notes.approve', debitNote.id))}
-                                                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                     >
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
@@ -512,7 +512,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}
-                                                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                     >
                                                                         <Eye className="h-4 w-4" />
                                                                     </Button>
@@ -558,7 +558,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={{...debitNotes, ...debitNotes.meta}}
                         routeName="account.debit-notes.index"

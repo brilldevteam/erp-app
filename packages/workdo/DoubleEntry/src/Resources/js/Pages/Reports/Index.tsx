@@ -87,10 +87,10 @@ export default function Index() {
                             <TabsContent key={tab.id} value={tab.id} className="mt-4">
                                 <div className="flex flex-col items-center justify-center py-12 text-center">
                                     <FileText className="h-16 w-16 text-gray-400 mb-4" />
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
                                         {tab.label}
                                     </h3>
-                                    <p className="text-sm text-gray-500">
+                                    <p className="text-sm text-gray-500 dark:text-slate-400">
                                         {t('Coming soon...')}
                                     </p>
                                 </div>

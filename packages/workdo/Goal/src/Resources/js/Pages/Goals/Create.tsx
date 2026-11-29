@@ -73,8 +73,8 @@ export default function Create({ onSuccess }: CreateGoalProps) {
                             </SelectContent>
                         </Select>
                         {categories?.length === 0 && auth.user?.permissions?.includes('manage-categories') && (
-                            <p className="text-xs text-gray-500 mb-1">
-                                {t('Create category here.')} <button onClick={() => router.get(route('goal.categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                                {t('Create category here.')} <button onClick={() => router.get(route('goal.categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
                             </p>
                         )}
                         <InputError message={errors.category_id} />

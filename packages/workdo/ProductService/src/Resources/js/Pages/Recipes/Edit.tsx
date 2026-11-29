@@ -106,7 +106,7 @@ export default function Edit() {
                     <Card><CardHeader className="pb-1"><CardTitle className="text-sm text-muted-foreground">{t('Cost / Portion')}</CardTitle></CardHeader>
                         <CardContent className="text-2xl font-bold">{formatCurrency(total)}</CardContent></Card>
                     <Card><CardHeader className="pb-1"><CardTitle className="text-sm text-muted-foreground">{t('Margin')}</CardTitle></CardHeader>
-                        <CardContent className={`text-2xl font-bold ${margin < 0 ? 'text-red-600' : 'text-green-700'}`}>
+                        <CardContent className={`text-2xl font-bold ${margin < 0 ? 'text-red-600 dark:text-red-300' : 'text-green-700 dark:text-green-300'}`}>
                             {formatCurrency(margin)}{item.sale_price > 0 && ` (${((margin / item.sale_price) * 100).toFixed(1)}%)`}
                         </CardContent></Card>
                 </div>
@@ -158,11 +158,11 @@ export default function Edit() {
                                     <div>
                                         <Label>{t('Cost')}</Label>
                                         <div className="h-9 flex items-center text-sm">
-                                            {cost === null ? <span className="text-red-600">{t('Unit mismatch')}</span> : formatCurrency(cost)}
+                                            {cost === null ? <span className="text-red-600 dark:text-red-300">{t('Unit mismatch')}</span> : formatCurrency(cost)}
                                             {ing && <span className="ml-1 text-xs text-muted-foreground">/{ing.unit_name}</span>}
                                         </div>
                                     </div>
-                                    <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => setData('lines', data.lines.filter((_, x) => x !== i))}>
+                                    <Button type="button" variant="ghost" size="sm" className="text-red-600 dark:text-red-300" onClick={() => setData('lines', data.lines.filter((_, x) => x !== i))}>
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>

@@ -316,11 +316,11 @@ export default function Create() {
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-4">
-                                                        <span className={`text-sm font-medium ${(item.available_quantity || 0) <= 0 ? 'text-red-600' : ''}`}>
+                                                        <span className={`text-sm font-medium ${(item.available_quantity || 0) <= 0 ? 'text-red-600 dark:text-red-300' : ''}`}>
                                                             {item.available_quantity !== undefined ? item.available_quantity : item.quantity}
                                                         </span>
                                                         {(item.available_quantity || 0) <= 0 && (
-                                                            <div className="text-xs text-red-600 mt-1">{t('No items available for return')}</div>
+                                                            <div className="text-xs text-red-600 dark:text-red-300 mt-1">{t('No items available for return')}</div>
                                                         )}
                                                     </td>
                                                     <td className="px-4 py-4">
@@ -340,7 +340,7 @@ export default function Create() {
                                                         {item.taxes && item.taxes.length > 0 ? (
                                                             <div className="flex flex-wrap gap-1">
                                                                 {item.taxes.map((tax, taxIndex) => (
-                                                                    <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                                    <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300">
                                                                         {tax.tax_name} ({tax.tax_rate}%)
                                                                     </span>
                                                                 ))}
@@ -439,7 +439,7 @@ export default function Create() {
                                                             <div className="mt-1 text-xs text-muted-foreground">
                                                                 {t('of')} {availableQuantity}
                                                             </div>
-                                                            <div className={`mt-1 text-xs font-medium ${item.return_quantity < availableQuantity ? 'text-amber-600' : 'text-green-600'}`}>
+                                                            <div className={`mt-1 text-xs font-medium ${item.return_quantity < availableQuantity ? 'text-amber-600 dark:text-amber-300' : 'text-green-600 dark:text-green-300'}`}>
                                                                 {item.return_quantity < availableQuantity ? t('Partial Return') : t('Full Return')}
                                                             </div>
                                                         </td>
@@ -462,7 +462,7 @@ export default function Create() {
                                                             {originalItem?.taxes && originalItem.taxes.length > 0 ? (
                                                                 <div className="flex flex-wrap gap-1">
                                                                     {originalItem.taxes.map((tax, taxIndex) => (
-                                                                        <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                                        <span key={taxIndex} className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300">
                                                                             {tax.tax_name} ({tax.tax_rate}%)
                                                                         </span>
                                                                     ))}
@@ -500,7 +500,7 @@ export default function Create() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => removeReturnItem(item.original_invoice_item_id)}
-                                                                className="text-red-600 hover:text-red-800 h-8 w-8 p-0"
+                                                                className="text-red-600 dark:text-red-300 hover:text-red-800 dark:hover:text-red-300 h-8 w-8 p-0"
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
                                                             </Button>
@@ -524,7 +524,7 @@ export default function Create() {
                                             {totals.discountAmount > 0 && (
                                                 <div className="flex justify-between text-sm">
                                                     <span className="text-muted-foreground">{t('Discount')}</span>
-                                                    <span className="font-medium text-red-600">-{formatCurrency(totals.discountAmount)}</span>
+                                                    <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(totals.discountAmount)}</span>
                                                 </div>
                                             )}
                                             {totals.taxAmount > 0 && (

@@ -154,11 +154,11 @@ export default function Index() {
             render: (value: string) => {
                 const getStatusColor = (status: string) => {
                     switch(status) {
-                        case 'draft': return 'bg-gray-100 text-gray-800';
-                        case 'approved': return 'bg-green-100 text-green-800';
-                        case 'active': return 'bg-blue-100 text-blue-800';
-                        case 'closed': return 'bg-red-100 text-red-800';
-                        default: return 'bg-gray-100 text-gray-800';
+                        case 'draft': return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+                        case 'approved': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+                        case 'active': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+                        case 'closed': return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
+                        default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
                     }
                 };
                 return (
@@ -201,7 +201,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budget-periods.approve', budgetperiod.id))}
-                                                className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                             >
                                                 <CheckCircle className="h-4 w-4" />
                                             </Button>
@@ -218,7 +218,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budget-periods.active', budgetperiod.id))}
-                                                className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                             >
                                                 <Play className="h-4 w-4" />
                                             </Button>
@@ -235,7 +235,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budget-periods.close', budgetperiod.id))}
-                                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                             >
                                                 <X className="h-4 w-4" />
                                             </Button>
@@ -248,7 +248,7 @@ export default function Index() {
                                 {budgetperiod.status === 'draft' && auth.user?.permissions?.includes('edit-budget-periods') && (
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" onClick={() => openModal('edit', budgetperiod)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                            <Button variant="ghost" size="sm" onClick={() => openModal('edit', budgetperiod)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                 <EditIcon className="h-4 w-4" />
                                             </Button>
                                         </TooltipTrigger>
@@ -311,7 +311,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -347,10 +347,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Financial Year')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Financial Year')}</label>
                                 <Input
                                     value={filters.financial_year}
                                     onChange={(e) => setFilters({...filters, financial_year: e.target.value})}
@@ -358,7 +358,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -372,7 +372,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -417,7 +417,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={budgetperiods || { data: [], links: [], meta: {} }}
                         routeName="budget-planner.budget-periods.index"

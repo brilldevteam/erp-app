@@ -62,15 +62,15 @@ export default function Preview() {
         switch (statusValue) {
             case 'active':
             case '1':
-                return 'bg-green-100 text-green-800';
+                return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
             case 'draft':
             case '0':
-                return 'bg-yellow-100 text-yellow-800';
+                return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
             case 'archived':
             case '2':
-                return 'bg-gray-100 text-gray-800';
+                return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
             default:
-                return 'bg-yellow-100 text-yellow-800';
+                return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
         }
     };
 
@@ -135,7 +135,7 @@ export default function Preview() {
             <Head title={`${t('Contract Preview')} - ${contract.subject}`} />
             
             <div className="space-y-6">
-                <Card ref={printRef} className="max-w-4xl mx-auto bg-white">
+                <Card ref={printRef} className="max-w-4xl mx-auto bg-white dark:bg-card">
                     <CardHeader className="text-center border-b print:border-b-2">
                         <CardTitle className="text-3xl font-bold">{contract.subject}</CardTitle>
                         <p className="text-lg text-muted-foreground">Contract #{contract.contract_number || 'Not Generated'}</p>

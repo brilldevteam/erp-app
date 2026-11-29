@@ -225,13 +225,13 @@ export default function Index() {
 
         return (
             <div
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
+                className="bg-white dark:bg-card rounded-lg shadow-sm border border-gray-200 dark:border-white/10 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
                 draggable={true}
                 onDragStart={handleDragStart}
             >
                 <div className="flex items-start justify-between mb-2">
                     <h4
-                        className="font-medium text-sm text-gray-900 leading-tight pr-2 cursor-pointer hover:text-primary hover:underline"
+                        className="font-medium text-sm text-gray-900 dark:text-slate-100 leading-tight pr-2 cursor-pointer hover:text-primary hover:underline"
                         onClick={(e) => {
                             e.stopPropagation();
                             router.get(route('lead.leads.show', lead.id));
@@ -259,7 +259,7 @@ export default function Index() {
                                     </DropdownMenuItem>
                                 )}
                                 {auth.user?.permissions?.includes('delete-leads') && (
-                                    <DropdownMenuItem onClick={() => openDeleteDialog(lead.id)} className="text-red-600 hover:!text-red-600 focus:text-red-600">
+                                    <DropdownMenuItem onClick={() => openDeleteDialog(lead.id)} className="text-red-600 dark:text-red-300 hover:!text-red-600 dark:text-red-300 focus:text-red-600 dark:hover:text-red-300">
                                         <Trash2 className="h-3 w-3 mr-2" />
                                         {t('Delete')}
                                     </DropdownMenuItem>
@@ -269,14 +269,14 @@ export default function Index() {
                 </div>
 
                 {task.description && (
-                    <p className="text-xs text-gray-600 mb-3 line-clamp-2">{task.description}</p>
+                    <p className="text-xs text-gray-600 dark:text-slate-300 mb-3 line-clamp-2">{task.description}</p>
                 )}
 
                 <div className="flex items-center justify-between mb-3">
                     <Tooltip>
                         <TooltipTrigger>
                             <div className={`flex items-center space-x-1 text-sm font-medium px-2 py-1 rounded ${
-                                lead.tasks_count > 0 && lead.complete_tasks_count === lead.tasks_count ? 'text-green-600 bg-green-50' : 'text-gray-600 bg-gray-50'
+                                lead.tasks_count > 0 && lead.complete_tasks_count === lead.tasks_count ? 'text-green-600 dark:text-green-300 bg-green-50 dark:bg-green-950/40' : 'text-gray-600 dark:text-slate-300 bg-gray-50 dark:bg-white/5'
                             }`}>
                                 <CheckSquare className="h-3 w-3" />
                                 <span>{lead.complete_tasks_count || 0}/{lead.tasks_count || 0}</span>
@@ -290,7 +290,7 @@ export default function Index() {
                     <div className="flex items-center gap-1">
                         <Tooltip>
                             <TooltipTrigger>
-                                <div className="flex items-center space-x-1 text-xs text-blue-600 font-medium bg-blue-50 px-2 py-1 rounded">
+                                <div className="flex items-center space-x-1 text-xs text-blue-600 dark:text-blue-300 font-medium bg-blue-50 dark:bg-blue-950/40 px-2 py-1 rounded">
                                     <ShoppingCart className="h-3 w-3" />
                                     <span>{lead.products ? lead.products.split(',').filter(id => id.trim()).length : 0}</span>
                                 </div>
@@ -311,7 +311,7 @@ export default function Index() {
 
                         <Tooltip>
                             <TooltipTrigger>
-                                <div className="flex items-center space-x-1 text-xs text-purple-600 font-medium bg-purple-50 px-2 py-1 rounded">
+                                <div className="flex items-center space-x-1 text-xs text-purple-600 dark:text-purple-300 font-medium bg-purple-50 dark:bg-purple-950/40 px-2 py-1 rounded">
                                     <Globe className="h-3 w-3" />
                                     <span>{lead.sources ? lead.sources.split(',').filter(id => id.trim()).length : 0}</span>
                                 </div>
@@ -357,14 +357,14 @@ export default function Index() {
                                     </TooltipContent>
                                 </Tooltip>
                             )) : (
-                                <div className="h-8 w-8 rounded-full bg-gray-200 border-2 border-background flex items-center justify-center text-sm font-medium">
+                                <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-white/10 border-2 border-background flex items-center justify-center text-sm font-medium">
                                     -
                                 </div>
                             )}
                             {lead.user_leads?.length > 3 && (
                                 <Tooltip>
                                     <TooltipTrigger>
-                                        <div className="h-8 w-8 rounded-full bg-gray-100 border-2 border-background flex items-center justify-center text-xs font-medium">
+                                        <div className="h-8 w-8 rounded-full bg-gray-100 dark:bg-white/5 border-2 border-background flex items-center justify-center text-xs font-medium">
                                             +{lead.user_leads.length - 3}
                                         </div>
                                     </TooltipTrigger>
@@ -381,7 +381,7 @@ export default function Index() {
                     </div>
 
                     {task.due_date && (
-                        <div className={`flex items-center space-x-1 text-xs px-2 py-1 rounded ${isOverdue ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
+                        <div className={`flex items-center space-x-1 text-xs px-2 py-1 rounded ${isOverdue ? 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300'}`}>
                             <Calendar className="h-3 w-3" />
                             <span>{formatDate(task.due_date)}</span>
                         </div>
@@ -433,7 +433,7 @@ export default function Index() {
                                 </Tooltip>
                             )) : (
                                 <Avatar className="h-8 w-8 border-2 border-white">
-                                    <AvatarFallback className="text-xs bg-gray-200">
+                                    <AvatarFallback className="text-xs bg-gray-200 dark:bg-white/10">
                                         <UsersIcon className="h-3 w-3" />
                                     </AvatarFallback>
                                 </Avatar>
@@ -442,7 +442,7 @@ export default function Index() {
                                 <Tooltip>
                                     <TooltipTrigger>
                                         <Avatar className="h-8 w-8 border-2 border-white">
-                                            <AvatarFallback className="text-xs bg-gray-100">
+                                            <AvatarFallback className="text-xs bg-gray-100 dark:bg-white/5">
                                                 +{row.user_leads.length - 3}
                                             </AvatarFallback>
                                         </Avatar>
@@ -472,7 +472,7 @@ export default function Index() {
                 return (
                     <span className={`text-sm font-medium ${
                         totalTasks === 0 ? 'text-gray-400' :
-                        completedTasks === totalTasks ? 'text-green-600' : ''
+                        completedTasks === totalTasks ? 'text-green-600 dark:text-green-300' : ''
                     }`}>
                         {completedTasks}/{totalTasks}
                     </span>
@@ -487,7 +487,7 @@ export default function Index() {
                 if (!value) return '-';
                 const isExpired = new Date(value) < new Date();
                 return (
-                    <span className={isExpired ? 'text-red-600 font-medium' : ''}>
+                    <span className={isExpired ? 'text-red-600 dark:text-red-300 font-medium' : ''}>
                         {formatDate(value)}
                     </span>
                 );
@@ -519,13 +519,13 @@ export default function Index() {
                                 lead={lead}
                                 deal={lead.is_converted ? { id: lead.is_converted, is_active: true } : undefined}
                                 buttonVariant="ghost"
-                                buttonClassName={lead.is_converted ? "h-8 w-8 p-0 text-gray-400 hover:text-gray-500" : "h-8 w-8 p-0 text-yellow-600 hover:text-yellow-700"}
+                                buttonClassName={lead.is_converted ? "h-8 w-8 p-0 text-gray-400 hover:text-gray-500 dark:hover:text-slate-400" : "h-8 w-8 p-0 text-yellow-600 dark:text-yellow-300 hover:text-yellow-700 dark:hover:text-yellow-300"}
                             />
                         )}
                         {auth.user?.permissions?.includes('edit-leads') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setLabelingItem(lead)} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setLabelingItem(lead)} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
                                         <Tag className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -537,7 +537,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-leads') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('lead.leads.show', lead.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('lead.leads.show', lead.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -549,7 +549,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-leads') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', lead)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', lead)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -686,7 +686,7 @@ export default function Index() {
                 })()
             ) : (
                 <Card className="shadow-sm">
-                    <CardContent className="p-6 border-b bg-gray-50/50">
+                    <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                         <div className="flex items-center justify-between gap-4">
                             <div className="flex-1 max-w-md">
                                 <SearchInput
@@ -720,10 +720,10 @@ export default function Index() {
                     </CardContent>
 
                     {showFilters && (
-                        <CardContent className="p-6 bg-blue-50/30 border-b">
+                        <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
                                     <Select value={filters.user_id} onValueChange={(value) => setFilters({...filters, user_id: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by User')} />
@@ -738,7 +738,7 @@ export default function Index() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Stage')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Stage')}</label>
                                     <Select value={filters.stage_id} onValueChange={(value) => setFilters({...filters, stage_id: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by Stage')} />
@@ -755,7 +755,7 @@ export default function Index() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Follow Up Date Range')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Follow Up Date Range')}</label>
                                     <DateRangePicker
                                         value={filters.date_range}
                                         onChange={(value) => setFilters({...filters, date_range: value})}
@@ -798,7 +798,7 @@ export default function Index() {
                         </div>
                     </CardContent>
 
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={leads || { data: [], links: [], meta: {} }}
                             routeName="lead.leads.index"

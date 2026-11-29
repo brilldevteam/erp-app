@@ -161,9 +161,9 @@ export default function Index() {
             sortable: false,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'achieved' ? 'bg-green-100 text-green-800' :
-                    value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-gray-100 text-gray-800'
+                    value === 'achieved' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                    'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                 }`}>
                     {t(value.replace('_', ' ').charAt(0).toUpperCase() + value.replace('_', ' ').slice(1))}
                 </span>
@@ -178,7 +178,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-goal-milestones') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(milestone)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(milestone)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -190,7 +190,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-goal-milestones') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', milestone)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', milestone)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -249,7 +249,7 @@ export default function Index() {
             <Head title={t('Milestones')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -283,10 +283,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Goal')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Goal')}</label>
                                 <Select value={filters.goal_id || 'all'} onValueChange={(value) => setFilters({...filters, goal_id: value === 'all' ? '' : value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Goal')} />
@@ -302,7 +302,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status || 'all'} onValueChange={(value) => setFilters({...filters, status: value === 'all' ? '' : value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -315,7 +315,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Target Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Target Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -358,7 +358,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={milestones || { data: [], links: [], meta: {} }}
                         routeName="goal.milestones.index"

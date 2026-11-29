@@ -54,19 +54,19 @@ const rowColumns = 'xl:grid-cols-[minmax(220px,1.4fr)_minmax(150px,1fr)_minmax(1
 const label = (value: string) => value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 const statusTone: Record<string, string> = {
-    open: 'border-blue-200 bg-blue-50 text-blue-700',
-    in_progress: 'border-amber-200 bg-amber-50 text-amber-700',
-    waiting_customer: 'border-violet-200 bg-violet-50 text-violet-700',
-    waiting_internal: 'border-slate-200 bg-slate-50 text-slate-700',
-    resolved: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    closed: 'border-gray-200 bg-gray-100 text-gray-700',
+    open: 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
+    in_progress: 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
+    waiting_customer: 'border-violet-200 dark:border-violet-800/60 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300',
+    waiting_internal: 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-300',
+    resolved: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
+    closed: 'border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300',
 };
 
 const priorityTone: Record<string, string> = {
-    low: 'text-slate-600',
-    medium: 'text-blue-700',
-    high: 'text-amber-700',
-    urgent: 'text-rose-600',
+    low: 'text-slate-600 dark:text-slate-300',
+    medium: 'text-blue-700 dark:text-blue-300',
+    high: 'text-amber-700 dark:text-amber-300',
+    urgent: 'text-rose-600 dark:text-rose-300',
 };
 
 function duration(seconds: number | null, empty: string) {
@@ -120,11 +120,11 @@ export default function Records() {
     const openCount = (summary.by_status.open ?? 0) + (summary.by_status.in_progress ?? 0) + (summary.by_status.waiting_customer ?? 0) + (summary.by_status.waiting_internal ?? 0);
     const doneCount = (summary.by_status.resolved ?? 0) + (summary.by_status.closed ?? 0);
     const cards = [
-        { label: t('Total tickets'), value: String(summary.total), icon: Ticket, tone: 'bg-blue-50 text-blue-600' },
-        { label: t('Open'), value: String(openCount), icon: Inbox, tone: 'bg-amber-50 text-amber-700' },
-        { label: t('Resolved or closed'), value: String(doneCount), icon: CheckCircle2, tone: 'bg-green-50 text-green-600' },
-        { label: t('Avg first response'), value: duration(summary.avg_first_response_seconds, t('No responses yet')), icon: Clock3, tone: 'bg-violet-50 text-violet-600' },
-        { label: t('Avg resolution'), value: duration(summary.avg_resolution_seconds, t('None resolved yet')), icon: Timer, tone: 'bg-rose-50 text-rose-600' },
+        { label: t('Total tickets'), value: String(summary.total), icon: Ticket, tone: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300' },
+        { label: t('Open'), value: String(openCount), icon: Inbox, tone: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' },
+        { label: t('Resolved or closed'), value: String(doneCount), icon: CheckCircle2, tone: 'bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-300' },
+        { label: t('Avg first response'), value: duration(summary.avg_first_response_seconds, t('No responses yet')), icon: Clock3, tone: 'bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-300' },
+        { label: t('Avg resolution'), value: duration(summary.avg_resolution_seconds, t('None resolved yet')), icon: Timer, tone: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300' },
     ];
 
     return (
@@ -166,11 +166,11 @@ export default function Records() {
                         <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
                             <form onSubmit={(e) => { e.preventDefault(); navigate({ search: search.trim(), page: 1 }); }} className="relative min-w-0 flex-1" role="search">
                                 <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
-                                <Input value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search by ticket number, title, customer or company')} className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background" />
+                                <Input value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search by ticket number, title, customer or company')} className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background" />
                                 {isSearching ? (
                                     <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" />
                                 ) : search && (
-                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}>
+                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}>
                                         <X className="h-4 w-4" />
                                     </button>
                                 )}
@@ -178,7 +178,7 @@ export default function Records() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <label className="relative min-w-[160px] flex-1 sm:flex-none">
                                     <span className="sr-only">{t('Sort records')}</span>
-                                    <select value={filters.sort || 'created_at'} onChange={(e) => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">
+                                    <select value={filters.sort || 'created_at'} onChange={(e) => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-48">
                                         {sorts.map(([value, name]) => <option key={value} value={value}>{`${t('Sort')}: ${t(name)}`}</option>)}
                                     </select>
                                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -195,7 +195,7 @@ export default function Records() {
                             </div>
                         </div>
 
-                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Ticket statuses')}>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Ticket statuses')}>
                             {['all', ...statuses].map((status) => (
                                 <button
                                     key={status}
@@ -210,7 +210,7 @@ export default function Records() {
                         </div>
 
                         {showAdvanced && (
-                            <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+                            <div className="grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
                                 <div className="space-y-1.5">
                                     <span className="text-xs font-medium text-muted-foreground">{t('Priority')}</span>
                                     <Select value={filters.priority || 'all'} onValueChange={(value) => navigate({ priority: value === 'all' ? '' : value, page: 1 })}>
@@ -271,7 +271,7 @@ export default function Records() {
                 </Card>
 
                 <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
-                    <div className={`hidden gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid ${rowColumns}`}>
+                    <div className={`hidden gap-4 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 xl:grid ${rowColumns}`}>
                         <span>{t('Ticket')}</span>
                         <span>{t('Customer and company')}</span>
                         <span>{t('Agent')}</span>
@@ -288,41 +288,41 @@ export default function Records() {
                                 tabIndex={0}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.get(route('helpdesk-tickets.show', record.id)); } }}
                                 onClick={() => router.get(route('helpdesk-tickets.show', record.id))}
-                                className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:gap-4 xl:px-6 xl:py-4 ${rowColumns}`}
+                                className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:gap-4 xl:px-6 xl:py-4 ${rowColumns}`}
                             >
                                 <div className="flex min-w-0 items-center gap-3.5">
-                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><Ticket className="h-5 w-5" /></span>
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"><Ticket className="h-5 w-5" /></span>
                                     <div className="min-w-0">
-                                        <p className="truncate font-semibold text-slate-900 group-hover:text-primary" title={record.title}>{record.title}</p>
-                                        <p className="mt-0.5 truncate text-xs text-slate-500">#{record.ticket_id}{record.category ? ` · ${record.category.name}` : ''}</p>
+                                        <p className="truncate font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary" title={record.title}>{record.title}</p>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">#{record.ticket_id}{record.category ? ` · ${record.category.name}` : ''}</p>
                                     </div>
                                 </div>
 
                                 <div className="min-w-0 text-sm">
-                                    <p className="truncate font-medium text-slate-700">{record.requester?.name || t('Not recorded')}</p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-500">{record.creator?.name || '-'}</p>
+                                    <p className="truncate font-medium text-slate-700 dark:text-slate-300">{record.requester?.name || t('Not recorded')}</p>
+                                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{record.creator?.name || '-'}</p>
                                 </div>
 
                                 <div className="flex justify-between gap-3 text-sm xl:block">
-                                    <span className="text-slate-500 xl:hidden">{t('Agent')}</span>
-                                    <span className={`truncate ${record.assigned_agent ? 'text-slate-700' : 'text-slate-400'}`}>{record.assigned_agent?.name || t('Unassigned')}</span>
+                                    <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Agent')}</span>
+                                    <span className={`truncate ${record.assigned_agent ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'}`}>{record.assigned_agent?.name || t('Unassigned')}</span>
                                 </div>
 
                                 <div className="flex justify-between gap-3 text-sm xl:block">
-                                    <span className="text-slate-500 xl:hidden">{t('Priority')}</span>
-                                    <span className={`font-medium ${priorityTone[record.priority] ?? 'text-slate-600'}`}>{t(label(record.priority))}</span>
+                                    <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Priority')}</span>
+                                    <span className={`font-medium ${priorityTone[record.priority] ?? 'text-slate-600 dark:text-slate-300'}`}>{t(label(record.priority))}</span>
                                 </div>
 
                                 <div className="flex items-center justify-between gap-3 text-sm xl:block">
-                                    <span className="text-slate-500 xl:hidden">{t('Status')}</span>
+                                    <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Status')}</span>
                                     <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusTone[record.status] ?? statusTone.closed}`}>{t(label(record.status))}</span>
                                 </div>
 
                                 <div className="flex justify-between gap-3 text-sm xl:block">
-                                    <span className="text-slate-500 xl:hidden">{t('Dates')}</span>
+                                    <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Dates')}</span>
                                     <div className="text-right xl:text-left">
-                                        <p className="text-slate-700">{formatDate(record.created_at)}</p>
-                                        <p className="mt-0.5 text-xs text-slate-500">{record.resolved_at ? `${t('Resolved')} ${formatDate(record.resolved_at)}` : t('Not resolved')}</p>
+                                        <p className="text-slate-700 dark:text-slate-300">{formatDate(record.created_at)}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{record.resolved_at ? `${t('Resolved')} ${formatDate(record.resolved_at)}` : t('Not resolved')}</p>
                                     </div>
                                 </div>
                             </div>
@@ -334,7 +334,7 @@ export default function Records() {
                     </div>
 
                     {records.total > 0 && (
-                        <div className="border-t bg-slate-50/30 px-3">
+                        <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3">
                             <Pagination data={records} onPageChange={(page) => navigate({ page })} />
                         </div>
                     )}

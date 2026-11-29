@@ -8,9 +8,9 @@ import { formatDate, getImagePath } from '@/utils/helpers';
 
 const getStatusBadge = (status: string) => {
     const statusColors = {
-        pending: 'bg-yellow-100 text-yellow-800',
-        approved: 'bg-green-100 text-green-800',
-        rejected: 'bg-red-100 text-red-800'
+        pending: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+        approved: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+        rejected: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
     };
     return statusColors[status as keyof typeof statusColors] || statusColors.pending;
 };
@@ -40,14 +40,14 @@ export default function View({ promotion }: ViewProps) {
                 {/* Employee Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {promotion.approved_by && (
-                        <div className="bg-green-50 p-4 rounded-lg">
+                        <div className="bg-green-50 dark:bg-green-950/40 p-4 rounded-lg">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-green-100 rounded-lg">
-                                    <User className="h-5 w-5 text-green-600" />
+                                <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-lg">
+                                    <User className="h-5 w-5 text-green-600 dark:text-green-300" />
                                 </div>
                                 <div>
                                     <h3 className="font-semibold text-lg">{promotion.approved_by.name}</h3>
-                                    <p className="text-sm text-green-600">{t('Approved By')}</p>
+                                    <p className="text-sm text-green-600 dark:text-green-300">{t('Approved By')}</p>
                                 </div>
                             </div>
                         </div>
@@ -56,7 +56,7 @@ export default function View({ promotion }: ViewProps) {
 
                 {/* Promotion Timeline */}
                 <div className="bg-gradient-to-r from-purple-50 to-blue-50 p-6 rounded-lg">
-                    <h4 className="font-semibold mb-6 text-center text-xl text-gray-800">{t('Career Progression')}</h4>
+                    <h4 className="font-semibold mb-6 text-center text-xl text-gray-800 dark:text-slate-100">{t('Career Progression')}</h4>
                     
                     <div className="relative">
                         {/* Timeline Line */}
@@ -69,9 +69,9 @@ export default function View({ promotion }: ViewProps) {
                                 <Building className="h-4 w-4 text-white" />
                             </div>
                             <div className="w-1/2 pl-8">
-                                <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-green-400">
-                                    <h5 className="font-semibold text-green-700 mb-2">{t('Current Position')}</h5>
-                                    <div className="space-y-1 text-sm text-gray-600">
+                                <div className="bg-white dark:bg-card p-4 rounded-lg shadow-md border-l-4 border-green-400">
+                                    <h5 className="font-semibold text-green-700 dark:text-green-300 mb-2">{t('Current Position')}</h5>
+                                    <div className="space-y-1 text-sm text-gray-600 dark:text-slate-300">
                                         <p>{promotion.current_designation?.designation_name || '-'}</p>
                                         <p>{promotion.current_department?.department_name || '-'}</p>
                                         <p>{promotion.current_branch?.branch_name || '-'}</p>
@@ -83,9 +83,9 @@ export default function View({ promotion }: ViewProps) {
                         {/* Previous Position */}
                         <div className="flex items-center">
                             <div className="w-1/2 pr-8 text-right">
-                                <div className="bg-white p-4 rounded-lg shadow-md border-l-4 border-red-400">
-                                    <h5 className="font-semibold text-red-700 mb-2">{t('Previous Position')}</h5>
-                                    <div className="space-y-1 text-sm text-gray-600">
+                                <div className="bg-white dark:bg-card p-4 rounded-lg shadow-md border-l-4 border-red-400">
+                                    <h5 className="font-semibold text-red-700 dark:text-red-300 mb-2">{t('Previous Position')}</h5>
+                                    <div className="space-y-1 text-sm text-gray-600 dark:text-slate-300">
                                         <p>{promotion.previous_designation?.designation_name || '-'}</p>
                                         <p>{promotion.previous_department?.department_name || '-'}</p>
                                         <p>{promotion.previous_branch?.branch_name || '-'}</p>
@@ -101,8 +101,8 @@ export default function View({ promotion }: ViewProps) {
                 </div>
 
                 {/* Additional Details */}
-                <div className="bg-white p-6 rounded-lg border">
-                    <h4 className="font-semibold mb-4 text-gray-800 flex items-center justify-between">
+                <div className="bg-white dark:bg-card p-6 rounded-lg border">
+                    <h4 className="font-semibold mb-4 text-gray-800 dark:text-slate-100 flex items-center justify-between">
                         {t('Promotion Details')}
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusBadge(promotion.status || 'pending')}`}>
                             {t(promotion.status?.charAt(0).toUpperCase() + promotion.status?.slice(1) || 'Pending')}
@@ -110,28 +110,28 @@ export default function View({ promotion }: ViewProps) {
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-4">
-                            <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                                <Calendar className="h-5 w-5 text-blue-600" />
+                            <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
+                                <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Effective Date')}</p>
-                                    <p className="font-semibold text-gray-800">{promotion.effective_date ? formatDate(promotion.effective_date) : '-'}</p>
+                                    <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Effective Date')}</p>
+                                    <p className="font-semibold text-gray-800 dark:text-slate-100">{promotion.effective_date ? formatDate(promotion.effective_date) : '-'}</p>
                                 </div>
                             </div>
                         </div>
                         
                         <div className="space-y-4">
                             {promotion.document && (
-                                <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                                    <FileText className="h-5 w-5 text-blue-600" />
+                                <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
+                                    <FileText className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                                     <div className="flex-1">
-                                        <p className="text-sm font-medium text-gray-600">{t('Document')}</p>
-                                        <p className="font-semibold text-gray-800">{t('Promotion Document')}</p>
+                                        <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Document')}</p>
+                                        <p className="font-semibold text-gray-800 dark:text-slate-100">{t('Promotion Document')}</p>
                                     </div>
                                     <Button 
                                         variant="outline" 
                                         size="sm"
                                         asChild
-                                        className="text-blue-600 hover:text-blue-700 border-blue-200 h-8"
+                                        className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 border-blue-200 dark:border-blue-800/60 h-8"
                                     >
                                         <a href={getImagePath(promotion.document)} download>
                                             <Download className="h-4 w-4" />
@@ -143,9 +143,9 @@ export default function View({ promotion }: ViewProps) {
                     </div>
                     
                     {promotion.reason && (
-                        <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                            <p className="text-sm font-medium text-gray-600 mb-2">{t('Reason for Promotion')}</p>
-                            <p className="text-gray-800">{promotion.reason}</p>
+                        <div className="mt-4 p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
+                            <p className="text-sm font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Reason for Promotion')}</p>
+                            <p className="text-gray-800 dark:text-slate-100">{promotion.reason}</p>
                         </div>
                     )}
                 </div>

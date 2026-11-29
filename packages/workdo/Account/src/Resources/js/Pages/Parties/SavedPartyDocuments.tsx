@@ -38,7 +38,7 @@ export default function SavedPartyDocuments({ partyType, partyId, attachments, c
             </Button>
             {canRemove && <Button type="button" variant="ghost" size="icon" title={t('Remove attachment')} aria-label={t('Remove attachment')} onClick={() => {
                 if (window.confirm(t('Remove this supporting document?'))) router.delete(route(`${routePrefix}.destroy`, [partyId, file.id]), { preserveScroll: true });
-            }}><Trash2 className="h-4 w-4 text-red-600" /></Button>}
+            }}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" /></Button>}
         </div>)}
     </div>;
 }

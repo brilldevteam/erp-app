@@ -113,21 +113,21 @@ export default function Create({ onSuccess }: CreateLeaveApplicationProps) {
                     </Select>
                     <InputError message={errors.leave_type_id} />
                     {leavetypes?.length === 0 && auth?.user?.permissions?.includes('create-leave-types') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create leave type here.')} <button type="button" onClick={() => router.get(route('hrm.leave-types.index'))} className="text-blue-600 hover:underline">{t('Create leave type')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create leave type here.')} <button type="button" onClick={() => router.get(route('hrm.leave-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create leave type')}</button>
                         </p>
                     )}
                 </div>
 
                 {leaveBalance && (
-                    <div className="p-3 bg-blue-50 rounded-lg">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
                         <div className="text-sm space-y-1">
                             <p><strong>{t('Leave Balance')}:</strong></p>
                             <p>{t('Total')}: {leaveBalance.total_leaves} {t('days')}</p>
                             <p>{t('Used')}: {leaveBalance.used_leaves} {t('days')} ( {leaveBalance.approved_leaves} {t('Approved')} + {leaveBalance.pending_leaves} {t('Pending')} )</p>
                             <p>{t('Available')}: {leaveBalance.available_leaves} {t('days')}</p>
                             {totalDays > 0 && (
-                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 font-semibold' : 'text-green-600'}>
+                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 dark:text-red-300 font-semibold' : 'text-green-600 dark:text-green-300'}>
                                     {t('Requesting')}: {totalDays} {t('days')}
                                 </p>
                             )}

@@ -36,7 +36,7 @@ export default function DuplicateButton({
             variant={variant}
             size={size}
             onClick={() => setIsOpen(true)}
-            className={`${variant === 'ghost' ? 'h-8 w-8 p-0 text-orange-600 hover:text-orange-700' : ''} ${className}`}
+            className={`${variant === 'ghost' ? 'h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300' : ''} ${className}`}
         >
             <Copy className="h-4 w-4" />
             {size !== 'sm' && <span className="ml-2">{t('Duplicate')}</span>}

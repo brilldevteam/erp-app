@@ -80,12 +80,12 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             </div>
                         </div>
                         {errors.period_start_date && (
-                            <p className="text-sm text-red-600">{errors.period_start_date}</p>
+                            <p className="text-sm text-red-600 dark:text-red-300">{errors.period_start_date}</p>
                         )}
                         {errors.balance_sheet_date && (
-                            <p className="text-sm text-red-600">{errors.balance_sheet_date}</p>
+                            <p className="text-sm text-red-600 dark:text-red-300">{errors.balance_sheet_date}</p>
                         )}
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
                             {t('Select the reporting period for the balance sheet')}
                         </p>
                     </div>
@@ -105,16 +105,16 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             required
                         />
                         {errors.financial_year && (
-                            <p className="text-sm text-red-600">{errors.financial_year}</p>
+                            <p className="text-sm text-red-600 dark:text-red-300">{errors.financial_year}</p>
                         )}
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
                             {t('Enter the financial year (e.g., 2024)')}
                         </p>
                     </div>
 
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                        <h4 className="font-medium text-blue-900 mb-2">{t('How it works')}</h4>
-                        <ul className="text-sm text-blue-800 space-y-1">
+                    <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-lg p-4">
+                        <h4 className="font-medium text-blue-900 dark:text-blue-300 mb-2">{t('How it works')}</h4>
+                        <ul className="text-sm text-blue-800 dark:text-blue-300 space-y-1">
                             <li>• {t('Account balances are calculated as of the closing date')}</li>
                             <li>• {t('Net income between the opening and closing dates is shown as Net Income for the Period under Equity')}</li>
                             <li>• {t('Accounts will be automatically categorized into Assets, Liabilities, and Equity')}</li>

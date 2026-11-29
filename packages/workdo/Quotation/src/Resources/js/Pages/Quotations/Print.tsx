@@ -54,27 +54,27 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Quotation')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
             {documentTemplate && templateDocument ? (
-                <div className="quotation-container bg-white">
+                <div className="quotation-container bg-white dark:bg-card">
                     <DocumentTemplatePreview template={documentTemplate} document={templateDocument} />
                 </div>
             ) : (
 
-            <div className="quotation-container bg-white max-w-4xl mx-auto p-12">
+            <div className="quotation-container bg-white dark:bg-card max-w-4xl mx-auto p-12">
                 <div className="flex justify-between items-start mb-12">
                     <div className="w-1/2">
                         <h1 className="text-2xl font-bold mb-4">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
@@ -118,7 +118,7 @@ export default function Print() {
                             {quotation.customer_details?.shipping_address ? (
                                 <AddressDisplay address={quotation.customer_details.shipping_address} />
                             ) : (
-                                <p className="text-gray-500">{t('Same as billing address')}</p>
+                                <p className="text-gray-500 dark:text-slate-400">{t('Same as billing address')}</p>
                             )}
                         </div>
                     </div>
@@ -127,7 +127,7 @@ export default function Print() {
                 <div className="mb-8">
                     <table className="w-full table-fixed">
                         <thead>
-                            <tr className="border-b border-gray-300">
+                            <tr className="border-b border-gray-300 dark:border-white/10">
                                 <th className="text-left py-3 font-bold">{t('ITEM')}</th>
                                 <th className="text-center py-3 font-bold">{t('QTY')}</th>
                                 <th className="text-right py-3 font-bold">{t('PRICE')}</th>
@@ -142,7 +142,7 @@ export default function Print() {
                                     <td className="py-4">
                                         <div className="font-semibold">{item.product?.name || item.item_name}{item.description && <div className="mt-1 whitespace-pre-wrap break-words text-sm font-normal">{item.description}</div>}</div>
                                         {item.product?.sku && (
-                                            <div className="text-xs text-gray-500">{t('SKU')}: {item.product.sku}</div>
+                                            <div className="text-xs text-gray-500 dark:text-slate-400">{t('SKU')}: {item.product.sku}</div>
                                         )}
                                     </td>
                                     <td className="text-center py-4">{item.quantity}</td>

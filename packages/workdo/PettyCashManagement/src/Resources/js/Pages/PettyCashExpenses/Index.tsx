@@ -153,7 +153,7 @@ export default function Index() {
                     <TooltipProvider>
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashexpense)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashexpense)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                     <Eye className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -181,7 +181,7 @@ pageActions={null}
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -221,10 +221,10 @@ pageActions={null}
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.type} onValueChange={(value) => setFilters({...filters, type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Type')} />
@@ -236,7 +236,7 @@ pageActions={null}
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Request Number')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Request Number')}</label>
                                 <Select value={filters.request_number} onValueChange={(value) => setFilters({...filters, request_number: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Request Number')} />
@@ -252,7 +252,7 @@ pageActions={null}
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Reimbursement Number')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Reimbursement Number')}</label>
                                 <Select value={filters.reimbursement_number} onValueChange={(value) => setFilters({...filters, reimbursement_number: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Reimbursement Number')} />
@@ -268,7 +268,7 @@ pageActions={null}
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Petty Cash Number')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Petty Cash Number')}</label>
                                 <Select value={filters.pettycash_number} onValueChange={(value) => setFilters({...filters, pettycash_number: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Petty Cash Number')} />
@@ -330,7 +330,7 @@ pageActions={null}
                                                         <DollarSignIcon className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{pettycashexpense.request?.request_number || pettycashexpense.reimbursement?.reimbursement_number || '-'}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{pettycashexpense.request?.request_number || pettycashexpense.reimbursement?.reimbursement_number || '-'}</h3>
                                                         <p className="text-xs font-medium text-primary">{pettycashexpense.request?.user?.name || pettycashexpense.reimbursement?.user?.name || '-'}</p>
                                                     </div>
                                                 </div>
@@ -379,12 +379,12 @@ pageActions={null}
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-petty-cash-expenses') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashexpense)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashexpense)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -413,7 +413,7 @@ pageActions={null}
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={pettycashexpenses || { data: [], links: [], meta: {} }}
                         routeName="petty-cash-management.petty-cash-expenses.index"

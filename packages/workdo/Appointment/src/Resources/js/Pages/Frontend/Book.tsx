@@ -249,13 +249,13 @@ export default function Book({ appointment, questions, appointmentHours = [], us
             {/* Hero Section */}
             <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                    <h1 className="text-5xl font-bold text-gray-900 mb-6">
-                        {t('Book Your')} <span className="text-blue-600">{appointment.appointment_name}</span>
+                    <h1 className="text-5xl font-bold text-gray-900 dark:text-slate-100 mb-6">
+                        {t('Book Your')} <span className="text-blue-600 dark:text-blue-300">{appointment.appointment_name}</span>
                     </h1>
-                    <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+                    <p className="text-xl text-gray-600 dark:text-slate-300 mb-8 max-w-3xl mx-auto">
                         {t('Schedule your consultation with our experts. Professional, reliable, and convenient booking system.')}
                     </p>
-                    <div className="flex justify-center items-center space-x-8 text-sm text-gray-500">
+                    <div className="flex justify-center items-center space-x-8 text-sm text-gray-500 dark:text-slate-400">
                         <div className="flex items-center">
                             <Clock className="h-5 w-5 mr-2" />
                             {appointment.duration} {t('minutes')}
@@ -273,9 +273,9 @@ export default function Book({ appointment, questions, appointmentHours = [], us
             </section>
 
             {/* Booking Form Section */}
-            <section className="py-16 bg-white">
+            <section className="py-16 bg-white dark:bg-card">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                    <div className="bg-white dark:bg-card rounded-2xl shadow-xl border border-gray-100 dark:border-white/10 overflow-hidden">
                         <div className="bg-gradient-to-r from-gray-900 to-gray-800 px-8 py-8 text-center">
                             <h2 className="text-3xl font-bold text-white mb-2">{t('Book Your Appointment')}</h2>
                             <p className="text-gray-300">{t('Fill out the form below to schedule your meeting')}</p>
@@ -284,35 +284,35 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                         <div className="p-8">
                     <div className="mb-8">
                         <div className="flex items-center mb-6">
-                            <User className="h-5 w-5 text-blue-600 mr-2" />
-                            <h2 className="text-lg font-semibold text-blue-600">{t('Personal Information')}</h2>
+                            <User className="h-5 w-5 text-blue-600 dark:text-blue-300 mr-2" />
+                            <h2 className="text-lg font-semibold text-blue-600 dark:text-blue-300">{t('Personal Information')}</h2>
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
-                                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">{t('Full Name')}</Label>
+                                    <Label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Full Name')}</Label>
                                     <Input
                                         id="name"
                                         type="text"
                                         value={data.name}
                                         onChange={(e) => setData('name', e.target.value)}
                                         placeholder={t('Enter your full name')}
-                                        className="mt-1 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                                        className="mt-1 border-gray-300 dark:border-white/10 focus:border-blue-500 focus:ring-blue-500"
                                         required
                                     />
                                     {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">{t('Email Address')}</Label>
+                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Email Address')}</Label>
                                     <Input
                                         id="email"
                                         type="email"
                                         value={data.email}
                                         onChange={(e) => setData('email', e.target.value)}
                                         placeholder={t('Enter your email address')}
-                                        className="mt-1 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                                        className="mt-1 border-gray-300 dark:border-white/10 focus:border-blue-500 focus:ring-blue-500"
                                         required
                                     />
                                     {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
@@ -327,14 +327,14 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                         value={data.phone}
                                         onChange={(value) => setData('phone', value)}
                                         placeholder={t('Enter phone number')}
-                                        className="mt-1 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                                        className="mt-1 border-gray-300 dark:border-white/10 focus:border-blue-500 focus:ring-blue-500"
                                         error={errors.phone}
                                         required
                                     />
                                 )}
 
                                 <div>
-                                    <Label htmlFor="date" className="text-sm font-medium text-gray-700" required>{t('Preferred Date')}</Label>
+                                    <Label htmlFor="date" className="text-sm font-medium text-gray-700 dark:text-slate-300" required>{t('Preferred Date')}</Label>
                                     <DatePicker
                                         selected={data.date ? new Date(data.date) : null}
                                         onChange={(date: Date | null) => {
@@ -354,7 +354,7 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                         className="mt-1"
                                     />
                                     {allowedWeekDays.length > 0 && (
-                                        <p className="text-xs text-gray-500 mt-1">
+                                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                                             {t('Available on')}: {allowedWeekDays.map(day =>
                                                 [t('Sunday'), t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday')][day]
                                             ).join(', ')}
@@ -362,8 +362,8 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                     )}
                                     {errors.date && <p className="text-red-500 text-sm mt-1">{errors.date}</p>}
                                     {isSelectedDateDayOff && data.date && (
-                                        <div className="bg-red-50 border border-red-200 rounded-lg p-3 mt-2">
-                                            <p className="text-red-600 text-sm">
+                                        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-lg p-3 mt-2">
+                                            <p className="text-red-600 dark:text-red-300 text-sm">
                                                 ⚠️ {t('This day is off. Please select a different date.')}
                                             </p>
                                         </div>
@@ -375,9 +375,9 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                             {data.date && isSelectedDateAllowed && !isSelectedDateDayOff && (
                                 <div>
                                     <div className="flex items-center mb-4">
-                                        <Clock className="h-5 w-5 text-blue-600 mr-2" />
-                                        <h3 className="text-lg font-semibold text-blue-600">{t('Select Time Slot')}</h3>
-                                        {loadingSlots && <span className="ml-2 text-sm text-gray-500">{t('Loading slots...')}</span>}
+                                        <Clock className="h-5 w-5 text-blue-600 dark:text-blue-300 mr-2" />
+                                        <h3 className="text-lg font-semibold text-blue-600 dark:text-blue-300">{t('Select Time Slot')}</h3>
+                                        {loadingSlots && <span className="ml-2 text-sm text-gray-500 dark:text-slate-400">{t('Loading slots...')}</span>}
                                     </div>
 
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -402,10 +402,10 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                                         isSelected
                                                             ? 'bg-blue-600 text-white border-blue-600'
                                                             : isBooked
-                                                            ? 'bg-red-100 text-red-600 border-red-300 cursor-not-allowed'
+                                                            ? 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-300 border-red-300 dark:border-red-800/60 cursor-not-allowed'
                                                             : !isSelectedDateAllowed
-                                                            ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                                                            : 'bg-white text-gray-700 border-gray-300 hover:border-blue-300'
+                                                            ? 'bg-gray-100 dark:bg-white/5 text-gray-400 border-gray-200 dark:border-white/10 cursor-not-allowed'
+                                                            : 'bg-white dark:bg-card text-gray-700 dark:text-slate-300 border-gray-300 dark:border-white/10 hover:border-blue-300 dark:hover:border-blue-800/60'
                                                     }`}
                                                 >
                                                     {timeSlot}
@@ -420,8 +420,8 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                             )}
 
                             {!data.date && (
-                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                                    <p className="text-blue-600 text-sm">
+                                <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-lg p-4">
+                                    <p className="text-blue-600 dark:text-blue-300 text-sm">
                                         📅 {t('Please select a date first to see available time slots')}
                                     </p>
                                 </div>
@@ -430,8 +430,8 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                             {questions.length > 0 && (
                                 <div>
                                     <div className="flex items-center mb-4">
-                                        <div className="h-5 w-5 text-blue-600 mr-2">📝</div>
-                                        <h3 className="text-lg font-semibold text-blue-600">{t('Additional Information')}</h3>
+                                        <div className="h-5 w-5 text-blue-600 dark:text-blue-300 mr-2">📝</div>
+                                        <h3 className="text-lg font-semibold text-blue-600 dark:text-blue-300">{t('Additional Information')}</h3>
                                     </div>
                                     <div className="space-y-4">
                                         {questions.map((question) => {
@@ -444,7 +444,7 @@ export default function Book({ appointment, questions, appointmentHours = [], us
 
                                             return (
                                                 <div key={question.id}>
-                                                    <Label className="text-sm font-medium text-gray-700" required>
+                                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300" required>
                                                         {question.question_name} {question.required_answer}
                                                     </Label>
 
@@ -472,7 +472,7 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                                                 {options.map((option, index) => (
                                                                     <div key={index} className="flex items-center space-x-2">
                                                                         <RadioGroupItem value={option} id={`${question.id}_${index}`} />
-                                                                        <Label htmlFor={`${question.id}_${index}`} className="text-sm text-gray-700">{option}</Label>
+                                                                        <Label htmlFor={`${question.id}_${index}`} className="text-sm text-gray-700 dark:text-slate-300">{option}</Label>
                                                                     </div>
                                                                 ))}
                                                             </RadioGroup>
@@ -570,7 +570,7 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                                                                     }
                                                                                 }}
                                                                             />
-                                                                            <Label htmlFor={`${question.id}_${index}`} className="text-sm text-gray-700">{option}</Label>
+                                                                            <Label htmlFor={`${question.id}_${index}`} className="text-sm text-gray-700 dark:text-slate-300">{option}</Label>
                                                                         </div>
                                                                     );
                                                                 })}
@@ -597,7 +597,7 @@ export default function Book({ appointment, questions, appointmentHours = [], us
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="flex-1 border-2 border-gray-300 text-gray-700 py-4 text-lg font-semibold rounded-xl hover:bg-gray-50"
+                                    className="flex-1 border-2 border-gray-300 dark:border-white/10 text-gray-700 dark:text-slate-300 py-4 text-lg font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-white/5"
                                     onClick={() => {
                                         setData({
                                             name: '',

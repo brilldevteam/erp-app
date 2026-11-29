@@ -90,23 +90,23 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                     <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
                         <Calendar className="w-10 h-10 text-white" />
                     </div>
-                    <h1 className="text-5xl font-bold text-gray-900 mb-6">
-                        {t('Your')} <span className="text-blue-600">{t('Appointment')}</span>
+                    <h1 className="text-5xl font-bold text-gray-900 dark:text-slate-100 mb-6">
+                        {t('Your')} <span className="text-blue-600 dark:text-blue-300">{t('Appointment')}</span>
                     </h1>
-                    <p className="text-xl text-gray-600 mb-8">
+                    <p className="text-xl text-gray-600 dark:text-slate-300 mb-8">
                         {t('Here are the details of your scheduled appointment. You can manage your booking below.')}
                     </p>
-                    <div className="inline-flex items-center bg-white rounded-full px-6 py-3 shadow-md">
-                        <span className="text-sm font-medium text-gray-600 mr-2">{t('ID:')}</span>
-                        <span className="text-lg font-bold text-blue-600">{schedule.unique_id}</span>
+                    <div className="inline-flex items-center bg-white dark:bg-card rounded-full px-6 py-3 shadow-md">
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-300 mr-2">{t('ID:')}</span>
+                        <span className="text-lg font-bold text-blue-600 dark:text-blue-300">{schedule.unique_id}</span>
                     </div>
                 </div>
             </section>
 
             {/* Appointment Details Section */}
-            <section className="py-16 bg-white">
+            <section className="py-16 bg-white dark:bg-card">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                    <div className="bg-white dark:bg-card rounded-2xl shadow-xl border border-gray-100 dark:border-white/10 overflow-hidden">
                         <div className="bg-gradient-to-r from-gray-900 to-gray-800 px-8 py-6 text-center">
                             <h2 className="text-2xl font-bold text-white">{t('Appointment Information')}</h2>
                         </div>
@@ -114,65 +114,65 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                         <div className="p-8">
                     <div className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                                <div className="bg-blue-50 rounded-xl p-6">
+                                <div className="bg-blue-50 dark:bg-blue-950/40 rounded-xl p-6">
                                     <div className="flex items-center mb-4">
-                                        <User className="h-6 w-6 text-blue-600 mr-3" />
-                                        <h3 className="text-lg font-semibold text-gray-900">{t('Contact Details')}</h3>
+                                        <User className="h-6 w-6 text-blue-600 dark:text-blue-300 mr-3" />
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Contact Details')}</h3>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Name')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.name}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Name')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.name}</p>
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Email')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.email}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Email')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.email}</p>
                                         </div>
                                         {schedule.phone && (
                                             <div>
-                                                <p className="text-sm text-gray-600">{t('Phone')}</p>
-                                                <p className="text-lg font-semibold text-gray-900">{schedule.phone}</p>
+                                                <p className="text-sm text-gray-600 dark:text-slate-300">{t('Phone')}</p>
+                                                <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.phone}</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="bg-green-50 rounded-xl p-6">
+                                <div className="bg-green-50 dark:bg-green-950/40 rounded-xl p-6">
                                     <div className="flex items-center mb-4">
-                                        <Calendar className="h-6 w-6 text-green-600 mr-3" />
-                                        <h3 className="text-lg font-semibold text-gray-900">{t('Appointment Details')}</h3>
+                                        <Calendar className="h-6 w-6 text-green-600 dark:text-green-300 mr-3" />
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Appointment Details')}</h3>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Date')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.formatted_date}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Date')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.formatted_date}</p>
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Time')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.formatted_start_time} - {schedule.formatted_end_time}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Time')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.formatted_start_time} - {schedule.formatted_end_time}</p>
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Type')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.appointment.appointment_name}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Type')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.appointment.appointment_name}</p>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-gray-50 rounded-xl p-6 mb-8">
+                            <div className="bg-gray-50 dark:bg-white/5 rounded-xl p-6 mb-8">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center">
-                                        <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center mr-3">
-                                            <Clock className="h-5 w-5 text-gray-600" />
+                                        <div className="w-10 h-10 bg-gray-200 dark:bg-white/10 rounded-lg flex items-center justify-center mr-3">
+                                            <Clock className="h-5 w-5 text-gray-600 dark:text-slate-300" />
                                         </div>
-                                        <h3 className="text-lg font-semibold text-gray-900">{t('Status')}</h3>
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Status')}</h3>
                                     </div>
                                     <div className={`px-4 py-2 text-sm font-semibold rounded-full ${
-                                        schedule.status === 'approved' ? 'bg-green-100 text-green-800 border border-green-200' :
-                                        schedule.status === 'complete' ? 'bg-blue-100 text-blue-800 border border-blue-200' :
-                                        schedule.status === 'reject' ? 'bg-red-100 text-red-800 border border-red-200' :
-                                        schedule.status === 'cancel' ? 'bg-gray-100 text-gray-800 border border-gray-200' : 
-                                        'bg-yellow-100 text-yellow-800 border border-yellow-200'
+                                        schedule.status === 'approved' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800/60' :
+                                        schedule.status === 'complete' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60' :
+                                        schedule.status === 'reject' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800/60' :
+                                        schedule.status === 'cancel' ? 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100 border border-gray-200 dark:border-white/10' : 
+                                        'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-800/60'
                                     }`}>
                                         {schedule.status === 'approved' ? t('Approved') : 
                                          schedule.status === 'complete' ? t('Complete') :
@@ -196,12 +196,12 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                                     </div>
 
                                     {showCallback && (
-                                        <div className="bg-blue-50 rounded-xl p-6 mb-6">
-                                            <h3 className="text-xl font-bold text-blue-600 mb-6">{t('Schedule Callback Appointment')}</h3>
+                                        <div className="bg-blue-50 dark:bg-blue-950/40 rounded-xl p-6 mb-6">
+                                            <h3 className="text-xl font-bold text-blue-600 dark:text-blue-300 mb-6">{t('Schedule Callback Appointment')}</h3>
                                         <form onSubmit={handleCallback} className="space-y-4">
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                 <div>
-                                                    <Label className="text-sm font-medium text-gray-700 mb-2 block">{t('Date')}</Label>
+                                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 block">{t('Date')}</Label>
                                                     <DatePicker
                                                         value={callbackData.date}
                                                         onChange={(value) => setCallbackData('date', value)}
@@ -211,7 +211,7 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                                                     />
                                                 </div>
                                                 <div>
-                                                    <Label className="text-sm font-medium text-gray-700 mb-2 block">{t('Start Time')}</Label>
+                                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 block">{t('Start Time')}</Label>
                                                     <TimePicker
                                                         value={callbackData.start_time}
                                                         onChange={(value) => setCallbackData('start_time', value)}
@@ -220,7 +220,7 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                                                     />
                                                 </div>
                                                 <div>
-                                                    <Label className="text-sm font-medium text-gray-700 mb-2 block">{t('End Time')}</Label>
+                                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 block">{t('End Time')}</Label>
                                                     <TimePicker
                                                         value={callbackData.end_time}
                                                         onChange={(value) => setCallbackData('end_time', value)}
@@ -230,7 +230,7 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
                                                 </div>
                                             </div>
                                             <div>
-                                                <Label htmlFor="callback_reason" className="text-sm font-medium text-gray-700">{t('Reason for Callback')}</Label>
+                                                <Label htmlFor="callback_reason" className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Reason for Callback')}</Label>
                                                 <Textarea
                                                     id="callback_reason"
                                                     value={callbackData.reason}
@@ -252,11 +252,11 @@ export default function SearchResults({ schedule, userSlug }: SearchResultsProps
 
                             {/* Cancel Form - Show only if status is pending or approved */}
                             {(schedule.status === 'pending' || schedule.status === 'approved') && (
-                                <div className="bg-red-50 rounded-xl p-6">
-                                    <h3 className="text-xl font-bold text-red-600 mb-6">{t('Cancel Appointment')}</h3>
+                                <div className="bg-red-50 dark:bg-red-950/40 rounded-xl p-6">
+                                    <h3 className="text-xl font-bold text-red-600 dark:text-red-300 mb-6">{t('Cancel Appointment')}</h3>
                                 <form onSubmit={handleCancel} className="space-y-4">
                                     <div>
-                                        <Label htmlFor="cancel_reason" className="text-sm font-medium text-gray-700">{t('Reason for Cancellation')}</Label>
+                                        <Label htmlFor="cancel_reason" className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Reason for Cancellation')}</Label>
                                         <Textarea
                                             id="cancel_reason"
                                             value={cancelData.reason}

@@ -64,7 +64,7 @@ For each person write down:
 
 ## Making it the company default (admin only)
 
-1. Sign in as the company admin. Either open Home (`/workspace?home=1`) and use the **Menu for your company** box, or open **Settings > System Settings** and use the same **Menu for your company** box there.
+1. Sign in as the company admin. Either open Home (`/workspace`) and use the **Menu for your company** box, or open **Settings > System Settings** and use the same **Menu for your company** box there.
 2. Choose **Workspace menu**. It is saved at once (no Save Changes button needed).
 3. People who have never chosen a menu for themselves now land on Home after sign-in and see the workspace menu. Anyone who has chosen **Use the classic menu** keeps the classic menu, because a person's own choice always wins.
 

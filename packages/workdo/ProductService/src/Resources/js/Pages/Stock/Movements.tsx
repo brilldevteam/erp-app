@@ -147,10 +147,10 @@ export default function Movements() {
                 >
                     {movements.data.map(m => (
                         <TableRow key={m.id} gridClass={GRID}>
-                            <div className="flex items-center gap-2 text-sm text-slate-700">
+                            <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                                 <div><div className="whitespace-nowrap">{m.movement_date?.substring(0, 10)}</div>
-                                    <div className="text-xs text-slate-500">{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
+                                    <div className="text-xs text-slate-500 dark:text-slate-400">{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
                             </div>
                             <div className="flex min-w-0 items-center gap-3.5">
                                 <IconTile icon={m.movement_type === 'adjustment' ? typeIcon(m) : Package} tone={typeTone(m)} />
@@ -158,23 +158,23 @@ export default function Movements() {
                             </div>
                             <div>{typePill(m)}</div>
                             <div className="flex justify-between text-sm xl:block xl:text-right">
-                                <span className="text-slate-500 xl:hidden">{t('Quantity')}</span>
-                                <span className={`whitespace-nowrap font-semibold tabular-nums ${Number(m.quantity) < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                                <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Quantity')}</span>
+                                <span className={`whitespace-nowrap font-semibold tabular-nums ${Number(m.quantity) < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
                                     {Number(m.quantity) > 0 ? '+' : ''}{qty(m.quantity)} {m.unit ?? ''}
                                 </span>
                             </div>
                             <Metric label={t('Cost')}>{formatCurrency(Number(m.total_cost))}</Metric>
-                            <div className="min-w-0 truncate text-sm text-slate-700">{m.warehouse ?? '-'}</div>
+                            <div className="min-w-0 truncate text-sm text-slate-700 dark:text-slate-300">{m.warehouse ?? '-'}</div>
                             <div className="min-w-0 text-sm">
                                 {m.sale_number ? (
                                     <>
-                                        <Link href={route('pos.show', m.sale_id as number)} className="font-medium text-blue-600 hover:underline">{m.sale_number}</Link>
-                                        {m.menu_item && <p className="mt-0.5 truncate text-xs text-slate-500">{qty(m.source_quantity ?? 0)} × {m.menu_item}</p>}
+                                        <Link href={route('pos.show', m.sale_id as number)} className="font-medium text-blue-600 dark:text-blue-300 hover:underline">{m.sale_number}</Link>
+                                        {m.menu_item && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{qty(m.source_quantity ?? 0)} × {m.menu_item}</p>}
                                     </>
                                 ) : (
                                     <>
-                                        <p className="truncate font-medium text-slate-700">{m.reason ?? '-'}</p>
-                                        {m.notes && <p className="mt-0.5 truncate text-xs text-slate-500" title={m.notes}>{m.notes}</p>}
+                                        <p className="truncate font-medium text-slate-700 dark:text-slate-300">{m.reason ?? '-'}</p>
+                                        {m.notes && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" title={m.notes}>{m.notes}</p>}
                                     </>
                                 )}
                             </div>

@@ -144,7 +144,7 @@ function AuthenticatedLayoutContent({
                                 variant="outline"
                                 size="sm"
                                 onClick={() => router.post(route('users.leave-impersonation'))}
-                                className="text-orange-600 border-orange-600 hover:bg-transparent hover:text-orange-600"
+                                className="text-orange-600 dark:text-orange-300 border-orange-600 hover:bg-transparent hover:text-orange-600 dark:hover:text-orange-300"
                             >
                                 <UserX className="h-4 w-4 mr-2" />
                                 {t('Leave Login As User')}

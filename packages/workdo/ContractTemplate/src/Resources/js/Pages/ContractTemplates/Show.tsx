@@ -28,17 +28,17 @@ const getContractStatusColor = (status: any) => {
     switch (statusValue) {
         case 'pending':
         case 'draft':
-            return 'bg-yellow-100 text-yellow-800';
+            return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
         case 'accepted':
         case 'active':
-            return 'bg-green-100 text-green-800';
+            return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
         case 'declined':
-            return 'bg-red-100 text-red-800';
+            return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
         case 'closed':
         case 'archived':
-            return 'bg-gray-100 text-gray-800';
+            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         default:
-            return 'bg-blue-100 text-blue-800';
+            return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
     }
 };
 
@@ -227,7 +227,7 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                                         <FileText className="h-6 w-6 text-primary" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="font-bold text-gray-900">{template.subject}</span>
+                                        <span className="font-bold text-gray-900 dark:text-slate-100">{template.subject}</span>
                                         <span className="text-sm font-normal text-muted-foreground mt-1">
                                             {template.template_number}
                                         </span>
@@ -238,7 +238,7 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                                     {auth.user?.permissions?.includes('change-status-contract-templates') && (
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="outline" size="sm" className="flex items-center gap-2 text-sm font-medium hover:bg-gray-50 border-gray-200">
+                                                <Button variant="outline" size="sm" className="flex items-center gap-2 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5 border-gray-200 dark:border-white/10">
                                                     <div className={`w-2.5 h-2.5 rounded-full ${template.status === 'draft' ? 'bg-yellow-500' :
                                                             template.status === 'active' ? 'bg-green-500' :
                                                                 template.status === 'archived' ? 'bg-gray-500' :
@@ -248,24 +248,24 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                                                     <ChevronDown className="h-3 w-3" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="start" className="w-40 bg-white border shadow-lg">
+                                            <DropdownMenuContent align="start" className="w-40 bg-white dark:bg-card border shadow-lg">
                                                 <DropdownMenuItem
                                                     onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'draft' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-yellow-50 focus:bg-yellow-50"
+                                                    className="flex items-center gap-2 cursor-pointer hover:bg-yellow-50 dark:hover:bg-yellow-950/40 focus:bg-yellow-50 dark:hover:bg-yellow-950/40"
                                                 >
                                                     <div className="w-2 h-2 rounded-full bg-yellow-600" />
                                                     {t('Draft')}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'active' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-green-50 focus:bg-green-50"
+                                                    className="flex items-center gap-2 cursor-pointer hover:bg-green-50 dark:hover:bg-green-950/40 focus:bg-green-50 dark:hover:bg-green-950/40"
                                                 >
                                                     <div className="w-2 h-2 rounded-full bg-green-600" />
                                                     {t('Active')}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'archived' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
+                                                    className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5 focus:bg-gray-50 dark:hover:bg-white/5"
                                                 >
                                                     <div className="w-2 h-2 rounded-full bg-gray-600" />
                                                     {t('Archived')}
@@ -293,7 +293,7 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                             <div className="flex flex-col items-end space-y-3">
                                 <div className="text-right">
                                     <p className="text-sm text-muted-foreground mb-1">{t('Template Value')}</p>
-                                    <p className="text-2xl font-bold text-gray-900">
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-slate-100">
                                         {template.value ? formatCurrency(template.value) : (
                                             <span className="text-lg text-muted-foreground font-normal">{t('Not Set')}</span>
                                         )}
@@ -337,7 +337,7 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                     </TabsList>
 
                     <TabsContent value="details">
-                        <Card className="border border-gray-200/60 shadow-xl bg-white backdrop-blur-sm rounded-2xl overflow-hidden relative">
+                        <Card className="border border-gray-200/60 dark:border-white/10 shadow-xl bg-white dark:bg-card backdrop-blur-sm rounded-2xl overflow-hidden relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 via-white to-purple-50/20 pointer-events-none"></div>
                             <div className="relative z-10">
                                 <CardHeader>
@@ -477,11 +477,11 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                                                     placeholder={t('Enter description...')}
                                                 />
                                             ) : (
-                                                <div className="bg-gray-50 rounded-lg p-4 min-h-[100px]">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-4 min-h-[100px]">
                                                     {template.description ? (
-                                                        <div className="text-sm text-gray-700 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(template.description) }} />
+                                                        <div className="text-sm text-gray-700 dark:text-slate-300 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(template.description) }} />
                                                     ) : (
-                                                        <p className="text-sm text-gray-500 italic">{t('No description provided')}</p>
+                                                        <p className="text-sm text-gray-500 dark:text-slate-400 italic">{t('No description provided')}</p>
                                                     )}
                                                 </div>
                                             )}

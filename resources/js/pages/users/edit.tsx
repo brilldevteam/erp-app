@@ -102,7 +102,7 @@ export default function Edit({ user, onSuccess, roles = {}, plans = [] }: EditUs
                         </SelectContent>
                     </Select>
                     {!hasEmail && (
-                        <p className="text-xs text-gray-500 mt-1">{t('Add an email to enable login access.')}</p>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{t('Add an email to enable login access.')}</p>
                     )}
                     <InputError message={errors.is_enable_login} />
                 </div>

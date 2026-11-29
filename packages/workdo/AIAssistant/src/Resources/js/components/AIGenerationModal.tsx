@@ -209,11 +209,11 @@ export const AIGenerationModal = ({
                             {results.map((result, index) => (
                                 <div
                                     key={index}
-                                    className="p-3 border rounded cursor-pointer hover:bg-gray-50"
+                                    className="p-3 border rounded cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5"
                                     onClick={() => handleSelectResult(result)}
                                 >
                                     <p className="text-sm">{result}</p>
-                                    <span className="text-xs text-gray-500">
+                                    <span className="text-xs text-gray-500 dark:text-slate-400">
                                         {result.length} {t('characters')}
                                     </span>
                                 </div>

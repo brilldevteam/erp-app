@@ -43,7 +43,7 @@ export default function SocialLinks({ socialLinks, icon, className = '', style, 
             if (IconComponent) {
                 return <IconComponent size={iconSize} />;
             }
-            return <div className={`${iconClasses} bg-gray-200 rounded flex items-center justify-center text-xs`}>?</div>;
+            return <div className={`${iconClasses} bg-gray-200 dark:bg-white/10 rounded flex items-center justify-center text-xs`}>?</div>;
         }
         
         // Handle FontAwesome icons with custom SVGs
@@ -63,7 +63,7 @@ export default function SocialLinks({ socialLinks, icon, className = '', style, 
         }
         
         // Fallback for unknown icons
-        return <div className={`${iconClasses} bg-gray-200 rounded`} />;
+        return <div className={`${iconClasses} bg-gray-200 dark:bg-white/10 rounded`} />;
     };
 
     // If single icon prop is provided, render just the icon
@@ -103,7 +103,7 @@ export default function SocialLinks({ socialLinks, icon, className = '', style, 
             return <IconComponent className={className} style={style} />;
         }
         
-        return <div className={`w-5 h-5 bg-gray-200 rounded ${className}`} style={style} />;
+        return <div className={`w-5 h-5 bg-gray-200 dark:bg-white/10 rounded ${className}`} style={style} />;
     }
 
     if (!icon && (!socialLinks || socialLinks.length === 0)) {
@@ -120,12 +120,12 @@ export default function SocialLinks({ socialLinks, icon, className = '', style, 
 
     const getVariantClasses = () => {
         if (variant === 'dark') {
-            return 'bg-white bg-opacity-20 hover:bg-opacity-30 text-white';
+            return 'bg-white dark:bg-card bg-opacity-20 hover:bg-opacity-30 text-white';
         }
         if (variant === 'light') {
             return 'text-white hover:opacity-80';
         }
-        return 'bg-gray-100 hover:bg-gray-200 text-gray-600';
+        return 'bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-600 dark:text-slate-300';
     };
 
     return (

@@ -108,7 +108,7 @@ export default function LoginHistory() {
             render: (_: any, item: LoginHistoryItem) => (
                 <div>
                     <div className="font-medium">{item.user.name}</div>
-                    <div className="text-sm text-gray-500">{item.user.email}</div>
+                    <div className="text-sm text-gray-500 dark:text-slate-400">{item.user.email}</div>
                 </div>
             )
         },
@@ -123,12 +123,12 @@ export default function LoginHistory() {
             render: (details: any) => (
                 <div className="text-sm space-y-1">
                     <div>{details.city ? `${details.city}, ${details.country}` : 'Unknown'}</div>
-                    <div className="text-gray-500">{details.browser_name} on {details.os_name}</div>
-                    <div className="text-gray-500 capitalize">{details.device_type}</div>
-                    {details.isp && <div className="text-gray-500">ISP: {details.isp}</div>}
-                    {details.org && <div className="text-gray-500">Org: {details.org}</div>}
-                    {details.timezone && <div className="text-gray-500">TZ: {details.timezone}</div>}
-                    {details.browser_language && <div className="text-gray-500">Lang: {details.browser_language}</div>}
+                    <div className="text-gray-500 dark:text-slate-400">{details.browser_name} on {details.os_name}</div>
+                    <div className="text-gray-500 dark:text-slate-400 capitalize">{details.device_type}</div>
+                    {details.isp && <div className="text-gray-500 dark:text-slate-400">ISP: {details.isp}</div>}
+                    {details.org && <div className="text-gray-500 dark:text-slate-400">Org: {details.org}</div>}
+                    {details.timezone && <div className="text-gray-500 dark:text-slate-400">TZ: {details.timezone}</div>}
+                    {details.browser_language && <div className="text-gray-500 dark:text-slate-400">Lang: {details.browser_language}</div>}
                 </div>
             )
         },
@@ -137,7 +137,7 @@ export default function LoginHistory() {
             header: t('Role'),
             sortable: true,
             render: (value: string) => (
-                <span className="capitalize px-2 py-1 bg-green-100 text-green-800 rounded-full text-sm">
+                <span className="capitalize px-2 py-1 bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 rounded-full text-sm">
                     {value}
                 </span>
             )
@@ -161,7 +161,7 @@ export default function LoginHistory() {
             <Head title={t('User Login History')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -195,10 +195,10 @@ export default function LoginHistory() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('IP Address')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('IP Address')}</label>
                                 <Input
                                     placeholder={t('Filter by IP address')}
                                     value={filters.ip}
@@ -207,7 +207,7 @@ export default function LoginHistory() {
                             </div>
                             {auth.user?.permissions?.includes('manage-roles') && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Role')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Role')}</label>
                                     <Select value={filters.role} onValueChange={(value) => setFilters({...filters, role: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by role')} />
@@ -255,7 +255,7 @@ export default function LoginHistory() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={loginHistories}
                         routeName="users.login-history"

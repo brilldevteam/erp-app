@@ -97,7 +97,7 @@ export default function Marketplace({ packages = [], settings, landingPageSettin
     };
 
     return (
-        <div className="min-h-screen bg-white" style={{
+        <div className="min-h-screen bg-white dark:bg-card" style={{
             '--color-primary': colorScheme.primary,
             '--color-secondary': colorScheme.secondary,
             '--color-accent': colorScheme.accent

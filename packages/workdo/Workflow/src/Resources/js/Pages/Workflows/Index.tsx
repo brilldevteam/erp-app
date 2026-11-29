@@ -103,8 +103,8 @@ export default function Index() {
 
     const getStatusBadgeClasses = (isActive: boolean) => {
         return isActive
-            ? 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800'
-            : 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800';
+            ? 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
+            : 'inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
     };
 
     const tableColumns = [
@@ -165,7 +165,7 @@ export default function Index() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => router.get(route('workflow.edit', workflow.id))}
-                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                    className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                 >
                                     <EditIcon className="h-4 w-4" />
                                 </Button>
@@ -219,7 +219,7 @@ export default function Index() {
             <Head title={t('Workflows')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -257,10 +257,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Module')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Module')}</label>
                                 <Select value={filters.module} onValueChange={handleModuleChange}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Modules')} />
@@ -279,7 +279,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Sub Module')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Sub Module')}</label>
                                 <Select
                                     value={filters.submodule}
                                     onValueChange={(value) => setFilters({...filters, submodule: value})}
@@ -297,7 +297,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Status')} />
@@ -345,7 +345,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={{...workflows, ...workflows.meta}}
                         routeName="workflow.index"

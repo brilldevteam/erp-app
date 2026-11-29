@@ -57,7 +57,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-product-service-units') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', unit)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', unit)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -73,7 +73,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(unit.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

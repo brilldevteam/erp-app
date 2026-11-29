@@ -87,24 +87,24 @@ export default function View({ pettycash, canEdit = false }: ViewProps) {
 
             <div className="p-6 space-y-6">
                 {/* Petty Cash Summary */}
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-4">
                     <h3 className="text-lg font-semibold mb-4">{t('Petty Cash Summary')}</h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div>
-                            <label className="text-sm font-medium text-gray-600">{t('Date')}</label>
+                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Date')}</label>
                             <p className="text-sm font-medium">{formatDate(pettycash.date)}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-600">{t('Total Balance')}</label>
+                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Total Balance')}</label>
                             <p className="text-sm font-medium">{formatCurrency(pettycash.total_balance)}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-600">{t('Total Expense')}</label>
-                            <p className="text-sm font-medium text-red-600">{formatCurrency(pettycash.total_expense)}</p>
+                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Total Expense')}</label>
+                            <p className="text-sm font-medium text-red-600 dark:text-red-300">{formatCurrency(pettycash.total_expense)}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-600">{t('Closing Balance')}</label>
-                            <p className="text-sm font-medium text-green-600">{formatCurrency(pettycash.closing_balance)}</p>
+                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Closing Balance')}</label>
+                            <p className="text-sm font-medium text-green-600 dark:text-green-300">{formatCurrency(pettycash.closing_balance)}</p>
                         </div>
                     </div>
                 </div>
@@ -121,9 +121,9 @@ export default function View({ pettycash, canEdit = false }: ViewProps) {
                             />
                         </div>
                     ) : (
-                        <div className="text-center py-8 bg-gray-50 rounded-lg">
+                        <div className="text-center py-8 bg-gray-50 dark:bg-white/5 rounded-lg">
                             <DollarSign className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                            <p className="text-gray-500">{t('No expenses found for this petty cash')}</p>
+                            <p className="text-gray-500 dark:text-slate-400">{t('No expenses found for this petty cash')}</p>
                         </div>
                     )}
                 </div>

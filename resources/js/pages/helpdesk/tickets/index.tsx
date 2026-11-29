@@ -94,12 +94,12 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            open: 'bg-blue-100 text-blue-800',
-            in_progress: 'bg-yellow-100 text-yellow-800',
-            waiting_customer: 'bg-cyan-100 text-cyan-800',
-            waiting_internal: 'bg-purple-100 text-purple-800',
-            resolved: 'bg-green-100 text-green-800',
-            closed: 'bg-gray-100 text-gray-800'
+            open: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            in_progress: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            waiting_customer: 'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300',
+            waiting_internal: 'bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300',
+            resolved: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            closed: 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors]}`}>
@@ -110,10 +110,10 @@ export default function Index() {
 
     const getPriorityBadge = (priority: string) => {
         const colors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-orange-100 text-orange-800',
-            urgent: 'bg-red-100 text-red-800'
+            low: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            medium: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            high: 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300',
+            urgent: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[priority as keyof typeof colors]}`}>
@@ -129,7 +129,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, ticket: any) =>
                 auth.user?.permissions?.includes('view-helpdesk-tickets') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{value}</span>
                 ) : (
                     `#${value}`
                 )
@@ -182,7 +182,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-helpdesk-tickets') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -192,7 +192,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-helpdesk-tickets') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -248,7 +248,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -288,10 +288,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status || undefined} onValueChange={(value) => setFilters({...filters, status: value || ''})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -307,7 +307,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Priority')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Priority')}</label>
                                 <Select value={filters.priority || undefined} onValueChange={(value) => setFilters({...filters, priority: value || ''})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by priority')} />
@@ -321,7 +321,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
                                 <Select value={filters.category_id || undefined} onValueChange={(value) => setFilters({...filters, category_id: value || ''})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by category')} />
@@ -345,7 +345,7 @@ export default function Index() {
                             </div>
                             {auth.user?.type === 'superadmin' && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
                                     <Select value={filters.company_id || undefined} onValueChange={(value) => setFilters({...filters, company_id: value || ''})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by User')} />
@@ -401,7 +401,7 @@ export default function Index() {
                             {tickets.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {tickets.data.map((ticket) => (
-                                        <Card key={ticket.id} className="border border-gray-200">
+                                        <Card key={ticket.id} className="border border-gray-200 dark:border-white/10">
                                             <div className="p-4">
                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="p-2 bg-primary/10 rounded-lg">
@@ -409,33 +409,33 @@ export default function Index() {
                                                     </div>
                                                     <div className="flex-1">
                                                         {auth.user?.permissions?.includes('view-helpdesk-tickets') ? (
-                                                            <h3 className="text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{ticket.ticket_id}</h3>
+                                                            <h3 className="text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{ticket.ticket_id}</h3>
                                                         ) : (
-                                                            <h3 className="text-base text-gray-900">#{ticket.ticket_id}</h3>
+                                                            <h3 className="text-base text-gray-900 dark:text-slate-100">#{ticket.ticket_id}</h3>
                                                         )}
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Title')}</p>
-                                                        <p className="text-xs text-gray-900 truncate" title={ticket.title}>{ticket.title}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Title')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate" title={ticket.title}>{ticket.title}</p>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Status')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Status')}</p>
                                                             <div className="text-xs">{getStatusBadge(ticket.status)}</div>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Priority')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Priority')}</p>
                                                             <div className="text-xs">{getPriorityBadge(ticket.priority)}</div>
                                                         </div>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Category')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Category')}</p>
                                                             {ticket.category ? (
                                                                 <div className="flex items-center gap-1.5">
                                                                     {ticket.category.color && (
@@ -444,15 +444,15 @@ export default function Index() {
                                                                             style={{ backgroundColor: ticket.category.color }}
                                                                         />
                                                                     )}
-                                                                    <p className="text-xs text-gray-900 truncate">{ticket.category.name}</p>
+                                                                    <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{ticket.category.name}</p>
                                                                 </div>
                                                             ) : (
-                                                                <p className="text-xs text-gray-900">-</p>
+                                                                <p className="text-xs text-gray-900 dark:text-slate-100">-</p>
                                                             )}
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Requester')}</p>
-                                                            <p className="text-xs text-gray-900 truncate">{ticket.requester?.name || t('Unknown (legacy ticket)')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Requester')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{ticket.requester?.name || t('Unknown (legacy ticket)')}</p>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -463,7 +463,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('view-helpdesk-tickets') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -475,7 +475,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-helpdesk-tickets') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300">
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -491,7 +491,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(ticket.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -525,7 +525,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={tickets}
                         routeName="helpdesk-tickets.index"

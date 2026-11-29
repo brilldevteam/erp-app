@@ -78,8 +78,8 @@ export default function Create({ onSuccess }: CreateDocumentProps) {
                     </Select>
                     <InputError message={errors.document_category_id} />
                      {documentcategories?.length === 0 && auth?.user?.permissions?.includes('create-document-categories') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create document category here.')} <button type="button" onClick={() => router.get(route('hrm.document-categories.index'))} className="text-blue-600 hover:underline">{t('Create document category')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create document category here.')} <button type="button" onClick={() => router.get(route('hrm.document-categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create document category')}</button>
                         </p>
                     )}
                 </div>

@@ -82,7 +82,7 @@ export default function Show() {
                                 : <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-semibold text-primary">{String(name).charAt(0).toUpperCase()}</div>}
                             <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 items-center gap-2"><h1 className="min-w-0 truncate text-xl font-semibold sm:text-2xl" title={name}>{name}</h1><Badge variant="outline" className="shrink-0">{employee.employee_id}</Badge></div>
-                                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">{type && <Badge variant="outline" className="shrink-0 border-transparent bg-emerald-100 text-emerald-700">{t(type)}</Badge>}<p className="min-w-0 truncate text-sm text-muted-foreground">{employee.designation?.designation_name || t('No designation')} · {employee.user?.email || t('No email')}</p></div>
+                                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">{type && <Badge variant="outline" className="shrink-0 border-transparent bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">{t(type)}</Badge>}<p className="min-w-0 truncate text-sm text-muted-foreground">{employee.designation?.designation_name || t('No designation')} · {employee.user?.email || t('No email')}</p></div>
                             </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap gap-2 xl:flex-nowrap">
@@ -103,9 +103,9 @@ export default function Show() {
                 {tab === 'overview' && <>
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <Metric label={t('Time with company')} value={serviceLength(employee.date_of_joining) || '—'} icon={CalendarDays} note={employee.date_of_joining ? `${t('Joined')} ${formatDate(employee.date_of_joining)}` : t('Joining date not set')} />
-                        <Metric label={t('Days present')} value={`${summary.present_count || 0}`} icon={CheckCircle2} tone="text-emerald-700" note={attendanceFilters?.label} />
+                        <Metric label={t('Days present')} value={`${summary.present_count || 0}`} icon={CheckCircle2} tone="text-emerald-700 dark:text-emerald-300" note={attendanceFilters?.label} />
                         <Metric label={t('Hours worked')} value={`${Number(summary.net_hours || 0).toFixed(1)}`} icon={Timer} note={Number(summary.overtime_hours) > 0 ? `${Number(summary.overtime_hours).toFixed(1)} ${t('overtime hours')}` : attendanceFilters?.label} />
-                        <Metric label={t('Documents')} value={`${documents.length}`} icon={FileText} tone={documents.length ? '' : 'text-amber-700'} />
+                        <Metric label={t('Documents')} value={`${documents.length}`} icon={FileText} tone={documents.length ? '' : 'text-amber-700 dark:text-amber-300'} />
                     </section>
                     <section className="grid gap-5 xl:grid-cols-[1.45fr_1fr]">
                         <Card><CardHeader><CardTitle>{t('Attendance breakdown')}</CardTitle><p className="text-sm text-muted-foreground">{attendanceFilters?.label || t('This month')} · {summary.total_records || 0} {t('records')}</p></CardHeader><CardContent className="space-y-4">
@@ -121,7 +121,7 @@ export default function Show() {
                         </CardContent></Card>
                     </section>
                     <section className="grid gap-5 lg:grid-cols-3">
-                        <Card><CardHeader><CardTitle>{t('Attention')}</CardTitle></CardHeader><CardContent className="space-y-3">{missing.length ? missing.map(item => <div key={item} className="flex gap-3 rounded-xl border p-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><p className="text-sm font-medium">{item}</p></div>) : <p className="text-sm text-muted-foreground">{t('Profile is complete. Nothing needs attention.')}</p>}</CardContent></Card>
+                        <Card><CardHeader><CardTitle>{t('Attention')}</CardTitle></CardHeader><CardContent className="space-y-3">{missing.length ? missing.map(item => <div key={item} className="flex gap-3 rounded-xl border p-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" /><p className="text-sm font-medium">{item}</p></div>) : <p className="text-sm text-muted-foreground">{t('Profile is complete. Nothing needs attention.')}</p>}</CardContent></Card>
                         <Card><CardHeader><CardTitle>{t('Contact')}</CardTitle></CardHeader><CardContent className="space-y-4 text-sm">
                             <div className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-all">{employee.user?.email || t('Not provided')}</span></div>
                             <div className="flex gap-3"><MapPin className="h-4 w-4 shrink-0 text-muted-foreground" /><span>{address || t('No address')}</span></div>

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { NavItem } from '@/types';
 import data from './module-rules.json';
+import { pageIcon, sectionIcon } from './page-icons';
 
 /*
  * The workspace navigation: every menu page belongs to one app (module). The grouping lives in module-rules.json;
@@ -57,6 +58,7 @@ export interface WorkspaceLeaf {
 
 export interface WorkspaceSection {
     label: string;
+    icon: LucideIcon;
     items: WorkspaceLeaf[];
 }
 
@@ -76,9 +78,10 @@ export interface WorkspaceModule {
 }
 
 /**
- * Home of the workspace. `home=1` tells Home to stay open: without it a person who can only use one app is sent straight into that app.
+ * Home of the workspace. Opening it yourself always shows Home; only the sign-in landing (`landing=1`) sends a person
+ * who can only use one app straight into that app.
  */
-export const homeHref = () => route('workspace.home', { home: 1 });
+export const homeHref = () => route('workspace.home');
 
 /** The path of a menu link on this site, or null for an external link. */
 export function pathOf(href?: string): string | null {
@@ -147,7 +150,7 @@ export function buildWorkspace(menu: NavItem[], t: (key: string) => string, perm
         const dashboard = leaves.find(l => l.isDashboard) ?? null;
         const labels = [...def.groups, ...leaves.map(l => l.group).filter((g): g is string => Boolean(g))];
         const sections = Array.from(new Set(labels))
-            .map(label => ({ label: t(label), items: leaves.filter(l => !l.isDashboard && l.group === label) }))
+            .map(label => ({ label: t(label), icon: sectionIcon(label), items:leaves.filter(l => !l.isDashboard && l.group === label) }))
             .filter(section => section.items.length > 0);
         const pages = [...(dashboard ? [dashboard] : []), ...sections.flatMap(s => s.items)];
 

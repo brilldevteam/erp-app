@@ -32,7 +32,7 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
     switch (sectionKey) {
       case 'header':
         return (
-          <div key={sectionKey} className="flex justify-between items-center p-3 bg-white border-b shadow-sm">
+          <div key={sectionKey} className="flex justify-between items-center p-3 bg-white dark:bg-card border-b shadow-sm">
             <div className="text-sm font-bold" style={{ color: colors.primary }}>
               {sectionData.company_name || settings?.company_name || 'wazely.io'}
             </div>
@@ -54,7 +54,7 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
                 {sectionData.subtitle?.substring(0, 60) || t('Complete business solution')}...
               </div>
               <div className="flex gap-2 justify-center">
-                <div className="text-xs bg-white px-3 py-1.5 rounded-full font-medium shadow-lg hover:shadow-xl transition-shadow" style={{ color: colors.primary }}>
+                <div className="text-xs bg-white dark:bg-card px-3 py-1.5 rounded-full font-medium shadow-lg hover:shadow-xl transition-shadow" style={{ color: colors.primary }}>
                   {sectionData.primary_button_text || t('Start Trial')}
                 </div>
                 <div className="text-xs border border-white/50 px-3 py-1.5 rounded-full backdrop-blur-sm hover:bg-white/10 transition-colors">
@@ -69,19 +69,19 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
         return (
           <div key={sectionKey} className="p-4 text-white" style={{ background: `linear-gradient(to right, ${colors.primary}, ${colors.secondary})` }}>
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="bg-white/10 rounded-lg p-2 backdrop-blur-sm">
+              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
                 <div className="text-sm font-bold">{sectionData.businesses || '10K+'}</div>
                 <div className="text-xs opacity-90">{t('Businesses')}</div>
               </div>
-              <div className="bg-white/10 rounded-lg p-2 backdrop-blur-sm">
+              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
                 <div className="text-sm font-bold">{sectionData.uptime || '99.9%'}</div>
                 <div className="text-xs opacity-90">{t('Uptime')}</div>
               </div>
-              <div className="bg-white/10 rounded-lg p-2 backdrop-blur-sm">
+              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
                 <div className="text-sm font-bold">{sectionData.support || '24/7'}</div>
                 <div className="text-xs opacity-90">{t('Support')}</div>
               </div>
-              <div className="bg-white/10 rounded-lg p-2 backdrop-blur-sm">
+              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
                 <div className="text-sm font-bold">{sectionData.countries || '50+'}</div>
                 <div className="text-xs opacity-90">{t('Countries')}</div>
               </div>
@@ -91,15 +91,15 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
         
       case 'features':
         return (
-          <div key={sectionKey} className="p-4 bg-gray-50">
-            <div className="text-sm font-bold text-center mb-3 text-gray-800">
+          <div key={sectionKey} className="p-4 bg-gray-50 dark:bg-white/5">
+            <div className="text-sm font-bold text-center mb-3 text-gray-800 dark:text-slate-100">
               {sectionData.title || t('Powerful Features')}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {(sectionData.features || [{}, {}, {}, {}]).slice(0, 4).map((feature: any, i: number) => (
-                <div key={i} className="bg-white p-2 rounded-lg shadow-sm border hover:shadow-md transition-shadow">
+                <div key={i} className="bg-white dark:bg-card p-2 rounded-lg shadow-sm border hover:shadow-md transition-shadow">
                   <div className="w-4 h-4 rounded-lg mx-auto mb-1" style={{ background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary})` }}></div>
-                  <div className="text-xs text-center font-medium text-gray-700">{feature.title?.substring(0, 10) || `Feature ${i+1}`}</div>
+                  <div className="text-xs text-center font-medium text-gray-700 dark:text-slate-300">{feature.title?.substring(0, 10) || `Feature ${i+1}`}</div>
                 </div>
               ))}
             </div>
@@ -108,13 +108,13 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
         
       case 'modules':
         return (
-          <div key={sectionKey} className="p-2 bg-white">
+          <div key={sectionKey} className="p-2 bg-white dark:bg-card">
             <div className="text-xs font-bold text-center mb-1">
               {sectionData.title || t('Business Solutions')}
             </div>
             <div className="flex gap-1 justify-center">
               {['ERP', 'CRM', 'HRM', 'POS'].map((module, i) => (
-                <div key={i} className="text-xs bg-gray-100 px-1 py-0.5 rounded">
+                <div key={i} className="text-xs bg-gray-100 dark:bg-white/5 px-1 py-0.5 rounded">
                   {module}
                 </div>
               ))}
@@ -124,7 +124,7 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
         
       case 'benefits':
         return (
-          <div key={sectionKey} className="p-2 bg-gray-50">
+          <div key={sectionKey} className="p-2 bg-gray-50 dark:bg-white/5">
             <div className="text-xs font-bold text-center mb-1">
               {sectionData.title}
             </div>
@@ -132,7 +132,7 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-1">
                   <div className="w-1 h-1 bg-green-500 rounded-full"></div>
-                  <div className="text-xs text-gray-600">{t('Benefit')} {i + 1}</div>
+                  <div className="text-xs text-gray-600 dark:text-slate-300">{t('Benefit')} {i + 1}</div>
                 </div>
               ))}
             </div>
@@ -141,13 +141,13 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
         
       case 'gallery':
         return (
-          <div key={sectionKey} className="p-2 bg-white">
+          <div key={sectionKey} className="p-2 bg-white dark:bg-card">
             <div className="text-xs font-bold text-center mb-1">
               {sectionData.title || 'Gallery'}
             </div>
             <div className="grid grid-cols-3 gap-1">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="aspect-square bg-gray-200 rounded"></div>
+                <div key={i} className="aspect-square bg-gray-200 dark:bg-white/10 rounded"></div>
               ))}
             </div>
           </div>
@@ -160,7 +160,7 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
               {sectionData.title || t('Ready to Transform?')}
             </div>
             <div className="flex gap-1 justify-center">
-              <div className="text-xs bg-white px-2 py-1 rounded" style={{ color: colors.primary }}>
+              <div className="text-xs bg-white dark:bg-card px-2 py-1 rounded" style={{ color: colors.primary }}>
                 {sectionData.primary_button || t('Start Trial')}
               </div>
               <div className="text-xs border border-white px-2 py-1 rounded">
@@ -197,10 +197,10 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
   };
 
   return (
-    <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
+    <div className="border rounded-lg overflow-hidden bg-white dark:bg-card shadow-lg">
       <div className="px-3 py-2 border-b" style={{ background: `linear-gradient(to right, ${colors.primary}, ${colors.secondary})` }}>
         <div className="text-sm font-semibold text-white flex items-center gap-2">
-          <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+          <div className="w-2 h-2 bg-white dark:bg-card rounded-full animate-pulse"></div>
           {t('Live Preview')}
         </div>
       </div>
@@ -216,8 +216,8 @@ export function LandingPreview({ settings }: LandingPreviewProps) {
           </div>
         </div>
       </div>
-      <div className="bg-gray-50 px-3 py-2 border-t">
-        <div className="flex items-center justify-between text-xs text-gray-500">
+      <div className="bg-gray-50 dark:bg-white/5 px-3 py-2 border-t">
+        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
           <span>{sectionOrder.filter(key => isSectionVisible(key)).length} {t('sections active')}</span>
           <div className="flex gap-1">
             <div className="w-1 h-1 bg-green-500 rounded-full"></div>

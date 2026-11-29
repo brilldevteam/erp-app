@@ -101,8 +101,8 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                         </SelectContent>
                     </Select>
                     {categories.length === 0 && (
-                        <p className="text-xs text-gray-500 mb-1">
-                            {t('Create category here.')} <button type="button" onClick={() => window.open(route('assets.categories.index'), '_blank')} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                            {t('Create category here.')} <button type="button" onClick={() => window.open(route('assets.categories.index'), '_blank')} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
                         </p>
                     )}
                     <InputError message={errors.category_id} />
@@ -166,7 +166,7 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                             type="text"
                             value={data.purchase_cost}
                             readOnly
-                            className="bg-gray-50 cursor-not-allowed"
+                            className="bg-gray-50 dark:bg-white/5 cursor-not-allowed"
                             placeholder="0.00"
                         />
                         <InputError message={errors.purchase_cost} />
@@ -201,8 +201,8 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                         </SelectContent>
                     </Select>
                     {locations?.length === 0 && (
-                        <p className="text-xs text-gray-500 mb-1">
-                            {t('Create location here.')} <button type="button" onClick={() => window.open(route('assets.locations.index'), '_blank')} className="text-blue-600 hover:underline">{t('Create location')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                            {t('Create location here.')} <button type="button" onClick={() => window.open(route('assets.locations.index'), '_blank')} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create location')}</button>
                         </p>
                     )}
                     <InputError message={errors.location_id} />

@@ -138,7 +138,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -153,7 +153,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-bank-accounts') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(bankaccount)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(bankaccount)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -165,7 +165,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-bank-accounts') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', bankaccount)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', bankaccount)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -240,7 +240,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -280,10 +280,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Bank Name')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Bank Name')}</label>
                                 <Input
                                     placeholder={t('Filter by Bank Name')}
                                     value={filters.bank_name}
@@ -291,7 +291,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account Type')}</label>
                                 <Select value={filters.account_type} onValueChange={(value) => setFilters({...filters, account_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Account Type')} />
@@ -305,7 +305,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.is_active} onValueChange={(value) => setFilters({...filters, is_active: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -357,54 +357,54 @@ export default function Index() {
                             {bankaccounts?.data?.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {bankaccounts?.data?.map((bankaccount) => (
-                                        <Card key={bankaccount.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={bankaccount.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="w-12 h-12 bg-primary rounded-lg border flex items-center justify-center">
                                                         <CreditCardIcon className="w-6 h-6 text-primary-foreground" />
                                                     </div>
                                                     <div className="flex-1">
-                                                        <h3 className="font-semibold text-base text-gray-900">{bankaccount.account_number}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{bankaccount.account_number}</h3>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Account Name')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{bankaccount.account_name || '-'}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Account Name')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{bankaccount.account_name || '-'}</p>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Type')}</span>
-                                                        <span className="px-2 py-1 rounded-full text-sm bg-blue-100 text-blue-800 capitalize">
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Type')}</span>
+                                                        <span className="px-2 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 capitalize">
                                                             {(() => { const options: any = {"0":"checking","1":"savings","2":"credit","3":"loan"}; return options[bankaccount.account_type] || bankaccount.account_type; })()}
                                                         </span>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Bank Name')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Bank Name')}</span>
                                                         <span className="text-sm font-medium">{bankaccount.bank_name || '-'}</span>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Current Balance')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Current Balance')}</span>
                                                         <span className="text-sm font-medium">{bankaccount.current_balance ? formatCurrency(bankaccount.current_balance) : '-'}</span>
                                                     </div>
                                                     {bankaccount.payment_gateway && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('Payment Gateway')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Payment Gateway')}</span>
                                                             <span className="text-sm">{bankaccount.payment_gateway}</span>
                                                         </div>
                                                     )}
                                                     {bankaccount.gl_account && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('GL Account')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('GL Account')}</span>
                                                             <span className="text-sm">{bankaccount.gl_account.account_name}</span>
                                                         </div>
                                                     )}
                                                 </div>
 
                                             </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
                                                 <span className={`px-2 py-1 rounded-full text-sm ${
-                                                    bankaccount.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                                    bankaccount.is_active ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                 }`}>
                                                     {bankaccount.is_active ? t('Active') : t('Inactive')}
                                                 </span>
@@ -413,7 +413,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('view-bank-accounts') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => setViewingItem(bankaccount)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => setViewingItem(bankaccount)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -423,7 +423,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-bank-accounts') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', bankaccount)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', bankaccount)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -468,7 +468,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={bankaccounts || { data: [], links: [], meta: {} }}
                         routeName="account.bank-accounts.index"

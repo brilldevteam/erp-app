@@ -56,22 +56,22 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Invoice Aging Report')} />
-            {isDownloading && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"><div className="bg-white p-6 rounded-lg shadow-lg"><p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p></div></div>}
-            <div className="report-container bg-white max-w-7xl mx-auto p-8">
+            {isDownloading && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"><div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg"><p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p></div></div>}
+            <div className="report-container bg-white dark:bg-card max-w-7xl mx-auto p-8">
                 <div className="border-b-2 border-gray-800 pb-5 mb-6">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                            {getCompanySetting('company_address') && <p className="text-sm text-gray-600">{getCompanySetting('company_address')}</p>}
+                            <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                            {getCompanySetting('company_address') && <p className="text-sm text-gray-600 dark:text-slate-300">{getCompanySetting('company_address')}</p>}
                         </div>
                         <div className="text-right">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('INVOICE AGING REPORT')}</h2>
-                            <p className="text-sm text-gray-600">{t('As of')}: {formatDate(filters.as_of_date)}</p>
-                            {selectedCustomer && <p className="text-xs text-gray-600">{t('Customer')}: {selectedCustomer}</p>}
-                            {filters.invoice_date_from && <p className="text-xs text-gray-600">{t('Invoice Date Range')}: {formatDate(filters.invoice_date_from)} - {formatDate(filters.invoice_date_to)}</p>}
-                            {filters.aging_bucket && <p className="text-xs text-gray-600">{t('Aging Bucket')}: {columnDefinitions.find(column => column.key === filters.aging_bucket)?.label}</p>}
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-2">{t('INVOICE AGING REPORT')}</h2>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('As of')}: {formatDate(filters.as_of_date)}</p>
+                            {selectedCustomer && <p className="text-xs text-gray-600 dark:text-slate-300">{t('Customer')}: {selectedCustomer}</p>}
+                            {filters.invoice_date_from && <p className="text-xs text-gray-600 dark:text-slate-300">{t('Invoice Date Range')}: {formatDate(filters.invoice_date_from)} - {formatDate(filters.invoice_date_to)}</p>}
+                            {filters.aging_bucket && <p className="text-xs text-gray-600 dark:text-slate-300">{t('Aging Bucket')}: {columnDefinitions.find(column => column.key === filters.aging_bucket)?.label}</p>}
                         </div>
                     </div>
                 </div>
@@ -81,14 +81,14 @@ export default function Print() {
                         {data.customers.map((customer: any) => (
                             <Fragment key={`${customer.account_code}-${customer.customer_name}`}>
                                 {customer.invoices.map((invoice: any) => (
-                                    <tr key={invoice.id} className="border-b border-gray-200">
+                                    <tr key={invoice.id} className="border-b border-gray-200 dark:border-white/10">
                                         {activeColumns.map(column => <td key={column.key} className={`whitespace-nowrap py-2 px-2 text-xs ${column.align === 'right' ? 'text-right' : 'text-left'} ${column.key === 'invoice_number' || column.key === 'total' ? 'font-semibold' : ''}`}>{invoiceValue(column.key, customer, invoice)}</td>)}
                                     </tr>
                                 ))}
-                                <tr className="border-b border-gray-400 bg-gray-50 font-semibold">
+                                <tr className="border-b border-gray-400 bg-gray-50 dark:bg-white/5 font-semibold">
                                     {activeColumns.map(column => <td key={column.key} className={`py-2 px-2 text-xs ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : amountColumns.includes(column.key) ? formatCurrency(customer[column.key]) : ''}</td>)}
                                 </tr>
-                                <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-1.5 border-y border-gray-300 bg-gray-200 p-0" /></tr>
+                                <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-1.5 border-y border-gray-300 dark:border-white/10 bg-gray-200 dark:bg-white/10 p-0" /></tr>
                             </Fragment>
                         ))}
                         <tr className="border-t-2 border-black font-bold">
@@ -96,7 +96,7 @@ export default function Print() {
                         </tr>
                     </tbody>
                 </table>
-                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600"><p>{t('Generated on')} {formatDate(new Date().toISOString())}</p></div>
+                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600 dark:text-slate-300"><p>{t('Generated on')} {formatDate(new Date().toISOString())}</p></div>
             </div>
         </div>
     );

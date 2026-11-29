@@ -142,12 +142,12 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                                 className="w-10 h-10 object-cover rounded border"
                                                             />
                                                         ) : (
-                                                            <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center">
+                                                            <div className="w-10 h-10 bg-gray-100 dark:bg-white/5 rounded border flex items-center justify-center">
                                                                 {getFileIcon(attachment.file_name)}
                                                             </div>
                                                         )
                                                     ) : (
-                                                        <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center">
+                                                        <div className="w-10 h-10 bg-gray-100 dark:bg-white/5 rounded border flex items-center justify-center">
                                                             {getFileIcon(attachment.file_name)}
                                                         </div>
                                                     )}
@@ -161,7 +161,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                             {auth.user?.permissions?.includes('view-contracts') && (
                                                                 <Tooltip >
                                                                     <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="text-blue-600 hover:text-blue-700">
+                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -173,7 +173,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                             {auth.user?.permissions?.includes('view-contracts') && (
                                                                 <Tooltip >
                                                                     <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="text-green-600 hover:text-green-700">
+                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                             <Download className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -209,8 +209,8 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                             ) : (
                                 <div className="grid grid-cols-6 gap-4 p-4">
                                     {paginatedAttachments.data.map((attachment: any) => (
-                                        <div key={attachment.id} className="group relative bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200">
-                                            <div className="aspect-square bg-gray-50 flex items-center justify-center overflow-hidden">
+                                        <div key={attachment.id} className="group relative bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200">
+                                            <div className="aspect-square bg-gray-50 dark:bg-white/5 flex items-center justify-center overflow-hidden">
                                                 {auth.user?.permissions?.includes('view-contracts') ? (
                                                     isImageFile(attachment.file_name) ? (
                                                         <img
@@ -229,23 +229,23 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="p-3 border-t bg-white">
+                                            <div className="p-3 border-t bg-white dark:bg-card">
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
                                                         <Avatar className="h-6 w-6">
                                                             <AvatarImage src={attachment.uploader?.avatar ? getImagePath(attachment.uploader.avatar, pageProps) : attachment.uploader?.profile_photo_url} alt={attachment.uploader?.name} />
-                                                            <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
+                                                            <AvatarFallback className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                                                                 {attachment.uploader?.name?.charAt(0)?.toUpperCase() || 'U'}
                                                             </AvatarFallback>
                                                         </Avatar>
-                                                        <span className="text-xs text-gray-700 font-medium">{attachment.uploader?.name || t('Unknown')}</span>
+                                                        <span className="text-xs text-gray-700 dark:text-slate-300 font-medium">{attachment.uploader?.name || t('Unknown')}</span>
                                                     </div>
                                                     <TooltipProvider>
                                                         <div className="flex gap-1">
                                                             {auth.user?.permissions?.includes('view-contracts') && (
                                                                 <Tooltip >
                                                                     <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <Eye className="h-3 w-3" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -257,7 +257,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                             {auth.user?.permissions?.includes('view-contracts') && (
                                                                 <Tooltip >
                                                                     <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="h-6 w-6 p-0 text-green-600 hover:text-green-700">
+                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="h-6 w-6 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                             <Download className="h-3 w-3" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -293,7 +293,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                             )}
 
                             {contract.attachments && contract.attachments.length > attachmentsPerPage && (
-                                <div className="px-4 py-3 border-t bg-gray-50/30">
+                                <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5">
                                     <div className="flex items-center justify-between">
                                         <div className="text-sm text-muted-foreground">
                                             {t('Showing')} <span className="font-medium text-foreground">{((attachmentPage - 1) * attachmentsPerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(attachmentPage * attachmentsPerPage, contract.attachments.length)}</span> {t('of')} <span className="font-medium text-foreground">{contract.attachments.length}</span> {t('results')}
@@ -353,7 +353,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                     ) : (
                         <div className="text-center py-12">
                             <Paperclip className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                            <p className="text-gray-500 text-sm">{t('No attachments found')}</p>
+                            <p className="text-gray-500 dark:text-slate-400 text-sm">{t('No attachments found')}</p>
                         </div>
                     )}
                 </CardContent>

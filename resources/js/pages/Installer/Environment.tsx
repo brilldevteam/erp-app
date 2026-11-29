@@ -43,7 +43,7 @@ export default function Environment({ timezones }: { timezones: string[] }) {
     return (
         <>
             <Head title={t('Installation - Environment')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-2xl">
                     <Card>
                         <CardHeader>
@@ -53,7 +53,7 @@ export default function Environment({ timezones }: { timezones: string[] }) {
                             <form onSubmit={submit} className="space-y-6">
                             {processing && (
                                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                                    <div className="bg-white p-6 rounded-lg shadow-lg text-center">
+                                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg text-center">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-4"></div>
                                         <p>{t('Configuring environment...')}</p>
                                     </div>
@@ -61,10 +61,10 @@ export default function Environment({ timezones }: { timezones: string[] }) {
                             )}
 
                             {Object.keys(errors).length > 0 && (
-                                <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-4">
-                                    <h3 className="font-semibold text-red-800 mb-2">Validation Errors:</h3>
+                                <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-md p-4 mb-4">
+                                    <h3 className="font-semibold text-red-800 dark:text-red-300 mb-2">Validation Errors:</h3>
                                     {Object.entries(errors).map(([key, message]) => (
-                                        <div key={key} className="text-sm text-red-700 mb-1">
+                                        <div key={key} className="text-sm text-red-700 dark:text-red-300 mb-1">
                                             <strong>{key}:</strong> {Array.isArray(message) ? message[0] : message}
                                         </div>
                                     ))}

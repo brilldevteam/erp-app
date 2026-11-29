@@ -28,64 +28,64 @@ export default function View({ bankaccount }: ViewProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Account Number')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.account_number}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Account Number')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.account_number}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Account Name')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.account_name}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Account Name')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.account_name}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Bank Name')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.bank_name}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Bank Name')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.bank_name}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Branch Name')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.branch_name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Branch Name')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.branch_name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Account Type')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Account Type')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">
                             {bankaccount.account_type === '0' ? 'Checking' :
                              bankaccount.account_type === '1' ? 'Savings' :
                              bankaccount.account_type === '2' ? 'Credit' : 'Loan'}
                         </p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Payment Gateway')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.payment_gateway || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Payment Gateway')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.payment_gateway || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Opening Balance')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatCurrency(bankaccount.opening_balance || 0)}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Opening Balance')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatCurrency(bankaccount.opening_balance || 0)}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Current Balance')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatCurrency(bankaccount.current_balance || 0)}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Current Balance')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatCurrency(bankaccount.current_balance || 0)}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('IBAN')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.iban || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('IBAN')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.iban || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('SWIFT Code')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.swift_code || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('SWIFT Code')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.swift_code || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Routing Number')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.routing_number || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Routing Number')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.routing_number || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('GL Account')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{bankaccount.gl_account?.account_name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('GL Account')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{bankaccount.gl_account?.account_name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Status')}</label>
                         <p className="text-sm">
                             <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
                                 bankaccount.is_active
-                                    ? 'bg-green-100 text-green-800'
-                                    : 'bg-red-100 text-red-800'
+                                    ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
+                                    : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                             }`}>
                                 {bankaccount.is_active ? 'Active' : 'Inactive'}
                             </span>

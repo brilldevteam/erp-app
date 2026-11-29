@@ -132,7 +132,7 @@ export default function Index() {
             sortable: true,
             render: (value: any) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'debit' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                    value === 'debit' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -156,7 +156,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -171,7 +171,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-chart-of-accounts') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('account.chart-of-accounts.show', chartofaccount.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('account.chart-of-accounts.show', chartofaccount.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -187,7 +187,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-chart-of-accounts') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', chartofaccount)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', chartofaccount)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -257,7 +257,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -297,10 +297,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account Type')}</label>
                                 <Select value={filters.account_type_id} onValueChange={(value) => setFilters({...filters, account_type_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Account Types')} />
@@ -316,7 +316,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Normal Balance')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Normal Balance')}</label>
                                 <Select value={filters.normal_balance} onValueChange={(value) => setFilters({...filters, normal_balance: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Normal Balance')} />
@@ -329,7 +329,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.is_active} onValueChange={(value) => setFilters({...filters, is_active: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Status')} />
@@ -379,7 +379,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={chartofaccounts || { data: [], links: [], meta: {} }}
                         routeName="account.chart-of-accounts.index"

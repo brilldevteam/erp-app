@@ -118,9 +118,9 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const statusConfig = {
-            active: { class: 'bg-blue-100 text-blue-800', icon: Clock },
-            returned: { class: 'bg-red-100 text-red-800', icon: CheckCircle },
-            overdue: { class: 'bg-red-100 text-red-800', icon: Clock }
+            active: { class: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300', icon: Clock },
+            returned: { class: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300', icon: CheckCircle },
+            overdue: { class: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300', icon: Clock }
         };
 
         const config = statusConfig[status as keyof typeof statusConfig];
@@ -137,10 +137,10 @@ export default function Index() {
         if (!condition) return '-';
 
         const conditionConfig = {
-            excellent: 'bg-green-100 text-green-800',
-            good: 'bg-blue-100 text-blue-800',
-            fair: 'bg-yellow-100 text-yellow-800',
-            poor: 'bg-red-100 text-red-800'
+            excellent: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            good: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            fair: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            poor: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
 
         return (
@@ -206,7 +206,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-asset-assignments') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('view', assignment)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('view', assignment)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -216,7 +216,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('return-assets') && assignment.status === 'active' && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('return', assignment)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('return', assignment)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <RotateCcw className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -227,7 +227,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-asset-assignments') && assignment.status === 'active' && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', assignment)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', assignment)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -288,7 +288,7 @@ export default function Index() {
             <Head title="Asset Assignments" />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -327,11 +327,11 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                              {auth.user?.permissions?.includes('manage-users') && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Assign To')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Assign To')}</label>
                                     <Select value={filters.user_name || 'all'} onValueChange={(value) => setFilters({...filters, user_name: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by assign to')} />
@@ -348,7 +348,7 @@ export default function Index() {
                                 </div>
                                 )}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -362,7 +362,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Condition')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Condition')}</label>
                                 <Select value={filters.condition || ''} onValueChange={(value) => setFilters({...filters, condition: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by condition')} />
@@ -398,8 +398,8 @@ export default function Index() {
 emptyState={
                                     <div className="text-center py-8">
                                         <Clock className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                                        <h3 className="text-lg font-medium text-gray-900 mb-2">{t('No asset assignments found')}</h3>
-                                        <p className="text-gray-500 mb-4">{t('Get started by creating your first asset assignment.')}</p>
+                                        <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100 mb-2">{t('No asset assignments found')}</h3>
+                                        <p className="text-gray-500 dark:text-slate-400 mb-4">{t('Get started by creating your first asset assignment.')}</p>
                                         {auth.user?.permissions?.includes('create-asset-assignments') && (
                                             <Button onClick={() => openModal('add')}>
                                                 <Plus className="h-4 w-4" />
@@ -424,7 +424,7 @@ emptyState={
                                                         <Clock className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{assignment.asset.name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{assignment.asset.name}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -449,24 +449,24 @@ emptyState={
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide text-end">{t('Expected Return')}</p>
-                                                        <p className={`font-medium text-xs text-end ${assignment.status === 'overdue' ? 'text-red-600' : ''}`}>
+                                                        <p className={`font-medium text-xs text-end ${assignment.status === 'overdue' ? 'text-red-600 dark:text-red-300' : ''}`}>
                                                             {assignment.expected_return_date ? formatDate(assignment.expected_return_date) : '-'}
                                                         </p>
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-gray-50 rounded-lg p-3">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                     <div className="space-y-2 text-xs">
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Serial Code')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Serial Code')}:</span>
                                                             <span className="font-medium">{assignment.asset.serial_code || '-'}</span>
                                                         </div>
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Category')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Category')}:</span>
                                                             <span className="font-medium">{assignment.asset.category?.name || '-'}</span>
                                                         </div>
                                                         <div className="flex justify-between border-t pt-2 mt-2">
-                                                            <span className="text-gray-600 font-medium">{t('Condition')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Condition')}:</span>
                                                             {(() => {
                                                                 const condition = assignment.status === 'returned' ? assignment.condition_on_return : assignment.condition_on_assignment;
                                                                 return getConditionBadge(condition);
@@ -477,12 +477,12 @@ emptyState={
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-asset-assignments') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', assignment)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', assignment)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -492,7 +492,7 @@ emptyState={
                                                     {auth.user?.permissions?.includes('return-assets') && assignment.status === 'active' && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('return', assignment)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('return', assignment)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <RotateCcw className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -502,7 +502,7 @@ emptyState={
                                                     {auth.user?.permissions?.includes('edit-asset-assignments') && assignment.status === 'active' && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', assignment)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', assignment)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -516,7 +516,7 @@ emptyState={
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(assignment.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -532,8 +532,8 @@ emptyState={
                             ) : (
                                 <div className="text-center py-8">
                                     <Clock className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                                    <h3 className="text-lg font-medium text-gray-900 mb-2">{t('No assignments found')}</h3>
-                                    <p className="text-gray-500 mb-4">{t('Get started by creating your first asset assignment.')}</p>
+                                    <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100 mb-2">{t('No assignments found')}</h3>
+                                    <p className="text-gray-500 dark:text-slate-400 mb-4">{t('Get started by creating your first asset assignment.')}</p>
                                     {auth.user?.permissions?.includes('create-asset-assignments') && (
                                         <Button onClick={() => openModal('add')}>
                                             <Plus className="h-4 w-4 mr-2" />
@@ -546,7 +546,7 @@ emptyState={
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={assetAssignments}
                         routeName="assets.asset-assignments.index"

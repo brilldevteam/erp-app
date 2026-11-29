@@ -8,24 +8,24 @@ interface HeroProps {
 
 const HERO_VARIANTS = {
     hero1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-         title: 'text-4xl md:text-5xl font-bold text-slate-900 mb-6 leading-tight',
-        subtitle: 'text-xl text-slate-700 mb-8 leading-relaxed',
+         title: 'text-4xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-6 leading-tight',
+        subtitle: 'text-xl text-slate-700 dark:text-slate-300 mb-8 leading-relaxed',
         buttons: 'flex flex-col sm:flex-row gap-4',
         primaryBtn: 'text-white px-8 py-3 rounded-lg text-lg font-medium flex items-center transition-all duration-300 shadow-lg hover:shadow-xl',
-        secondaryBtn: 'border-2 border-gray-300 text-slate-700 px-8 py-3 rounded-lg text-lg font-medium hover:bg-gray-50 transition-all duration-300',
+        secondaryBtn: 'border-2 border-gray-300 dark:border-white/10 text-slate-700 dark:text-slate-300 px-8 py-3 rounded-lg text-lg font-medium hover:bg-gray-50 dark:hover:bg-white/5 transition-all duration-300',
         layout: 'right-split',
         showImage: true
     },
     hero2: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-4xl md:text-5xl font-bold text-slate-900 mb-6',
-        subtitle: 'text-xl text-slate-700 mb-8',
+        title: 'text-4xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-6',
+        subtitle: 'text-xl text-slate-700 dark:text-slate-300 mb-8',
         buttons: 'flex flex-col sm:flex-row gap-4 justify-center',
         primaryBtn: 'text-white px-8 py-3 rounded-md text-lg font-medium flex items-center justify-center transition-colors',
-        secondaryBtn: 'border border-gray-300 text-slate-700 px-8 py-3 rounded-md text-lg font-medium hover:bg-gray-50',
+        secondaryBtn: 'border border-gray-300 dark:border-white/10 text-slate-700 dark:text-slate-300 px-8 py-3 rounded-md text-lg font-medium hover:bg-gray-50 dark:hover:bg-white/5',
         layout: 'split',
         showImage: true
     },
@@ -41,13 +41,13 @@ const HERO_VARIANTS = {
         showImage: false
     },
     hero4: {
-        section: 'bg-white py-16 md:py-20 border-b border-gray-100',
+        section: 'bg-white dark:bg-card py-16 md:py-20 border-b border-gray-100 dark:border-white/10',
         container: 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center',
-        title: 'text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-6 leading-tight tracking-tight',
-        subtitle: 'text-lg md:text-xl text-slate-700 mb-8 max-w-2xl mx-auto leading-relaxed font-medium',
+        title: 'text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-6 leading-tight tracking-tight',
+        subtitle: 'text-lg md:text-xl text-slate-700 dark:text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed font-medium',
         buttons: 'flex flex-col sm:flex-row gap-3 justify-center items-center',
         primaryBtn: 'text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 hover:scale-105 shadow-sm hover:shadow-md',
-        secondaryBtn: 'text-slate-700 px-6 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-all duration-200 border border-gray-200 hover:border-gray-300',
+        secondaryBtn: 'text-slate-700 dark:text-slate-300 px-6 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/5 transition-all duration-200 border border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/10',
         layout: 'minimal',
         showImage: false
     }
@@ -118,9 +118,9 @@ export default function Hero({ settings }: HeroProps) {
                     <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-black"></div>
                 )}
                 <div className="absolute inset-0">
-                    <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-                    <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                    <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-white/10 rounded-full blur-2xl animate-pulse delay-500"></div>
+                    <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 dark:bg-card rounded-full blur-3xl animate-pulse"></div>
+                    <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 dark:bg-card rounded-full blur-3xl animate-pulse delay-1000"></div>
+                    <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-white/10 dark:bg-card rounded-full blur-2xl animate-pulse delay-500"></div>
                 </div>
             </>
         );
@@ -130,11 +130,11 @@ export default function Hero({ settings }: HeroProps) {
         if (!config.showImage || config.layout === 'background') return null;
 
         return (
-            <div className="bg-gray-100 rounded-xl overflow-hidden shadow-lg">
+            <div className="bg-gray-100 dark:bg-white/5 rounded-xl overflow-hidden shadow-lg">
                 {heroImage ? (
                     <img src={getImagePath(heroImage)} alt="Hero" className="w-full h-full object-cover" />
                 ) : (
-                    <span className="text-gray-500">{t('Hero Image')}</span>
+                    <span className="text-gray-500 dark:text-slate-400">{t('Hero Image')}</span>
                 )}
             </div>
         );
@@ -174,9 +174,9 @@ export default function Hero({ settings }: HeroProps) {
                     <div className="relative">
                         {renderContent()}
                         <div className="absolute inset-0 pointer-events-none">
-                            <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-white rounded-full animate-ping"></div>
-                            <div className="absolute top-3/4 right-1/4 w-1 h-1 bg-white/70 rounded-full animate-ping delay-700"></div>
-                            <div className="absolute top-1/2 right-1/3 w-1.5 h-1.5 bg-white/50 rounded-full animate-ping delay-1000"></div>
+                            <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-white dark:bg-card rounded-full animate-ping"></div>
+                            <div className="absolute top-3/4 right-1/4 w-1 h-1 bg-white/70 dark:bg-card rounded-full animate-ping delay-700"></div>
+                            <div className="absolute top-1/2 right-1/3 w-1.5 h-1.5 bg-white/50 dark:bg-card rounded-full animate-ping delay-1000"></div>
                         </div>
                     </div>
                 ) : (

@@ -64,7 +64,7 @@ export default function StatusModal({ employeeTransfer, onClose }: StatusModalPr
                         <Input
                             value={employeeTransfer.employee?.name || '-'}
                             readOnly
-                            className="bg-gray-50"
+                            className="bg-gray-50 dark:bg-white/5"
                         />
                     </div>
 

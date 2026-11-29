@@ -55,7 +55,7 @@ export default function Login({
             <Head title={t('Log in')} />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-300">
                     {status}
                 </div>
             )}

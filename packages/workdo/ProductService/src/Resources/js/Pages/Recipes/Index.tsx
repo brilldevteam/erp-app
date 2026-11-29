@@ -154,10 +154,10 @@ export default function Index() {
                             </div>
                             <Metric label={t('Cost / portion')}>{row.cost === null ? <span className="text-slate-400">-</span> : formatCurrency(row.cost)}</Metric>
                             <div className="flex justify-between text-sm xl:block xl:text-right">
-                                <span className="text-slate-500 xl:hidden">{t('Margin')}</span>
+                                <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Margin')}</span>
                                 {row.margin === null
                                     ? <span className="text-slate-400">-</span>
-                                    : <span className={`font-semibold tabular-nums ${row.margin < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatCurrency(row.margin)} <span className="text-xs font-medium">({row.margin_percent}%)</span></span>}
+                                    : <span className={`font-semibold tabular-nums ${row.margin < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>{formatCurrency(row.margin)} <span className="text-xs font-medium">({row.margin_percent}%)</span></span>}
                             </div>
                             <RowActions>
                                 {can('edit-products') && (

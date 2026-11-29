@@ -40,26 +40,26 @@ export default function View({ loan }: ViewLoanProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Title')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{loan.title || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Title')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{loan.title || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Loan Type')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{loan.loan_type?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Loan Type')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{loan.loan_type?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Type')}</label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Type')}</label>
                         <div className="rounded">
                             <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                loan.type === 'fixed' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                                loan.type === 'fixed' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
                             }`}>
                                 {t(loan.type === 'fixed' ? 'Fixed' : 'Percentage')}
                             </span>
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Amount')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Amount')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">
                             {loan.type === 'fixed' 
                                 ? formatCurrency(loan.amount) || '0'
                                 : `${loan.amount || '0'}%`
@@ -67,19 +67,19 @@ export default function View({ loan }: ViewLoanProps) {
                         </p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Start Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatDate(loan.start_date) || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Start Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatDate(loan.start_date) || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('End Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatDate(loan.end_date) || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('End Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatDate(loan.end_date) || '-'}</p>
                     </div>
                 </div>
                 
                 {loan.reason && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Reason')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{loan.reason}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Reason')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{loan.reason}</p>
                     </div>
                 )}
             </div>

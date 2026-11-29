@@ -7,21 +7,21 @@ interface BenefitsProps {
 
 const BENEFITS_VARIANTS = {
     benefits1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-12 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-12 text-center',
         layout: 'accordion'
     },
     benefits2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-12 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-12 text-center',
         layout: 'cards'
     },
     benefits3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-12 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-12 text-center',
         layout: 'list'
     },
     benefits4: {
@@ -31,9 +31,9 @@ const BENEFITS_VARIANTS = {
         layout: 'timeline'
     },
     benefits5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-12 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-12 text-center',
         layout: 'tabs'
     }
 };
@@ -62,16 +62,16 @@ export default function Benefits({ settings }: BenefitsProps) {
     const renderAccordion = () => (
         <div className="space-y-4">
             {benefits.map((benefit: any, index: number) => (
-                <div key={index} className="border border-gray-200 rounded-lg overflow-hidden">
+                <div key={index} className="border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden">
                     <button
                         onClick={() => setOpenAccordion(openAccordion === index ? -1 : index)}
-                        className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
+                        className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                     >
-                        <span className="font-semibold text-slate-900">{benefit.title}</span>
-                        <ChevronDown className={`h-5 w-5 text-gray-500 transition-transform ${openAccordion === index ? 'rotate-180' : ''}`} />
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{benefit.title}</span>
+                        <ChevronDown className={`h-5 w-5 text-gray-500 dark:text-slate-400 transition-transform ${openAccordion === index ? 'rotate-180' : ''}`} />
                     </button>
                     {openAccordion === index && (
-                        <div className="px-6 pb-4 text-slate-700">
+                        <div className="px-6 pb-4 text-slate-700 dark:text-slate-300">
                             {benefit.description}
                         </div>
                     )}
@@ -83,12 +83,12 @@ export default function Benefits({ settings }: BenefitsProps) {
     const renderCards = () => (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {benefits.map((benefit: any, index: number) => (
-                <div key={index} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                <div key={index} className="bg-white dark:bg-card p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
                     <div className="w-12 h-12 rounded-lg mb-4 flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
                         <CheckCircle className="h-6 w-6 text-white" />
                     </div>
-                    <h3 className="text-xl font-semibold text-slate-900 mb-3">{benefit.title}</h3>
-                    <p className="text-slate-700">{benefit.description}</p>
+                    <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-3">{benefit.title}</h3>
+                    <p className="text-slate-700 dark:text-slate-300">{benefit.description}</p>
                 </div>
             ))}
         </div>
@@ -97,13 +97,13 @@ export default function Benefits({ settings }: BenefitsProps) {
     const renderList = () => (
         <div className="space-y-6">
             {benefits.map((benefit: any, index: number) => (
-                <div key={index} className="flex items-start space-x-4 p-6 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div key={index} className="flex items-start space-x-4 p-6 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                     <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
                         <span className="text-white font-bold text-sm">{index + 1}</span>
                     </div>
                     <div>
-                        <h3 className="text-xl font-semibold text-slate-900 mb-2">{benefit.title}</h3>
-                        <p className="text-slate-700">{benefit.description}</p>
+                        <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">{benefit.title}</h3>
+                        <p className="text-slate-700 dark:text-slate-300">{benefit.description}</p>
                     </div>
                 </div>
             ))}
@@ -139,7 +139,7 @@ export default function Benefits({ settings }: BenefitsProps) {
                         className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
                             activeTab === index
                                 ? 'text-white rounded-t-lg'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
+                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
                         }`}
                         style={activeTab === index ? { backgroundColor: colors.primary, borderColor: colors.primary } : {}}
                     >
@@ -148,9 +148,9 @@ export default function Benefits({ settings }: BenefitsProps) {
                 ))}
             </div>
             <div className="text-center">
-                <div className="bg-gray-50 p-8 rounded-lg">
-                    <h3 className="text-2xl font-semibold text-slate-900 mb-4">{benefits[activeTab]?.title}</h3>
-                    <p className="text-lg text-slate-700">{benefits[activeTab]?.description}</p>
+                <div className="bg-gray-50 dark:bg-white/5 p-8 rounded-lg">
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-slate-100 mb-4">{benefits[activeTab]?.title}</h3>
+                    <p className="text-lg text-slate-700 dark:text-slate-300">{benefits[activeTab]?.description}</p>
                 </div>
             </div>
         </div>

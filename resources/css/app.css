@@ -265,3 +265,16 @@
         box-shadow: inset 2px 2px 5px rgb(0 0 0 / 30%), inset -2px -2px 5px rgb(255 255 255 / 7%);
     }
 }
+
+/* Navigation feedback: busy cursor and a clearer progress bar */
+html.is-navigating,
+html.is-navigating * {
+    cursor: progress !important;
+}
+#nprogress .bar {
+    height: 3px !important;
+    z-index: 99999 !important;
+}
+#nprogress .spinner {
+    z-index: 99999 !important;
+}

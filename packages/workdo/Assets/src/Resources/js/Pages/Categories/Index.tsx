@@ -94,7 +94,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('edit-asset-categories') && (
                         <Tooltip key={`edit-${category.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', category)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', category)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -153,7 +153,7 @@ export default function Index() {
 
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -202,7 +202,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={categories || { data: [], links: [], meta: {} }}
                         routeName="assets.categories.index"

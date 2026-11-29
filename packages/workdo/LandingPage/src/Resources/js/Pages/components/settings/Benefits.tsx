@@ -23,12 +23,12 @@ export default function Benefits({ data, getSectionData, updateSectionData, upda
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-green-100 rounded-lg">
-                                <CheckCircle className="h-5 w-5 text-green-600" />
+                            <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-lg">
+                                <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Benefits Section')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Expandable benefits accordion')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Expandable benefits accordion')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

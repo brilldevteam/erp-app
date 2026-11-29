@@ -22,12 +22,12 @@ export default function Stats({ data, getSectionData, updateSectionData, updateS
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-100 rounded-lg">
-                                <Layers className="h-5 w-5 text-blue-600" />
+                            <div className="p-2 bg-blue-100 dark:bg-blue-950/40 rounded-lg">
+                                <Layers className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Statistics Section')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Key business metrics and numbers')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Key business metrics and numbers')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

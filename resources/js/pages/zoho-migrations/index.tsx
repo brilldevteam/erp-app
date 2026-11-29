@@ -90,14 +90,14 @@ type Props = {
 };
 
 const statusStyle: Record<string, { marker: string; text: string; icon: typeof Circle; label: string }> = {
-    completed: { marker: 'border-emerald-500 bg-emerald-500 text-white', text: 'text-emerald-700', icon: Check, label: 'Completed' },
-    processing: { marker: 'border-sky-500 bg-sky-50 text-sky-600', text: 'text-sky-700', icon: Loader2, label: 'Processing' },
-    review_required: { marker: 'border-amber-500 bg-amber-50 text-amber-700', text: 'text-amber-700', icon: AlertTriangle, label: 'Review required' },
-    ready: { marker: 'border-sky-500 bg-sky-50 text-sky-700', text: 'text-sky-700', icon: CheckCircle2, label: 'Ready to import' },
-    failed: { marker: 'border-red-500 bg-red-50 text-red-600', text: 'text-red-700', icon: XCircle, label: 'Failed' },
-    locked: { marker: 'border-slate-300 bg-slate-100 text-slate-400', text: 'text-slate-500', icon: LockKeyhole, label: 'Locked' },
-    unsupported: { marker: 'border-slate-300 bg-white text-slate-400', text: 'text-slate-500', icon: Clock3, label: 'Not yet supported' },
-    not_started: { marker: 'border-slate-300 bg-white text-slate-400', text: 'text-slate-500', icon: Circle, label: 'Not started' },
+    completed: { marker: 'border-emerald-500 bg-emerald-500 text-white', text: 'text-emerald-700 dark:text-emerald-300', icon: Check, label: 'Completed' },
+    processing: { marker: 'border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-300', text: 'text-sky-700 dark:text-sky-300', icon: Loader2, label: 'Processing' },
+    review_required: { marker: 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', text: 'text-amber-700 dark:text-amber-300', icon: AlertTriangle, label: 'Review required' },
+    ready: { marker: 'border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300', text: 'text-sky-700 dark:text-sky-300', icon: CheckCircle2, label: 'Ready to import' },
+    failed: { marker: 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300', text: 'text-red-700 dark:text-red-300', icon: XCircle, label: 'Failed' },
+    locked: { marker: 'border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-400', text: 'text-slate-500 dark:text-slate-400', icon: LockKeyhole, label: 'Locked' },
+    unsupported: { marker: 'border-slate-300 dark:border-white/10 bg-white dark:bg-card text-slate-400', text: 'text-slate-500 dark:text-slate-400', icon: Clock3, label: 'Not yet supported' },
+    not_started: { marker: 'border-slate-300 dark:border-white/10 bg-white dark:bg-card text-slate-400', text: 'text-slate-500 dark:text-slate-400', icon: Circle, label: 'Not started' },
 };
 
 export default function ZohoMigrations({ batches: initialBatches, permissions }: Props) {
@@ -266,11 +266,11 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
         <AuthenticatedLayout>
             <Head title="Bulk Import" />
             <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">
-                <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+                <header className="flex flex-col gap-4 border-b border-slate-200 dark:border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <p className="text-xs font-semibold uppercase text-emerald-700">Data migration</p>
-                        <h1 className="mt-1 text-2xl font-semibold text-slate-950">Bulk Import</h1>
-                        <p className="mt-1 max-w-2xl text-sm text-slate-600">Import unchanged Zoho exports in a controlled sequence with validation and reconciliation.</p>
+                        <p className="text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-300">Data migration</p>
+                        <h1 className="mt-1 text-2xl font-semibold text-slate-950 dark:text-slate-100">Bulk Import</h1>
+                        <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Import unchanged Zoho exports in a controlled sequence with validation and reconciliation.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         {selectedBatch && <Button variant="outline" size="icon" title="Refresh workspace" onClick={() => refreshBatch(selectedBatch.id)}><RefreshCw className="h-4 w-4" /></Button>}
@@ -279,7 +279,7 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
                 </header>
 
                 {showCreate && (
-                    <form onSubmit={createBatch} className="mt-5 rounded-xl border border-slate-200 bg-white p-5">
+                    <form onSubmit={createBatch} className="mt-5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card p-5">
                         <div className="mb-4 flex items-center justify-between"><h2 className="text-base font-semibold">Create migration workspace</h2><Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button></div>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <Field label="Migration name"><Input name="name" required placeholder="Company data migration" /></Field>
@@ -292,38 +292,38 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
                             <input type="hidden" name="duplicate_strategy" value="block" />
                             <input type="hidden" name="ai_enabled" value="0" />
                         </div>
-                        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+                        {error && <p className="mt-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
                         <Button className="mt-5" disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create workspace</Button>
                     </form>
                 )}
 
                 {batches.length > 0 && (
-                    <div className="mt-5 flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-5 flex flex-col gap-3 border-b border-slate-200 dark:border-white/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <Label htmlFor="batch">Workspace</Label>
                             <Select value={String(selectedBatchId)} onValueChange={value => { const id = Number(value); setSelectedBatchId(id); setSelectedStageKey(batches.find(item => item.id === id)?.stages[0]?.key ?? null); }}>
                                 <SelectTrigger id="batch" className="w-[280px]"><SelectValue /></SelectTrigger>
                                 <SelectContent>{batches.map(batch => <SelectItem key={batch.id} value={String(batch.id)}>{batch.name}</SelectItem>)}</SelectContent>
                             </Select>
-                            {selectedBatch && <span className="text-xs font-medium uppercase text-slate-500">{selectedBatch.workflow_mode === 'full' ? 'Guided migration' : 'Standalone imports'}</span>}
+                            {selectedBatch && <span className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">{selectedBatch.workflow_mode === 'full' ? 'Guided migration' : 'Standalone imports'}</span>}
                         </div>
-                        <div className="text-sm text-slate-600">{completed} of {selectedBatch?.stages.length ?? 0} stages completed</div>
+                        <div className="text-sm text-slate-600 dark:text-slate-300">{completed} of {selectedBatch?.stages.length ?? 0} stages completed</div>
                     </div>
                 )}
 
                 {selectedBatch ? (
                     <>
-                        <section className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
-                            <Metric label="Overall progress" value={`${progress}%`} accent="text-emerald-700" />
+                        <section className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-slate-200 dark:bg-white/10 sm:grid-cols-4">
+                            <Metric label="Overall progress" value={`${progress}%`} accent="text-emerald-700 dark:text-emerald-300" />
                             <Metric label="Validated rows" value={String(imported)} />
-                            <Metric label="Rejected" value={String(rejected)} accent={rejected ? 'text-red-600' : undefined} />
-                            <Metric label="Warnings" value={String(warnings)} accent={warnings ? 'text-amber-600' : undefined} />
+                            <Metric label="Rejected" value={String(rejected)} accent={rejected ? 'text-red-600 dark:text-red-300' : undefined} />
+                            <Metric label="Warnings" value={String(warnings)} accent={warnings ? 'text-amber-600 dark:text-amber-300' : undefined} />
                         </section>
-                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} /></div>
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} /></div>
 
                         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.5fr)]">
-                            <section className="rounded-xl border border-slate-200 bg-white px-3 py-5 sm:px-5">
-                                <div className="mb-5 flex items-center gap-2"><Import className="h-4 w-4 text-slate-500" /><h2 className="text-sm font-semibold uppercase text-slate-700">Import journey</h2></div>
+                            <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-3 py-5 sm:px-5">
+                                <div className="mb-5 flex items-center gap-2"><Import className="h-4 w-4 text-slate-500 dark:text-slate-400" /><h2 className="text-sm font-semibold uppercase text-slate-700 dark:text-slate-300">Import journey</h2></div>
                                 <div>
                                     {selectedBatch.stages.map((stage, index) => <TimelineStage key={stage.key} stage={stage} isSelected={selectedStage?.key === stage.key} connectorComplete={stage.status === 'completed'} isLast={index === selectedBatch.stages.length - 1} onSelect={() => setSelectedStageKey(stage.key)} />)}
                                 </div>
@@ -332,7 +332,7 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
                         </div>
                     </>
                 ) : !showCreate ? (
-                    <div className="py-24 text-center"><FileSpreadsheet className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-lg font-semibold">No migration workspace yet</h2><p className="mt-1 text-sm text-slate-500">Create one to begin importing Zoho exports.</p></div>
+                    <div className="py-24 text-center"><FileSpreadsheet className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-lg font-semibold">No migration workspace yet</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Create one to begin importing Zoho exports.</p></div>
                 ) : null}
             </main>
         </AuthenticatedLayout>
@@ -342,13 +342,13 @@ export default function ZohoMigrations({ batches: initialBatches, permissions }:
 function TimelineStage({ stage, isSelected, connectorComplete, isLast, onSelect }: { stage: Stage; isSelected: boolean; connectorComplete: boolean; isLast: boolean; onSelect: () => void }) {
     const style = statusStyle[stage.status] ?? statusStyle.not_started;
     const Icon = style.icon;
-    return <button type="button" onClick={onSelect} className={`relative flex w-full gap-3 rounded-md px-2 pb-6 text-left transition-colors ${isSelected ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
+    return <button type="button" onClick={onSelect} className={`relative flex w-full gap-3 rounded-md px-2 pb-6 text-left transition-colors ${isSelected ? 'bg-slate-100 dark:bg-white/5' : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
         <span className="relative z-10 mt-1 flex h-8 w-8 shrink-0 items-center justify-center">
-            {!isLast && <span className={`absolute left-1/2 top-8 h-[calc(100%+16px)] w-0.5 -translate-x-1/2 ${connectorComplete ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
+            {!isLast && <span className={`absolute left-1/2 top-8 h-[calc(100%+16px)] w-0.5 -translate-x-1/2 ${connectorComplete ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-white/10'}`} />}
             <span className={`relative flex h-8 w-8 items-center justify-center rounded-full border-2 ${style.marker}`}><Icon className={`h-4 w-4 ${stage.status === 'processing' ? 'animate-spin' : ''}`} /></span>
         </span>
         <span className="min-w-0 flex-1 py-1">
-            <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-slate-900">{stage.position}. {stage.title}</span><ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /></span>
+            <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{stage.position}. {stage.title}</span><ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /></span>
             <span className={`mt-1 block text-xs font-medium ${style.text}`}>{style.label}</span>
         </span>
     </button>;
@@ -377,9 +377,9 @@ function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fi
     const confirmedUnused = Boolean(stage.summary?.no_records_used || stage.summary?.no_taxes_used);
     const usedExisting = Boolean(stage.summary?.existing_records_used);
 
-    return <section className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 sm:px-7 lg:px-8">
-        <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start sm:justify-between">
-            <div><p className={`text-xs font-semibold uppercase ${style.text}`}>{style.label}</p><h2 className="mt-1 text-xl font-semibold text-slate-950">{stage.title}</h2><p className="mt-2 max-w-2xl text-sm text-slate-600">{stage.description}</p></div>
+    return <section className="min-w-0 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-4 py-6 sm:px-7 lg:px-8">
+        <div className="flex flex-col gap-4 border-b border-slate-200 dark:border-white/10 pb-5 sm:flex-row sm:items-start sm:justify-between">
+            <div><p className={`text-xs font-semibold uppercase ${style.text}`}>{style.label}</p><h2 className="mt-1 text-xl font-semibold text-slate-950 dark:text-slate-100">{stage.title}</h2><p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">{stage.description}</p></div>
             {stage.destination_url && <Button variant="outline" asChild><a href={stage.destination_url}>View ERP records<ArrowUpRight className="ml-2 h-4 w-4" /></a></Button>}
         </div>
 
@@ -405,14 +405,14 @@ function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fi
         )}
 
         {canUpload && (
-            <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-5">
+            <div className="mt-6 rounded-xl border border-dashed border-slate-300 dark:border-white/10 bg-white dark:bg-card p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div><h3 className="text-sm font-semibold">Add import file</h3><p className="mt-1 text-xs text-slate-500">Upload an original Zoho export, or fill the Wazely XLSX/CSV template for data from another ERP.{guide && <> <button type="button" className="ml-1 font-medium text-sky-700 hover:underline" onClick={() => setGuideOpen(true)}>View columns and templates</button></>}</p>{stage.top_up && stage.status === 'completed' ? <p className="mt-1 text-xs font-medium text-amber-700">Already imported. To add newer records, upload a new full export: records imported earlier are checked and skipped, and only the new ones are imported.</p> : latestFile && <p className="mt-1 text-xs font-medium text-amber-700">{stage.multi_source ? 'This step takes more than one file. Adding a file of the same kind replaces the earlier one; the others stay.' : 'Choosing another file replaces the current unimported source and restarts validation.'}</p>}</div>
+                    <div><h3 className="text-sm font-semibold">Add import file</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Upload an original Zoho export, or fill the Wazely XLSX/CSV template for data from another ERP.{guide && <> <button type="button" className="ml-1 font-medium text-sky-700 dark:text-sky-300 hover:underline" onClick={() => setGuideOpen(true)}>View columns and templates</button></>}</p>{stage.top_up && stage.status === 'completed' ? <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">Already imported. To add newer records, upload a new full export: records imported earlier are checked and skipped, and only the new ones are imported.</p> : latestFile && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{stage.multi_source ? 'This step takes more than one file. Adding a file of the same kind replaces the earlier one; the others stay.' : 'Choosing another file replaces the current unimported source and restarts validation.'}</p>}</div>
                     <div><input ref={fileInput} className="hidden" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => event.target.files?.[0] && onUpload(event.target.files[0])} /><Button disabled={busy} onClick={chooseFile}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}{stage.top_up && stage.status === 'completed' ? 'Upload newer export' : latestFile ? (stage.multi_source ? 'Add file' : 'Replace file') : 'Choose file'}</Button></div>
                 </div>
                 {guide && <UploadChecklist guide={guide} files={currentFiles} multiple={Boolean(stage.multi_source)} completed={stage.status === 'completed'} />}
-                {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-                {uploadProgress !== null && <div className="mt-4"><div className="mb-1 flex justify-between text-xs font-medium text-slate-600"><span>Uploading source</span><span>{uploadProgress}%</span></div><div className="h-2 overflow-hidden bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: `${uploadProgress}%` }} /></div></div>}
+                {error && <p className="mt-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
+                {uploadProgress !== null && <div className="mt-4"><div className="mb-1 flex justify-between text-xs font-medium text-slate-600 dark:text-slate-300"><span>Uploading source</span><span>{uploadProgress}%</span></div><div className="h-2 overflow-hidden bg-slate-200 dark:bg-white/10"><div className="h-full bg-emerald-500 transition-all" style={{ width: `${uploadProgress}%` }} /></div></div>}
             </div>
         )}
 
@@ -427,19 +427,19 @@ function StagePanel({ stage, batch, permissions, busy, error, uploadProgress, fi
             onConfirm={() => { if (removing) void onRemove(removing); setRemoving(null); }}
         />
 
-        {stage.status === 'processing' && <div className="mt-5 h-2 overflow-hidden bg-slate-200"><div className="h-full w-1/2 animate-pulse bg-sky-500" /></div>}
+        {stage.status === 'processing' && <div className="mt-5 h-2 overflow-hidden bg-slate-200 dark:bg-white/10"><div className="h-full w-1/2 animate-pulse bg-sky-500" /></div>}
 
         {latestFile && <>
             <div className="mt-5 flex flex-wrap gap-2">
                 {stage.status === 'review_required' && <Button onClick={onValidate} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Recheck corrections</Button>}
                 {stage.status === 'ready' && permissions.execute && stage.executable && <Button onClick={onExecute} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Import className="mr-2 h-4 w-4" />}{stage.key === 'reconciliation' ? 'Confirm reconciliation' : `Import ${stage.accepted_count} rows`}</Button>}
-                {currentFiles.map(file => <span key={file.id} className="inline-flex"><Button variant="outline" className={canRemove(file) ? 'rounded-r-none' : ''} asChild><a href={route('zoho-migrations.files.source', [batch.id, file.id])}><Download className="mr-2 h-4 w-4" />{currentFiles.length > 1 ? file.original_filename : 'Source file'}</a></Button>{canRemove(file) && <Button variant="outline" className="rounded-l-none border-l-0 px-3 text-red-600 hover:bg-red-50 hover:text-red-700" disabled={busy} title={`Remove ${file.original_filename}`} aria-label={`Remove ${file.original_filename}`} onClick={() => setRemoving(file)}><Trash2 className="h-4 w-4" /></Button>}</span>)}
+                {currentFiles.map(file => <span key={file.id} className="inline-flex"><Button variant="outline" className={canRemove(file) ? 'rounded-r-none' : ''} asChild><a href={route('zoho-migrations.files.source', [batch.id, file.id])}><Download className="mr-2 h-4 w-4" />{currentFiles.length > 1 ? file.original_filename : 'Source file'}</a></Button>{canRemove(file) && <Button variant="outline" className="rounded-l-none border-l-0 px-3 text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-300" disabled={busy} title={`Remove ${file.original_filename}`} aria-label={`Remove ${file.original_filename}`} onClick={() => setRemoving(file)}><Trash2 className="h-4 w-4" /></Button>}</span>)}
                 {stageIssues.length > 0 && <Button variant="outline" asChild><a href={route('zoho-migrations.stages.issues', [batch.id, stage.key])}><Download className="mr-2 h-4 w-4" />Issue report</a></Button>}
             </div>
             {currentFiles.map(file => <FilePreview key={file.id} file={file} />)}
         </>}
-        {stageIssues.length > 0 && <div className="mt-6"><SectionTitle icon={AlertTriangle} title="Correct these before import" /><p className="mt-2 text-sm text-slate-600">Fix the source Excel and upload it again, or add the missing reference in ERP and choose Recheck corrections. No rows will be imported while errors remain.</p><div className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">{stageIssues.map((issue: any) => <div key={issue.id} className="flex items-start justify-between gap-4 px-4 py-3"><div><p className="text-sm font-medium text-slate-800">{issue.message}</p>{issue.source_value && <p className="mt-1 text-xs text-slate-500">{issue.field}: {issue.source_value}</p>}</div>{issue.resolution_url && <a className="shrink-0 text-sm font-medium text-sky-700" href={issue.resolution_url}>Fix in ERP</a>}</div>)}</div></div>}
-        <div className="mt-7"><SectionTitle icon={History} title="Activity" /><div className="mt-3 space-y-3">{stageEvents.length ? stageEvents.map(event => <div key={event.id} className="flex gap-3 text-sm"><span className="mt-1 h-2 w-2 rounded-full bg-slate-300" /><div><p className="text-slate-700">{event.message}</p><p className="mt-0.5 text-xs text-slate-400">{new Date(event.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-slate-500">No activity recorded for this stage.</p>}</div></div>
+        {stageIssues.length > 0 && <div className="mt-6"><SectionTitle icon={AlertTriangle} title="Correct these before import" /><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Fix the source Excel and upload it again, or add the missing reference in ERP and choose Recheck corrections. No rows will be imported while errors remain.</p><div className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card">{stageIssues.map((issue: any) => <div key={issue.id} className="flex items-start justify-between gap-4 px-4 py-3"><div><p className="text-sm font-medium text-slate-800 dark:text-slate-100">{issue.message}</p>{issue.source_value && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{issue.field}: {issue.source_value}</p>}</div>{issue.resolution_url && <a className="shrink-0 text-sm font-medium text-sky-700 dark:text-sky-300" href={issue.resolution_url}>Fix in ERP</a>}</div>)}</div></div>}
+        <div className="mt-7"><SectionTitle icon={History} title="Activity" /><div className="mt-3 space-y-3">{stageEvents.length ? stageEvents.map(event => <div key={event.id} className="flex gap-3 text-sm"><span className="mt-1 h-2 w-2 rounded-full bg-slate-300 dark:bg-white/10" /><div><p className="text-slate-700 dark:text-slate-300">{event.message}</p><p className="mt-0.5 text-xs text-slate-400">{new Date(event.created_at).toLocaleString()}</p></div></div>) : <p className="text-sm text-slate-500 dark:text-slate-400">No activity recorded for this stage.</p>}</div></div>
     </section>;
 }
 
@@ -558,28 +558,28 @@ function RowEditor({ title, noun, fields, rows, onChange }: { title: string; nou
         : `Type each ${noun}, or paste several lines copied from Excel.`;
     const removeButton = (index: number) => <Button type="button" variant="ghost" size="icon" title={`Remove ${noun} row`} disabled={rows.length === 1} onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}><Trash2 className="h-4 w-4" /></Button>;
     const input = (field: RowEntryField, row: EntryRow, index: number) => field.kind === 'color'
-        ? <input type="color" aria-label={`${field.label} ${index + 1}`} value={row[field.key] || defaultFor(field, [])} onChange={event => updateRow(index, field.key, event.target.value)} className="h-10 w-full cursor-pointer rounded-md border border-slate-200 bg-white p-1" />
+        ? <input type="color" aria-label={`${field.label} ${index + 1}`} value={row[field.key] || defaultFor(field, [])} onChange={event => updateRow(index, field.key, event.target.value)} className="h-10 w-full cursor-pointer rounded-md border border-slate-200 dark:border-white/10 bg-white dark:bg-card p-1" />
         : <Input aria-label={`${field.label} ${index + 1}`} value={row[field.key] ?? ''} onChange={event => updateRow(index, field.key, event.target.value)} onPaste={event => pasteRows(index, event)} placeholder={field.placeholder} {...(field.kind === 'number' ? { type: 'number', min: '0', max: '100', step: '0.01' } : {})} />;
     const label = (field: RowEntryField) => <>{field.label}{!field.optional && field.kind !== 'color' && <span className="text-red-500"> *</span>}</>;
     // Stacks on phones; the set column widths apply from the md breakpoint.
     const line = (lineFields: RowEntryField[], row: EntryRow, index: number, trailing: React.ReactNode) =>
         <div className="grid grid-cols-1 gap-2 md:[grid-template-columns:var(--row-columns)]" style={{ '--row-columns': gridTemplateColumns(lineFields) } as React.CSSProperties}>
-            {lineFields.map(field => <div key={field.key} className="min-w-0"><span className="mb-1 block text-xs font-medium text-slate-500">{label(field)}</span>{input(field, row, index)}</div>)}
+            {lineFields.map(field => <div key={field.key} className="min-w-0"><span className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{label(field)}</span>{input(field, row, index)}</div>)}
             <div className="flex items-end">{trailing}</div>
         </div>;
 
     return <div>
         <div className="mb-3 flex items-center justify-between gap-3">
-            <div><h3 className="text-sm font-semibold text-slate-900">{title}</h3><p className="mt-0.5 text-xs text-slate-500">{pasteHint}</p></div>
+            <div><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{pasteHint}</p></div>
             <Button type="button" variant="outline" onClick={() => onChange([...rows, emptyEntryRow(fields, rows)])}><Plus className="mr-2 h-4 w-4" />Add {noun}</Button>
         </div>
         {secondLine.length > 0
-            ? <div className="space-y-3">{rows.map((row, index) => <div key={index} className="space-y-2 rounded-lg border border-slate-200 p-3">
+            ? <div className="space-y-3">{rows.map((row, index) => <div key={index} className="space-y-2 rounded-lg border border-slate-200 dark:border-white/10 p-3">
                 {line(firstLine, row, index, removeButton(index))}
                 {line(secondLine, row, index, null)}
             </div>)}</div>
             : <>
-                {fields.length > 2 && <div className="mb-1 grid gap-2 text-xs font-medium text-slate-500" style={{ gridTemplateColumns: gridTemplateColumns(fields) }}>
+                {fields.length > 2 && <div className="mb-1 grid gap-2 text-xs font-medium text-slate-500 dark:text-slate-400" style={{ gridTemplateColumns: gridTemplateColumns(fields) }}>
                     {fields.map(field => <span key={field.key}>{label(field)}</span>)}<span />
                 </div>}
                 <div className="space-y-2">{rows.map((row, index) => <div key={index} className="grid gap-2" style={{ gridTemplateColumns: gridTemplateColumns(fields) }}>
@@ -591,7 +591,7 @@ function RowEditor({ title, noun, fields, rows, onChange }: { title: string; nou
 }
 
 function ConfirmCheckbox({ checked, onChange, text }: { checked: boolean; onChange: (checked: boolean) => void; text: string }) {
-    return <label className="mt-4 flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} className="mt-0.5 h-4 w-4" /><span>{text}</span></label>;
+    return <label className="mt-4 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} className="mt-0.5 h-4 w-4" /><span>{text}</span></label>;
 }
 
 function SubmitButton({ disabled, busy, label, onClick }: { disabled: boolean; busy: boolean; label: string; onClick: () => void }) {
@@ -626,14 +626,14 @@ function RowEntryPanel({ config, busy, onImport }: { config: RowEntryConfig; bus
     };
     const hasCompleteRows = rows.length > 0 && rows.every(row => isCompleteEntryRow(config.fields, row));
 
-    return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5">
-        {config.none && <label className="mb-5 flex items-start gap-3 border-b border-slate-200 pb-4 text-sm text-slate-700">
+    return <div className="mt-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+        {config.none && <label className="mb-5 flex items-start gap-3 border-b border-slate-200 dark:border-white/10 pb-4 text-sm text-slate-700 dark:text-slate-300">
             <input type="checkbox" checked={noRecordsUsed} onChange={event => { setNoRecordsUsed(event.target.checked); setConfirmed(false); }} className="mt-0.5 h-4 w-4" />
-            <span><strong className="block font-semibold text-slate-900">{config.none.title}</strong>{config.none.text}</span>
+            <span><strong className="block font-semibold text-slate-900 dark:text-slate-100">{config.none.title}</strong>{config.none.text}</span>
         </label>}
         {!noRecordsUsed && <RowEditor title={`${config.noun[0].toUpperCase()}${config.noun.slice(1)} rows`} noun={config.noun} fields={config.fields} rows={rows} onChange={next => { setRows(next); setConfirmed(false); }} />}
         {!noRecordsUsed && <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text={config.confirmText} />}
-        {localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+        {localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
         <SubmitButton disabled={busy || (!noRecordsUsed && (!confirmed || !hasCompleteRows))} busy={busy || localBusy} onClick={submit}
             label={noRecordsUsed && config.none ? config.none.button : `Import ${rows.length} ${config.noun} ${rows.length === 1 ? 'row' : 'rows'}`} />
     </div>;
@@ -672,14 +672,14 @@ function CategoriesUnitsPanel({ busy, onImport }: { busy: boolean; onImport: Man
         }
     };
 
-    return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5">
+    return <div className="mt-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
         <RowEditor title="Categories" noun="category" fields={categoryFields} rows={categories} onChange={next => { setCategories(next); setConfirmed(false); }} />
-        <div className="mt-6 border-t border-slate-200 pt-5">
+        <div className="mt-6 border-t border-slate-200 dark:border-white/10 pt-5">
             <RowEditor title="Units" noun="unit" fields={unitFields} rows={units} onChange={next => { setUnits(next); setConfirmed(false); }} />
         </div>
-        <p className="mt-4 text-xs text-slate-500">Leave a section empty only if those records already exist in ERP. Leave both empty to continue with the categories and units already in ERP. Products need a category, and every product (not service) needs a unit.</p>
+        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Leave a section empty only if those records already exist in ERP. Leave both empty to continue with the categories and units already in ERP. Products need a category, and every product (not service) needs a unit.</p>
         <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text={useExisting ? 'I checked that the categories and units already in ERP are the ones to use.' : 'I checked every category and unit name against the approved source.'} />
-        {localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+        {localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
         <SubmitButton disabled={busy || !confirmed} busy={busy || localBusy} onClick={submit}
             label={useExisting ? 'Continue with existing categories and units' : `Import ${plural(filledCategories.length, 'category', 'categories')} and ${plural(filledUnits.length, 'unit', 'units')}`} />
     </div>;
@@ -702,7 +702,7 @@ const isCompleteProduct = (product: ProductEntry) => product.name.trim() !== '' 
     && product.sale_price.trim() !== '' && product.purchase_price.trim() !== '' && (product.type === 'service' || product.unit !== '');
 
 function FormField({ label, htmlFor, required, children }: { label: string; htmlFor?: string; required?: boolean; children: React.ReactNode }) {
-    return <div className="min-w-0"><Label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-800">{label}{required && <span className="text-red-500"> *</span>}</Label>{children}</div>;
+    return <div className="min-w-0"><Label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-100">{label}{required && <span className="text-red-500"> *</span>}</Label>{children}</div>;
 }
 
 // Mirrors the ERP Items import: template, upload, validation counts and row results, then import.
@@ -759,58 +759,58 @@ function ProductUploadPanel({ batchId, busy, onUpload }: { batchId: number; busy
     const templateUrl = (format: 'xlsx' | 'csv') => route('zoho-migrations.stages.manual-template', { zohoMigration: batchId, stageKey: 'items', format });
     const sortedRows = preview ? [...preview.rows].sort((a, b) => Number(b.result === 'invalid') - Number(a.result === 'invalid')).slice(0, 100) : [];
 
-    return <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-5">
-        {result && <div className={`mb-4 rounded-lg border p-3 text-sm ${result.rejected > 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+    return <div className="mt-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+        {result && <div className={`mb-4 rounded-lg border p-3 text-sm ${result.rejected > 0 ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'}`}>
             {result.rejected > 0
                 ? `${result.rejected} rows failed validation, so nothing was imported. See the issues below.`
                 : `Imported ${result.imported}, updated ${result.updated} and linked ${result.linked} existing items.`}
         </div>}
 
         {!preview && <>
-            <p className="text-sm text-slate-600">Download the template, fill one row per product or service, then upload it. The template lists the categories, units and taxes already in ERP. Files may contain up to 10,000 rows.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Download the template, fill one row per product or service, then upload it. The template lists the categories, units and taxes already in ERP. Files may contain up to 10,000 rows.</p>
             <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" asChild><a href={templateUrl('xlsx')}><Download className="mr-2 h-4 w-4" />XLSX Template</a></Button>
                 <Button variant="outline" size="sm" asChild><a href={templateUrl('csv')}><Download className="mr-2 h-4 w-4" />CSV Template</a></Button>
             </div>
             <div className="mt-4 max-w-md">
-                <Label htmlFor="items-upload-file" className="mb-1.5 block text-sm font-medium text-slate-800">CSV or XLSX file</Label>
+                <Label htmlFor="items-upload-file" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-100">CSV or XLSX file</Label>
                 <Input key={inputKey} id="items-upload-file" type="file" accept=".csv,.xlsx" onChange={event => { setFile(event.target.files?.[0] ?? null); setLocalError(null); }} />
             </div>
             <SubmitButton disabled={busy || !file} busy={localBusy} onClick={() => run(true)} label="Validate File" />
         </>}
 
         {preview && <div>
-            <p className="text-sm font-medium text-slate-900">{file?.name}</p>
+            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{file?.name}</p>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {([['Total', preview.total], ['Valid', preview.valid], ['Invalid', preview.invalid], ['New', preview.new], ['Existing', preview.existing]] as const).map(([name, value]) =>
-                    <div key={name} className="rounded-lg border border-slate-200 p-3 text-center"><div className="text-xl font-semibold text-slate-900">{value}</div><div className="text-xs text-slate-500">{name}</div></div>)}
+                    <div key={name} className="rounded-lg border border-slate-200 dark:border-white/10 p-3 text-center"><div className="text-xl font-semibold text-slate-900 dark:text-slate-100">{value}</div><div className="text-xs text-slate-500 dark:text-slate-400">{name}</div></div>)}
             </div>
-            <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200">
+            <div className="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
                 <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50"><tr><th className="p-2 text-left">Row</th><th className="p-2 text-left">Result</th><th className="p-2 text-left">Details</th></tr></thead>
-                    <tbody>{sortedRows.map(row => <tr key={row.row_number} className="border-t border-slate-200">
+                    <thead className="sticky top-0 bg-slate-50 dark:bg-white/5"><tr><th className="p-2 text-left">Row</th><th className="p-2 text-left">Result</th><th className="p-2 text-left">Details</th></tr></thead>
+                    <tbody>{sortedRows.map(row => <tr key={row.row_number} className="border-t border-slate-200 dark:border-white/10">
                         <td className="p-2">{row.row_number}</td>
-                        <td className={`p-2 capitalize ${row.result === 'invalid' ? 'font-medium text-red-700' : 'text-slate-700'}`}>{row.result}</td>
-                        <td className="p-2 text-slate-600">{row.errors.join(' ') || [row.name, row.sku].filter(Boolean).join(' | ')}</td>
+                        <td className={`p-2 capitalize ${row.result === 'invalid' ? 'font-medium text-red-700 dark:text-red-300' : 'text-slate-700 dark:text-slate-300'}`}>{row.result}</td>
+                        <td className="p-2 text-slate-600 dark:text-slate-300">{row.errors.join(' ') || [row.name, row.sku].filter(Boolean).join(' | ')}</td>
                     </tr>)}</tbody>
                 </table>
             </div>
-            {preview.rows.length > sortedRows.length && <p className="mt-2 text-xs text-slate-500">Showing the first {sortedRows.length} rows, invalid rows first.</p>}
-            {preview.existing > 0 && <p className="mt-3 text-xs text-slate-500">Existing SKUs follow this migration's duplicate setting.</p>}
+            {preview.rows.length > sortedRows.length && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Showing the first {sortedRows.length} rows, invalid rows first.</p>}
+            {preview.existing > 0 && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Existing SKUs follow this migration's duplicate setting.</p>}
 
             {preview.invalid > 0
-                ? <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                ? <div className="mt-4 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-300">
                     Fix the {preview.invalid} invalid {preview.invalid === 1 ? 'row' : 'rows'} in your file, then choose it again. Nothing is imported while errors remain.
                     <div className="mt-2"><Button variant="outline" size="sm" onClick={downloadErrorReport}><Download className="mr-2 h-4 w-4" />Download Error Report</Button></div>
                 </div>
                 : <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked every item, price, category, unit and tax in this file against the approved source." />}
-            {localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+            {localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
             <div className="flex flex-wrap gap-2">
                 {preview.invalid === 0 && <SubmitButton disabled={busy || !confirmed || preview.valid === 0} busy={localBusy} onClick={() => run(false)} label={`Import ${preview.valid} ${preview.valid === 1 ? 'item' : 'items'}`} />}
                 <Button type="button" variant="outline" className="mt-4" onClick={reset}>Choose Another File</Button>
             </div>
         </div>}
-        {!preview && localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+        {!preview && localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
     </div>;
 }
 
@@ -884,21 +884,21 @@ function ProductEntryPanel({ batchId, busy, onImport, onUpload }: { batchId: num
 
         {mode === 'upload' && <ProductUploadPanel batchId={batchId} busy={busy} onUpload={onUpload} />}
 
-        {mode === 'form' && <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-5">
-            <div className="mb-5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1" role="tablist">
+        {mode === 'form' && <div className="mt-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+            <div className="mb-5 inline-flex rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 p-1" role="tablist">
                 {([['product', 'Products'], ['service', 'Services']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => switchTab(value)}
-                    className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${tab === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{label}</button>)}
+                    className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${tab === value ? 'bg-white dark:bg-card text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'}`}>{label}</button>)}
             </div>
-            {referenceError && <p className="mb-4 text-sm font-medium text-red-700">{referenceError}</p>}
-            {reference && (reference.categories.length === 0 || (!isService && reference.units.length === 0)) && <p className="mb-4 text-sm font-medium text-amber-700">
+            {referenceError && <p className="mb-4 text-sm font-medium text-red-700 dark:text-red-300">{referenceError}</p>}
+            {reference && (reference.categories.length === 0 || (!isService && reference.units.length === 0)) && <p className="mb-4 text-sm font-medium text-amber-700 dark:text-amber-300">
                 {reference.categories.length === 0 ? 'No categories exist yet. ' : ''}{!isService && reference.units.length === 0 ? 'No units exist yet. ' : ''}Complete the Categories and units step first.
             </p>}
             <div className="space-y-4">{rows.map((row, index) => {
                 const id = (field: string) => `${tab}-${index}-${field}`;
 
-                return <div key={`${tab}-${index}`} className="rounded-lg border border-slate-200 p-4">
+                return <div key={`${tab}-${index}`} className="rounded-lg border border-slate-200 dark:border-white/10 p-4">
                     <div className="mb-4 flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-slate-900">{isService ? 'Service' : 'Item'} {index + 1}</h3>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{isService ? 'Service' : 'Item'} {index + 1}</h3>
                         <Button type="button" variant="ghost" size="icon" title={`Remove ${noun}`} disabled={rows.length === 1} onClick={() => { setRows(current => current.filter((_, rowIndex) => rowIndex !== index)); setConfirmed(false); }}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                     {isService ? <>
@@ -952,7 +952,7 @@ function ProductEntryPanel({ batchId, busy, onImport, onUpload }: { batchId: num
             })}</div>
             <Button type="button" variant="outline" className="mt-4" onClick={() => { setRows(current => [...current, isService ? emptyService() : emptyProduct()]); setConfirmed(false); }}><Plus className="mr-2 h-4 w-4" />{isService ? 'Add service' : 'Add item'}</Button>
             <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text={isService ? 'I checked every service, price, category and tax against the approved source.' : 'I checked every item, price, category, unit and tax against the approved source.'} />
-            {localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+            {localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
             <SubmitButton disabled={busy || !confirmed || !allComplete} busy={busy || localBusy} onClick={submit}
                 label={`Import ${rows.length} ${rows.length === 1 ? noun : `${noun}s`}`} />
         </div>}
@@ -1006,38 +1006,38 @@ function ManualPrerequisitePanel({ stage, batchId, busy, onImport }: { stage: St
         }
     };
 
-    return <div className="mt-6 overflow-hidden rounded-xl border border-amber-300 bg-amber-50">
-        <div className="flex gap-3 border-b border-amber-200 px-4 py-4">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+    return <div className="mt-6 overflow-hidden rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40">
+        <div className="flex gap-3 border-b border-amber-200 dark:border-amber-800/60 px-4 py-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
             <div>
                 <h3 className="text-sm font-semibold text-amber-950">Accuracy required before later imports</h3>
-                <p className="mt-1 text-sm text-amber-900">Zoho has no warehouse stock export. Enter the approved opening quantity of each product in each warehouse. Stock reports and later stock movements start from these quantities.</p>
+                <p className="mt-1 text-sm text-amber-900 dark:text-amber-300">Zoho has no warehouse stock export. Enter the approved opening quantity of each product in each warehouse. Stock reports and later stock movements start from these quantities.</p>
             </div>
         </div>
-        <div className="bg-white px-4 py-5">
-            <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+        <div className="bg-white dark:bg-card px-4 py-5">
+            <label className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-3 text-sm text-slate-700 dark:text-slate-300">
                 <input type="checkbox" checked={noneHeld} onChange={event => { setNoneHeld(event.target.checked); setConfirmed(false); setLocalError(null); }} className="mt-0.5 h-4 w-4" />
-                <span><span className="font-medium text-slate-900">No stock to enter</span><br />This company holds no stock: all its items are services.</span>
+                <span><span className="font-medium text-slate-900 dark:text-slate-100">No stock to enter</span><br />This company holds no stock: all its items are services.</span>
             </label>
 
             {!noneHeld && <div className="mt-5">
-                {loadError && <p className="text-sm font-medium text-red-700">{loadError}</p>}
-                {!reference && !loadError && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Loading products and warehouses…</p>}
-                {reference && items.length === 0 && <p className="text-sm text-slate-600">ERP has no stock-tracked products: all items are services. Tick <span className="font-medium">No stock to enter</span> above.</p>}
-                {reference && items.length > 0 && warehouses.length === 0 && <p className="text-sm text-red-700">ERP has no warehouse yet. Complete the Warehouses step first.</p>}
+                {loadError && <p className="text-sm font-medium text-red-700 dark:text-red-300">{loadError}</p>}
+                {!reference && !loadError && <p className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />Loading products and warehouses…</p>}
+                {reference && items.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-300">ERP has no stock-tracked products: all items are services. Tick <span className="font-medium">No stock to enter</span> above.</p>}
+                {reference && items.length > 0 && warehouses.length === 0 && <p className="text-sm text-red-700 dark:text-red-300">ERP has no warehouse yet. Complete the Warehouses step first.</p>}
                 {reference && items.length > 0 && warehouses.length > 0 && <>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm text-slate-600">{items.length} stock-tracked {items.length === 1 ? 'product' : 'products'}. Type each opening quantity; leave a box empty when there is none.</p>
+                        <p className="text-sm text-slate-600 dark:text-slate-300">{items.length} stock-tracked {items.length === 1 ? 'product' : 'products'}. Type each opening quantity; leave a box empty when there is none.</p>
                         {items.length > 8 && <Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or SKU" className="h-9 sm:max-w-xs" />}
                     </div>
-                    <div className="mt-3 max-h-[420px] overflow-auto rounded-lg border border-slate-200">
+                    <div className="mt-3 max-h-[420px] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
                         <table className="w-full min-w-[480px] text-sm">
-                            <thead className="sticky top-0 bg-slate-50 text-slate-600"><tr>
+                            <thead className="sticky top-0 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300"><tr>
                                 <th className="p-2 text-left font-medium">Product</th>
                                 {warehouses.map(warehouse => <th key={warehouse} className="w-36 p-2 text-left font-medium">{warehouse}</th>)}
                             </tr></thead>
                             <tbody className="divide-y divide-slate-100">{shown.map(item => <tr key={item.sku}>
-                                <td className="p-2"><p className="font-medium text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{item.sku}</p></td>
+                                <td className="p-2"><p className="font-medium text-slate-900 dark:text-slate-100">{item.name}</p><p className="text-xs text-slate-500 dark:text-slate-400">{item.sku}</p></td>
                                 {warehouses.map(warehouse => {
                                     const key = cell(item.sku, warehouse);
                                     const value = quantities[key] ?? '';
@@ -1048,11 +1048,11 @@ function ManualPrerequisitePanel({ stage, batchId, busy, onImport }: { stage: St
                             </tr>)}</tbody>
                         </table>
                     </div>
-                    {invalid && <p className="mt-2 text-sm text-red-700">Quantities must be whole numbers of zero or more.</p>}
+                    {invalid && <p className="mt-2 text-sm text-red-700 dark:text-red-300">Quantities must be whole numbers of zero or more.</p>}
                     <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked every quantity against the approved stock count." />
                 </>}
             </div>}
-            {localError && <p className="mt-3 text-sm font-medium text-red-700">{localError}</p>}
+            {localError && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{localError}</p>}
             {(noneHeld || (items.length > 0 && warehouses.length > 0)) && <SubmitButton
                 disabled={busy || (!noneHeld && (!confirmed || invalid || entered.length === 0))} busy={localBusy} onClick={submit}
                 label={noneHeld ? 'Confirm no stock' : `Import ${entered.length} stock ${entered.length === 1 ? 'quantity' : 'quantities'}`} />}
@@ -1183,8 +1183,8 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
     };
 
     if (!overview) {
-        return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5 text-sm text-slate-600">
-            {loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</span> : <span className="text-red-700">{error}</span>}
+        return <div className="mt-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5 text-sm text-slate-600 dark:text-slate-300">
+            {loading ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</span> : <span className="text-red-700 dark:text-red-300">{error}</span>}
         </div>;
     }
     if (!overview.module_active) {
@@ -1193,10 +1193,10 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
 
     const existingRecords = overview.existing.funds + overview.existing.requests + overview.existing.reimbursements;
     if (existingRecords > 0) {
-        return <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-5">
-            <h3 className="text-sm font-semibold text-slate-900">Petty cash is already in the Petty Cash menu</h3>
-            <p className="mt-1 text-sm text-slate-600">This company already has {overview.existing.funds} petty cash funds, {overview.existing.requests} requests and {overview.existing.reimbursements} reimbursements. Importing the history again would show it twice, so it is not offered. Keep what is there to complete this step.</p>
-            {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+        return <div className="mt-6 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Petty cash is already in the Petty Cash menu</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">This company already has {overview.existing.funds} petty cash funds, {overview.existing.requests} requests and {overview.existing.reimbursements} reimbursements. Importing the history again would show it twice, so it is not offered. Keep what is there to complete this step.</p>
+            {error && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
             <SubmitButton disabled={false} busy={saving} label="Keep the existing petty cash" onClick={() => complete('existing')} />
         </div>;
     }
@@ -1211,20 +1211,20 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
     const canImport = Boolean(analysis && analysis.line_count > 0 && allChosen && !conflict && confirmed);
 
     return <div className="mt-6 space-y-5">
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-            <label className="flex items-start gap-3 border-b border-slate-200 pb-4 text-sm text-slate-700">
+        <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+            <label className="flex items-start gap-3 border-b border-slate-200 dark:border-white/10 pb-4 text-sm text-slate-700 dark:text-slate-300">
                 <input type="checkbox" checked={noPettyCash} onChange={event => { setNoPettyCash(event.target.checked); setConfirmed(false); }} className="mt-0.5 h-4 w-4" />
-                <span><strong className="block font-semibold text-slate-900">This company had no petty cash</strong>Nothing will be imported and the Petty Cash menu stays empty.</span>
+                <span><strong className="block font-semibold text-slate-900 dark:text-slate-100">This company had no petty cash</strong>Nothing will be imported and the Petty Cash menu stays empty.</span>
             </label>
             {noPettyCash ? <>
-                {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+                {error && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
                 <SubmitButton disabled={false} busy={saving} label="Confirm no petty cash" onClick={() => complete('none')} />
             </> : <>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {([['accounts', 'Read from the accounts', 'For Zoho, or when petty cash was only an account in the books. Categories come from the accounts the money was spent on.'], ['sheet', 'Upload a petty cash sheet', 'For an old system with its own petty cash section: people, categories, statuses and numbers come from the sheet.']] as const).map(([value, title, text]) =>
-                    <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm ${mode === value ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-white'}`}>
+                    <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm ${mode === value ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-card'}`}>
                         <input type="radio" name="petty-cash-mode" checked={mode === value} onChange={() => { setMode(value); setConfirmed(false); }} className="mt-0.5 h-4 w-4" />
-                        <span><strong className="block font-semibold text-slate-900">{title}</strong><span className="text-slate-600">{text}</span></span>
+                        <span><strong className="block font-semibold text-slate-900 dark:text-slate-100">{title}</strong><span className="text-slate-600 dark:text-slate-300">{text}</span></span>
                     </label>)}
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -1233,19 +1233,19 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
                         <SelectTrigger id="petty-cash-account"><SelectValue placeholder="Choose the petty cash account" /></SelectTrigger>
                         <SelectContent>{overview.accounts.map(account => <SelectItem key={account.id} value={String(account.id)}>{account.code} {account.name}{account.bank_account_name && account.bank_account_name !== account.name ? ` (${account.bank_account_name})` : ''} · {account.lines} entries · {money(account.balance)}</SelectItem>)}</SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-slate-500">Only one petty cash account can be shown in the Petty Cash menu. Other cash accounts stay in Bank Accounts.</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Only one petty cash account can be shown in the Petty Cash menu. Other cash accounts stay in Bank Accounts.</p>
                 </FormField>
                 {mode === 'accounts' && <FormField label="Petty cash holder" htmlFor="petty-cash-holder">
                     <Select value={holderId} onValueChange={value => { setHolderId(value); setConfirmed(false); }}>
                         <SelectTrigger id="petty-cash-holder"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="none">No holder (leave the user empty)</SelectItem>{overview.holders.map(holder => <SelectItem key={holder.id} value={String(holder.id)}>{holder.name}</SelectItem>)}</SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-slate-500">Optional. Shown as the user on every imported request.</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Optional. Shown as the user on every imported request.</p>
                 </FormField>}
             </div>
             </>}
-            {!noPettyCash && mode === 'accounts' && loading && <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</p>}
-            {!noPettyCash && mode === 'accounts' && !loading && error && !analysis && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+            {!noPettyCash && mode === 'accounts' && loading && <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><Loader2 className="h-4 w-4 animate-spin" />Reading the petty cash ledger…</p>}
+            {!noPettyCash && mode === 'accounts' && !loading && error && !analysis && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
         </div>
 
         {!noPettyCash && mode === 'sheet' && <PettyCashSheetPanel batchId={batchId} accountId={accountId} onDone={onDone} />}
@@ -1253,14 +1253,14 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
         {!noPettyCash && mode === 'accounts' && analysis && !loading && (analysis.line_count === 0
             ? <Notice icon={AlertTriangle} title="No entries on this account" text="This account has no posted entries, so there is no petty cash history to show. Choose another account, or tick “This company had no petty cash”." />
             : <>
-                <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-                    <h3 className="text-sm font-semibold text-slate-900">Categories</h3>
-                    <p className="mt-1 text-sm text-slate-600">Each row is an account the petty cash was spent on. Check the category name and the account the category posts to when new requests are approved. Rows with the same name become one category.</p>
-                    <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+                <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Categories</h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Each row is an account the petty cash was spent on. Check the category name and the account the category posts to when new requests are approved. Rows with the same name become one category.</p>
+                    <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10">
                         {sources.map(source => <div key={source.source_key} className="grid gap-3 px-3 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
                             <div className="min-w-0 text-sm">
-                                <p className="truncate font-medium text-slate-900">{source.account_name ? `${source.account_code} ${source.account_name}` : 'No other account in the journal'}</p>
-                                <p className="mt-0.5 text-xs text-slate-500">{source.count} {source.count === 1 ? 'spend' : 'spends'} · {money(source.amount)}{source.kind === 'returned' ? ' · money returned to a bank or cash account' : source.kind === 'unknown' ? ' · choose an account' : ''}</p>
+                                <p className="truncate font-medium text-slate-900 dark:text-slate-100">{source.account_name ? `${source.account_code} ${source.account_name}` : 'No other account in the journal'}</p>
+                                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{source.count} {source.count === 1 ? 'spend' : 'spends'} · {money(source.amount)}{source.kind === 'returned' ? ' · money returned to a bank or cash account' : source.kind === 'unknown' ? ' · choose an account' : ''}</p>
                             </div>
                             <Input aria-label={`Category name for ${source.account_name || 'other spending'}`} value={choices[source.source_key]?.name ?? ''} onChange={event => setChoice(source.source_key, 'name', event.target.value)} placeholder="Category name" />
                             <Select value={accountOf(source)} onValueChange={value => setChoice(source.source_key, 'account_id', value)}>
@@ -1269,23 +1269,23 @@ function PettyCashPanel({ batchId, onDone }: { batchId: number; onDone: () => Pr
                             </Select>
                         </div>)}
                     </div>
-                    {conflict && <p className="mt-3 text-sm font-medium text-red-700">Two rows share a category name but have different accounts. Use the same account, or give them different names.</p>}
+                    {conflict && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">Two rows share a category name but have different accounts. Use the same account, or give them different names.</p>}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-                    <h3 className="text-sm font-semibold text-slate-900">Check before import</h3>
-                    <p className="mt-1 text-sm text-slate-600">{analysis.first_date} to {analysis.last_date}. The Petty Cash menu will show exactly these figures. They are checked against the ledger again when saving, and nothing is saved if they differ.</p>
-                    <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+                <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Check before import</h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{analysis.first_date} to {analysis.last_date}. The Petty Cash menu will show exactly these figures. They are checked against the ledger again when saving, and nothing is saved if they differ.</p>
+                    <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 dark:border-white/10 bg-slate-200 dark:bg-white/10 sm:grid-cols-4">
                         <Metric label={`Top-ups (${analysis.top_ups})`} value={money(analysis.money_in)} />
                         <Metric label={`Spending (${analysis.spends})`} value={money(analysis.money_out)} />
                         <Metric label="Categories" value={String(categoryCount)} />
-                        <Metric label="Balance" value={money(analysis.balance)} accent="text-emerald-700" />
+                        <Metric label="Balance" value={money(analysis.balance)} accent="text-emerald-700 dark:text-emerald-300" />
                     </div>
-                    {analysis.spend_before_top_up && <p className="mt-3 text-sm text-amber-700">Some spending comes before the first top-up (an opening balance carried in Zoho). It is placed in an opening petty cash fund so the totals still match.</p>}
-                    {analysis.went_negative && <p className="mt-2 text-sm text-amber-700">The balance goes below zero at some point in the history, exactly as in the ledger.</p>}
-                    <p className="mt-3 text-xs text-slate-500">No journals are posted: the accounts already hold these amounts from the earlier steps. Petty cash entries that come in later with the Manual journals step (23) are added to the Petty Cash menu automatically, with these categories.</p>
+                    {analysis.spend_before_top_up && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">Some spending comes before the first top-up (an opening balance carried in Zoho). It is placed in an opening petty cash fund so the totals still match.</p>}
+                    {analysis.went_negative && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">The balance goes below zero at some point in the history, exactly as in the ledger.</p>}
+                    <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">No journals are posted: the accounts already hold these amounts from the earlier steps. Petty cash entries that come in later with the Manual journals step (23) are added to the Petty Cash menu automatically, with these categories.</p>
                     <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked the petty cash account, the holder and every category name and account." />
-                    {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+                    {error && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
                     <SubmitButton disabled={!canImport} busy={saving} label={`Import ${analysis.top_ups} top-ups and ${analysis.spends} requests`} onClick={submit} />
                 </div>
             </>)}
@@ -1371,36 +1371,36 @@ function PettyCashSheetPanel({ batchId, accountId, onDone }: { batchId: number; 
     const canImport = Boolean(file && preview && preview.errors.length === 0 && preview.rows > 0 && accountId && allChosen && !blocked && confirmed);
 
     return <div className="space-y-5">
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-            <h3 className="text-sm font-semibold text-slate-900">Petty cash sheet</h3>
-            <p className="mt-1 text-sm text-slate-600">For a client whose old system had its own petty cash section. Fill one row per top-up, request or reimbursement, with its date, person, category, amount, status and the old system's number. Nothing is posted: the money is already in the books from the other steps.</p>
+        <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Petty cash sheet</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">For a client whose old system had its own petty cash section. Fill one row per top-up, request or reimbursement, with its date, person, category, amount, status and the old system's number. Nothing is posted: the money is already in the books from the other steps.</p>
             <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="outline" asChild><a href={route('zoho-migrations.petty-cash.template', [batchId, { format: 'xlsx' }])}><Download className="mr-2 h-4 w-4" />Template (XLSX)</a></Button>
                 <Button variant="outline" asChild><a href={route('zoho-migrations.petty-cash.template', [batchId, { format: 'csv' }])}><Download className="mr-2 h-4 w-4" />Template (CSV)</a></Button>
                 <input ref={input} className="hidden" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={event => choose(event.target.files?.[0])} />
                 <Button disabled={busy} onClick={() => input.current?.click()}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}{file ? 'Choose another sheet' : 'Upload sheet'}</Button>
             </div>
-            {file && <p className="mt-2 text-xs text-slate-500">{file.name}</p>}
-            {!accountId && <p className="mt-3 text-sm text-amber-700">Choose the petty cash account above: the sheet is compared with it in the books, and new approvals will post to it.</p>}
-            {error && <p className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+            {file && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{file.name}</p>}
+            {!accountId && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">Choose the petty cash account above: the sheet is compared with it in the books, and new approvals will post to it.</p>}
+            {error && <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">{error}</p>}
         </div>
 
-        {preview && preview.errors.length > 0 && <div className="rounded-xl border border-red-200 bg-white px-4 py-5">
-            <h3 className="text-sm font-semibold text-red-700">Correct these rows, then upload the sheet again</h3>
-            <div className="mt-3 max-h-72 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200">
-                {preview.errors.map((rowError, index) => <p key={index} className="px-3 py-2 text-sm text-slate-700"><span className="font-medium">Row {rowError.row}:</span> {rowError.message}</p>)}
+        {preview && preview.errors.length > 0 && <div className="rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-card px-4 py-5">
+            <h3 className="text-sm font-semibold text-red-700 dark:text-red-300">Correct these rows, then upload the sheet again</h3>
+            <div className="mt-3 max-h-72 divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-200 dark:border-white/10">
+                {preview.errors.map((rowError, index) => <p key={index} className="px-3 py-2 text-sm text-slate-700 dark:text-slate-300"><span className="font-medium">Row {rowError.row}:</span> {rowError.message}</p>)}
             </div>
         </div>}
 
         {preview && preview.errors.length === 0 && preview.rows > 0 && <>
-            {categories.length > 0 && <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-                <h3 className="text-sm font-semibold text-slate-900">Categories</h3>
-                <p className="mt-1 text-sm text-slate-600">The categories in the sheet. Choose the account each one posts to when new requests are approved. Categories already in Wazely keep their account.</p>
-                <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+            {categories.length > 0 && <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Categories</h3>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">The categories in the sheet. Choose the account each one posts to when new requests are approved. Categories already in Wazely keep their account.</p>
+                <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10">
                     {categories.map(category => <div key={category.name} className="grid gap-3 px-3 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
                         <div className="min-w-0 text-sm">
-                            <p className="truncate font-medium text-slate-900">{category.name}{category.existing && <span className="ml-2 text-xs font-normal text-slate-500">already in Wazely</span>}</p>
-                            <p className="mt-0.5 text-xs text-slate-500">{category.count} {category.count === 1 ? 'row' : 'rows'} · {money(category.amount)}</p>
+                            <p className="truncate font-medium text-slate-900 dark:text-slate-100">{category.name}{category.existing && <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">already in Wazely</span>}</p>
+                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{category.count} {category.count === 1 ? 'row' : 'rows'} · {money(category.amount)}</p>
                         </div>
                         <Select value={accounts[category.name.toLowerCase()] ?? ''} disabled={Boolean(category.existing_account_id)} onValueChange={value => { setAccounts(current => ({ ...current, [category.name.toLowerCase()]: value })); setConfirmed(false); }}>
                             <SelectTrigger aria-label={`Account for ${category.name}`}><SelectValue placeholder="Choose the account" /></SelectTrigger>
@@ -1410,20 +1410,20 @@ function PettyCashSheetPanel({ batchId, accountId, onDone }: { batchId: number; 
                 </div>
             </div>}
 
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-5">
-                <h3 className="text-sm font-semibold text-slate-900">Check before import</h3>
-                <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-4 py-5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Check before import</h3>
+                <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 dark:border-white/10 bg-slate-200 dark:bg-white/10 sm:grid-cols-4">
                     <Metric label={`Top-ups (${preview.totals.top_ups})`} value={money(preview.totals.money_in)} />
                     <Metric label={`Approved spending (${preview.totals.approved})`} value={money(preview.totals.money_out)} />
                     <Metric label="Pending / rejected" value={`${preview.totals.pending} / ${preview.totals.rejected}`} />
-                    <Metric label="Balance" value={money(preview.totals.balance)} accent="text-emerald-700" />
+                    <Metric label="Balance" value={money(preview.totals.balance)} accent="text-emerald-700 dark:text-emerald-300" />
                 </div>
-                <p className="mt-3 text-sm text-slate-600">{plural(preview.totals.requests, 'request')} and {plural(preview.totals.reimbursements, 'reimbursement')}. Pending and rejected rows are kept with their status and hold no money.</p>
+                <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{plural(preview.totals.requests, 'request')} and {plural(preview.totals.reimbursements, 'reimbursement')}. Pending and rejected rows are kept with their status and hold no money.</p>
                 {ledger && (ledger.matches
-                    ? <p className="mt-3 text-sm font-medium text-emerald-700">The approved amounts match the petty cash account in the books (money in {money(ledger.money_in)}, money out {money(ledger.money_out)}).</p>
+                    ? <p className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">The approved amounts match the petty cash account in the books (money in {money(ledger.money_in)}, money out {money(ledger.money_out)}).</p>
                     : ledger.journals_pending
-                        ? <p className="mt-3 text-sm text-amber-700">The books show money in {money(ledger.money_in)} and money out {money(ledger.money_out)} on this account so far. The rest usually comes with the Manual journals step (23), so the sheet can be imported now; it is checked against the books again when step 23 is imported.</p>
-                        : <p className="mt-3 text-sm font-medium text-red-700">The sheet does not match the petty cash account in the books (books: money in {money(ledger.money_in)}, money out {money(ledger.money_out)}). Correct the sheet or choose the right account; nothing can be imported until they match.</p>)}
+                        ? <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">The books show money in {money(ledger.money_in)} and money out {money(ledger.money_out)} on this account so far. The rest usually comes with the Manual journals step (23), so the sheet can be imported now; it is checked against the books again when step 23 is imported.</p>
+                        : <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300">The sheet does not match the petty cash account in the books (books: money in {money(ledger.money_in)}, money out {money(ledger.money_out)}). Correct the sheet or choose the right account; nothing can be imported until they match.</p>)}
                 <ConfirmCheckbox checked={confirmed} onChange={setConfirmed} text="I checked the sheet, the petty cash account and every category's account." />
                 <SubmitButton disabled={!canImport} busy={busy} label={`Import ${preview.rows} rows`} onClick={submit} />
             </div>
@@ -1438,22 +1438,22 @@ function attachedFor(entry: UploadGuideFile, files: MigrationFile[]) {
 function UploadChecklist({ guide, files, multiple, completed }: { guide: UploadGuide; files: MigrationFile[]; multiple: boolean; completed: boolean }) {
     // Files still being checked have no kind yet.
     const pending = files.filter(file => file.dataset_type === null);
-    return <div className="mt-4 border-t border-slate-200 pt-4">
-        <p className="text-xs font-semibold uppercase text-slate-500">{multiple ? 'Files for this step, in this order' : 'File for this step'}</p>
+    return <div className="mt-4 border-t border-slate-200 dark:border-white/10 pt-4">
+        <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{multiple ? 'Files for this step, in this order' : 'File for this step'}</p>
         <ol className="mt-2 space-y-2">
             {guide.files.map((entry, index) => {
                 const attached = attachedFor(entry, files);
                 return <li key={entry.title} className="flex items-start gap-3 text-sm">
-                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${attached ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}`}>{attached ? <Check className="h-3 w-3" /> : index + 1}</span>
+                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${attached ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'}`}>{attached ? <Check className="h-3 w-3" /> : index + 1}</span>
                     <div className="min-w-0">
-                        <span className="font-medium text-slate-800">{entry.title}</span>
-                        {entry.optional ? <span className="ml-2 text-xs text-slate-500">optional</span> : multiple && <span className="ml-2 text-xs text-slate-500">required</span>}
-                        <p className="truncate text-xs text-slate-500">{attached ? `${completed ? 'Imported' : 'Attached'}: ${attached.original_filename}` : entry.where[0]}</p>
+                        <span className="font-medium text-slate-800 dark:text-slate-100">{entry.title}</span>
+                        {entry.optional ? <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">optional</span> : multiple && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">required</span>}
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">{attached ? `${completed ? 'Imported' : 'Attached'}: ${attached.original_filename}` : entry.where[0]}</p>
                     </div>
                 </li>;
             })}
         </ol>
-        {pending.map(file => <p key={file.id} className="mt-2 text-xs text-slate-500">{file.status === 'review_required' ? `${file.original_filename} was not recognised: ${file.failure_message ?? 'check the file'}` : `Checking ${file.original_filename}…`}</p>)}
+        {pending.map(file => <p key={file.id} className="mt-2 text-xs text-slate-500 dark:text-slate-400">{file.status === 'review_required' ? `${file.original_filename} was not recognised: ${file.failure_message ?? 'check the file'}` : `Checking ${file.original_filename}…`}</p>)}
     </div>;
 }
 
@@ -1479,29 +1479,29 @@ function UploadGuideDialog({ open, onOpenChange, batchId, stage, guide, files, t
                     {guide.files.map((entry, index) => {
                         const attached = attachedFor(entry, files);
                         const isNext = multiple && entry === next;
-                        return <li key={entry.title} className={`flex flex-col rounded-md border p-3 ${isNext ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200'}`}>
+                        return <li key={entry.title} className={`flex flex-col rounded-md border p-3 ${isNext ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-white/10'}`}>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {multiple && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">{index + 1}</span>}
-                                <h4 className="text-sm font-semibold text-slate-900">{entry.title}</h4>
-                                {entry.optional && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Optional</span>}
-                                {isNext && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">Add next</span>}
+                                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{entry.title}</h4>
+                                {entry.optional && <span className="rounded bg-slate-100 dark:bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">Optional</span>}
+                                {isNext && <span className="rounded bg-emerald-100 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Add next</span>}
                             </div>
-                            {attached && <p className="mt-1 inline-flex items-center gap-1 truncate text-xs font-medium text-emerald-700"><Check className="h-3 w-3 shrink-0" />{attached.original_filename}</p>}
-                            <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-xs text-slate-700">{entry.where.map(step => <li key={step}>{step}</li>)}</ol>
-                            {entry.note && <p className="mt-2 flex gap-1.5 text-xs text-slate-500"><Info className="mt-0.5 h-3 w-3 shrink-0" />{entry.note}</p>}
-                            {entry.template && <div className="mt-3 border-t border-slate-200 pt-3">
-                                <p className="text-xs font-medium text-slate-800">Coming from another ERP?</p>
-                                <p className="mt-1 text-xs text-slate-600">Download the Wazely structure, keep its column names, paste or export your data into it, then upload it here.{entry.title.endsWith(' report') && ' Set the report dates in row 1.'}</p>
+                            {attached && <p className="mt-1 inline-flex items-center gap-1 truncate text-xs font-medium text-emerald-700 dark:text-emerald-300"><Check className="h-3 w-3 shrink-0" />{attached.original_filename}</p>}
+                            <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-xs text-slate-700 dark:text-slate-300">{entry.where.map(step => <li key={step}>{step}</li>)}</ol>
+                            {entry.note && <p className="mt-2 flex gap-1.5 text-xs text-slate-500 dark:text-slate-400"><Info className="mt-0.5 h-3 w-3 shrink-0" />{entry.note}</p>}
+                            {entry.template && <div className="mt-3 border-t border-slate-200 dark:border-white/10 pt-3">
+                                <p className="text-xs font-medium text-slate-800 dark:text-slate-100">Coming from another ERP?</p>
+                                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Download the Wazely structure, keep its column names, paste or export your data into it, then upload it here.{entry.title.endsWith(' report') && ' Set the report dates in row 1.'}</p>
                                 <div className="mt-2 flex flex-wrap gap-2">
                                     <Button variant="outline" size="sm" asChild><a href={templateUrl(entry.template, 'xlsx')}><Download className="mr-2 h-4 w-4" />XLSX Template</a></Button>
                                     <Button variant="outline" size="sm" asChild><a href={templateUrl(entry.template, 'csv')}><Download className="mr-2 h-4 w-4" />CSV Template</a></Button>
                                 </div>
-                                {entry.column_usage && <details className="mt-2 text-xs text-slate-600"><summary className="cursor-pointer font-medium text-sky-700">View column guide ({entry.columns?.length ?? 0})</summary><div className="mt-2 max-h-48 space-y-2 overflow-y-auto pr-1"><ColumnGuide label="Required / keep" tone="bg-emerald-100 text-emerald-900" columns={entry.column_usage.required} notes={entry.column_notes} /><ColumnGuide label="Supported optional" tone="bg-slate-100 text-slate-700" columns={entry.column_usage.optional} notes={entry.column_notes} /><ColumnGuide label="Do not fill" tone="bg-red-100 text-red-900" columns={entry.column_usage.ignored} notes={entry.column_notes} /></div><p className="mt-2 text-[11px] text-slate-500">XLSX headers use the same green, white and light-red guide. CSV files cannot store colors, so use this list when filling a CSV.</p></details>}
+                                {entry.column_usage && <details className="mt-2 text-xs text-slate-600 dark:text-slate-300"><summary className="cursor-pointer font-medium text-sky-700 dark:text-sky-300">View column guide ({entry.columns?.length ?? 0})</summary><div className="mt-2 max-h-48 space-y-2 overflow-y-auto pr-1"><ColumnGuide label="Required / keep" tone="bg-emerald-100 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300" columns={entry.column_usage.required} notes={entry.column_notes} /><ColumnGuide label="Supported optional" tone="bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300" columns={entry.column_usage.optional} notes={entry.column_notes} /><ColumnGuide label="Do not fill" tone="bg-red-100 dark:bg-red-950/40 text-red-900 dark:text-red-300" columns={entry.column_usage.ignored} notes={entry.column_notes} /></div><p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">XLSX headers use the same green, white and light-red guide. CSV files cannot store colors, so use this list when filling a CSV.</p></details>}
                             </div>}
                         </li>;
                     })}
                 </ol>
-                <p className="mt-3 text-xs text-slate-500">{guide.tips.join(' ')}</p>
+                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{guide.tips.join(' ')}</p>
             </div>
             <DialogFooter className="!pt-3">
                 <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -1513,7 +1513,7 @@ function UploadGuideDialog({ open, onOpenChange, batchId, stage, guide, files, t
 
 function ColumnGuide({ label, tone, columns, notes = {} }: { label: string; tone: string; columns: string[]; notes?: Record<string, string> }) {
     if (columns.length === 0) return null;
-    return <div><p className="mb-1 font-medium text-slate-700">{label}</p><div className="flex flex-wrap gap-1">{columns.map((column, index) => <code key={`${column}-${index}`} title={notes[column]} className={`rounded px-1.5 py-0.5 text-[11px] ${tone}`}>{column.trim()}{notes[column] && <span className="font-sans"> — {notes[column]}</span>}</code>)}</div></div>;
+    return <div><p className="mb-1 font-medium text-slate-700 dark:text-slate-300">{label}</p><div className="flex flex-wrap gap-1">{columns.map((column, index) => <code key={`${column}-${index}`} title={notes[column]} className={`rounded px-1.5 py-0.5 text-[11px] ${tone}`}>{column.trim()}{notes[column] && <span className="font-sans"> — {notes[column]}</span>}</code>)}</div></div>;
 }
 
 const itemTypeHeaders = ['type', 'item type', 'product type'];
@@ -1529,20 +1529,20 @@ function FilePreview({ file }: { file: MigrationFile }) {
 
     return <div className="mt-6">
         <SectionTitle icon={FileSpreadsheet} title="Source preview" />
-        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-slate-900">{file.original_filename}</p><p className="text-xs text-slate-500">{file.profile_key ? `${file.profile_key} · ${file.row_count} rows · ${file.detection_confidence}% match` : file.status}</p></div>{file.failure_message && <span className="text-xs font-medium text-red-600">{file.failure_message}</span>}</div>
-            {typeHeader && file.preview_rows.length > 0 && <div className="border-b border-slate-200 px-4 py-2.5">
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1" role="tablist">
+        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card">
+            <div className="flex flex-col gap-2 border-b border-slate-200 dark:border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{file.original_filename}</p><p className="text-xs text-slate-500 dark:text-slate-400">{file.profile_key ? `${file.profile_key} · ${file.row_count} rows · ${file.detection_confidence}% match` : file.status}</p></div>{file.failure_message && <span className="text-xs font-medium text-red-600 dark:text-red-300">{file.failure_message}</span>}</div>
+            {typeHeader && file.preview_rows.length > 0 && <div className="border-b border-slate-200 dark:border-white/10 px-4 py-2.5">
+                <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 p-1" role="tablist">
                     {([['all', 'All'], ['product', 'Products'], ['service', 'Services']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={filter === value} onClick={() => setFilter(value)}
-                        className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{label} <span className="text-slate-400">{counts[value]}</span></button>)}
+                        className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${filter === value ? 'bg-white dark:bg-card text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'}`}>{label} <span className="text-slate-400">{counts[value]}</span></button>)}
                 </div>
             </div>}
-            {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="px-3 py-2">Row</th>{headers.map(header => <th key={header} className="px-3 py-2 font-medium">{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <tr key={row.source_row_number}><td className="px-3 py-2 text-slate-400">{row.source_row_number}</td>{headers.map(header => <td key={header} className="max-w-[180px] truncate px-3 py-2 text-slate-700">{String(row.original_values[header] ?? '')}</td>)}</tr>)}</tbody></table></div>}
-            {typeHeader && file.preview_rows.length > 0 && rows.length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-500">{filter === 'service' ? 'No services in this preview.' : 'No products in this preview.'}</p>}
+            {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400"><tr><th className="px-3 py-2">Row</th>{headers.map(header => <th key={header} className="px-3 py-2 font-medium">{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <tr key={row.source_row_number}><td className="px-3 py-2 text-slate-400">{row.source_row_number}</td>{headers.map(header => <td key={header} className="max-w-[180px] truncate px-3 py-2 text-slate-700 dark:text-slate-300">{String(row.original_values[header] ?? '')}</td>)}</tr>)}</tbody></table></div>}
+            {typeHeader && file.preview_rows.length > 0 && rows.length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">{filter === 'service' ? 'No services in this preview.' : 'No products in this preview.'}</p>}
         </div>
     </div>;
 }
-function Metric({ label, value, accent = 'text-slate-950' }: { label: string; value: string; accent?: string }) { return <div className="bg-white px-5 py-4"><p className="text-xs font-medium uppercase text-slate-500">{label}</p><p className={`mt-1 text-xl font-semibold ${accent}`}>{value}</p></div>; }
+function Metric({ label, value, accent = 'text-slate-950 dark:text-slate-100' }: { label: string; value: string; accent?: string }) { return <div className="bg-white dark:bg-card px-5 py-4"><p className="text-xs font-medium uppercase text-slate-500 dark:text-slate-400">{label}</p><p className={`mt-1 text-xl font-semibold ${accent}`}>{value}</p></div>; }
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>; }
 function NativeSelect({ name, options }: { name: string; options: Array<[string, string]> }) {
     const [value, setValue] = useState(options[0]?.[0] ?? '');
@@ -1574,5 +1574,5 @@ function BaseCurrencySelect({ name, defaultValue }: { name: string; defaultValue
         </Select>
     </>;
 }
-function Notice({ icon: Icon, title, text }: { icon: typeof Circle; title: string; text: string }) { return <div className="mt-6 flex gap-3 rounded-lg border-l-4 border-slate-300 bg-white px-4 py-4"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" /><div><h3 className="text-sm font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm text-slate-600">{text}</p></div></div>; }
-function SectionTitle({ icon: Icon, title }: { icon: typeof Circle; title: string }) { return <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-slate-500" /><h3 className="text-sm font-semibold text-slate-900">{title}</h3></div>; }
+function Notice({ icon: Icon, title, text }: { icon: typeof Circle; title: string; text: string }) { return <div className="mt-6 flex gap-3 rounded-lg border-l-4 border-slate-300 dark:border-white/10 bg-white dark:bg-card px-4 py-4"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" /><div><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{text}</p></div></div>; }
+function SectionTitle({ icon: Icon, title }: { icon: typeof Circle; title: string }) { return <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-slate-500 dark:text-slate-400" /><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3></div>; }

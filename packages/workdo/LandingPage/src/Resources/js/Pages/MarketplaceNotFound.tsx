@@ -35,7 +35,7 @@ export default function MarketplaceNotFound({ landingPageSettings }: Marketplace
     const { adminAllSetting, auth } = usePage().props as any;
     const updatedLandingPageSettings = { ...landingPageSettings, is_authenticated: (auth?.user?.id !== undefined && auth?.user?.id !== null) };
     return (
-        <div className="min-h-screen bg-white" style={{
+        <div className="min-h-screen bg-white dark:bg-card" style={{
             '--color-primary': colorScheme.primary,
             '--color-secondary': colorScheme.secondary,
             '--color-accent': colorScheme.accent
@@ -47,9 +47,9 @@ export default function MarketplaceNotFound({ landingPageSettings }: Marketplace
             <section className="py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <div className="max-w-md mx-auto">
-                        <h1 className="text-6xl font-bold text-gray-900 mb-4">404</h1>
-                        <h2 className="text-2xl font-semibold text-gray-900 mb-4">{t('Package Not Found')}</h2>
-                        <p className="text-gray-600 mb-8">
+                        <h1 className="text-6xl font-bold text-gray-900 dark:text-slate-100 mb-4">404</h1>
+                        <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-4">{t('Package Not Found')}</h2>
+                        <p className="text-gray-600 dark:text-slate-300 mb-8">
                             {t("The package you're looking for doesn't exist or has been removed from our marketplace.")}
                         </p>
                         <button

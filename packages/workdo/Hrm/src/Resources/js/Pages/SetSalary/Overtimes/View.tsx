@@ -39,34 +39,34 @@ export default function View({ overtime }: ViewOvertimeProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Title')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{overtime.title || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Title')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{overtime.title || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Total Days')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{overtime.total_days || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Total Days')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{overtime.total_days || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Hours')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{overtime.hours || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Hours')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{overtime.hours || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Rate')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatCurrency(overtime.rate) || '0'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Rate')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatCurrency(overtime.rate) || '0'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Start Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatDate(overtime.start_date) || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Start Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatDate(overtime.start_date) || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('End Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatDate(overtime.end_date) || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('End Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{formatDate(overtime.end_date) || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Status')}</label>
                         <div className="p-2 rounded">
                             <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                overtime.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                overtime.status === 'active' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                             }`}>
                                 {t(overtime.status === 'active' ? 'Active' : 'Expired')}
                             </span>
@@ -76,8 +76,8 @@ export default function View({ overtime }: ViewOvertimeProps) {
                 
                 {overtime.notes && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Notes')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{overtime.notes}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Notes')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{overtime.notes}</p>
                     </div>
                 )}
             </div>

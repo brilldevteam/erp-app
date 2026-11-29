@@ -114,7 +114,7 @@ export default function Index() {
             header: t('Status'),
             render: (_: any, location: AssetLocation) => (
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    location.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    location.is_active ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {location.is_active ? t('Active') : t('Inactive')}
                 </span>
@@ -128,7 +128,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('view-asset-locations') && (
                         <Tooltip key={`view-${location.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('view', location)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('view', location)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                     <Eye className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -140,7 +140,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('edit-asset-locations') && (
                         <Tooltip key={`edit-${location.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', location)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', location)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -198,7 +198,7 @@ export default function Index() {
             <Head title={t('Locations')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -262,7 +262,7 @@ export default function Index() {
                                                         <MapPin className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{location.name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{location.name}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -288,7 +288,7 @@ export default function Index() {
                                                     <div className="text-xs min-w-0 text-end">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide text-end">{t('Status')}</p>
                                                         <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            location.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                                            location.is_active ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                         }`}>
                                                             {location.is_active ? t('Active') : t('Inactive')}
                                                         </span>
@@ -296,23 +296,23 @@ export default function Index() {
                                                 </div>
 
                                                 {(location.address || location.city || location.contact_person) && (
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="space-y-2 text-xs">
                                                             {location.address && (
                                                                 <div className="flex justify-between">
-                                                                    <span className="text-gray-600">{t('Address')}:</span>
+                                                                    <span className="text-gray-600 dark:text-slate-300">{t('Address')}:</span>
                                                                     <span className="font-medium truncate ml-2">{location.address}</span>
                                                                 </div>
                                                             )}
                                                             {location.city && (
                                                                 <div className="flex justify-between">
-                                                                    <span className="text-gray-600">{t('City')}:</span>
+                                                                    <span className="text-gray-600 dark:text-slate-300">{t('City')}:</span>
                                                                     <span className="font-medium">{location.city}</span>
                                                                 </div>
                                                             )}
                                                             {location.contact_person && (
                                                                 <div className="flex justify-between border-t pt-2 mt-2">
-                                                                    <span className="text-gray-600 font-medium">{t('Contact')}:</span>
+                                                                    <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Contact')}:</span>
                                                                     <span className="font-medium">{location.contact_person}</span>
                                                                 </div>
                                                             )}
@@ -322,12 +322,12 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-asset-locations') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', location)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', location)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -337,7 +337,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-asset-locations') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', location)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', location)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -351,7 +351,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(location.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -381,7 +381,7 @@ export default function Index() {
                 </CardContent>
 
                 {assetLocations.data && (
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={assetLocations}
                             routeName="assets.asset-locations.index"

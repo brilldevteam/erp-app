@@ -57,7 +57,7 @@ export default function Index() {
             render: (value: string) => (
                 <div className="flex items-center gap-2">
                     <div
-                        className="w-6 h-6 rounded border border-gray-200"
+                        className="w-6 h-6 rounded border border-gray-200 dark:border-white/10"
                         style={{ backgroundColor: value }}
                     />
                 </div>
@@ -72,7 +72,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-product-service-categories') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', category)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', category)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -88,7 +88,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(category.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

@@ -47,12 +47,12 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-100 rounded-lg">
-                            <CreditCard className="h-5 w-5 text-emerald-600" />
+                        <div className="p-2 bg-emerald-100 dark:bg-emerald-950/40 rounded-lg">
+                            <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Pricing Page Settings')}</CardTitle>
-                            <p className="text-sm text-gray-500">{t('Configure the pricing and subscription plans page')}</p>
+                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Configure the pricing and subscription plans page')}</p>
                         </div>
                     </div>
                 </CardHeader>

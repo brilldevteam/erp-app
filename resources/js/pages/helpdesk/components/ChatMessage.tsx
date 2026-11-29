@@ -23,10 +23,10 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                 <div
                     className={`rounded-lg p-3 ${
                         reply.is_internal
-                            ? 'bg-orange-100 border-l-4 border-orange-500 text-orange-900'
+                            ? 'bg-orange-100 dark:bg-orange-950/40 border-l-4 border-orange-500 text-orange-900 dark:text-orange-300'
                             : isOwnMessage
                                 ? 'bg-blue-500 text-white'
-                                : 'bg-gray-100 text-gray-900'
+                                : 'bg-gray-100 dark:bg-white/5 text-gray-900 dark:text-slate-100'
                     }`}
                     onMouseEnter={() => setShowActions(true)}
                     onMouseLeave={() => setShowActions(false)}
@@ -35,13 +35,13 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                         <div className="flex items-center gap-2">
                             <span className={`text-sm font-medium ${
                                 reply.is_internal
-                                    ? 'text-orange-700'
-                                    : isOwnMessage ? 'text-blue-100' : 'text-gray-600'
+                                    ? 'text-orange-700 dark:text-orange-300'
+                                    : isOwnMessage ? 'text-blue-100' : 'text-gray-600 dark:text-slate-300'
                             }`}>
                                 {reply.creator?.name || reply.sender_name || t('Deleted user')}
                             </span>
                             {reply.is_internal && (
-                                <span className="text-xs bg-orange-200 text-orange-800 px-2 py-0.5 rounded-full font-medium">
+                                <span className="text-xs bg-orange-200 text-orange-800 dark:text-orange-300 px-2 py-0.5 rounded-full font-medium">
                                     {t('Internal Note')}
                                 </span>
                             )}
@@ -56,10 +56,10 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                                             onClick={() => onDelete(reply.id)}
                                             className={`h-6 w-6 p-0 ${
                                                 reply.is_internal
-                                                    ? 'text-orange-600 hover:text-red-600 hover:bg-red-50'
+                                                    ? 'text-orange-600 dark:text-orange-300 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40'
                                                     : isOwnMessage
                                                         ? 'text-blue-100 hover:text-white hover:bg-blue-600'
-                                                        : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
+                                                        : 'text-gray-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40'
                                             }`}
                                         >
                                             <Trash2 className="h-3 w-3" />
@@ -96,7 +96,7 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                                     const fileUrl = getImagePath(attachment);
                                     return (
                                         <div key={index} className={`flex items-center gap-2 p-2 rounded ${
-                                            isOwnMessage ? 'bg-blue-600/20' : 'bg-gray-200'
+                                            isOwnMessage ? 'bg-blue-600/20' : 'bg-gray-200 dark:bg-white/10'
                                         }`}>
                                             {isImage ? (
                                                 <img
@@ -131,7 +131,7 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                             {reply.files!.map((file) => {
                                 const fileUrl = route('helpdesk-attachments.show', file.id);
                                 return (
-                                    <div key={file.id} className={`flex items-center gap-2 p-2 rounded ${isOwnMessage ? 'bg-blue-600/20' : 'bg-gray-200'}`}>
+                                    <div key={file.id} className={`flex items-center gap-2 p-2 rounded ${isOwnMessage ? 'bg-blue-600/20' : 'bg-gray-200 dark:bg-white/10'}`}>
                                         {file.mime_type?.startsWith('image/') ? (
                                             <img src={`${fileUrl}?inline=1`} alt={file.original_name} className="w-16 h-16 object-cover rounded" />
                                         ) : (
@@ -148,7 +148,7 @@ export default function ChatMessage({ reply, isOwnMessage, onDelete, canDelete }
                     )}
                 </div>
 
-                <div className={`text-xs text-gray-500 mt-1 ${
+                <div className={`text-xs text-gray-500 dark:text-slate-400 mt-1 ${
                     isOwnMessage ? 'text-right' : 'text-left'
                 }`}>
                     {formatDateTime(reply.created_at)}

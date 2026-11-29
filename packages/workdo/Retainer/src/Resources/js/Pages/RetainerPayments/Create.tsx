@@ -211,7 +211,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
                                         <div key={retainer.id} className="flex items-center justify-between p-2 border rounded">
                                             <div>
                                                 <span className="font-medium">{retainer.retainer_number}</span>
-                                                <span className="text-sm text-gray-500 ml-2">
+                                                <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">
                                                     {t('Balance:')} {formatCurrency(retainer.balance_amount)}
                                                 </span>
                                             </div>
@@ -227,7 +227,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-4 text-gray-500">
+                                <div className="text-center py-4 text-gray-500 dark:text-slate-400">
                                     {t('No outstanding retainers found for this customer')}
                                 </div>
                             )}
@@ -248,7 +248,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
                                         <div key={allocation.retainer_id} className="flex items-center gap-3 p-3 border rounded">
                                             <div className="flex-1">
                                                 <div className="font-medium">{retainer?.retainer_number}</div>
-                                                <div className="text-sm text-gray-500">
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">
                                                     {t('Balance')}: {formatCurrency(retainer?.balance_amount || 0)}
                                                 </div>
                                             </div>
@@ -267,7 +267,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
                                                 size="sm"
                                                 onClick={() => removeAllocation(allocation.retainer_id)}
                                             >
-                                                <Trash2 className="h-4 w-4 text-red-600" />
+                                                <Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" />
                                             </Button>
                                         </div>
                                     );

@@ -177,9 +177,9 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const statusConfig = {
-            draft: { color: 'bg-gray-100 text-gray-800', label: t('Draft') },
-            approved: { color: 'bg-blue-100 text-blue-800', label: t('Approved') },
-            posted: { color: 'bg-green-100 text-green-800', label: t('Posted') }
+            draft: { color: 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100', label: t('Draft') },
+            approved: { color: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300', label: t('Approved') },
+            posted: { color: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300', label: t('Posted') }
         };
         const config = statusConfig[status as keyof typeof statusConfig];
         return <Badge className={config.color}>{config.label}</Badge>;
@@ -191,7 +191,7 @@ export default function Index() {
             header: t('Revenue Number'),
             sortable: true,
             render: (value: string, revenue: Revenue) => (
-                <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(revenue)}>{value}</span>
+                <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => setViewingItem(revenue)}>{value}</span>
             )
         },
         {
@@ -232,9 +232,9 @@ export default function Index() {
             sortable: true,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'posted' ? 'bg-green-100 text-green-800' :
-                    value === 'approved' ? 'bg-blue-100 text-blue-800' :
-                    'bg-gray-100 text-gray-800'
+                    value === 'posted' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'approved' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                    'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                 }`}>
                     {value === 'posted' ? t('Posted') :
                      value === 'approved' ? t('Approved') :
@@ -256,7 +256,7 @@ export default function Index() {
                         {revenue.status === 'draft' && auth.user.permissions.includes('approve-revenues') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.approve', revenue.id))} className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.approve', revenue.id))} className="h-8 w-8 p-0 text-gray-600 dark:text-slate-300 hover:text-gray-700 dark:hover:text-slate-300">
                                         <CheckCircle className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -268,7 +268,7 @@ export default function Index() {
                         {revenue.status === 'approved' && auth.user.permissions.includes('post-revenues') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.post', revenue.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.post', revenue.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <CheckCircle className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -280,7 +280,7 @@ export default function Index() {
                         {auth.user.permissions.includes('view-revenues') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(revenue)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(revenue)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -294,7 +294,7 @@ export default function Index() {
                                 {auth.user.permissions.includes('edit-revenues') && (
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(revenue)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(revenue)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                 <Edit className="h-4 w-4" />
                                             </Button>
                                         </TooltipTrigger>
@@ -306,7 +306,7 @@ export default function Index() {
                                 {auth.user.permissions.includes('delete-revenues') && (
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(revenue.id)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(revenue.id)} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </TooltipTrigger>
@@ -362,7 +362,7 @@ export default function Index() {
             <Head title={t('Revenues')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -401,10 +401,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
                                 <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by category')} />
@@ -419,7 +419,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -432,7 +432,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -441,7 +441,7 @@ export default function Index() {
                             </div>
                             {auth.user?.permissions?.includes('manage-bank-accounts') && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Bank Account')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Bank Account')}</label>
                                     <Select value={filters.bank_account_id} onValueChange={(value) => setFilters({...filters, bank_account_id: value})}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by bank account')} />
@@ -495,52 +495,52 @@ export default function Index() {
                             {(revenues.data || revenues).length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-5 gap-4">
                                     {(revenues.data || revenues).map((revenue: Revenue) => (
-                                        <Card key={revenue.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={revenue.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="mb-3">
-                                                    <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(revenue)}>{revenue.revenue_number}</h3>
+                                                    <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => setViewingItem(revenue)}>{revenue.revenue_number}</h3>
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Category')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{revenue.category?.category_name}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Category')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{revenue.category?.category_name}</p>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(revenue.revenue_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{formatDate(revenue.revenue_date)}</p>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Bank Account')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{revenue.bank_account?.account_name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Bank Account')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{revenue.bank_account?.account_name || '-'}</p>
                                                         </div>
                                                     </div>
                                                     {revenue.chart_of_account && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Chart of Account')}</p>
-                                                            <p className="text-xs text-gray-900">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Chart of Account')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
                                                         </div>
                                                     )}
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Amount')}</span>
-                                                            <span className="text-lg font-bold text-green-600">{formatCurrency(revenue.amount)}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Amount')}</span>
+                                                            <span className="text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(revenue.amount)}</span>
                                                         </div>
                                                     </div>
                                                     {revenue.reference_number && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Reference')}</p>
-                                                            <p className="text-xs text-gray-900">{revenue.reference_number}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Reference')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{revenue.reference_number}</p>
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
                                                 <span className={`px-2 py-1 rounded-full text-sm ${
-                                                    revenue.status === 'posted' ? 'bg-green-100 text-green-800' :
-                                                    revenue.status === 'approved' ? 'bg-blue-100 text-blue-800' :
-                                                    'bg-gray-100 text-gray-800'
+                                                    revenue.status === 'posted' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                    revenue.status === 'approved' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                                    'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                                 }`}>
                                                     {revenue.status === 'posted' ? t('Posted') :
                                                      revenue.status === 'approved' ? t('Approved') :
@@ -551,7 +551,7 @@ export default function Index() {
                                                         {revenue.status === 'draft' && auth.user.permissions.includes('approve-revenues') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.approve', revenue.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.approve', revenue.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -563,7 +563,7 @@ export default function Index() {
                                                         {revenue.status === 'approved' && auth.user.permissions.includes('post-revenues') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.post', revenue.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('account.revenues.post', revenue.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -575,7 +575,7 @@ export default function Index() {
                                                         {auth.user.permissions.includes('view-revenues') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(revenue)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(revenue)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                         <Eye className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -589,7 +589,7 @@ export default function Index() {
                                                                 {auth.user.permissions.includes('edit-revenues') && (
                                                                     <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(revenue)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                            <Button variant="ghost" size="sm" onClick={() => setEditingItem(revenue)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                                 <Edit className="h-4 w-4" />
                                                                             </Button>
                                                                         </TooltipTrigger>
@@ -601,7 +601,7 @@ export default function Index() {
                                                                 {auth.user.permissions.includes('delete-revenues') && (
                                                                     <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(revenue.id)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                                                            <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(revenue.id)} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                                                 <Trash2 className="h-4 w-4" />
                                                                             </Button>
                                                                         </TooltipTrigger>
@@ -633,7 +633,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={revenues}
                         routeName="account.revenues.index"

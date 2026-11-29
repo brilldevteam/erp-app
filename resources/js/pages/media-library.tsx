@@ -523,7 +523,7 @@ export default function MediaLibraryDemo() {
 
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 bg-green-500/10 rounded-md">
-                    <HardDrive className="h-4 w-4 text-green-600" />
+                    <HardDrive className="h-4 w-4 text-green-600 dark:text-green-300" />
                   </div>
                   <span className="text-sm font-semibold">
                     {formatFileSize(useMemo(() => filteredMedia.reduce((acc, item) => acc + item.size, 0), [filteredMedia]))}
@@ -837,7 +837,7 @@ export default function MediaLibraryDemo() {
                 className={`relative border-2 border-dashed rounded-xl p-12 text-center transition-all duration-200 ${
                   dragActive
                     ? 'border-primary bg-primary/10 scale-[1.02]'
-                    : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                    : 'border-gray-300 dark:border-white/10 hover:border-gray-400 hover:bg-gray-50 dark:hover:bg-white/5'
                 }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
@@ -847,7 +847,7 @@ export default function MediaLibraryDemo() {
                 <div className={`transition-all duration-200 ${
                   dragActive ? 'scale-110' : ''
                 }`}>
-                  <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                  <div className="mx-auto w-16 h-16 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center mb-4">
                     <Upload className={`h-8 w-8 transition-colors ${
                       dragActive ? 'text-primary' : 'text-gray-400'
                     }`} />
@@ -911,7 +911,7 @@ export default function MediaLibraryDemo() {
             {selectedMediaInfo && (
               <div className="space-y-6">
                 {/* File Preview */}
-                <div className="flex justify-center bg-gray-50 rounded-lg p-4">
+                <div className="flex justify-center bg-gray-50 dark:bg-white/5 rounded-lg p-4">
                   {selectedMediaInfo.mime_type.startsWith('image/') ? (
                     <img
                       src={selectedMediaInfo.thumb_url}

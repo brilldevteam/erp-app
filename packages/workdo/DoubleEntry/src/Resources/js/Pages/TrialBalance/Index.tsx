@@ -59,12 +59,12 @@ export default function Index() {
                     <CardHeader className="pb-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-50 rounded-lg border flex items-center justify-center">
-                                    <FileText className="w-5 h-5 text-blue-600" />
+                                <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950/40 rounded-lg border flex items-center justify-center">
+                                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                                 </div>
                                 <div>
                                     <CardTitle className="text-xl">{t('Trial Balance')}</CardTitle>
-                                    <p className="text-sm text-gray-600">
+                                    <p className="text-sm text-gray-600 dark:text-slate-300">
                                         {formatDate(trialBalance.from_date)} - {formatDate(trialBalance.to_date)}
                                     </p>
                                 </div>
@@ -102,30 +102,30 @@ export default function Index() {
 
                     <CardContent>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-green-700 mb-2">{t('Total Debit')}</h4>
-                                <p className="text-3xl font-bold text-green-900 tabular-nums">
+                            <div className="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 dark:border-green-800/60 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-green-700 dark:text-green-300 mb-2">{t('Total Debit')}</h4>
+                                <p className="text-3xl font-bold text-green-900 dark:text-green-300 tabular-nums">
                                     {formatCurrency(trialBalance.total_debit)}
                                 </p>
                             </div>
-                            <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-blue-700 mb-2">{t('Total Credit')}</h4>
-                                <p className="text-3xl font-bold text-blue-900 tabular-nums">
+                            <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 dark:border-blue-800/60 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-blue-700 dark:text-blue-300 mb-2">{t('Total Credit')}</h4>
+                                <p className="text-3xl font-bold text-blue-900 dark:text-blue-300 tabular-nums">
                                     {formatCurrency(trialBalance.total_credit)}
                                 </p>
                             </div>
                         </div>
 
                         {!trialBalance.is_balanced && (
-                            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-                                <p className="text-red-800 font-medium">
+                            <div className="mt-4 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-lg">
+                                <p className="text-red-800 dark:text-red-300 font-medium">
                                     {t('Warning: Trial balance is not balanced!')}
                                 </p>
                             </div>
                         )}
 
                         {trialBalance.diagnostics && (!trialBalance.diagnostics.has_accounts || !trialBalance.diagnostics.has_period_journals) && (
-                            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+                            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-sm text-amber-900 dark:text-amber-300">
                                 {!trialBalance.diagnostics.has_accounts
                                     ? t('No active chart of accounts found for this company.')
                                     : t('No posted journal entries found for the selected date range. Post transactions or run the accounting repair command to rebuild missing journal entries.')}
@@ -140,7 +140,7 @@ export default function Index() {
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[760px] text-sm">
                                     <thead>
-                                        <tr className="border-b-2 border-gray-300 text-left font-bold">
+                                        <tr className="border-b-2 border-gray-300 dark:border-white/10 text-left font-bold">
                                             <th className="py-2 pr-4">{t('Account')}</th>
                                             <th className="py-2 pr-4">{t('Account Code')}</th>
                                             <th className="py-2 pl-4 text-right">{t('Opening Balance')}</th>
@@ -152,16 +152,16 @@ export default function Index() {
                                     {groupBySection(trialBalance.accounts).map((group) => (
                                         <tbody key={group.section}>
                                             <tr>
-                                                <td colSpan={6} className="pt-4 pb-1 font-semibold text-gray-900">{t(group.label)}</td>
+                                                <td colSpan={6} className="pt-4 pb-1 font-semibold text-gray-900 dark:text-slate-100">{t(group.label)}</td>
                                             </tr>
                                             {group.accounts.map((account) => (
-                                                <tr key={account.id ?? account.account_code} className="border-b border-gray-100">
+                                                <tr key={account.id ?? account.account_code} className="border-b border-gray-100 dark:border-white/10">
                                                     <td className="py-1.5 pr-4 pl-3 font-medium">
-                                                        <AccountTransactionsLink accountId={account.id} fromDate={trialBalance.from_date} toDate={trialBalance.to_date} className="text-blue-700">
+                                                        <AccountTransactionsLink accountId={account.id} fromDate={trialBalance.from_date} toDate={trialBalance.to_date} className="text-blue-700 dark:text-blue-300">
                                                             {account.account_name}
                                                         </AccountTransactionsLink>
                                                     </td>
-                                                    <td className="py-1.5 pr-4 text-green-600">{account.account_code}</td>
+                                                    <td className="py-1.5 pr-4 text-green-600 dark:text-green-300">{account.account_code}</td>
                                                     <td className="py-1.5 pl-4 text-right tabular-nums whitespace-nowrap">{formatBalance(account.opening_balance)}</td>
                                                     <td className="py-1.5 pl-4 text-right tabular-nums whitespace-nowrap">{formatAmount(account.net_debit)}</td>
                                                     <td className="py-1.5 pl-4 text-right tabular-nums whitespace-nowrap">{formatAmount(account.net_credit)}</td>

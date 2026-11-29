@@ -8,6 +8,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { toneClasses, type WorkspaceModule, homeHref } from '@/utils/workspace/modules';
+import { pageIcon } from '@/utils/workspace/page-icons';
 
 export const openPalette = () => window.dispatchEvent(new Event('wazely-open-palette'));
 
@@ -27,10 +28,10 @@ export function WorkspaceNav() {
     const searchButton = (
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t('Search')} onClick={openPalette} className="h-10 rounded-xl px-3 text-sm text-slate-500">
+                <SidebarMenuButton tooltip={t('Search')} onClick={openPalette} className="h-10 rounded-xl px-3 text-sm text-slate-500 dark:text-slate-400">
                     <Search className="h-4 w-4" />
                     <span>{t('Search pages')}</span>
-                    <kbd className="ms-auto rounded border border-slate-200 px-1.5 text-[10px] font-semibold text-slate-400 group-data-[collapsible=icon]:hidden">Ctrl K</kbd>
+                    <kbd className="ms-auto rounded border border-slate-200 dark:border-white/10 px-1.5 text-[10px] font-semibold text-slate-400 group-data-[collapsible=icon]:hidden">Ctrl K</kbd>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
@@ -82,7 +83,7 @@ export function WorkspaceNav() {
     return (
         <SidebarGroup className="gap-1 p-0">
             {searchButton}
-            <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary">
+            <Link href={homeHref()} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary">
                 <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />{t('All apps')}
             </Link>
             <div className="flex items-center gap-3 px-3 pb-2 pt-1">
@@ -105,20 +106,27 @@ export function WorkspaceNav() {
                         <Collapsible key={key} open={isOpen} onOpenChange={value => setOpen(current => ({ ...current, [key]: value }))} className="group/collapsible">
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton className="mt-1 h-8 rounded-lg px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:bg-transparent hover:text-slate-600">
+                                    <SidebarMenuButton className="mt-1 h-8 rounded-lg px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:bg-transparent hover:text-slate-600 dark:hover:text-slate-300">
+                                        <section.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                         <span className="min-w-0 truncate">{section.label}</span>
                                         <ChevronDown className="ms-auto shrink-0 h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
-                                    <SidebarMenuSub className="mx-0 border-l-0 px-0">
-                                        {section.items.map(item => (
-                                            <SidebarMenuSubItem key={item.path} className="before:hidden after:hidden">
-                                                <SidebarMenuSubButton asChild isActive={leaf?.href === item.href} className="h-9 rounded-lg px-3 text-sm data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary">
-                                                    <Link href={item.href} title={item.title} aria-current={leaf?.href === item.href ? 'page' : undefined}><span className="min-w-0 truncate">{item.title}</span></Link>
-                                                </SidebarMenuSubButton>
-                                            </SidebarMenuSubItem>
-                                        ))}
+                                    <SidebarMenuSub className="ms-5 me-0 gap-0.5 border-s border-slate-200 ps-2 pe-0 dark:border-slate-700">
+                                        {section.items.map(item => {
+                                            const ItemIcon = pageIcon(item.path);
+                                            return (
+                                                <SidebarMenuSubItem key={item.path} className="before:hidden after:hidden">
+                                                    <SidebarMenuSubButton asChild isActive={leaf?.href === item.href} className="h-8 gap-2 rounded-lg px-2.5 text-[13px] text-slate-600 dark:text-slate-300 data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary">
+                                                        <Link href={item.href} title={item.title} aria-current={leaf?.href === item.href ? 'page' : undefined}>
+                                                            <ItemIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                            <span className="min-w-0 truncate">{item.title}</span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+                                            );
+                                        })}
                                     </SidebarMenuSub>
                                 </CollapsibleContent>
                             </SidebarMenuItem>

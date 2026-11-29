@@ -29,9 +29,9 @@ export default function Edit({
                 <CardContent className="p-6">
                     <div className="grid grid-cols-1 gap-6">
                         <Card className="shadow-sm">
-                            <CardHeader className="border-b bg-gray-50/50">
+                            <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5">
                                 <CardTitle className="text-base">{t('Profile Information')}</CardTitle>
-                                <p className="text-sm text-gray-600 mt-1">{t('Details about your personal information')}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300 mt-1">{t('Details about your personal information')}</p>
                             </CardHeader>
                             <CardContent className="p-6">
                                 <UpdateProfileInformationForm
@@ -56,9 +56,9 @@ export default function Edit({
                     {integrationFields.length > 0 && auth.user?.permissions?.includes('job-seeker-information') && (auth.user as any)?.type !== 'company' && (
                         <div className="mt-6">
                             <Card className="shadow-sm">
-                                <CardHeader className="border-b bg-gray-50/50">
+                                <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5">
                                     <CardTitle className="text-base">{t('Job Seeker Information')}</CardTitle>
-                                    <p className="text-sm text-gray-600 mt-1">{t('Complete your job seeker profile with this details')}</p>
+                                    <p className="text-sm text-gray-600 dark:text-slate-300 mt-1">{t('Complete your job seeker profile with this details')}</p>
                                 </CardHeader>
                                 <CardContent className="p-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

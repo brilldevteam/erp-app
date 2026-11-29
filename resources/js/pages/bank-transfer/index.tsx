@@ -89,9 +89,9 @@ export default function BankTransferIndex({ requests }: Props) {
 
     const getStatusBadge = (status: string) => {
         const variants = {
-            pending: 'px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-800',
-            approved: 'px-2 py-1 rounded-full text-sm bg-green-100 text-green-800',
-            rejected: 'px-2 py-1 rounded-full text-sm bg-red-100 text-red-800'
+            pending: 'px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            approved: 'px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            rejected: 'px-2 py-1 rounded-full text-sm bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
 
         return (
@@ -182,7 +182,7 @@ export default function BankTransferIndex({ requests }: Props) {
             render: (_: any, request: BankTransferRequest) => (
                 <div>
                     <div className="font-medium">{request.user?.name || '-'}</div>
-                    <div className="text-sm text-gray-500">{request.user?.email || '-'}</div>
+                    <div className="text-sm text-gray-500 dark:text-slate-400">{request.user?.email || '-'}</div>
                 </div>
             )
         },
@@ -227,7 +227,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                             size="sm"
                                             onClick={() => handleApprove(request)}
                                             disabled={processingId === request.id}
-                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                         >
                                             <Check className="h-4 w-4" />
                                         </Button>
@@ -243,7 +243,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                             size="sm"
                                             onClick={() => handleReject(request)}
                                             disabled={processingId === request.id}
-                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                         >
                                             <X className="h-4 w-4" />
                                         </Button>
@@ -260,7 +260,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => setViewingRequest(request)}
-                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                    className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                 >
                                     <Eye className="h-4 w-4" />
                                 </Button>
@@ -277,7 +277,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                         size="sm"
                                         onClick={() => setDeleteDialog({ isOpen: true, requestId: request.id })}
                                         disabled={processingId === request.id}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
@@ -303,7 +303,7 @@ export default function BankTransferIndex({ requests }: Props) {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -338,10 +338,10 @@ export default function BankTransferIndex({ requests }: Props) {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -354,7 +354,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('User Name')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User Name')}</label>
                                 <Input
                                     placeholder={t('Filter by user name')}
                                     value={filters.user_name}
@@ -396,7 +396,7 @@ export default function BankTransferIndex({ requests }: Props) {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={requests}
                         routeName="bank-transfer.index"
@@ -419,43 +419,43 @@ export default function BankTransferIndex({ requests }: Props) {
                         <div className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('User')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('User')}</Label>
                                     <div className="mt-1">
                                         <div className="font-medium">{viewingRequest.user?.name || '-'}</div>
-                                        <div className="text-sm text-gray-500">{viewingRequest.user?.email || '-'}</div>
+                                        <div className="text-sm text-gray-500 dark:text-slate-400">{viewingRequest.user?.email || '-'}</div>
                                     </div>
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('Plan')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Plan')}</Label>
                                     <div className="mt-1">
                                         <div className="font-medium">{viewingRequest.plan?.name || '-'}</div>
                                         {viewingRequest.request?.addon_name && (
-                                            <div className="text-sm text-gray-600 mt-1">
+                                            <div className="text-sm text-gray-600 dark:text-slate-300 mt-1">
                                                 {t('Add-on')}: {viewingRequest.request.addon_name}
                                             </div>
                                         )}
                                     </div>
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('Amount')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Amount')}</Label>
                                     <div className="mt-1 font-medium">{formatAdminCurrency(viewingRequest.price, pageProps)}</div>
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('Status')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Status')}</Label>
                                     <div className="mt-1">{getStatusBadge(viewingRequest.status)}</div>
                                 </div>
                             </div>
 
                             {viewingRequest.request?.coupon_code && (
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('Coupon Code')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Coupon Code')}</Label>
                                     <div className="mt-1 font-medium">{viewingRequest.request.coupon_code}</div>
                                 </div>
                             )}
 
                             {viewingRequest.attachment && (
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-500">{t('Payment Receipt')}</Label>
+                                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Payment Receipt')}</Label>
                                     <div className="mt-1">
                                         <Button
                                             variant="outline"
@@ -469,7 +469,7 @@ export default function BankTransferIndex({ requests }: Props) {
 
                                     {/* Add-on List */}
                                     <div className="mt-3">
-                                        <Label className="text-sm font-medium text-gray-500">{t('Add-ons')}</Label>
+                                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Add-ons')}</Label>
                                         <div className="mt-2">
                                             {(() => {
                                                 const requestData = typeof viewingRequest.request === 'string' ? JSON.parse(viewingRequest.request) : viewingRequest.request;
@@ -491,7 +491,7 @@ export default function BankTransferIndex({ requests }: Props) {
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <div className="text-sm text-gray-500">{t('No add-ons')}</div>
+                                                    <div className="text-sm text-gray-500 dark:text-slate-400">{t('No add-ons')}</div>
                                                 );
                                             })()}
                                         </div>

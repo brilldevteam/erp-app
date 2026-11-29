@@ -24,19 +24,19 @@ export default function TermsConditions({ termsSettings }: TermsConditionsProps)
                     <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
                         <FileText className="h-10 w-10 text-white" />
                     </div>
-                    <h1 className="text-5xl font-bold text-gray-900 mb-6">
+                    <h1 className="text-5xl font-bold text-gray-900 dark:text-slate-100 mb-6">
                         {t('Terms & Conditions')}
                     </h1>
-                    <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+                    <p className="text-xl text-gray-600 dark:text-slate-300 max-w-3xl mx-auto">
                         {t('Please read these terms and conditions carefully before using our appointment booking service.')}
                     </p>
                 </div>
             </section>
 
             {/* Content Section */}
-            <section className="py-16 bg-white">
+            <section className="py-16 bg-white dark:bg-card">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+                    <div className="bg-white dark:bg-card rounded-2xl shadow-xl overflow-hidden">
                         <div className="bg-gradient-to-r from-slate-800 to-slate-900 px-8 py-6">
                             <h2 className="text-2xl font-bold text-white">{t('Legal Terms')}</h2>
                         </div>
@@ -51,7 +51,7 @@ export default function TermsConditions({ termsSettings }: TermsConditionsProps)
                             ) : (
                                 <div className="text-center py-12">
                                     <FileText className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                                    <p className="text-gray-500 text-lg">{t('Terms and conditions content is not available at the moment.')}</p>
+                                    <p className="text-gray-500 dark:text-slate-400 text-lg">{t('Terms and conditions content is not available at the moment.')}</p>
                                 </div>
                             )}
                         </div>

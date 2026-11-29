@@ -76,15 +76,15 @@ export default function Voucher() {
     const vendorEmail = displayEmail(payment.vendor_details?.primary_email, payment.vendor_details?.contact_person_email, payment.vendor?.email);
 
     return (
-        <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
+        <div className="min-h-screen bg-slate-100 dark:bg-white/5 py-6 print:bg-white print:py-0">
             <Head title={t('Vendor Payment Voucher')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 print:hidden">
-                    <div className="rounded-lg bg-white p-6 shadow-lg">
+                    <div className="rounded-lg bg-white dark:bg-card p-6 shadow-lg">
                         <div className="flex items-center gap-3">
                             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
@@ -97,14 +97,14 @@ export default function Voucher() {
                 </Button>
             </div>
 
-            <div className="vendor-payment-voucher relative mx-auto min-h-[10.5in] max-w-4xl overflow-hidden bg-white p-12 text-sm text-slate-900 shadow-sm print:shadow-none">
+            <div className="vendor-payment-voucher relative mx-auto min-h-[10.5in] max-w-4xl overflow-hidden bg-white dark:bg-card p-12 text-sm text-slate-900 dark:text-slate-100 shadow-sm print:shadow-none">
                 <div className="absolute left-0 top-0 h-10 w-10" style={{ borderTop: `40px solid ${color}`, borderRight: '40px solid transparent' }} />
 
                 <header className="flex items-start justify-between gap-8 border-b pb-12">
                     <div className="pt-14">
                         <h1 className="font-serif text-3xl font-bold uppercase tracking-wide">{t('PAYMENT')}</h1>
                         {config.documentDetails.showDocumentNumber && (
-                            <p className="mt-2 text-base text-slate-500">{payment.payment_number || `Payment#${payment.id}`}</p>
+                            <p className="mt-2 text-base text-slate-500 dark:text-slate-400">{payment.payment_number || `Payment#${payment.id}`}</p>
                         )}
                     </div>
                     <div className="text-right">
@@ -119,13 +119,13 @@ export default function Voucher() {
                 <section className="grid grid-cols-1 gap-12 border-b py-12 md:grid-cols-[1fr_1.1fr]">
                     <div className="space-y-10 md:border-r md:pr-12">
                         <div>
-                            <div className="font-serif text-base font-semibold text-slate-600">{t('Amount Paid')}</div>
-                            <div className="mt-5 font-serif text-5xl font-bold leading-none text-slate-900">{formatCurrency(payment.payment_amount, pageProps)}</div>
+                            <div className="font-serif text-base font-semibold text-slate-600 dark:text-slate-300">{t('Amount Paid')}</div>
+                            <div className="mt-5 font-serif text-5xl font-bold leading-none text-slate-900 dark:text-slate-100">{formatCurrency(payment.payment_amount, pageProps)}</div>
                         </div>
                         <div>
-                            <div className="font-serif text-base font-semibold text-slate-600">{t('Paid To')}</div>
+                            <div className="font-serif text-base font-semibold text-slate-600 dark:text-slate-300">{t('Paid To')}</div>
                             <div className="mt-4 font-semibold" style={{ color }}>{payment.vendor?.name || '-'}</div>
-                            {vendorEmail && <div className="mt-1 text-slate-500">{vendorEmail}</div>}
+                            {vendorEmail && <div className="mt-1 text-slate-500 dark:text-slate-400">{vendorEmail}</div>}
                         </div>
                     </div>
 
@@ -146,12 +146,12 @@ export default function Voucher() {
                     <div className="mt-20 flex justify-end">
                         <div className="w-56 text-center">
                             {signature && <img src={getImagePath(String(signature), pageProps)} alt="Signature" className="mx-auto mb-2 max-h-20 max-w-48 object-contain" />}
-                            <div className="border-t pt-3 font-serif text-slate-600">{documentTemplate.signature_text || t('Authorized Signature')}</div>
+                            <div className="border-t pt-3 font-serif text-slate-600 dark:text-slate-300">{documentTemplate.signature_text || t('Authorized Signature')}</div>
                         </div>
                     </div>
                 )}
 
-                {config.footer.footerText && <div className="mt-10 border-t pt-4 text-center text-slate-500">{config.footer.footerText}</div>}
+                {config.footer.footerText && <div className="mt-10 border-t pt-4 text-center text-slate-500 dark:text-slate-400">{config.footer.footerText}</div>}
             </div>
         </div>
     );
@@ -161,15 +161,15 @@ function MissingPaymentTemplateNotice() {
     const { t } = useTranslation();
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+        <div className="flex min-h-screen items-center justify-center bg-slate-100 dark:bg-white/5 p-6">
             <Head title={t('Payment Template Required')} />
-            <div className="max-w-lg rounded-lg bg-white p-8 text-center shadow-sm">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+            <div className="max-w-lg rounded-lg bg-white dark:bg-card p-8 text-center shadow-sm">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
                     <FileText className="h-7 w-7" />
                 </div>
-                <h1 className="text-xl font-bold text-slate-900">{t('Payment template required')}</h1>
-                <p className="mt-3 text-slate-600">{t('Please create an active Payment template before downloading vendor payment vouchers.')}</p>
-                <p className="mt-2 text-sm text-slate-500">{t('Go to Templates, create a template, and select Type as Payment.')}</p>
+                <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t('Payment template required')}</h1>
+                <p className="mt-3 text-slate-600 dark:text-slate-300">{t('Please create an active Payment template before downloading vendor payment vouchers.')}</p>
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{t('Go to Templates, create a template, and select Type as Payment.')}</p>
                 <a href={route('document-templates.create')} className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90">
                     {t('Create Payment Template')}
                 </a>
@@ -181,8 +181,8 @@ function MissingPaymentTemplateNotice() {
 function PaymentDetail({ label, value }: { label: string; value: React.ReactNode }) {
     return (
         <div className="grid grid-cols-2 gap-6">
-            <div className="font-serif text-base text-slate-500">{label}</div>
-            <div className="font-semibold text-slate-900">{value}</div>
+            <div className="font-serif text-base text-slate-500 dark:text-slate-400">{label}</div>
+            <div className="font-semibold text-slate-900 dark:text-slate-100">{value}</div>
         </div>
     );
 }
@@ -190,8 +190,8 @@ function PaymentDetail({ label, value }: { label: string; value: React.ReactNode
 function Section({ title, content }: { title: string; content: string }) {
     return (
         <section className="mt-8 max-w-2xl">
-            <h2 className="font-serif text-base font-semibold text-slate-700">{title}</h2>
-            <p className="mt-2 whitespace-pre-line text-slate-600">{content}</p>
+            <h2 className="font-serif text-base font-semibold text-slate-700 dark:text-slate-300">{title}</h2>
+            <p className="mt-2 whitespace-pre-line text-slate-600 dark:text-slate-300">{content}</p>
         </section>
     );
 }

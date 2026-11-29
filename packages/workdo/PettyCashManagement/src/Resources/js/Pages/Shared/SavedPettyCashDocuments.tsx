@@ -24,8 +24,8 @@ export default function SavedPettyCashDocuments({ type, recordId, attachments, c
     const [removing, setRemoving] = useState(false);
 
     return <div className="mt-6 space-y-3 border-t pt-6">
-        <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-            <Paperclip className="h-4 w-4 text-gray-500" />{t('Supporting Documents')}
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-slate-100">
+            <Paperclip className="h-4 w-4 text-gray-500 dark:text-slate-400" />{t('Supporting Documents')}
         </h3>
         {attachments.length === 0 && <div className="text-sm text-muted-foreground">{t('No attachments')}</div>}
         {attachments.map(file => <div key={file.id} className="flex flex-wrap items-center gap-2 border-b py-2 text-sm">
@@ -43,7 +43,7 @@ export default function SavedPettyCashDocuments({ type, recordId, attachments, c
                 if (!window.confirm(t('Remove this supporting document?'))) return;
                 setRemoving(true);
                 router.delete(route('petty-cash-management.attachments.destroy', file.id), { preserveScroll: true, preserveState: true, onFinish: () => setRemoving(false) });
-            }}><Trash2 className="h-4 w-4 text-red-600" /></Button>}
+            }}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" /></Button>}
         </div>)}
         {canAttach && <div className="space-y-3">
             <PettyCashDocuments files={data.attachments} onChange={files => { clearErrors(); setData('attachments', files); }} errors={errors} existingCount={attachments.length} disabled={processing || removing} />

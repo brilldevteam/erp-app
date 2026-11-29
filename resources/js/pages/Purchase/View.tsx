@@ -130,7 +130,7 @@ export default function View() {
                                     </div>
                                     <div className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-4">
                                         <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={`text-right ${new Date(invoice.due_date) < new Date() ? 'text-red-600' : ''}`}>
+                                        <span className={`text-right ${new Date(invoice.due_date) < new Date() ? 'text-red-600 dark:text-red-300' : ''}`}>
                                             {formatDate(invoice.due_date)}
                                         </span>
                                     </div>
@@ -145,7 +145,7 @@ export default function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-5 rounded bg-blue-50 p-4">
+                                <div className="mt-5 rounded bg-blue-50 dark:bg-blue-950/40 p-4">
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="flex flex-wrap gap-2">
                                             {auth.user?.permissions?.includes('download-purchase-invoices') && (
@@ -185,7 +185,7 @@ export default function View() {
                                             )}
                                         </div>
                                         <div className="shrink-0 whitespace-nowrap text-left xl:text-right">
-                                            <div className="text-xl font-bold text-blue-600" dir="ltr">{balanceDue}</div>
+                                            <div className="text-xl font-bold text-blue-600 dark:text-blue-300" dir="ltr">{balanceDue}</div>
                                             <div className="text-sm text-muted-foreground">{t('Balance Due')}</div>
                                         </div>
                                     </div>
@@ -361,7 +361,7 @@ export default function View() {
                                 {invoice.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{money(invoice.discount_amount)}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{money(invoice.discount_amount)}</span>
                                     </div>
                                 )}
                                 {invoice.tax_amount > 0 && (
@@ -379,7 +379,7 @@ export default function View() {
                                 {invoice.paid_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Paid Amount')}</span>
-                                        <span className="font-medium text-green-600">{money(invoice.paid_amount)}</span>
+                                        <span className="font-medium text-green-600 dark:text-green-300">{money(invoice.paid_amount)}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between">

@@ -29,7 +29,7 @@ export default function Index() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-gray-600 mb-4">{t('View detailed lead analytics and reports')}</p>
+                        <p className="text-gray-600 dark:text-slate-300 mb-4">{t('View detailed lead analytics and reports')}</p>
                         <Button variant="outline" size="sm">
                             {t('View Reports')}
                         </Button>
@@ -46,7 +46,7 @@ export default function Index() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-gray-600 mb-4">{t('View detailed deal analytics and reports')}</p>
+                        <p className="text-gray-600 dark:text-slate-300 mb-4">{t('View detailed deal analytics and reports')}</p>
                         <Button variant="outline" size="sm">
                             {t('View Reports')}
                         </Button>

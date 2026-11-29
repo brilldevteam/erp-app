@@ -92,43 +92,43 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
 
             {stats && (
                 <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-                        <Card className="overflow-hidden border-slate-200/80 bg-white">
+                        <Card className="overflow-hidden border-slate-200/80 dark:border-white/10 bg-white dark:bg-card">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500">{t('Accounts Receivable')}</CardTitle>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-orange-700"><ReceiptText className="h-[18px] w-[18px]" /></span>
+                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">{t('Accounts Receivable')}</CardTitle>
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300"><ReceiptText className="h-[18px] w-[18px]" /></span>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-semibold text-slate-950">{formatCurrency(stats.accounts_receivable || 0)}</div>
+                                <div className="text-3xl font-semibold text-slate-950 dark:text-slate-100">{formatCurrency(stats.accounts_receivable || 0)}</div>
                                 <p className="mt-1 text-xs text-slate-400">{formatCurrency(stats.receivables_due || 0)} {t('overdue')}</p>
                             </CardContent>
                         </Card>
-                        <Card className="overflow-hidden border-slate-200/80 bg-white">
+                        <Card className="overflow-hidden border-slate-200/80 dark:border-white/10 bg-white dark:bg-card">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500">{t('Accounts Payable')}</CardTitle>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Landmark className="h-[18px] w-[18px]" /></span>
+                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">{t('Accounts Payable')}</CardTitle>
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"><Landmark className="h-[18px] w-[18px]" /></span>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-semibold text-slate-950">{formatCurrency(stats.accounts_payable || 0)}</div>
+                                <div className="text-3xl font-semibold text-slate-950 dark:text-slate-100">{formatCurrency(stats.accounts_payable || 0)}</div>
                                 <p className="mt-1 text-xs text-slate-400">{formatCurrency(stats.payables_due || 0)} {t('overdue')}</p>
                             </CardContent>
                         </Card>
-                        <Card className="overflow-hidden border-slate-200/80 bg-white">
+                        <Card className="overflow-hidden border-slate-200/80 dark:border-white/10 bg-white dark:bg-card">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500">{t('Cash Balance')}</CardTitle>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><Banknote className="h-[18px] w-[18px]" /></span>
+                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">{t('Cash Balance')}</CardTitle>
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300"><Banknote className="h-[18px] w-[18px]" /></span>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-semibold text-slate-950">{formatCurrency(stats.cash_balance || 0)}</div>
+                                <div className="text-3xl font-semibold text-slate-950 dark:text-slate-100">{formatCurrency(stats.cash_balance || 0)}</div>
                                 <p className="mt-1 text-xs text-slate-400">{t('Cash and petty cash')}</p>
                             </CardContent>
                         </Card>
-                        <Card className="overflow-hidden border-slate-200/80 bg-white">
+                        <Card className="overflow-hidden border-slate-200/80 dark:border-white/10 bg-white dark:bg-card">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500">{t('Bank Balance')}</CardTitle>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><WalletCards className="h-[18px] w-[18px]" /></span>
+                                <CardTitle className="text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">{t('Bank Balance')}</CardTitle>
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300"><WalletCards className="h-[18px] w-[18px]" /></span>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-semibold text-slate-950">{formatCurrency(stats.bank_balance || 0)}</div>
+                                <div className="text-3xl font-semibold text-slate-950 dark:text-slate-100">{formatCurrency(stats.bank_balance || 0)}</div>
                                 <p className="mt-1 text-xs text-slate-400">{t('Active checking and savings')}</p>
                             </CardContent>
                         </Card>
@@ -140,7 +140,7 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                     <Card>
                         <CardHeader className="flex-row items-start justify-between space-y-0 pb-2">
                             <div><CardTitle className="text-base">{t('Customer payment trend')}</CardTitle><p className="mt-1 text-xs text-slate-400">{t('Received during the last 6 months')}</p></div>
-                            <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">6 months</span>
+                            <span className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">6 months</span>
                         </CardHeader>
                         <CardContent>
                             <CustomerPaymentChart data={monthlyCustomerPayments} />
@@ -151,7 +151,7 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                         <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-base">{t('Recent Revenue')}</CardTitle>
-                                <span className="text-xs text-gray-500">{t('Last 5 days')}</span>
+                                <span className="text-xs text-gray-500 dark:text-slate-400">{t('Last 5 days')}</span>
                             </CardHeader>
                             <CardContent>
                                 <div className="max-h-80 overflow-y-auto space-y-3">
@@ -159,10 +159,10 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                                         <div key={revenue.id} className="flex justify-between items-center p-3 rounded-lg border">
                                             <div>
                                                 <p className="font-medium text-sm">{revenue.title}</p>
-                                                <p className="text-xs text-gray-600">{revenue.description}</p>
-                                                <p className="text-xs text-gray-500">{formatDate(revenue.date)}</p>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300">{revenue.description}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(revenue.date)}</p>
                                             </div>
-                                            <div className="text-green-600 font-bold">{formatCurrency(revenue.amount)}</div>
+                                            <div className="text-green-600 dark:text-green-300 font-bold">{formatCurrency(revenue.amount)}</div>
                                         </div>
                                     ))}
                                 </div>
@@ -175,7 +175,7 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                     <Card>
                         <CardHeader className="flex-row items-start justify-between space-y-0 pb-2">
                             <div><CardTitle className="text-base">{t('Vendor payment activity')}</CardTitle><p className="mt-1 text-xs text-slate-400">{t('Paid during the last 6 months')}</p></div>
-                            <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">6 months</span>
+                            <span className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">6 months</span>
                         </CardHeader>
                         <CardContent>
                             <VendorPaymentChart data={monthlyVendorPayments} />
@@ -186,7 +186,7 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                         <Card>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-base">{t('Recent Expenses')}</CardTitle>
-                                <span className="text-xs text-gray-500">{t('Last 5 days')}</span>
+                                <span className="text-xs text-gray-500 dark:text-slate-400">{t('Last 5 days')}</span>
                             </CardHeader>
                             <CardContent>
                                 <div className="max-h-80 overflow-y-auto space-y-3">
@@ -194,10 +194,10 @@ export default function AccountIndex({ message, stats, monthlyVendorPayments, mo
                                         <div key={expense.id} className="flex justify-between items-center p-3 rounded-lg border">
                                             <div>
                                                 <p className="font-medium text-sm">{expense.title}</p>
-                                                <p className="text-xs text-gray-600">{expense.description}</p>
-                                                <p className="text-xs text-gray-500">{formatDate(expense.date)}</p>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300">{expense.description}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(expense.date)}</p>
                                             </div>
-                                            <div className="text-red-600 font-bold">{formatCurrency(expense.amount)}</div>
+                                            <div className="text-red-600 dark:text-red-300 font-bold">{formatCurrency(expense.amount)}</div>
                                         </div>
                                     ))}
                                 </div>

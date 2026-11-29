@@ -43,7 +43,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
         return (
             <div className="space-y-4">
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Recipient Type')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Recipient Type')}</Label>
                     <RadioGroup
                         value={config.recipient_type || 'custom'}
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
@@ -62,7 +62,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <Label className="text-sm font-medium text-gray-700">{t('Email')}</Label>
+                        <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Email')}</Label>
                         {config.recipient_type === 'staff' ? (
                             <Select
                                 value={config.to || ''}
@@ -97,7 +97,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
         return (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Slack Webhook URL')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Slack Webhook URL')}</Label>
                     <Input
                         type="url"
                         value={config.webhook_url || ''}
@@ -113,7 +113,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
         return (
             <div className="space-y-4">
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Recipient Type')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Recipient Type')}</Label>
                     <RadioGroup
                         value={config.recipient_type || 'custom'}
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
@@ -134,7 +134,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                     <div>
                         {config.recipient_type === 'staff' ? (
                             <div>
-                                <Label className="text-sm font-medium text-gray-700">{t('Mobile Number')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Mobile Number')}</Label>
                                 <Select
                                     value={config.mobile_number || ''}
                                     onValueChange={(value) => onConfigChange('mobile_number', value)}
@@ -168,7 +168,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
         return (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Telegram Access Token')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Telegram Access Token')}</Label>
                     <Input
                         type="text"
                         value={config.access_token || ''}
@@ -177,7 +177,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                     />
                 </div>
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Telegram ChatID')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Telegram ChatID')}</Label>
                     <Input
                         type="text"
                         value={config.chat_id || ''}
@@ -193,7 +193,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
         return (
             <div className="space-y-4">
                 <div>
-                    <Label className="text-sm font-medium text-gray-700">{t('Recipient Type')}</Label>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Recipient Type')}</Label>
                     <RadioGroup
                         value={config.recipient_type || 'custom'}
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
@@ -212,7 +212,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <Label className="text-sm font-medium text-gray-700">{t('WhatsApp Access Token')}</Label>
+                        <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('WhatsApp Access Token')}</Label>
                         <Input
                             type="text"
                             value={config.access_token || ''}
@@ -221,7 +221,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                         />
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-700">{t('Phone Number ID')}</Label>
+                        <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Phone Number ID')}</Label>
                         <Input
                             type="text"
                             value={config.phone_number_id || ''}
@@ -232,7 +232,7 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                     <div>
                         {config.recipient_type === 'staff' ? (
                             <div>
-                                <Label className="text-sm font-medium text-gray-700">{t('Mobile Number')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Mobile Number')}</Label>
                                 <Select
                                     value={config.mobile_number || ''}
                                     onValueChange={(value) => onConfigChange('mobile_number', value)}

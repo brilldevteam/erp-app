@@ -39,10 +39,10 @@ const StripePayment: React.FC<StripePaymentProps> = ({ stripe_session, stripe_ke
     return (
         <>
             <Head title={t('Stripe Payment')} />
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
+            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-white/5">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">{t('Redirecting to Stripe...')}</p>
+                    <p className="text-gray-600 dark:text-slate-300">{t('Redirecting to Stripe...')}</p>
                 </div>
             </div>
         </>

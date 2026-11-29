@@ -106,7 +106,7 @@ export default function Index() {
             key: 'image',
             header: t('Image'),
             render: (value: string) => (
-                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 border flex items-center justify-center">
                     {value ? (
                         <img
                             src={getImagePath(value)}
@@ -174,7 +174,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-assets') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -186,7 +186,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-assets') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -259,7 +259,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -299,10 +299,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
                                 <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Categorys')} />
@@ -362,7 +362,7 @@ export default function Index() {
                                             {/* Header */}
                                             <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex-shrink-0">
+                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 border flex-shrink-0">
                                                         {asset.image ? (
                                                             <img
                                                                 src={getImagePath(asset.image)}
@@ -376,7 +376,7 @@ export default function Index() {
                                                         )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{asset.name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{asset.name}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -405,18 +405,18 @@ export default function Index() {
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-gray-50 rounded-lg p-3">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                     <div className="space-y-2 text-xs">
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Unit Price')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Unit Price')}:</span>
                                                             <span className="font-medium">{asset.unit_price ? formatCurrency(asset.unit_price) : '-'}</span>
                                                         </div>
                                                         <div className="flex justify-between border-t pt-2 mt-2">
-                                                            <span className="text-gray-600 font-medium">{t('Purchase Cost')}:</span>
-                                                            <span className="font-bold text-green-600">{asset.purchase_cost ? formatCurrency(asset.purchase_cost) : '-'}</span>
+                                                            <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Purchase Cost')}:</span>
+                                                            <span className="font-bold text-green-600 dark:text-green-300">{asset.purchase_cost ? formatCurrency(asset.purchase_cost) : '-'}</span>
                                                         </div>
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Purchase Date')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Purchase Date')}:</span>
                                                             <span className="font-medium">{asset.purchase_date ? formatDate(asset.purchase_date) : '-'}</span>
                                                         </div>
                                                     </div>
@@ -424,12 +424,12 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-assets') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -441,7 +441,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-assets') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -457,7 +457,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(asset.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -489,7 +489,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={assets || { data: [], links: [], meta: {} }}
                         routeName="assets.assets.index"

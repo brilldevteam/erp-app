@@ -101,27 +101,27 @@ export default function Addons(props: AddonsProps) {
 
             <Header settings={settings} />
 
-            <main className="min-h-screen bg-gray-50 py-10">
+            <main className="min-h-screen bg-gray-50 dark:bg-white/5 py-10">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
-                        <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-6">
+                        <h1 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 mb-6">
                             {addonSettings.title || 'Premium Addons'}
                         </h1>
-                        <p className="text-xl text-slate-700 max-w-3xl mx-auto mb-8">
+                        <p className="text-xl text-slate-700 dark:text-slate-300 max-w-3xl mx-auto mb-8">
                             {addonSettings.subtitle || 'Extend your wazely.io with powerful premium modules designed to enhance your business operations'}
                         </p>
-                        <div className="text-sm text-slate-500">
+                        <div className="text-sm text-slate-500 dark:text-slate-400">
                             {t('Showing')} {addons.data.length} {t('of')} {addons.total} {t('addons')}
                         </div>
                     </div>
 
                     {/* Filters */}
                     {(addonSettings.show_search !== false || addonSettings.show_category !== false || addonSettings.show_price !== false || addonSettings.show_sort !== false) && (
-                        <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
+                        <div className="bg-white dark:bg-card rounded-lg shadow-sm border p-6 mb-8">
                             <div className="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-5 gap-4 items-end">
                                 {addonSettings.show_search !== false && (
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">{t('Search')}</label>
+                                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('Search')}</label>
                                         <div className="relative">
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
                                             <Input
@@ -137,7 +137,7 @@ export default function Addons(props: AddonsProps) {
 
                                 {addonSettings.show_price !== false && (
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">{t("Price")}</label>
+                                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t("Price")}</label>
                                         <Select value={priceFilter} onValueChange={setPriceFilter}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={t("All Prices")} />
@@ -154,7 +154,7 @@ export default function Addons(props: AddonsProps) {
                                 )}
 
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-2">{t('Price Type')}</label>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('Price Type')}</label>
                                     <Select value={priceType} onValueChange={setPriceType}>
                                         <SelectTrigger>
                                             <SelectValue />
@@ -168,7 +168,7 @@ export default function Addons(props: AddonsProps) {
 
                                 {addonSettings.show_sort !== false && (
                                     <div>
-                                        <label className="block text-sm font-medium text-slate-700 mb-2">{t('Sort By')}</label>
+                                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('Sort By')}</label>
                                         <Select value={sortBy} onValueChange={setSortBy}>
                                             <SelectTrigger>
                                                 <SelectValue />
@@ -250,13 +250,13 @@ export default function Addons(props: AddonsProps) {
 
                     {addons.data.length === 0 && (
                         <div className="text-center py-16">
-                            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center">
                                 <svg className="w-12 h-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                 </svg>
                             </div>
-                            <h3 className="text-xl font-semibold text-slate-900 mb-2">{t('No Addons Available')}</h3>
-                            <p className="text-slate-700">{addonSettings.empty_message || t('Check back later for new premium addons and modules.')}</p>
+                            <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">{t('No Addons Available')}</h3>
+                            <p className="text-slate-700 dark:text-slate-300">{addonSettings.empty_message || t('Check back later for new premium addons and modules.')}</p>
                         </div>
                     )}
                 </div>

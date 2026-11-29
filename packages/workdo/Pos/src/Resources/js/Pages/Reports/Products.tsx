@@ -38,54 +38,54 @@ export default function ProductsReport({ productData }: ProductsReportProps) {
             <div className="space-y-6">
                 {/* Summary Cards */}
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60">
                         <div className="absolute top-2 right-2">
-                            <Package className="h-5 w-5 text-blue-700 opacity-80" />
+                            <Package className="h-5 w-5 text-blue-700 dark:text-blue-300 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-blue-700">{productData?.length || 0}</div>
+                            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{productData?.length || 0}</div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-blue-700">{t('Total Products')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Total Products')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60">
                         <div className="absolute top-2 right-2">
-                            <TrendingUp className="h-5 w-5 text-green-700 opacity-80" />
+                            <TrendingUp className="h-5 w-5 text-green-700 dark:text-green-300 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-green-700">
+                            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
                                 {formatCurrency(productData?.reduce((sum, p) => sum + p.total_revenue, 0) || 0)}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-green-700">{t('Total Revenue')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Total Revenue')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60">
                         <div className="absolute top-2 right-2">
-                            <PieChart className="h-5 w-5 text-purple-700 opacity-80" />
+                            <PieChart className="h-5 w-5 text-purple-700 dark:text-purple-300 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-purple-700">
+                            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
                                 {productData?.reduce((sum, p) => sum + p.total_quantity, 0) || 0}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-purple-700">{t('Total Quantity')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Total Quantity')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60">
                         <div className="absolute top-2 right-2">
-                            <BarChart3 className="h-5 w-5 text-orange-700 opacity-80" />
+                            <BarChart3 className="h-5 w-5 text-orange-700 dark:text-orange-300 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-orange-700">
+                            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
                                 {productData?.reduce((sum, p) => sum + p.total_orders, 0) || 0}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-orange-700">{t('Total Orders')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Total Orders')}</CardTitle>
                         </CardContent>
                     </Card>
                 </div>
@@ -180,9 +180,9 @@ export default function ProductsReport({ productData }: ProductsReportProps) {
 
                 {/* Data Table */}
                 <Card className="shadow-sm">
-                    <CardHeader className="p-6 border-b bg-gray-50/50">
+                    <CardHeader className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                         <CardTitle className="text-lg flex items-center gap-2">
-                            <Package className="h-5 w-5 text-blue-600" />
+                            <Package className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                             {t('Product Performance Report')}
                         </CardTitle>
                     </CardHeader>

@@ -71,10 +71,10 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
@@ -82,7 +82,7 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
@@ -104,25 +104,25 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
             <CardContent className="p-0">
                 {data ? (
                     <>
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="text-center p-4 bg-white rounded-lg border">
-                                    <p className="text-xs font-medium text-gray-600 mb-1">{t('Beginning Cash')}</p>
+                                <div className="text-center p-4 bg-white dark:bg-card rounded-lg border">
+                                    <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Beginning Cash')}</p>
                                     <p className="text-lg font-bold">{formatCurrency(data.beginning_cash)}</p>
                                 </div>
-                                <div className="text-center p-4 bg-white rounded-lg border">
-                                    <p className="text-xs font-medium text-gray-600 mb-1">{t('Net Cash Flow')}</p>
+                                <div className="text-center p-4 bg-white dark:bg-card rounded-lg border">
+                                    <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Net Cash Flow')}</p>
                                     <p className="text-lg font-bold">{formatCurrency(data.net_cash_flow)}</p>
                                 </div>
-                                <div className="text-center p-4 bg-white rounded-lg border">
-                                    <p className="text-xs font-medium text-gray-600 mb-1">{t('Ending Cash')}</p>
+                                <div className="text-center p-4 bg-white dark:bg-card rounded-lg border">
+                                    <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Ending Cash')}</p>
                                     <p className="text-lg font-bold">{formatCurrency(data.ending_cash)}</p>
                                 </div>
                             </div>
                         </div>
                         <div className="p-6">
                             <div className="space-y-6">
-                                <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-lg">
                                     <h4 className="font-bold mb-3 text-base">{t('Cash Flow from Operating Activities')}</h4>
                                     <div className="flex justify-between py-2">
                                         <p className="text-sm">{t('Net cash from operations')}</p>
@@ -130,7 +130,7 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
                                     </div>
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-lg">
                                     <h4 className="font-bold mb-3 text-base">{t('Cash Flow from Investing Activities')}</h4>
                                     <div className="flex justify-between py-2">
                                         <p className="text-sm">{t('Net cash from investing')}</p>
@@ -138,7 +138,7 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
                                     </div>
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="bg-gray-50 dark:bg-white/5 p-4 rounded-lg">
                                     <h4 className="font-bold mb-3 text-base">{t('Cash Flow from Financing Activities')}</h4>
                                     <div className="flex justify-between py-2">
                                         <p className="text-sm">{t('Net cash from financing')}</p>
@@ -146,7 +146,7 @@ export default function CashFlow({ financialYear }: CashFlowProps) {
                                     </div>
                                 </div>
 
-                                <div className="flex justify-between py-4 border-t-2 border-gray-300 font-bold text-lg">
+                                <div className="flex justify-between py-4 border-t-2 border-gray-300 dark:border-white/10 font-bold text-lg">
                                     <p>{t('Net Increase/Decrease in Cash')}</p>
                                     <p>{formatCurrency(data.net_cash_flow)}</p>
                                 </div>

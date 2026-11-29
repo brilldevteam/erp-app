@@ -139,7 +139,7 @@ export default function Index() {
             header: t('Status'),
             render: (_: any, depreciation: AssetDepreciation) => (
                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    depreciation.is_fully_depreciated ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                    depreciation.is_fully_depreciated ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                 }`}>
                     {depreciation.is_fully_depreciated ? t('Fully Depreciated') : t('Active')}
                 </span>
@@ -153,7 +153,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('edit-asset-depreciation') && (
                         <Tooltip key={`edit-${depreciation.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', depreciation)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', depreciation)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -211,7 +211,7 @@ export default function Index() {
             <Head title={t('Depreciation')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -250,10 +250,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Method')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Method')}</label>
                                 <Select value={filters.depreciation_method} onValueChange={(value) => setFilters({...filters, depreciation_method: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by method')} />
@@ -267,7 +267,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Start Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
                                 <DatePicker
                                     value={filters.start_date}
                                     onChange={(value) => setFilters({...filters, start_date: value || ''})}
@@ -322,7 +322,7 @@ export default function Index() {
                                                         <TrendingDown className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{depreciation.asset?.name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{depreciation.asset?.name}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -348,42 +348,42 @@ export default function Index() {
                                                     <div className="text-xs min-w-0 text-end">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide text-end">{t('Status')}</p>
                                                         <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            depreciation.is_fully_depreciated ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                                                            depreciation.is_fully_depreciated ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                                                         }`}>
                                                             {depreciation.is_fully_depreciated ? t('Fully Depreciated') : t('Active')}
                                                         </span>
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-gray-50 rounded-lg p-3">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                     <div className="space-y-2 text-xs">
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Salvage Value')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Salvage Value')}:</span>
                                                             <span className="font-medium">{formatCurrency(depreciation.salvage_value || 0)}</span>
                                                         </div>
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Annual Depreciation')}:</span>
-                                                            <span className="font-medium text-red-600">{formatCurrency(depreciation.annual_depreciation)}</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Annual Depreciation')}:</span>
+                                                            <span className="font-medium text-red-600 dark:text-red-300">{formatCurrency(depreciation.annual_depreciation)}</span>
                                                         </div>
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Accumulated')}:</span>
-                                                            <span className="font-medium text-orange-600">{formatCurrency(depreciation.accumulated_depreciation || 0)}</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Accumulated')}:</span>
+                                                            <span className="font-medium text-orange-600 dark:text-orange-300">{formatCurrency(depreciation.accumulated_depreciation || 0)}</span>
                                                         </div>
                                                         <div className="flex justify-between border-t pt-2 mt-2">
-                                                            <span className="text-gray-600 font-medium">{t('Book Value')}:</span>
-                                                            <span className="font-bold text-green-600">{formatCurrency(depreciation.book_value)}</span>
+                                                            <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Book Value')}:</span>
+                                                            <span className="font-bold text-green-600 dark:text-green-300">{formatCurrency(depreciation.book_value)}</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('edit-asset-depreciation') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', depreciation)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', depreciation)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -397,7 +397,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(depreciation.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -427,7 +427,7 @@ export default function Index() {
                 </CardContent>
 
                 {depreciations.data && (
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={depreciations}
                             routeName="assets.asset-depreciation.index"

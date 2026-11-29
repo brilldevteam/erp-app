@@ -61,12 +61,12 @@ export default function Footer({ data, getSectionData, updateSectionData, update
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-100 rounded-lg">
-                                <Layers className="h-5 w-5 text-blue-600" />
+                            <div className="p-2 bg-blue-100 dark:bg-blue-950/40 rounded-lg">
+                                <Layers className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Footer Content')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Footer information and links')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Footer information and links')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export default function Footer({ data, getSectionData, updateSectionData, update
                             deleteTooltipText={t('Delete Navigation Section')}
                             minItems={0}
                             renderCustomField={(item, index, updateItem) => (
-                                <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                                <div className="mt-4 p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
                                     <Label className="text-sm font-medium">{t('Section Links')}</Label>
                                     <div className="mt-2">
                                         <Repeater

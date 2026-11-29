@@ -113,13 +113,13 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            'pending': 'bg-yellow-100 text-yellow-800',
-            'approved': 'bg-green-100 text-green-800',
-            'reject': 'bg-red-100 text-red-800',
-            'complete': 'bg-blue-100 text-blue-800'
+            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
         };
         return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800'}`}>
+            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
                 {t(status)}
             </span>
         );
@@ -132,7 +132,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, callback: AppointmentCallback) =>
                 auth.user?.permissions?.includes('view-appointment-callbacks') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => {
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => {
                         setSelectedCallback(callback);
                         setShowDetailModal(true);
                     }}>{value || '-'}</span>
@@ -192,7 +192,7 @@ export default function Index() {
                                             setSelectedCallback(callback);
                                             setShowDetailModal(true);
                                         }}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -236,7 +236,7 @@ export default function Index() {
             <Head title={t('Appointment Callbacks')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -275,10 +275,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -292,7 +292,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Start Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
                                 <DatePicker
                                     value={filters.date_from}
                                     onChange={(value) => setFilters({...filters, date_from: value})}
@@ -300,7 +300,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('End Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('End Date')}</label>
                                 <DatePicker
                                     value={filters.date_to}
                                     onChange={(value) => setFilters({...filters, date_to: value})}
@@ -354,9 +354,9 @@ export default function Index() {
                                                         <CalendarDays className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{callback.schedule?.name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{callback.schedule?.name}</h3>
                                                         {auth.user?.permissions?.includes('view-appointment-callbacks') ? (
-                                                            <p className="text-xs text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => {
+                                                            <p className="text-xs text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => {
                                                                 setSelectedCallback(callback);
                                                                 setShowDetailModal(true);
                                                             }}>#{callback.unique_code || callback.id}</p>
@@ -387,10 +387,10 @@ export default function Index() {
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Date & Time')}</p>
                                                         <div className="flex flex-wrap gap-1">
-                                                            <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
+                                                            <span className="px-2 py-1 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 rounded-full text-xs">
                                                                 {formatDate(callback.date)}
                                                             </span>
-                                                            <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
+                                                            <span className="px-2 py-1 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 rounded-full text-xs">
                                                                 {formatTime(callback.start_time)} - {formatTime(callback.end_time)}
                                                             </span>
                                                         </div>
@@ -404,7 +404,7 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 {getStatusBadge(callback.status)}
                                                 <div className="flex gap-2">
                                                 <TooltipProvider>
@@ -418,7 +418,7 @@ export default function Index() {
                                                                         setSelectedCallback(callback);
                                                                         setShowDetailModal(true);
                                                                     }}
-                                                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                    className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                 >
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
@@ -464,7 +464,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={callbacks || { data: [], links: [], meta: {} }}
                         routeName="appointment.callbacks.index"

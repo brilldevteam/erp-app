@@ -74,7 +74,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-labels') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', label)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', label)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -90,7 +90,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDeleteDialog(label.id)}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
@@ -144,7 +144,7 @@ export default function Index() {
 
                                 {/* Pipeline Tabs */}
                                 {pipelines.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 border-b border-gray-200 mb-6">
+                                    <div className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-white/10 mb-6">
                                         {pipelines.map((pipeline: any) => {
                                             const count = labels.filter((l: Label) => l.pipeline_id === pipeline.id).length;
                                             return (
@@ -154,12 +154,12 @@ export default function Index() {
                                                     className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors flex items-center gap-2 ${
                                                         activePipeline === pipeline.id
                                                             ? 'border-primary text-primary'
-                                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                                                            : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5'
                                                     }`}
                                                 >
                                                     {pipeline.name}
                                                     <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                                                        activePipeline === pipeline.id ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600'
+                                                        activePipeline === pipeline.id ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300'
                                                     }`}>{count}</span>
                                                 </button>
                                             );
@@ -172,7 +172,7 @@ export default function Index() {
                                             {filteredLabels.map((label: Label) => (
                                                 <div
                                                     key={label.id}
-                                                    className="flex items-center justify-between p-3 border rounded-lg bg-white hover:shadow-md transition-all"
+                                                    className="flex items-center justify-between p-3 border rounded-lg bg-white dark:bg-card hover:shadow-md transition-all"
                                                     style={{ borderLeftColor: label.color || '#FF6B6B', borderLeftWidth: 4 }}
                                                 >
                                                     <div className="flex items-center gap-3">
@@ -180,13 +180,13 @@ export default function Index() {
                                                             className="w-6 h-6 rounded-full flex-shrink-0"
                                                             style={{ backgroundColor: label.color || '#FF6B6B' }}
                                                         />
-                                                        <span className="text-sm font-medium text-gray-800">{label.name}</span>
+                                                        <span className="text-sm font-medium text-gray-800 dark:text-slate-100">{label.name}</span>
                                                     </div>
                                                     <div className="flex gap-1">
                                                         {auth.user?.permissions?.includes('edit-labels') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', label)} className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', label)} className="h-7 w-7 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <Edit className="h-3.5 w-3.5" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -196,7 +196,7 @@ export default function Index() {
                                                         {auth.user?.permissions?.includes('delete-labels') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(label.id)} className="h-7 w-7 p-0 text-red-600 hover:text-red-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(label.id)} className="h-7 w-7 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                                         <Trash2 className="h-3.5 w-3.5" />
                                                                     </Button>
                                                                 </TooltipTrigger>

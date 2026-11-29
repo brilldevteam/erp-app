@@ -60,13 +60,13 @@ export default function UserDashboard({ stats, recent_schedules = [], calendar_e
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            'pending': 'bg-yellow-100 text-yellow-800',
-            'approved': 'bg-green-100 text-green-800',
-            'reject': 'bg-red-100 text-red-800',
-            'complete': 'bg-blue-100 text-blue-800'
+            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
         };
         return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800'}`}>
+            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
                 {t(status)}
             </span>
         );
@@ -83,40 +83,40 @@ export default function UserDashboard({ stats, recent_schedules = [], calendar_e
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-                <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.get(route('appointment.schedules.index'))}>
+                <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60 cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.get(route('appointment.schedules.index'))}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-blue-700">{t('Assigned Schedules')}</CardTitle>
-                        <User className="h-8 w-8 text-blue-600" />
+                        <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Assigned Schedules')}</CardTitle>
+                        <User className="h-8 w-8 text-blue-600 dark:text-blue-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-blue-700">{defaultStats.assigned_schedules}</div>
+                        <div className="text-3xl font-bold text-blue-700 dark:text-blue-300">{defaultStats.assigned_schedules}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+                <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-green-700">{t('Approved')}</CardTitle>
-                        <CheckCircle className="h-8 w-8 text-green-600" />
+                        <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Approved')}</CardTitle>
+                        <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-green-700">{defaultStats.approved_schedules}</div>
+                        <div className="text-3xl font-bold text-green-700 dark:text-green-300">{defaultStats.approved_schedules}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+                <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-blue-700">{t('Completed')}</CardTitle>
-                        <CheckCircle className="h-8 w-8 text-blue-600" />
+                        <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Completed')}</CardTitle>
+                        <CheckCircle className="h-8 w-8 text-blue-600 dark:text-blue-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-blue-700">{defaultStats.completed_schedules}</div>
+                        <div className="text-3xl font-bold text-blue-700 dark:text-blue-300">{defaultStats.completed_schedules}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200">
+                <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200 dark:border-yellow-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-yellow-700">{t('Pending')}</CardTitle>
-                        <Clock className="h-8 w-8 text-yellow-600" />
+                        <CardTitle className="text-sm font-medium text-yellow-700 dark:text-yellow-300">{t('Pending')}</CardTitle>
+                        <Clock className="h-8 w-8 text-yellow-600 dark:text-yellow-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-yellow-700">{defaultStats.pending_schedules}</div>
+                        <div className="text-3xl font-bold text-yellow-700 dark:text-yellow-300">{defaultStats.pending_schedules}</div>
                     </CardContent>
                 </Card>
             </div>
@@ -184,21 +184,21 @@ export default function UserDashboard({ stats, recent_schedules = [], calendar_e
 
                             {/* Right: Status Labels */}
                             <div className="flex flex-col justify-center gap-2">
-                                <div className="flex justify-between items-center p-2 bg-blue-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <span className='text-sm mr-2'>{t('Completed')}</span>
                                     <span className={`px-2 py-1 rounded-full text-sm bg-blue-500 text-white`}>
                                         {defaultStats.completed_schedules}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-green-50 dark:bg-green-950/40 rounded">
                                     <span className='text-sm'>{t('Approved')}</span>
                                     <span className={`px-2 py-1 rounded-full text-sm bg-green-500 text-white`}>
                                         {defaultStats.approved_schedules}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-yellow-50 dark:bg-yellow-950/40 rounded">
                                     <span className='text-sm'>{t('Pending')}</span>
-                                    <span className={`px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-800`}>
+                                    <span className={`px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300`}>
                                         {defaultStats.pending_schedules}
                                     </span>
                                 </div>
@@ -208,7 +208,7 @@ export default function UserDashboard({ stats, recent_schedules = [], calendar_e
 
                     {/* My Recent Schedules Section */}
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors" onClick={() => router.get(route('appointment.schedules.index'))}>
+                        <CardTitle className="flex items-center gap-2 cursor-pointer hover:text-blue-600 dark:hover:text-blue-300 transition-colors" onClick={() => router.get(route('appointment.schedules.index'))}>
                             <Clock className="h-5 w-5" />
                             {t('My Recent Schedules')}
                         </CardTitle>
@@ -228,7 +228,7 @@ export default function UserDashboard({ stats, recent_schedules = [], calendar_e
                                 </div>
                             ))
                         ) : (
-                            <div className="flex items-center justify-center h-40 text-gray-500">
+                            <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                 <div className="text-center">
                                     <Clock className="h-12 w-12 mx-auto mb-3 opacity-40" />
                                     <p className="text-sm font-medium">{t('No assigned schedules')}</p>

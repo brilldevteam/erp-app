@@ -19,12 +19,12 @@ export default function General({ data, updateSectionData }: GeneralProps) {
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-blue-100 rounded-lg">
-                            <Building2 className="h-5 w-5 text-blue-600" />
+                        <div className="p-2 bg-blue-100 dark:bg-blue-950/40 rounded-lg">
+                            <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Company Information')}</CardTitle>
-                            <p className="text-sm text-gray-500">{t('Basic company details for your landing page')}</p>
+                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Basic company details for your landing page')}</p>
                         </div>
                     </div>
                 </CardHeader>

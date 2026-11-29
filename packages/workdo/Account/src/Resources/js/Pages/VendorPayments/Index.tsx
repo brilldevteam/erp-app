@@ -35,9 +35,9 @@ const sorts = [['created_at', 'Created date'], ['payment_date', 'Payment date'],
 const rowColumns = 'min-[1360px]:grid-cols-[minmax(180px,1fr)_minmax(150px,1.2fr)_minmax(125px,.8fr)_145px_85px_130px_104px]';
 
 const statusClasses = (status: string) => {
-    if (status === 'cleared') return 'bg-green-100 text-green-800';
-    if (status === 'pending') return 'bg-yellow-100 text-yellow-800';
-    return 'bg-red-100 text-red-800';
+    if (status === 'cleared') return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+    if (status === 'pending') return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+    return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
 };
 
 // Buttons added by other modules (Xero) stay on the row as they were.
@@ -125,9 +125,9 @@ export default function Index() {
     const invoiceNumbers = (payment: VendorPayment) => (payment.allocations || []).map((allocation) => allocation.invoice?.invoice_number).filter(Boolean).join(', ');
 
     const summaryCards = [
-        { label: t('Total payments'), value: summary.total, icon: WalletCards, tone: 'bg-blue-50 text-blue-600', valueTone: '' },
-        { label: t('Cleared'), value: summary.cleared, icon: CheckCircle, tone: 'bg-green-50 text-green-600', valueTone: '' },
-        { label: t('Pending'), value: summary.pending, icon: Clock3, tone: 'bg-amber-50 text-amber-700', valueTone: summary.pending > 0 ? 'text-amber-700' : '' },
+        { label: t('Total payments'), value: summary.total, icon: WalletCards, tone: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300', valueTone: '' },
+        { label: t('Cleared'), value: summary.cleared, icon: CheckCircle, tone: 'bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-300', valueTone: '' },
+        { label: t('Pending'), value: summary.pending, icon: Clock3, tone: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', valueTone: summary.pending > 0 ? 'text-amber-700 dark:text-amber-300' : '' },
     ];
 
     return (
@@ -173,12 +173,12 @@ export default function Index() {
                                     onChange={e => setSearch(e.target.value)}
                                     autoComplete="off"
                                     placeholder={t('Search by payment number, reference or vendor')}
-                                    className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background"
+                                    className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background"
                                 />
                                 {isSearching ? (
                                     <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" />
                                 ) : search && (
-                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}>
+                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}>
                                         <X className="h-4 w-4" />
                                     </button>
                                 )}
@@ -186,7 +186,7 @@ export default function Index() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <label className="relative min-w-[160px] flex-1 sm:flex-none">
                                     <span className="sr-only">{t('Sort payments')}</span>
-                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">
+                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-48">
                                         {sorts.map(([value, label]) => <option key={value} value={value}>{`${t('Sort')}: ${t(label)}`}</option>)}
                                     </select>
                                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -203,7 +203,7 @@ export default function Index() {
                             </div>
                         </div>
 
-                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Payment views')}>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Payment views')}>
                             {views.map(([value, label]) => (
                                 <button
                                     key={value}
@@ -218,7 +218,7 @@ export default function Index() {
                         </div>
 
                         {showAdvanced && (
-                            <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                            <div className="grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
                                 {can('manage-users') && (
                                     <div className="space-y-1.5">
                                         <span className="text-xs font-medium text-muted-foreground">{t('Vendor')}</span>
@@ -252,7 +252,7 @@ export default function Index() {
                 </Card>
 
                 <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
-                    <div className={`hidden gap-3 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 min-[1360px]:grid ${rowColumns}`}>
+                    <div className={`hidden gap-3 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 min-[1360px]:grid ${rowColumns}`}>
                         <span>{t('Payment')}</span>
                         <span>{t('Vendor')}</span>
                         <span>{t('Invoice')}</span>
@@ -267,7 +267,7 @@ export default function Index() {
                             const currency = payment.currency_code || baseCurrency;
                             const difference = (payment.allocations || []).reduce((sum, allocation) => sum + Number(allocation.exchange_difference || 0), 0);
                             // Base-currency amount actually settled: green for an exchange gain, red for a loss (paying a vendor more base currency than the bills were booked at is a loss).
-                            const baseTone = Math.abs(difference) < 0.005 ? 'text-gray-500' : difference < 0 ? 'text-green-600' : 'text-red-600';
+                            const baseTone = Math.abs(difference) < 0.005 ? 'text-gray-500 dark:text-slate-400' : difference < 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300';
                             const invoices = invoiceNumbers(payment);
                             const canClear = payment.status === 'pending' && can('cleared-vendor-payments');
 
@@ -278,31 +278,31 @@ export default function Index() {
                                     tabIndex={0}
                                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPayment(payment); } }}
                                     onClick={() => openPayment(payment)}
-                                    className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary min-[1360px]:items-center min-[1360px]:px-6 min-[1360px]:py-4 ${rowColumns}`}
+                                    className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary min-[1360px]:items-center min-[1360px]:px-6 min-[1360px]:py-4 ${rowColumns}`}
                                 >
                                     <div className="flex min-w-0 items-center gap-3.5">
-                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700"><CreditCard className="h-5 w-5" /></span>
+                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"><CreditCard className="h-5 w-5" /></span>
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-slate-900 group-hover:text-primary">{payment.payment_number}</p>
-                                            <p className="mt-0.5 truncate text-xs text-slate-500">{paymentMode(payment)}</p>
+                                            <p className="truncate font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary">{payment.payment_number}</p>
+                                            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{paymentMode(payment)}</p>
                                         </div>
                                     </div>
 
                                     <div className="min-w-0 text-sm">
-                                        <p className="truncate font-medium text-slate-700">{vendorName(payment)}</p>
-                                        {vendorContact(payment) && <p className="mt-0.5 truncate text-xs text-slate-500">{vendorContact(payment)}</p>}
+                                        <p className="truncate font-medium text-slate-700 dark:text-slate-300">{vendorName(payment)}</p>
+                                        {vendorContact(payment) && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{vendorContact(payment)}</p>}
                                     </div>
 
                                     <div className="flex min-w-0 justify-between gap-3 text-sm min-[1360px]:block">
-                                        <span className="text-slate-500 min-[1360px]:hidden">{t('Invoice')}</span>
-                                        <span className="block truncate text-slate-700" title={invoices}>{invoices || '-'}</span>
+                                        <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Invoice')}</span>
+                                        <span className="block truncate text-slate-700 dark:text-slate-300" title={invoices}>{invoices || '-'}</span>
                                     </div>
 
                                     <div className="flex min-w-0 justify-between gap-3 text-sm min-[1360px]:block">
-                                        <span className="text-slate-500 min-[1360px]:hidden">{t('Paid')}</span>
+                                        <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Paid')}</span>
                                         <div className="min-w-0 text-right min-[1360px]:text-left">
-                                            <p className="text-slate-700">{formatDate(payment.payment_date)}</p>
-                                            <p className="mt-0.5 truncate text-xs text-slate-500" title={payment.bank_account?.account_name}>{payment.bank_account?.account_name || '-'}</p>
+                                            <p className="text-slate-700 dark:text-slate-300">{formatDate(payment.payment_date)}</p>
+                                            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" title={payment.bank_account?.account_name}>{payment.bank_account?.account_name || '-'}</p>
                                         </div>
                                     </div>
 
@@ -311,9 +311,9 @@ export default function Index() {
                                     </div>
 
                                     <div className="flex justify-between text-sm min-[1360px]:block min-[1360px]:text-right">
-                                        <span className="text-slate-500 min-[1360px]:hidden">{t('Amount')}</span>
+                                        <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Amount')}</span>
                                         <div className="text-right">
-                                            <strong className="block whitespace-nowrap font-semibold tabular-nums text-slate-900" dir="ltr">{formatMoney(payment.payment_amount, currency)}</strong>
+                                            <strong className="block whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100" dir="ltr">{formatMoney(payment.payment_amount, currency)}</strong>
                                             {currency !== baseOf(payment) && (
                                                 <span className={`mt-0.5 block whitespace-nowrap text-xs font-medium ${baseTone}`} dir="ltr">
                                                     {formatMoney(payment.base_amount ?? Number(payment.payment_amount) * Number(payment.exchange_rate || 1), baseOf(payment))}
@@ -345,7 +345,7 @@ export default function Index() {
                                                     {payment.status === 'pending' && can('delete-vendor-payments') && (
                                                         <>
                                                             <DropdownMenuSeparator />
-                                                            <DropdownMenuItem className="text-rose-600 focus:text-rose-600" onClick={() => openDeleteDialog(payment.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
+                                                            <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-600 dark:hover:text-rose-300" onClick={() => openDeleteDialog(payment.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
                                                         </>
                                                     )}
                                                 </DropdownMenuContent>
@@ -372,7 +372,7 @@ export default function Index() {
                     </div>
 
                     {payments.total > 0 && (
-                        <div className="border-t bg-slate-50/30 px-3">
+                        <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3">
                             <Pagination data={payments} onPageChange={page => navigate({ page })} />
                         </div>
                     )}

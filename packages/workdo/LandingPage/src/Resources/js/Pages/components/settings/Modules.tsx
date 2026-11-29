@@ -24,12 +24,12 @@ export default function Modules({ data, getSectionData, updateSectionData, updat
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-purple-100 rounded-lg">
-                                <Monitor className="h-5 w-5 text-purple-600" />
+                            <div className="p-2 bg-purple-100 dark:bg-purple-950/40 rounded-lg">
+                                <Monitor className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Business Modules')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Tabbed modules showcase section')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Tabbed modules showcase section')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

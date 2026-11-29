@@ -125,10 +125,10 @@ export default function Index() {
 
     const getTypeColor = (type: string) => {
         switch (type) {
-            case 'clock_in_out': return 'bg-blue-100 text-blue-800';
-            case 'project': return 'bg-green-100 text-green-800';
-            case 'manual': return 'bg-gray-100 text-gray-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'clock_in_out': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+            case 'project': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            case 'manual': return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+            default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
@@ -193,7 +193,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('edit-timesheet') && (
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', item)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', item)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -243,7 +243,7 @@ export default function Index() {
                 <Head title={t('Timesheet')} />
 
                 <Card className="shadow-sm">
-                    <CardContent className="p-6 border-b bg-gray-50/50">
+                    <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                         <div className="flex items-center justify-between gap-4">
                             <div className="flex-1 max-w-md">
                                 <SearchInput
@@ -282,10 +282,10 @@ export default function Index() {
                     </CardContent>
 
                     {showFilters && (
-                        <CardContent className="p-6 bg-blue-50/30 border-b">
+                        <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:grid-cols-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                     <Select value={filters.type} onValueChange={(value) => setFilters({ ...filters, type: value })}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('All Types')} />
@@ -299,7 +299,7 @@ export default function Index() {
                                 </div>
                                 {(auth.user?.permissions?.includes('manage-any-users') || auth.user?.permissions?.includes('manage-own-users')) && users?.length > 0 && (
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
                                         <Select value={filters.user_id} onValueChange={(value) => setFilters({ ...filters, user_id: value })}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={t('All Users')} />
@@ -315,7 +315,7 @@ export default function Index() {
                                     </div>
                                 )}
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date')}</label>
                                     <DatePicker
                                         value={filters.date}
                                         onChange={(value) => setFilters({ ...filters, date: value })}
@@ -370,8 +370,8 @@ export default function Index() {
                                                             <Clock className="h-5 w-5 text-primary" />
                                                         </div>
                                                         <div className="min-w-0 flex-1">
-                                                            <h3 className="font-semibold text-sm text-gray-900">{timesheet.user.name}</h3>
-                                                            <p className="text-xs font-medium text-gray-600">{formatDate(timesheet.date, usePage().props)}</p>
+                                                            <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{timesheet.user.name}</h3>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300">{formatDate(timesheet.date, usePage().props)}</p>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -411,7 +411,7 @@ export default function Index() {
                                                     </div>
                                                 </div>
 
-                                                <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                                <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeColor(timesheet.type)}`}>
                                                         {timesheet.type === 'clock_in_out' ? t('Clock In/Out') : 
                                                          timesheet.type === 'project' ? t('Project') : t('Manual')}
@@ -421,7 +421,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-timesheet') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', timesheet)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', timesheet)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -437,7 +437,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(timesheet.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -470,7 +470,7 @@ export default function Index() {
                         )}
                     </CardContent>
 
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={timesheets}
                             routeName="timesheet.index"

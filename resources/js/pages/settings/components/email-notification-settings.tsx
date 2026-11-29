@@ -114,8 +114,8 @@ export default function EmailNotificationSettings({
                       {(notifications[module] || []).filter((notification: Notification) =>
                           auth.user?.permissions?.includes(notification.permissions)
                       ).map((notification: Notification) => (
-                          <div key={notification.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                          <span className="font-medium text-gray-3900">
+                          <div key={notification.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
+                          <span className="font-medium text-gray-3900 dark:text-slate-100">
                               {notification.action}
                           </span>
                           <Switch

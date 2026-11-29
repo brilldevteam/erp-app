@@ -87,12 +87,12 @@ function KanbanColumnComponent({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className={`h-full rounded-lg ${isDragOver ? 'ring-2 ring-blue-400 bg-blue-50' : ''} transition-all`} style={{ backgroundColor: `${column.color}10` }}>
+      <div className={`h-full rounded-lg ${isDragOver ? 'ring-2 ring-blue-400 bg-blue-50 dark:bg-blue-950/40' : ''} transition-all`} style={{ backgroundColor: `${column.color}10` }}>
         <div className="px-3 py-2 rounded-t-lg border-b border-white/50" style={{ backgroundColor: `${column.color}20` }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <h3 className="text-sm font-semibold" style={{ color: column.color }}>{column.title}</h3>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-white/70 font-medium" style={{ color: column.color }}>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-white/70 dark:bg-card font-medium" style={{ color: column.color }}>
                 {tasks.length}
               </span>
             </div>

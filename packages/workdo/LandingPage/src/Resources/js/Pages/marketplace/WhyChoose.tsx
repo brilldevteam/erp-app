@@ -16,24 +16,24 @@ interface WhyChooseProps {
 
 const WHYCHOOSE_VARIANTS = {
     whychoose1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'grid'
     },
     whychoose2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'list'
     },
     whychoose3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'cards'
     },
     whychoose4: {
@@ -44,10 +44,10 @@ const WHYCHOOSE_VARIANTS = {
         layout: 'timeline'
     },
     whychoose5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'accordion'
     }
 };
@@ -76,14 +76,14 @@ export default function WhyChoose({ settings, title: propTitle, subtitle: propSu
 
     const getColorClass = (color: string) => {
         const colors = {
-            blue: 'bg-blue-100 text-blue-600',
-            green: 'bg-green-100 text-green-600',
-            yellow: 'bg-yellow-100 text-yellow-600',
-            purple: 'bg-purple-100 text-purple-600',
-            red: 'bg-red-100 text-red-600',
-            indigo: 'bg-indigo-100 text-indigo-600',
-            pink: 'bg-pink-100 text-pink-600',
-            gray: 'bg-gray-100 text-gray-600'
+            blue: 'bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300',
+            green: 'bg-green-100 dark:bg-green-950/40 text-green-600 dark:text-green-300',
+            yellow: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300',
+            purple: 'bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300',
+            red: 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-300',
+            indigo: 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300',
+            pink: 'bg-pink-100 dark:bg-pink-950/40 text-pink-600 dark:text-pink-300',
+            gray: 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300'
         };
         return colors[color as keyof typeof colors] || colors.blue;
     };
@@ -93,12 +93,12 @@ export default function WhyChoose({ settings, title: propTitle, subtitle: propSu
             {benefits.map((benefit: any, index: number) => {
                 const colorClass = getColorClass(benefit.color);
                 return (
-                    <div key={index} className="text-center p-6 hover:bg-gray-50 rounded-lg transition-colors">
+                    <div key={index} className="text-center p-6 hover:bg-gray-50 dark:hover:bg-white/5 rounded-lg transition-colors">
                         <div className={`w-16 h-16 mx-auto mb-4 rounded-lg flex items-center justify-center ${colorClass}`}>
                             <SocialLinks icon={benefit.icon} className="h-8 w-8" />
                         </div>
-                        <h3 className="text-xl font-semibold text-gray-900 mb-3">{benefit.title}</h3>
-                        <p className="text-gray-600">{benefit.description}</p>
+                        <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-3">{benefit.title}</h3>
+                        <p className="text-gray-600 dark:text-slate-300">{benefit.description}</p>
                     </div>
                 );
             })}
@@ -110,13 +110,13 @@ export default function WhyChoose({ settings, title: propTitle, subtitle: propSu
             {benefits.map((benefit: any, index: number) => {
                 const colorClass = getColorClass(benefit.color);
                 return (
-                    <div key={index} className="flex items-start space-x-6 p-6 bg-white rounded-lg shadow-sm">
+                    <div key={index} className="flex items-start space-x-6 p-6 bg-white dark:bg-card rounded-lg shadow-sm">
                         <div className={`flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center ${colorClass}`}>
                             <SocialLinks icon={benefit.icon} className="h-6 w-6" />
                         </div>
                         <div>
-                            <h3 className="text-xl font-semibold text-gray-900 mb-2">{benefit.title}</h3>
-                            <p className="text-gray-600">{benefit.description}</p>
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{benefit.title}</h3>
+                            <p className="text-gray-600 dark:text-slate-300">{benefit.description}</p>
                         </div>
                     </div>
                 );
@@ -129,12 +129,12 @@ export default function WhyChoose({ settings, title: propTitle, subtitle: propSu
             {benefits.map((benefit: any, index: number) => {
                 const colorClass = getColorClass(benefit.color);
                 return (
-                    <div key={index} className="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                    <div key={index} className="bg-white dark:bg-card p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
                         <div className={`w-14 h-14 mb-6 rounded-lg flex items-center justify-center ${colorClass}`}>
                             <SocialLinks icon={benefit.icon} className="h-7 w-7" />
                         </div>
-                        <h3 className="text-2xl font-semibold text-gray-900 mb-4">{benefit.title}</h3>
-                        <p className="text-gray-600 text-lg">{benefit.description}</p>
+                        <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-4">{benefit.title}</h3>
+                        <p className="text-gray-600 dark:text-slate-300 text-lg">{benefit.description}</p>
                     </div>
                 );
             })}
@@ -167,21 +167,21 @@ export default function WhyChoose({ settings, title: propTitle, subtitle: propSu
             {benefits.map((benefit: any, index: number) => {
                 const colorClass = getColorClass(benefit.color);
                 return (
-                    <div key={index} className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div key={index} className="border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden">
                         <button
                             onClick={() => setOpenAccordion(openAccordion === index ? -1 : index)}
-                            className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
+                            className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                         >
                             <div className="flex items-center space-x-4">
                                 <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClass}`}>
                                     <SocialLinks icon={benefit.icon} className="h-5 w-5" />
                                 </div>
-                                <span className="font-semibold text-gray-900">{benefit.title}</span>
+                                <span className="font-semibold text-gray-900 dark:text-slate-100">{benefit.title}</span>
                             </div>
-                            <ChevronDown className={`h-5 w-5 text-gray-500 transition-transform ${openAccordion === index ? 'rotate-180' : ''}`} />
+                            <ChevronDown className={`h-5 w-5 text-gray-500 dark:text-slate-400 transition-transform ${openAccordion === index ? 'rotate-180' : ''}`} />
                         </button>
                         {openAccordion === index && (
-                            <div className="px-6 pb-4 text-gray-600">
+                            <div className="px-6 pb-4 text-gray-600 dark:text-slate-300">
                                 {benefit.description}
                             </div>
                         )}

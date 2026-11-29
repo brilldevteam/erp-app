@@ -128,9 +128,9 @@ export default function Index() {
     };
 
     const summaryCards = [
-        { label: t('Total invoices'), value: summary.total, icon: FileText, tone: 'bg-blue-50 text-blue-600', valueTone: '' },
-        { label: t('Awaiting payment'), value: summary.awaiting, icon: WalletCards, tone: 'bg-amber-50 text-amber-700', valueTone: '' },
-        { label: t('Overdue'), value: summary.overdue, icon: Clock3, tone: 'bg-rose-50 text-rose-600', valueTone: summary.overdue > 0 ? 'text-rose-600' : '' },
+        { label: t('Total invoices'), value: summary.total, icon: FileText, tone: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300', valueTone: '' },
+        { label: t('Awaiting payment'), value: summary.awaiting, icon: WalletCards, tone: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', valueTone: '' },
+        { label: t('Overdue'), value: summary.overdue, icon: Clock3, tone: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300', valueTone: summary.overdue > 0 ? 'text-rose-600 dark:text-rose-300' : '' },
     ];
 
     const headerButtons = [...pageButtons, ...spreadsheetButtons, ...googleDriveButtons, ...oneDriveButtons, ...dropboxBtn, ...boxBtn];
@@ -197,12 +197,12 @@ export default function Index() {
                                     onChange={e => setSearch(e.target.value)}
                                     autoComplete="off"
                                     placeholder={t('Search by invoice number or customer')}
-                                    className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background"
+                                    className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background"
                                 />
                                 {isSearching ? (
                                     <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" />
                                 ) : search && (
-                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}>
+                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}>
                                         <X className="h-4 w-4" />
                                     </button>
                                 )}
@@ -210,7 +210,7 @@ export default function Index() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <label className="relative min-w-[160px] flex-1 sm:flex-none">
                                     <span className="sr-only">{t('Sort invoices')}</span>
-                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">
+                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-48">
                                         {sorts.map(([value, label]) => <option key={value} value={value}>{`${t('Sort')}: ${t(label)}`}</option>)}
                                     </select>
                                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -227,7 +227,7 @@ export default function Index() {
                             </div>
                         </div>
 
-                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Invoice views')}>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Invoice views')}>
                             {views.map(([value, label]) => (
                                 <button
                                     key={value}
@@ -242,7 +242,7 @@ export default function Index() {
                         </div>
 
                         {showAdvanced && (
-                            <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                            <div className="grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
                                 {can('manage-users') && (
                                     <div className="space-y-1.5">
                                         <span className="text-xs font-medium text-muted-foreground">{t('Customer')}</span>
@@ -292,7 +292,7 @@ export default function Index() {
                 </Card>
 
                 <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
-                    <div className={`hidden gap-3 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 min-[1360px]:grid ${rowColumns}`}>
+                    <div className={`hidden gap-3 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 min-[1360px]:grid ${rowColumns}`}>
                         <span>{t('Invoice')}</span>
                         <span>{t('Customer')}</span>
                         <span>{t('Dates')}</span>
@@ -310,44 +310,44 @@ export default function Index() {
                                 tabIndex={0}
                                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openInvoice(invoice); } }}
                                 onClick={() => openInvoice(invoice)}
-                                className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary min-[1360px]:items-center min-[1360px]:px-6 min-[1360px]:py-4 ${rowColumns}`}
+                                className={`group grid cursor-pointer gap-3 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary min-[1360px]:items-center min-[1360px]:px-6 min-[1360px]:py-4 ${rowColumns}`}
                             >
                                 <div className="flex min-w-0 items-center gap-3.5">
-                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700">
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                                         {invoice.type === 'service' ? <Wrench className="h-5 w-5" /> : <Package className="h-5 w-5" />}
                                     </span>
                                     <div className="min-w-0">
-                                        <p className="truncate font-semibold text-slate-900 group-hover:text-primary">{invoice.invoice_number}</p>
-                                        <p className="mt-0.5 text-xs text-slate-500">{invoice.type === 'service' ? t('Service') : t('Product')}</p>
+                                        <p className="truncate font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary">{invoice.invoice_number}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{invoice.type === 'service' ? t('Service') : t('Product')}</p>
                                     </div>
                                 </div>
 
                                 <div className="min-w-0 text-sm">
-                                    <p className="truncate font-medium text-slate-700">{customerName(invoice)}</p>
-                                    {customerContact(invoice) && <p className="mt-0.5 truncate text-xs text-slate-500">{customerContact(invoice)}</p>}
+                                    <p className="truncate font-medium text-slate-700 dark:text-slate-300">{customerName(invoice)}</p>
+                                    {customerContact(invoice) && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{customerContact(invoice)}</p>}
                                 </div>
 
                                 <div className="flex justify-between text-sm min-[1360px]:block">
-                                    <span className="text-slate-500 min-[1360px]:hidden">{t('Dates')}</span>
+                                    <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Dates')}</span>
                                     <div className="text-right min-[1360px]:text-left">
-                                        <p className="text-slate-700">{formatDate(invoice.invoice_date)}</p>
-                                        <p className={`mt-0.5 text-xs ${invoice.is_overdue ? 'font-medium text-rose-600' : 'text-slate-500'}`}>{t('Due')} {formatDate(invoice.due_date)}</p>
+                                        <p className="text-slate-700 dark:text-slate-300">{formatDate(invoice.invoice_date)}</p>
+                                        <p className={`mt-0.5 text-xs ${invoice.is_overdue ? 'font-medium text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}`}>{t('Due')} {formatDate(invoice.due_date)}</p>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <span className={getStatusBadgeClasses(invoice.status).replace('text-sm', 'text-xs')}>{t(invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1))}</span>
-                                    {invoice.is_overdue && invoice.status !== 'overdue' && <span className="rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-600">{t('Overdue')}</span>}
+                                    {invoice.is_overdue && invoice.status !== 'overdue' && <span className="rounded-full bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-xs font-medium text-rose-600 dark:text-rose-300">{t('Overdue')}</span>}
                                 </div>
 
                                 <div className="flex justify-between text-sm min-[1360px]:block min-[1360px]:text-right">
-                                    <span className="text-slate-500 min-[1360px]:hidden">{t('Total')}</span>
-                                    <DualCurrencyAmount baseFirst className="font-semibold tabular-nums text-slate-900" amount={invoice.total_amount} currencyCode={invoice.currency_code} baseAmount={invoice.base_amount ?? Number(invoice.total_amount) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
+                                    <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Total')}</span>
+                                    <DualCurrencyAmount baseFirst className="font-semibold tabular-nums text-slate-900 dark:text-slate-100" amount={invoice.total_amount} currencyCode={invoice.currency_code} baseAmount={invoice.base_amount ?? Number(invoice.total_amount) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
                                 </div>
 
                                 <div className="flex justify-between text-sm min-[1360px]:block min-[1360px]:text-right">
-                                    <span className="text-slate-500 min-[1360px]:hidden">{t('Balance')}</span>
-                                    <DualCurrencyAmount baseFirst className={`font-semibold tabular-nums ${invoice.is_overdue ? 'text-rose-600' : 'text-slate-700'}`} amount={invoice.balance_amount} currencyCode={invoice.currency_code} baseAmount={Number(invoice.balance_amount) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
+                                    <span className="text-slate-500 dark:text-slate-400 min-[1360px]:hidden">{t('Balance')}</span>
+                                    <DualCurrencyAmount baseFirst className={`font-semibold tabular-nums ${invoice.is_overdue ? 'text-rose-600 dark:text-rose-300' : 'text-slate-700 dark:text-slate-300'}`} amount={invoice.balance_amount} currencyCode={invoice.currency_code} baseAmount={Number(invoice.balance_amount) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
                                 </div>
 
                                 <div className="flex flex-wrap justify-end gap-0.5" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
@@ -380,7 +380,7 @@ export default function Index() {
                                             {invoice.status === 'draft' && can('delete-sales-invoices') && (
                                                 <>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem className="text-rose-600 focus:text-rose-600" onClick={() => openDeleteDialog(invoice.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
+                                                    <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-600 dark:hover:text-rose-300" onClick={() => openDeleteDialog(invoice.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
                                                 </>
                                             )}
                                         </DropdownMenuContent>
@@ -405,7 +405,7 @@ export default function Index() {
                     </div>
 
                     {invoices.total > 0 && (
-                        <div className="border-t bg-slate-50/30 px-3">
+                        <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3">
                             <Pagination data={invoices} onPageChange={page => navigate({ page })} />
                         </div>
                     )}

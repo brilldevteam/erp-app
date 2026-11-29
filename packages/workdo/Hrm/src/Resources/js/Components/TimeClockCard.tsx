@@ -140,15 +140,15 @@ function ActiveTimeClockCard({ initialStatus, permissions = [] }: Props) {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="border-slate-200 dark:border-white/10 shadow-sm">
                 <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <CardTitle className="flex items-center gap-2"><Clock className="h-5 w-5" />{t('My Time Clock')}</CardTitle>
-                        <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.work_status === 'working' ? 'bg-green-100 text-green-800' : status.work_status === 'paused' ? 'bg-amber-100 text-amber-800' : status.work_status === 'completed' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'}`}>{statusLabel}</span>
+                        <span className={`rounded-full px-3 py-1 text-sm font-medium ${status.work_status === 'working' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : status.work_status === 'paused' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : status.work_status === 'completed' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'}`}>{statusLabel}</span>
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-5">
-                    {status.is_abnormally_long && <div className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><AlertTriangle className="h-5 w-5 shrink-0" />{t('This is an unusually long attendance session and will be visible to HR.')}</div>}
+                    {status.is_abnormally_long && <div className="flex gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-300"><AlertTriangle className="h-5 w-5 shrink-0" />{t('This is an unusually long attendance session and will be visible to HR.')}</div>}
 
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                         <Metric label={t('Net Worked')} value={formatDuration(liveStatus.worked_seconds)} />
@@ -165,7 +165,7 @@ function ActiveTimeClockCard({ initialStatus, permissions = [] }: Props) {
                     </div>
 
                     {isActive && mayUpdate && <div className="space-y-2"><label className="text-sm font-medium">{t('Daily Work Update')} <span className="font-normal text-muted-foreground">({t('optional')})</span></label><Textarea value={workUpdate} onChange={event => setWorkUpdate(event.target.value)} maxLength={5000} rows={4} placeholder={t('What did you work on today?')} /><Button variant="outline" size="sm" disabled={processing} onClick={() => submit('put', route('hrm.attendances.work-update'), { work_update: workUpdate })}><Save className="mr-2 h-4 w-4" />{t('Save Update')}</Button></div>}
-                    {status.work_status === 'completed' && status.work_update && <div className="rounded-lg border bg-slate-50 p-3"><p className="mb-1 text-sm font-medium">{t('Daily Work Update')}</p><p className="whitespace-pre-wrap text-sm text-muted-foreground">{status.work_update}</p></div>}
+                    {status.work_status === 'completed' && status.work_update && <div className="rounded-lg border bg-slate-50 dark:bg-white/5 p-3"><p className="mb-1 text-sm font-medium">{t('Daily Work Update')}</p><p className="whitespace-pre-wrap text-sm text-muted-foreground">{status.work_update}</p></div>}
 
                     {!!status.timeline?.length && <div className="space-y-2"><p className="text-sm font-medium">{t('Today’s Timeline')}</p>{status.timeline.map(interval => <div key={interval.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"><div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" /><span className="font-medium">{t(reasonLabel(interval.reason))}</span>{interval.details && <span className="text-muted-foreground">— {interval.details}</span>}</div><div className="text-muted-foreground">{new Date(interval.started_at).toLocaleTimeString()} – {interval.ended_at ? new Date(interval.ended_at).toLocaleTimeString() : t('Now')} · {interval.counts_as_work ? t('Paid') : t('Unpaid')}</div></div>)}</div>}
                 </CardContent>
@@ -187,5 +187,5 @@ function ActiveTimeClockCard({ initialStatus, permissions = [] }: Props) {
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-    return <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-mono text-lg font-semibold">{value}</p></div>;
+    return <div className="rounded-lg bg-slate-50 dark:bg-white/5 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-mono text-lg font-semibold">{value}</p></div>;
 }

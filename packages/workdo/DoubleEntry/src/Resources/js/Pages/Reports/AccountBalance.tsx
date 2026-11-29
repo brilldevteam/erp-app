@@ -91,19 +91,19 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
     };
 
     const typeColors: Record<string, string> = {
-        'Assets': 'bg-blue-50',
-        'Liabilities': 'bg-red-50',
-        'Equity': 'bg-green-50',
-        'Revenue': 'bg-purple-50',
-        'Expenses': 'bg-orange-50',
+        'Assets': 'bg-blue-50 dark:bg-blue-950/40',
+        'Liabilities': 'bg-red-50 dark:bg-red-950/40',
+        'Equity': 'bg-green-50 dark:bg-green-950/40',
+        'Revenue': 'bg-purple-50 dark:bg-purple-950/40',
+        'Expenses': 'bg-orange-50 dark:bg-orange-950/40',
     };
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('As of Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('As of Date')}</label>
                         <DatePicker
                             value={asOfDate}
                             onChange={setAsOfDate}
@@ -111,7 +111,7 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account Type')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account Type')}</label>
                         <Select value={accountType} onValueChange={setAccountType}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('All Types')} />
@@ -153,18 +153,18 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             {data.as_of_date && (
-                                <div className="p-4 bg-gray-50 border-b">
+                                <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                                     <h3 className="font-semibold text-lg">
                                         {t('Account Balance Summary')}
                                     </h3>
-                                    <p className="text-sm text-gray-600">
+                                    <p className="text-sm text-gray-600 dark:text-slate-300">
                                         {t('As of')}: {formatDate(data.as_of_date)}
                                     </p>
                                 </div>
                             )}
 
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Code')}</th>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Name')}</th>
@@ -177,11 +177,11 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                                 <tbody>
                                     {Object.entries(data.grouped).map(([type, group]) => (
                                         <>
-                                            <tr key={`header-${type}`} className={`${typeColors[type] || 'bg-gray-50'} font-semibold`}>
+                                            <tr key={`header-${type}`} className={`${typeColors[type] || 'bg-gray-50 dark:bg-white/5'} font-semibold`}>
                                                 <td colSpan={6} className="px-4 py-2 text-sm">{t(type)}</td>
                                             </tr>
                                             {group.accounts.map((account, idx) => (
-                                                <tr key={`${type}-${idx}`} className="border-t hover:bg-gray-50">
+                                                <tr key={`${type}-${idx}`} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                     <td className="px-4 py-2 text-sm">{account.account_code}</td>
                                                     <td className="px-4 py-2 text-sm">{account.account_name}</td>
                                                     <td className="px-4 py-2 text-sm">{t(type)}</td>
@@ -196,7 +196,7 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                                                     </td>
                                                 </tr>
                                             ))}
-                                            <tr key={`subtotal-${type}`} className="bg-gray-100 font-semibold border-t-2">
+                                            <tr key={`subtotal-${type}`} className="bg-gray-100 dark:bg-white/5 font-semibold border-t-2">
                                                 <td colSpan={3} className="px-4 py-3 text-sm">{t('Subtotal')} - {t(type)}</td>
                                                 <td className="px-4 py-3 text-sm text-right">{formatCurrency(group.subtotal_debit)}</td>
                                                 <td className="px-4 py-3 text-sm text-right">{formatCurrency(group.subtotal_credit)}</td>
@@ -207,7 +207,7 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                                             </tr>
                                         </>
                                     ))}
-                                    <tr className="bg-gray-200 font-bold border-t-4 border-gray-800 sticky bottom-0">
+                                    <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4 border-gray-800 sticky bottom-0">
                                         <td colSpan={3} className="px-4 py-3 text-sm">{t('Grand Total')}</td>
                                         <td className="px-4 py-3 text-sm text-right">{formatCurrency(data.totals.debit)}</td>
                                         <td className="px-4 py-3 text-sm text-right">{formatCurrency(data.totals.credit)}</td>

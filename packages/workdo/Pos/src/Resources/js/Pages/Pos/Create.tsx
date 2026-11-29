@@ -305,7 +305,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
         <>
             <Head title={t('POS')} />
 
-            <div className="h-screen bg-gray-50 flex flex-col">
+            <div className="h-screen bg-gray-50 dark:bg-white/5 flex flex-col">
                 <div className="flex flex-col lg:flex-row flex-1 overflow-hidden p-2 sm:p-4 gap-2 sm:gap-4 min-h-0">
                     {/* Products Section Card */}
                     <Card className="flex-1 flex flex-col min-w-0 order-2 lg:order-1">
@@ -411,7 +411,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                         {loading ? (
                             <div className="text-center py-12">
                                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                                <p className="mt-2 text-gray-500">{t('Loading products...')}</p>
+                                <p className="mt-2 text-gray-500 dark:text-slate-400">{t('Loading products...')}</p>
                             </div>
                         ) : filteredProducts.length > 0 ? (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
@@ -422,7 +422,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                         onClick={() => addToCart(product)}
                                     >
                                         <CardContent className="p-4">
-                                            <div className="aspect-square bg-gray-100 rounded mb-3 flex items-center justify-center">
+                                            <div className="aspect-square bg-gray-100 dark:bg-white/5 rounded mb-3 flex items-center justify-center">
                                                 {product.image ? (
                                                     <img
                                                         src={getImagePath(product.image)}
@@ -442,9 +442,9 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                                 )}
                                             </div>
                                             <h3 className="font-medium truncate">{product.name}</h3>
-                                            <p className="text-sm text-gray-500">{product.sku}</p>
+                                            <p className="text-sm text-gray-500 dark:text-slate-400">{product.sku}</p>
                                             <div className="flex justify-between items-center mt-2">
-                                                <span className="font-bold text-green-600">
+                                                <span className="font-bold text-green-600 dark:text-green-300">
                                                     {formatCurrency(product.price)}
                                                 </span>
                                                 <Badge variant={product.stock > 0 ? "secondary" : "destructive"}>
@@ -458,7 +458,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                         ) : (
                             <div className="text-center py-12">
                                 <Package className="h-12 w-12 text-gray-400 mb-2 mx-auto" />
-                                <p className="text-gray-500">{t('No products available')}</p>
+                                <p className="text-gray-500 dark:text-slate-400">{t('No products available')}</p>
                             </div>
                         )}
                         </div>
@@ -472,8 +472,8 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                 <div key={field.id}>{field.component}</div>
                             ))}
                             <div className="flex items-center justify-between mt-4">
-                                <h3 className="text-lg font-bold text-gray-800 flex items-center">
-                                    <ShoppingCart className="h-5 w-5 mr-2 text-gray-600" />
+                                <h3 className="text-lg font-bold text-gray-800 dark:text-slate-100 flex items-center">
+                                    <ShoppingCart className="h-5 w-5 mr-2 text-gray-600 dark:text-slate-300" />
                                     {t('Shopping Cart')}
                                 </h3>
                                 <div className="flex items-center space-x-2">
@@ -482,7 +482,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                     </Badge>
                                     {cart.length > 0 && (
                                         <X
-                                            className="h-4 w-4 text-red-500 cursor-pointer hover:text-red-700"
+                                            className="h-4 w-4 text-red-500 cursor-pointer hover:text-red-700 dark:hover:text-red-300"
                                             onClick={() => setCart([])}
                                         />
                                     )}
@@ -493,18 +493,18 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                         <CardContent className="flex-1 overflow-auto p-2 sm:p-3 xl:p-4 min-h-0">
                             {cart.length === 0 ? (
                                 <div className="text-center py-12">
-                                    <div className="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
+                                    <div className="bg-gray-100 dark:bg-white/5 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
                                         <ShoppingCart className="h-10 w-10 text-gray-400" />
                                     </div>
-                                    <h3 className="text-lg font-medium text-gray-600 mb-2">{t('Your cart is empty')}</h3>
-                                    <p className="text-sm text-gray-500">{t('Add products to get started')}</p>
+                                    <h3 className="text-lg font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Your cart is empty')}</h3>
+                                    <p className="text-sm text-gray-500 dark:text-slate-400">{t('Add products to get started')}</p>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     {cart.map(item => (
-                                        <div key={item.id} className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow">
+                                        <div key={item.id} className="bg-gray-50 dark:bg-white/5 rounded-lg p-4 border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
                                             <div className="flex items-center space-x-3 mb-3">
-                                                <div className="w-10 h-10 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
+                                                <div className="w-10 h-10 bg-gray-100 dark:bg-white/5 rounded flex items-center justify-center flex-shrink-0">
                                                     {item.image ? (
                                                         <img
                                                             src={getImagePath(item.image)}
@@ -524,14 +524,14 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <h4 className="font-semibold text-gray-900 text-sm truncate">{item.name}</h4>
-                                                    <p className="text-sm font-medium text-green-600">{formatCurrency(item.price)} {t('each')}</p>
+                                                    <h4 className="font-semibold text-gray-900 dark:text-slate-100 text-sm truncate">{item.name}</h4>
+                                                    <p className="text-sm font-medium text-green-600 dark:text-green-300">{formatCurrency(item.price)} {t('each')}</p>
                                                 </div>
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => updateQuantity(item.id, 0)}
-                                                    className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2"
+                                                    className="text-red-500 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 p-2"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -542,7 +542,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                        className="h-7 w-7 p-0 border-gray-300"
+                                                        className="h-7 w-7 p-0 border-gray-300 dark:border-white/10"
                                                     >
                                                         <Minus className="h-3 w-3" />
                                                     </Button>
@@ -551,14 +551,14 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                                        className="h-7 w-7 p-0 border-gray-300"
+                                                        className="h-7 w-7 p-0 border-gray-300 dark:border-white/10"
                                                         disabled={item.quantity >= item.stock}
                                                     >
                                                         <Plus className="h-3 w-3" />
                                                     </Button>
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className="text-lg font-bold text-gray-900">
+                                                    <div className="text-lg font-bold text-gray-900 dark:text-slate-100">
                                                         {formatCurrency(item.price * item.quantity)}
                                                     </div>
                                                 </div>
@@ -573,30 +573,30 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                             <CardContent className="p-2 sm:p-3 xl:p-4 border-t flex-shrink-0">
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center py-0.5">
-                                        <span className="text-xs text-gray-600">{t('Subtotal')}</span>
-                                        <span className="text-xs text-gray-900">
+                                        <span className="text-xs text-gray-600 dark:text-slate-300">{t('Subtotal')}</span>
+                                        <span className="text-xs text-gray-900 dark:text-slate-100">
                                             {formatCurrency(getSubtotal())}
                                         </span>
                                     </div>
                                     {getTaxBreakdown().length > 0 ? (
                                         getTaxBreakdown().map((tax, index) => (
                                             <div key={index} className="flex justify-between items-center py-0.5">
-                                                <span className="text-xs text-gray-600">{tax.name}</span>
-                                                <span className="text-xs text-gray-900">
+                                                <span className="text-xs text-gray-600 dark:text-slate-300">{tax.name}</span>
+                                                <span className="text-xs text-gray-900 dark:text-slate-100">
                                                     {formatCurrency(tax.amount)}
                                                 </span>
                                             </div>
                                         ))
                                     ) : (
                                         <div className="flex justify-between items-center py-0.5">
-                                            <span className="text-xs text-gray-600">{t('Tax')}</span>
-                                            <span className="text-xs text-gray-900">
+                                            <span className="text-xs text-gray-600 dark:text-slate-300">{t('Tax')}</span>
+                                            <span className="text-xs text-gray-900 dark:text-slate-100">
                                                 {formatCurrency(getTaxAmount())}
                                             </span>
                                         </div>
                                     )}
                                     <div className="flex justify-between items-center py-0.5">
-                                        <span className="text-xs text-gray-600">{t('Discount')}</span>
+                                        <span className="text-xs text-gray-600 dark:text-slate-300">{t('Discount')}</span>
                                         <Input
                                             type="number"
                                             value={discountAmount}
@@ -607,9 +607,9 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                         />
                                     </div>
 
-                                    <div className="flex justify-between items-center py-1 border-t border-gray-200">
-                                        <span className="text-lg font-bold text-gray-900">{t('Total')}</span>
-                                        <span className="text-xl font-bold text-green-600">
+                                    <div className="flex justify-between items-center py-1 border-t border-gray-200 dark:border-white/10">
+                                        <span className="text-lg font-bold text-gray-900 dark:text-slate-100">{t('Total')}</span>
+                                        <span className="text-xl font-bold text-green-600 dark:text-green-300">
                                             {formatCurrency(getTotal())}
                                         </span>
                                     </div>
@@ -682,14 +682,14 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                         <Card className="mb-4">
                             <CardContent className="p-0 overflow-x-auto">
                                 <table className="w-full min-w-[600px]">
-                                    <thead className="bg-gray-50">
+                                    <thead className="bg-gray-50 dark:bg-white/5">
                                         <tr>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('Product')}</th>
-                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{t('Qty')}</th>
-                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('Price')}</th>
-                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{t('Taxes')}</th>
-                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('Tax Amount')}</th>
-                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('Total')}</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Product')}</th>
+                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Qty')}</th>
+                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Price')}</th>
+                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Taxes')}</th>
+                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Tax Amount')}</th>
+                                            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-slate-400 uppercase">{t('Total')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-200">
@@ -710,8 +710,8 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                                 <tr key={item.id}>
                                                     <td className="px-4 py-3">
                                                         <div>
-                                                            <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                                                            <p className="text-xs text-gray-500">{item.sku}</p>
+                                                            <p className="text-sm font-medium text-gray-900 dark:text-slate-100">{item.name}</p>
+                                                            <p className="text-xs text-gray-500 dark:text-slate-400">{item.sku}</p>
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3 text-center text-sm">{item.quantity}</td>
@@ -748,7 +748,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [] }: Cre
                                     <Separator className="my-2" />
                                     <div className="flex justify-between font-bold text-lg">
                                         <span>{t('Total')}:</span>
-                                        <span className="text-green-600">{formatCurrency(getTotal())}</span>
+                                        <span className="text-green-600 dark:text-green-300">{formatCurrency(getTotal())}</span>
                                     </div>
                                 </div>
                             </CardContent>

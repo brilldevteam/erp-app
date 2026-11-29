@@ -406,7 +406,7 @@ export function BulkImportButton({ entity, label }: BulkImportButtonProps) {
                                 )}
 
                                 {current.status === 'completed' && (
-                                    <div className={`rounded-lg border p-4 text-sm ${current.has_errors ? 'border-amber-200 bg-amber-50 text-amber-800' : 'bg-green-50 text-green-800'}`}>
+                                    <div className={`rounded-lg border p-4 text-sm ${current.has_errors ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : 'bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300'}`}>
                                         Imported {current.imported_rows}, updated {current.updated_rows},
                                         skipped {current.skipped_rows}, and failed {
                                             Math.max(0, current.processed_rows - current.imported_rows - current.updated_rows - current.skipped_rows)
@@ -415,7 +415,7 @@ export function BulkImportButton({ entity, label }: BulkImportButtonProps) {
                                 )}
 
                                 {current.status === 'failed' && (
-                                    <div className="flex gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                    <div className="flex gap-2 rounded-lg border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">
                                         <FileWarning className="h-5 w-5 shrink-0" />
                                         {current.failure_message || 'The import failed.'}
                                     </div>

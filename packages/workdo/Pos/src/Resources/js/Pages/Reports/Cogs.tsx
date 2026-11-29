@@ -81,8 +81,8 @@ export default function Cogs() {
     const marginTone = (percent: number) => (percent >= 50 ? 'emerald' : percent >= 25 ? 'amber' : 'rose') as 'emerald' | 'amber' | 'rose';
     const titleRow = (title: string) => (
         <>
-            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-            <span className="text-xs font-medium text-slate-500">{periodLabel}</span>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{periodLabel}</span>
         </>
     );
 
@@ -123,7 +123,7 @@ export default function Cogs() {
                             </div>
                             <label className="relative min-w-[180px] flex-1 sm:flex-none">
                                 <span className="sr-only">{t('Warehouse')}</span>
-                                <select value={warehouse} onChange={e => go(filters.date_from, filters.date_to, e.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-56">
+                                <select value={warehouse} onChange={e => go(filters.date_from, filters.date_to, e.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-56">
                                     <option value="">{t('All warehouses')}</option>
                                     {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                                 </select>
@@ -159,17 +159,17 @@ export default function Cogs() {
                                 <IconTile icon={Coffee} tone={row.uses_recipe ? 'emerald' : 'slate'} />
                                 <RowTitle title={row.name} subtitle={row.sku} note={!row.uses_recipe ? t('No recipe, purchase price used') : undefined} />
                             </div>
-                            <div className="flex justify-between text-sm text-slate-700 xl:block"><span className="text-slate-500 xl:hidden">{t('Last sale date')}</span><span className="whitespace-nowrap">{row.last_sold}</span></div>
+                            <div className="flex justify-between text-sm text-slate-700 dark:text-slate-300 xl:block"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Last sale date')}</span><span className="whitespace-nowrap">{row.last_sold}</span></div>
                             <Metric label={t('Orders')}>{row.orders}</Metric>
                             <Metric label={t('Qty sold')}>{qty(row.quantity)}</Metric>
                             <Metric label={t('Sales')}>{formatCurrency(row.revenue)}</Metric>
                             <Metric label={t('COGS')}>{formatCurrency(row.cost)}</Metric>
                             <div className="flex justify-between text-sm xl:block xl:text-right">
-                                <span className="text-slate-500 xl:hidden">{t('Profit')}</span>
-                                <strong className={`whitespace-nowrap font-semibold tabular-nums ${row.profit < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatCurrency(row.profit)}</strong>
+                                <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Profit')}</span>
+                                <strong className={`whitespace-nowrap font-semibold tabular-nums ${row.profit < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>{formatCurrency(row.profit)}</strong>
                             </div>
                             <div className="flex justify-between text-sm xl:block xl:text-right">
-                                <span className="text-slate-500 xl:hidden">{t('Margin')}</span>
+                                <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Margin')}</span>
                                 <Pill tone={marginTone(row.margin_percent)}>{row.margin_percent}%</Pill>
                             </div>
                         </TableRow>
@@ -194,12 +194,12 @@ export default function Cogs() {
                                     <IconTile icon={Package} tone="blue" />
                                     <RowTitle title={row.name} subtitle={row.sku} />
                                 </div>
-                                <Metric label={t('Quantity used')}>{qty(row.quantity)} <span className="font-medium text-slate-500">{row.unit ?? ''}</span></Metric>
-                                <Metric label={t('Average cost')}>{formatCurrency(row.average_cost)}<span className="font-medium text-slate-500">{row.unit ? ` / ${row.unit}` : ''}</span></Metric>
+                                <Metric label={t('Quantity used')}>{qty(row.quantity)} <span className="font-medium text-slate-500 dark:text-slate-400">{row.unit ?? ''}</span></Metric>
+                                <Metric label={t('Average cost')}>{formatCurrency(row.average_cost)}<span className="font-medium text-slate-500 dark:text-slate-400">{row.unit ? ` / ${row.unit}` : ''}</span></Metric>
                                 <Metric label={t('Total cost')}>{formatCurrency(row.cost)}</Metric>
                                 <div className="flex items-center gap-3">
-                                    <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.max(share, 1)}%` }} /></div>
-                                    <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600">{share.toFixed(1)}%</span>
+                                    <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.max(share, 1)}%` }} /></div>
+                                    <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600 dark:text-slate-300">{share.toFixed(1)}%</span>
                                 </div>
                             </TableRow>
                         );

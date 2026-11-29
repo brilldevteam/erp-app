@@ -133,7 +133,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <button
             type="button"
             onClick={() => setNavMode('classic')}
-            className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-primary group-data-[collapsible=icon]:hidden dark:hover:bg-slate-800"
+            className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-primary group-data-[collapsible=icon]:hidden dark:hover:bg-slate-800"
           >
             <LayoutList className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 truncate">{t('Use the classic menu')}</span>

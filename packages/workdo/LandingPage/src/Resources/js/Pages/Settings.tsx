@@ -88,7 +88,7 @@ export default function Settings({ settings, customPages }: SettingsProps) {
             >
                 <Head title={t('Landing Page Settings')} />
                 <div className="text-center py-12">
-                    <p className="text-gray-500">{t('You do not have permission to access this page.')}</p>
+                    <p className="text-gray-500 dark:text-slate-400">{t('You do not have permission to access this page.')}</p>
                 </div>
             </AuthenticatedLayout>
         );
@@ -195,7 +195,7 @@ export default function Settings({ settings, customPages }: SettingsProps) {
                     </Tabs>
 
                     {/* Section Tabs */}
-                    <div className="border-b border-gray-200">
+                    <div className="border-b border-gray-200 dark:border-white/10">
                         <nav className="flex">
                             {sections.map(section => {
                                 const Icon = section.icon;
@@ -207,7 +207,7 @@ export default function Settings({ settings, customPages }: SettingsProps) {
                                         className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-all ${
                                             isActive
                                                 ? 'border-primary text-primary'
-                                                : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
+                                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-100 hover:border-gray-300 dark:hover:border-white/10'
                                         }`}
                                     >
                                         <Icon className="h-4 w-4" />

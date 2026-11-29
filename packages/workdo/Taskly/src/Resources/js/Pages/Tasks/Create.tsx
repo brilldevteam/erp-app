@@ -67,7 +67,7 @@ export default function Create({ onSuccess, project, milestones, teamMembers, ta
                         id="project"
                         value={project?.name || ''}
                         disabled
-                        className="bg-gray-50"
+                        className="bg-gray-50 dark:bg-white/5"
                         required
                     />
                 </div>
@@ -87,8 +87,8 @@ export default function Create({ onSuccess, project, milestones, teamMembers, ta
                         </SelectContent>
                     </Select>
                     {milestones.length === 0 && (auth?.user?.permissions?.includes('create-project-milestone') || auth?.user?.permissions?.includes('create-goal-milestones')) && (
-                        <p className="text-xs text-gray-500 mb-1">
-                            {t('Create milestone here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('goal.milestones.index'), { create: 1 }); }} className="text-blue-600 hover:underline">{t('Create milestone')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                            {t('Create milestone here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('goal.milestones.index'), { create: 1 }); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create milestone')}</button>
                         </p>
                     )}
                     <InputError message={errors.milestone_id} />

@@ -159,11 +159,11 @@ export default function Index() {
 
             <div className="space-y-6">
                 {/* Header Section */}
-                <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-gray-200">
+                <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-gray-200 dark:border-white/10">
                     <CardHeader className="pb-4">
                         <CardTitle className="flex items-center gap-3 text-xl">
-                            <div className="p-2 bg-gray-100 rounded-lg">
-                                <QrCode className="h-6 w-6 text-gray-600" />
+                            <div className="p-2 bg-gray-100 dark:bg-white/5 rounded-lg">
+                                <QrCode className="h-6 w-6 text-gray-600 dark:text-slate-300" />
                             </div>
                             {t('Product Barcode Generator')}
                         </CardTitle>
@@ -171,9 +171,9 @@ export default function Index() {
                     <CardContent>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                             <div>
-                                <Label className="text-sm font-medium text-gray-700 mb-2 block">{t('Warehouse')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 block">{t('Warehouse')}</Label>
                                 <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-                                    <SelectTrigger className="bg-white border-gray-300">
+                                    <SelectTrigger className="bg-white dark:bg-card border-gray-300 dark:border-white/10">
                                         <SelectValue placeholder={t('Select Warehouse')} />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -186,14 +186,14 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <Label className="text-sm font-medium text-gray-700 mb-2 block">{t('Search Products')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-2 block">{t('Search Products')}</Label>
                                 <div className="relative">
                                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                                     <Input
                                         placeholder={t('Search by name or SKU...')}
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
-                                        className="pl-10 bg-white border-gray-300"
+                                        className="pl-10 bg-white dark:bg-card border-gray-300 dark:border-white/10"
                                     />
                                 </div>
                             </div>
@@ -203,7 +203,7 @@ export default function Index() {
                                         onClick={handleDownloadBarcodes}
                                         variant="outline"
                                         size="sm"
-                                        className="bg-white border-gray-300 text-gray-600 hover:bg-gray-50 hover:border-gray-400"
+                                        className="bg-white dark:bg-card border-gray-300 dark:border-white/10 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:border-gray-400"
                                     >
                                         <Download className="h-4 w-4 mr-2" />
                                         {t('Download PDF')} ({selectedProducts.length})
@@ -216,10 +216,10 @@ export default function Index() {
 
                 {/* Products Section */}
                 <Card>
-                    <CardHeader className="border-b bg-gray-50">
+                    <CardHeader className="border-b bg-gray-50 dark:bg-white/5">
                         <div className="flex items-center justify-between">
                             <CardTitle className="flex items-center gap-2">
-                                <Package className="h-5 w-5 text-gray-600" />
+                                <Package className="h-5 w-5 text-gray-600 dark:text-slate-300" />
                                 {t('Available Products')}
                                 <Badge variant="secondary" className="ml-2">{filteredProducts.length}</Badge>
                             </CardTitle>
@@ -246,7 +246,7 @@ export default function Index() {
                                                             type="checkbox"
                                                             checked={selectedProducts.length === filteredProducts.length && filteredProducts.length > 0}
                                                             onChange={(e) => handleSelectAll(e.target.checked)}
-                                                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                                            className="rounded border-gray-300 dark:border-white/10 text-blue-600 dark:text-blue-300 focus:ring-blue-500"
                                                         />
                                                     ),
                                                     render: (_: any, product: Product) => (
@@ -254,7 +254,7 @@ export default function Index() {
                                                             type="checkbox"
                                                             checked={selectedProducts.includes(product.id)}
                                                             onChange={() => handleProductSelect(product.id, !selectedProducts.includes(product.id))}
-                                                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                                            className="rounded border-gray-300 dark:border-white/10 text-blue-600 dark:text-blue-300 focus:ring-blue-500"
                                                         />
                                                     )
                                                 },
@@ -270,7 +270,7 @@ export default function Index() {
                                                     key: 'price',
                                                     header: t('Price'),
                                                     render: (value: number) => (
-                                                        <span className="font-semibold text-green-600">
+                                                        <span className="font-semibold text-green-600 dark:text-green-300">
                                                             {formatCurrency(value || 0)}
                                                         </span>
                                                     )
@@ -287,7 +287,7 @@ export default function Index() {
                                                                 style={{ imageRendering: 'crisp-edges' }}
                                                             />
                                                         ) : (
-                                                            <div className="h-16 w-32 flex items-center justify-center bg-gray-100 text-gray-500 text-xs">
+                                                            <div className="h-16 w-32 flex items-center justify-center bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-slate-400 text-xs">
                                                                 {t('Generating...')}
                                                             </div>
                                                         )
@@ -342,11 +342,11 @@ export default function Index() {
                             </div>
                         ) : (
                             <div className="text-center py-16">
-                                <div className="bg-blue-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
-                                    <QrCode className="h-10 w-10 text-blue-600" />
+                                <div className="bg-blue-100 dark:bg-blue-950/40 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
+                                    <QrCode className="h-10 w-10 text-blue-600 dark:text-blue-300" />
                                 </div>
-                                <h3 className="text-xl font-semibold text-gray-900 mb-2">{t('Select Warehouse')}</h3>
-                                <p className="text-gray-500 max-w-md mx-auto">
+                                <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{t('Select Warehouse')}</h3>
+                                <p className="text-gray-500 dark:text-slate-400 max-w-md mx-auto">
                                     {t('Choose a warehouse from the dropdown above to view available products and generate barcodes')}
                                 </p>
                             </div>

@@ -91,7 +91,7 @@ export default function View() {
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(retainer.due_date) < new Date() ? 'text-red-600' : ''}>
+                                        <span className={new Date(retainer.due_date) < new Date() ? 'text-red-600 dark:text-red-300' : ''}>
                                             {formatDate(retainer.due_date)}
                                         </span>
                                     </div>
@@ -106,7 +106,7 @@ export default function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                                         <div className="flex flex-wrap gap-2">
                                             {auth.user?.permissions?.includes('print-retainer') && (
@@ -165,7 +165,7 @@ export default function View() {
                                             )}
                                         </div>
                                         <div className="text-right sm:text-right">
-                                            <div className="text-lg sm:text-xl font-bold text-blue-600">{formatCurrency(retainer.balance_amount)}</div>
+                                            <div className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(retainer.balance_amount)}</div>
                                             <div className="text-xs sm:text-sm text-muted-foreground">{t('Balance Due')}</div>
                                         </div>
                                     </div>
@@ -255,7 +255,7 @@ export default function View() {
                                 {retainer.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(retainer.discount_amount)}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(retainer.discount_amount)}</span>
                                     </div>
                                 )}
                                 {retainer.tax_amount > 0 && (
@@ -273,7 +273,7 @@ export default function View() {
                                 {retainer.paid_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Paid Amount')}</span>
-                                        <span className="font-medium text-green-600">{formatCurrency(retainer.paid_amount)}</span>
+                                        <span className="font-medium text-green-600 dark:text-green-300">{formatCurrency(retainer.paid_amount)}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between">

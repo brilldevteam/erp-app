@@ -21,19 +21,19 @@ const getRenewalStatusColor = (status: any) => {
     const statusValue = status?.toString().toLowerCase();
     switch (statusValue) {
         case 'draft':
-            return 'bg-gray-100 text-gray-800';
+            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         case 'pending':
-            return 'bg-yellow-100 text-yellow-800';
+            return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
         case 'approved':
-            return 'bg-blue-100 text-blue-800';
+            return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
         case 'active':
-            return 'bg-green-100 text-green-800';
+            return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
         case 'expired':
-            return 'bg-orange-100 text-orange-800';
+            return 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300';
         case 'cancelled':
-            return 'bg-red-100 text-red-800';
+            return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
         default:
-            return 'bg-gray-100 text-gray-800';
+            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
     }
 };
 
@@ -247,7 +247,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                                                         <Button variant="ghost" onClick={() => {
                                                                             setShowRenewalId(renewal.id);
                                                                             setShowRenewalDialogOpen(true);
-                                                                        }} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        }} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -270,7 +270,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                                                                     notes: renewal.notes || ''
                                                                                 });
                                                                                 setRenewalDialogOpen(true);
-                                                                            }} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                            }} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                                 <Edit className="h-4 w-4" />
                                                                             </Button>
                                                                         </TooltipTrigger>
@@ -297,7 +297,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                                                                         router.delete(route('contract-renewals.destroy', renewal.id));
                                                                                     }
                                                                                 }
-                                                                            }} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                                                            }} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                                                 <Trash2 className="h-4 w-4" />
                                                                             </Button>
                                                                         </TooltipTrigger>
@@ -316,49 +316,49 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-4">
                                         {renewals.map((renewal: any) => (
-                                            <div key={renewal.id} className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-blue-300 transition-all duration-300 hover:-translate-y-1 cursor-pointer">
+                                            <div key={renewal.id} className="group bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-xl p-4 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-800/60 transition-all duration-300 hover:-translate-y-1 cursor-pointer">
 
 
                                                 {/* Value - Main Focus */}
                                                 <div className="text-center mb-4 p-3 bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg">
-                                                    <p className="text-xs text-gray-500 mb-1 font-medium">{t('Renewal Value')}</p>
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400 mb-1 font-medium">{t('Renewal Value')}</p>
                                                     <p className="font-bold text-xl text-primary">
                                                         {renewal.value ? formatCurrency(renewal.value) : '-'}
                                                     </p>
                                                 </div>
 
                                                 {/* Date Range */}
-                                                <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3 mb-4">
                                                     <div className="flex items-center justify-between text-xs">
                                                         <div className="text-center">
-                                                            <p className="text-gray-500 mb-1">{t('Start')}</p>
-                                                            <p className="font-semibold text-gray-900">{formatDate(renewal.start_date)}</p>
+                                                            <p className="text-gray-500 dark:text-slate-400 mb-1">{t('Start')}</p>
+                                                            <p className="font-semibold text-gray-900 dark:text-slate-100">{formatDate(renewal.start_date)}</p>
                                                         </div>
-                                                        <div className="w-px h-8 bg-gray-300"></div>
+                                                        <div className="w-px h-8 bg-gray-300 dark:bg-white/10"></div>
                                                         <div className="text-center">
-                                                            <p className="text-gray-500 mb-1">{t('End')}</p>
-                                                            <p className="font-semibold text-gray-900">{formatDate(renewal.end_date)}</p>
+                                                            <p className="text-gray-500 dark:text-slate-400 mb-1">{t('End')}</p>
+                                                            <p className="font-semibold text-gray-900 dark:text-slate-100">{formatDate(renewal.end_date)}</p>
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 {/* Creator */}
                                                 <div className="flex items-center gap-2 mb-4 px-2">
-                                                    <div className="w-6 h-6 bg-purple-50 rounded-full flex items-center justify-center">
-                                                        <User className="h-3 w-3 text-purple-600" />
+                                                    <div className="w-6 h-6 bg-purple-50 dark:bg-purple-950/40 rounded-full flex items-center justify-center">
+                                                        <User className="h-3 w-3 text-purple-600 dark:text-purple-300" />
                                                     </div>
-                                                    <span className="text-xs text-gray-600 truncate font-medium">{renewal.creator?.name || '-'}</span>
+                                                    <span className="text-xs text-gray-600 dark:text-slate-300 truncate font-medium">{renewal.creator?.name || '-'}</span>
                                                 </div>
 
                                                 {/* Notes Preview */}
                                                 {renewal.notes && (
-                                                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 mb-4">
-                                                        <p className="text-xs text-amber-700 line-clamp-2 leading-relaxed">{renewal.notes}</p>
+                                                    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg p-2 mb-4">
+                                                        <p className="text-xs text-amber-700 dark:text-amber-300 line-clamp-2 leading-relaxed">{renewal.notes}</p>
                                                     </div>
                                                 )}
 
                                                 {/* Status and Actions */}
-                                                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                                <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-white/10">
                                                     <div className="flex items-center gap-2 text-sm font-medium">
                                                         <div className={`w-2.5 h-2.5 rounded-full ${renewal.status === 'pending' ? 'bg-yellow-500' :
                                                                 renewal.status === 'approved' ? 'bg-blue-500' :
@@ -380,7 +380,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                                                             setShowRenewalId(renewal.id);
                                                                             setShowRenewalDialogOpen(true);
                                                                         }}
-                                                                        className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700"
+                                                                        className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                     >
                                                                         <Eye className="h-3 w-3" />
                                                                     </Button>
@@ -408,7 +408,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                                                                 });
                                                                                 setRenewalDialogOpen(true);
                                                                             }}
-                                                                            className="h-6 w-6 p-0 text-green-600 hover:text-green-700"
+                                                                            className="h-6 w-6 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                         >
                                                                             <Edit className="h-3 w-3" />
                                                                         </Button>
@@ -458,7 +458,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                     </div>
                                 )}
 
-                                <div className="px-4 py-3 border-t bg-gray-50/30">
+                                <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5">
                                     <div className="flex items-center justify-between">
                                         <div className="text-sm text-muted-foreground">
                                             {t('Showing')} <span className="font-medium text-foreground">{((renewalPage - 1) * renewalPerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(renewalPage * renewalPerPage, totalRenewals)}</span> {t('of')} <span className="font-medium text-foreground">{totalRenewals}</span> {t('results')}
@@ -546,7 +546,7 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                         ) : (
                             <div className="text-center py-12">
                                 <RefreshCw className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                <p className="text-gray-500 text-sm">{renewalSearch ? t('No renewals found') : t('No renewals yet')}</p>
+                                <p className="text-gray-500 dark:text-slate-400 text-sm">{renewalSearch ? t('No renewals found') : t('No renewals yet')}</p>
                                 <p className="text-gray-400 text-xs mt-1">{renewalSearch ? t('Try adjusting your search') : t('Create your first renewal')}</p>
                             </div>
                         );
@@ -678,21 +678,21 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                         <div className="space-y-4 my-3">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('Start Date')}</Label>
+                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Start Date')}</Label>
                                     <p className="text-sm mt-1">{formatDate(getSelectedRenewal().start_date)}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('End Date')}</Label>
+                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('End Date')}</Label>
                                     <p className="text-sm mt-1">{formatDate(getSelectedRenewal().end_date)}</p>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('Value')}</Label>
+                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Value')}</Label>
                                     <p className="text-sm mt-1">{getSelectedRenewal().value ? formatCurrency(getSelectedRenewal().value) : '-'}</p>
                                 </div>
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('Status')}</Label>
+                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Status')}</Label>
                                     <div className="mt-1">
                                         <div className="flex items-center gap-2 text-sm font-medium">
                                             <div className={`w-2.5 h-2.5 rounded-full ${getSelectedRenewal().status === 'pending' ? 'bg-yellow-500' :
@@ -708,18 +708,18 @@ export default function RenewalsTab({ contract, setDeleteConfig }: RenewalsTabPr
                                 </div>
                             </div>
                             <div>
-                                <Label className="text-sm font-medium text-gray-700">{t('Created By')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Created By')}</Label>
                                 <p className="text-sm mt-1">{getSelectedRenewal().creator?.name || '-'}</p>
                             </div>
                             <div>
-                                <Label className="text-sm font-medium text-gray-700">{t('Created At')}</Label>
+                                <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Created At')}</Label>
                                 <p className="text-sm mt-1">{formatDateTime(getSelectedRenewal().created_at)}</p>
                             </div>
                             {getSelectedRenewal().notes && (
                                 <div>
-                                    <Label className="text-sm font-medium text-gray-700">{t('Notes')}</Label>
-                                    <div className="mt-1 bg-gray-50 rounded-lg p-3">
-                                        <p className="text-sm text-gray-700">{getSelectedRenewal().notes}</p>
+                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Notes')}</Label>
+                                    <div className="mt-1 bg-gray-50 dark:bg-white/5 rounded-lg p-3">
+                                        <p className="text-sm text-gray-700 dark:text-slate-300">{getSelectedRenewal().notes}</p>
                                     </div>
                                 </div>
                             )}

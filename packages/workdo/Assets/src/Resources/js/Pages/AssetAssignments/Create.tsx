@@ -67,7 +67,7 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
                 <div className="flex items-center justify-center p-8">
                     <div className="text-center">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                        <p className="mt-2 text-sm text-gray-600">{t('Loading...')}</p>
+                        <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{t('Loading...')}</p>
                     </div>
                 </div>
             </DialogContent>

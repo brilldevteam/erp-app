@@ -147,13 +147,13 @@ export default function Kanban() {
 
         return (
             <div
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
+                className="bg-white dark:bg-card rounded-lg shadow-sm border border-gray-200 dark:border-white/10 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
                 draggable={true}
                 onDragStart={handleDragStart}
             >
                 {/* Header with title and actions */}
                 <div className="flex items-start justify-between mb-2">
-                    <h4 className="font-medium text-sm text-gray-900 leading-tight pr-2 flex-1">{task.title}</h4>
+                    <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100 leading-tight pr-2 flex-1">{task.title}</h4>
                     {(auth.user?.permissions?.includes('view-project-task') ||
                       auth.user?.permissions?.includes('edit-project-task') ||
                       auth.user?.permissions?.includes('delete-project-task')) && (
@@ -177,7 +177,7 @@ export default function Kanban() {
                                     </DropdownMenuItem>
                                 )}
                                 {auth.user?.permissions?.includes('delete-project-task') && (
-                                    <DropdownMenuItem onClick={() => openDeleteDialog(task.id)} className="text-red-600 hover:!text-red-600 focus:text-red-600">
+                                    <DropdownMenuItem onClick={() => openDeleteDialog(task.id)} className="text-red-600 dark:text-red-300 hover:!text-red-600 dark:text-red-300 focus:text-red-600 dark:hover:text-red-300">
                                         <Trash2 className="h-3 w-3 mr-2" />
                                         {t('Delete')}
                                     </DropdownMenuItem>
@@ -191,10 +191,10 @@ export default function Kanban() {
                 {task.priority && (
                     <div className="mb-2">
                         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                            task.priority === 'Low' ? 'bg-green-100 text-green-800' :
-                            task.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
-                            task.priority === 'High' ? 'bg-red-100 text-red-800' :
-                            'bg-red-100 text-red-800'
+                            task.priority === 'Low' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                            task.priority === 'Medium' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                            task.priority === 'High' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                            'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                         }`}>
                             {t(task.priority)}
                         </span>
@@ -202,11 +202,11 @@ export default function Kanban() {
                 )}
                 {/* Milestone */}
                 {task.milestone && (
-                    <p className="text-xs text-gray-600 mb-3">{task.milestone}</p>
+                    <p className="text-xs text-gray-600 dark:text-slate-300 mb-3">{task.milestone}</p>
                 )}
 
                 {/* Footer with assignees and due date */}
-                <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100">
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100 dark:border-white/10">
                     {/* Assigned users */}
                     <div className="flex items-center">
                         {task.assigned_users && task.assigned_users.length > 0 ? (
@@ -215,7 +215,7 @@ export default function Kanban() {
                                     <TooltipProvider key={index}>
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger>
-                                                <div className="h-8 w-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
+                                                <div className="h-8 w-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 dark:bg-white/5 flex items-center justify-center">
                                                     {user.avatar ? (
                                                         <img
                                                             src={getImagePath(user.avatar)}
@@ -234,8 +234,8 @@ export default function Kanban() {
                                     </TooltipProvider>
                                 ))}
                                 {task.assigned_users.length > 3 && (
-                                    <div className="h-6 w-6 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center">
-                                        <span className="text-xs text-gray-600">+{task.assigned_users.length - 3}</span>
+                                    <div className="h-6 w-6 rounded-full bg-gray-200 dark:bg-white/10 border-2 border-white flex items-center justify-center">
+                                        <span className="text-xs text-gray-600 dark:text-slate-300">+{task.assigned_users.length - 3}</span>
                                     </div>
                                 )}
                             </div>
@@ -246,7 +246,7 @@ export default function Kanban() {
 
                     {/* Duration */}
                     {task.due_date && (
-                        <div className="flex items-center space-x-1 text-xs text-gray-500">
+                        <div className="flex items-center space-x-1 text-xs text-gray-500 dark:text-slate-400">
                             <Calendar className="h-3 w-3" />
                             <span>
                                 {task.due_date.includes(' - ') ? (

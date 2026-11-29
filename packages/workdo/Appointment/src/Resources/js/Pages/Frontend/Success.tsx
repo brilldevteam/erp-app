@@ -78,23 +78,23 @@ export default function Success({ schedule, userSlug }: SuccessProps) {
                     <div className="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
                         <CheckCircle className="w-12 h-12 text-white" />
                     </div>
-                    <h1 className="text-5xl font-bold text-gray-900 mb-4">
-                        {t('Booking')} <span className="text-green-600">{t('Confirmed!')}</span>
+                    <h1 className="text-5xl font-bold text-gray-900 dark:text-slate-100 mb-4">
+                        {t('Booking')} <span className="text-green-600 dark:text-green-300">{t('Confirmed!')}</span>
                     </h1>
-                    <p className="text-xl text-gray-600 mb-8">
+                    <p className="text-xl text-gray-600 dark:text-slate-300 mb-8">
                         {t('Your appointment has been successfully scheduled. We look forward to meeting with you.')}
                     </p>
-                    <div className="inline-flex items-center bg-white rounded-full px-6 py-3 shadow-md">
-                        <span className="text-sm font-medium text-gray-600 mr-2">{t('Confirmation ID:')}</span>
-                        <span className="text-lg font-bold text-green-600">{schedule.unique_id}</span>
+                    <div className="inline-flex items-center bg-white dark:bg-card rounded-full px-6 py-3 shadow-md">
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-300 mr-2">{t('Confirmation ID:')}</span>
+                        <span className="text-lg font-bold text-green-600 dark:text-green-300">{schedule.unique_id}</span>
                     </div>
                 </div>
             </section>
 
             {/* Appointment Details Section */}
-            <section className="py-16 bg-white">
+            <section className="py-16 bg-white dark:bg-card">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div ref={printRef} className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                    <div ref={printRef} className="bg-white dark:bg-card rounded-2xl shadow-xl border border-gray-100 dark:border-white/10 overflow-hidden">
                         <div className="bg-gradient-to-r from-gray-900 to-gray-800 px-8 py-6 text-center">
                             <h2 className="text-2xl font-bold text-white">{t('Appointment Details')}</h2>
                         </div>
@@ -102,58 +102,58 @@ export default function Success({ schedule, userSlug }: SuccessProps) {
 
                         <div className="p-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div className="bg-blue-50 rounded-xl p-6">
+                                <div className="bg-blue-50 dark:bg-blue-950/40 rounded-xl p-6">
                                     <div className="flex items-center mb-4">
-                                        <Calendar className="h-6 w-6 text-blue-600 mr-3" />
-                                        <h3 className="text-lg font-semibold text-gray-900">{t('Date & Time')}</h3>
+                                        <Calendar className="h-6 w-6 text-blue-600 dark:text-blue-300 mr-3" />
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Date & Time')}</h3>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Date')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.formatted_date}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Date')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.formatted_date}</p>
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Time')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.formatted_start_time} - {schedule.formatted_end_time}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Time')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.formatted_start_time} - {schedule.formatted_end_time}</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="bg-green-50 rounded-xl p-6">
+                                <div className="bg-green-50 dark:bg-green-950/40 rounded-xl p-6">
                                     <div className="flex items-center mb-4">
-                                        <User className="h-6 w-6 text-green-600 mr-3" />
-                                        <h3 className="text-lg font-semibold text-gray-900">{t('Contact Information')}</h3>
+                                        <User className="h-6 w-6 text-green-600 dark:text-green-300 mr-3" />
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Contact Information')}</h3>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Name')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.name}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Name')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.name}</p>
                                         </div>
                                         <div>
-                                            <p className="text-sm text-gray-600">{t('Email')}</p>
-                                            <p className="text-lg font-semibold text-gray-900">{schedule.email}</p>
+                                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Email')}</p>
+                                            <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.email}</p>
                                         </div>
                                         {schedule.phone && (
                                             <div>
-                                                <p className="text-sm text-gray-600">{t('Phone')}</p>
-                                                <p className="text-lg font-semibold text-gray-900">{schedule.phone}</p>
+                                                <p className="text-sm text-gray-600 dark:text-slate-300">{t('Phone')}</p>
+                                                <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{schedule.phone}</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="mt-8 bg-gray-50 rounded-xl p-6">
+                            <div className="mt-8 bg-gray-50 dark:bg-white/5 rounded-xl p-6">
                                 <div className="flex items-center mb-4">
-                                    <CheckCircle className="h-6 w-6 text-gray-600 mr-3" />
-                                    <h3 className="text-lg font-semibold text-gray-900">{t('Appointment Type')}</h3>
+                                    <CheckCircle className="h-6 w-6 text-gray-600 dark:text-slate-300 mr-3" />
+                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Appointment Type')}</h3>
                                 </div>
-                                <p className="text-xl font-bold text-blue-600">{schedule.appointment?.appointment_name || '-'}</p>
+                                <p className="text-xl font-bold text-blue-600 dark:text-blue-300">{schedule.appointment?.appointment_name || '-'}</p>
                             </div>
 
                             {/* Action Buttons */}
                             {!isDownloading && (
-                                <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8 pt-6 border-t border-gray-200">
+                                <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8 pt-6 border-t border-gray-200 dark:border-white/10">
                                 <Button
                                     onClick={() => {
                                         const slug = userSlug || window.location.pathname.split('/')[4];
@@ -165,7 +165,7 @@ export default function Success({ schedule, userSlug }: SuccessProps) {
                                 </Button>
                                 <Button
                                     variant="outline"
-                                    className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50 px-8 py-3 text-lg font-semibold rounded-xl"
+                                    className="border-2 border-blue-600 text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 px-8 py-3 text-lg font-semibold rounded-xl"
                                     onClick={downloadPDF}
                                 >
                                     <Download className="w-5 h-5 mr-2" />

@@ -87,13 +87,13 @@ export default function Show() {
     const getStatusBadgeClasses = (status: string) => {
         switch (status?.toLowerCase()) {
             case 'completed':
-                return 'px-2 py-1 rounded-full text-sm bg-green-100 text-green-800';
+                return 'px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
             case 'pending':
-                return 'px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-800';
+                return 'px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
             case 'cancelled':
-                return 'px-2 py-1 rounded-full text-sm bg-red-100 text-red-800';
+                return 'px-2 py-1 rounded-full text-sm bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
             default:
-                return 'px-2 py-1 rounded-full text-sm bg-blue-100 text-blue-800';
+                return 'px-2 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
         }
     };
 
@@ -115,7 +115,7 @@ export default function Show() {
                             <div>
                                 <p className="text-lg font-bold">{sale.sale_number}</p>
                                 {sale.void_reason && (
-                                    <p className="text-sm text-red-600">{t('Voided')}: {sale.void_reason}</p>
+                                    <p className="text-sm text-red-600 dark:text-red-300">{t('Voided')}: {sale.void_reason}</p>
                                 )}
                             </div>
                             <div className="flex items-center gap-4">
@@ -174,7 +174,7 @@ export default function Show() {
                                         <span>{sale.items.length}</span>
                                     </div>
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2">
                                             <Button
@@ -186,7 +186,7 @@ export default function Show() {
                                                 {t('Download PDF')}
                                             </Button>
                                             {canVoid && (
-                                                <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setVoidOpen(true)}>
+                                                <Button variant="outline" size="sm" className="text-red-600 dark:text-red-300 border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/40" onClick={() => setVoidOpen(true)}>
                                                     <Ban className="h-4 w-4 mr-2" />
                                                     {t('Void sale')}
                                                 </Button>
@@ -276,7 +276,7 @@ export default function Show() {
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-muted-foreground">{t('Discount')}</span>
-                                    <span className="font-medium text-red-600">-{formatCurrency(sale.discount_amount || 0)}</span>
+                                    <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(sale.discount_amount || 0)}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-muted-foreground">{t('Tax')}</span>

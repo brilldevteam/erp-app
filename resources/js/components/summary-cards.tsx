@@ -14,11 +14,11 @@ export interface SummaryCard {
 }
 
 const toneClasses: Record<Tone, [string, string]> = {
-    blue: ['bg-blue-50 text-blue-600', 'text-blue-700'],
-    amber: ['bg-amber-50 text-amber-700', 'text-amber-700'],
-    emerald: ['bg-emerald-50 text-emerald-600', 'text-emerald-700'],
-    rose: ['bg-rose-50 text-rose-600', 'text-rose-600'],
-    violet: ['bg-violet-50 text-violet-600', 'text-violet-700'],
+    blue: ['bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300', 'text-blue-700 dark:text-blue-300'],
+    amber: ['bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'text-amber-700 dark:text-amber-300'],
+    emerald: ['bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300', 'text-emerald-700 dark:text-emerald-300'],
+    rose: ['bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300', 'text-rose-600 dark:text-rose-300'],
+    violet: ['bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-300', 'text-violet-700 dark:text-violet-300'],
 };
 
 // Column layout per number of cards (literal classes so Tailwind keeps them).

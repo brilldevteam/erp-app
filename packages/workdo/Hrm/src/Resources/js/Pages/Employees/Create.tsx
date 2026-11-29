@@ -203,7 +203,7 @@ export default function Create() {
                                             value={data.employee_id}
                                             placeholder={t('Auto Generated')}
                                             readOnly
-                                            className="bg-gray-50"
+                                            className="bg-gray-50 dark:bg-white/5"
                                         />
                                         <InputError message={errors.employee_id} />
                                     </div>
@@ -275,8 +275,8 @@ export default function Create() {
                                         </Select>
                                         <InputError message={errors.user_id} />
                                         {users?.length === 0 && auth?.user?.permissions?.includes('create-users') && (
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t('Create user here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('users.index')); }} className="text-blue-600 hover:underline">{t('Create user')}</button>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                                {t('Create user here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('users.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create user')}</button>
                                             </p>
                                         )}
                                         <p className="text-sm text-muted-foreground mt-1">{t('Note: Company users will be applicable for create employee.')}</p>
@@ -300,8 +300,8 @@ export default function Create() {
                                         </Select>
                                         <InputError message={errors.shift_id} />
                                         {shifts?.length === 0  && auth?.user?.permissions?.includes('create-shifts') && (
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t('Create shift here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.shifts.index')); }} className="text-blue-600 hover:underline">{t('Create shift')}</button>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                                {t('Create shift here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.shifts.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create shift')}</button>
                                             </p>
                                         )}
                                     </div>
@@ -357,8 +357,8 @@ export default function Create() {
                                         </Select>
                                         <InputError message={errors.branch_id} />
                                         {filteredBranches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 hover:underline">{t('Create branch')}</button>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                                {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create branch')}</button>
                                             </p>
                                         )}
                                     </div>
@@ -387,8 +387,8 @@ export default function Create() {
                                             const branchDepartments = data.branch_id ? departments.filter(dept => dept.branch_id.toString() === data.branch_id) : [];
                                             return ((data.branch_id && branchDepartments.length === 0) || (!data.branch_id && departments?.length === 0)) && auth?.user?.permissions?.includes('create-departments');
                                         })() && (
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                                {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create department')}</button>
                                             </p>
                                         )}
                                     </div>
@@ -417,8 +417,8 @@ export default function Create() {
                                             const departmentDesignations = data.department_id ? designations.filter(desig => desig.department_id.toString() === data.department_id) : [];
                                             return ((data.department_id && departmentDesignations.length === 0) || (!data.department_id && designations?.length === 0)) && auth?.user?.permissions?.includes('create-designations');
                                         })() && (
-                                            <p className="text-xs text-gray-500 mt-1">
-                                                {t('Create designation here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.designations.index')); }} className="text-blue-600 hover:underline">{t('Create designation')}</button>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                                {t('Create designation here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.designations.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create designation')}</button>
                                             </p>
                                         )}
                                     </div>
@@ -794,8 +794,8 @@ export default function Create() {
                                     />
                                     
                                     {documentTypes?.length === 0 && auth?.user?.permissions?.includes('create-employee-document-types') && (
-                                        <p className="text-xs text-gray-500 mt-1">
-                                            {t('Create document type here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.employee-document-types.index')); }} className="text-blue-600 hover:underline">{t('Create document type')}</button>
+                                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                                            {t('Create document type here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.employee-document-types.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create document type')}</button>
                                         </p>
                                     )}
                                 </div>

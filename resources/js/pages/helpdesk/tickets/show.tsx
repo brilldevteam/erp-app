@@ -69,12 +69,12 @@ export default function Show() {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            open: 'bg-blue-100 text-blue-800',
-            in_progress: 'bg-yellow-100 text-yellow-800',
-            waiting_customer: 'bg-cyan-100 text-cyan-800',
-            waiting_internal: 'bg-purple-100 text-purple-800',
-            resolved: 'bg-green-100 text-green-800',
-            closed: 'bg-gray-100 text-gray-800'
+            open: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            in_progress: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            waiting_customer: 'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300',
+            waiting_internal: 'bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300',
+            resolved: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            closed: 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors]}`}>
@@ -85,10 +85,10 @@ export default function Show() {
 
     const getPriorityBadge = (priority: string) => {
         const colors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-orange-100 text-orange-800',
-            urgent: 'bg-red-100 text-red-800'
+            low: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            medium: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            high: 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300',
+            urgent: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[priority as keyof typeof colors]}`}>
@@ -113,35 +113,35 @@ export default function Show() {
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
                         <div className="flex-1">
                             <div className="flex items-center gap-3 mb-4">
-                                <h3 className="text-xl font-bold text-gray-900">#{ticket.ticket_id} - {ticket.title}</h3>
+                                <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100">#{ticket.ticket_id} - {ticket.title}</h3>
                                 <div className="flex gap-2">
                                     {getStatusBadge(ticket.status)}
                                     {getPriorityBadge(ticket.priority)}
                                 </div>
                             </div>
-                            <div className="prose prose-sm max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ticket.description) }} />
+                            <div className="prose prose-sm max-w-none text-gray-700 dark:text-slate-300" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ticket.description) }} />
                         </div>
 
                         <div className="lg:w-80 space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Category')}</label>
-                                        <p className="text-sm font-medium text-gray-900 mt-1">{ticket.category?.name || '-'}</p>
+                                        <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Category')}</label>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mt-1">{ticket.category?.name || '-'}</p>
                                     </div>
                                     <div>
-                                        <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Created At')}</label>
-                                        <p className="text-sm font-medium text-gray-900 mt-1">{formatDate(ticket.created_at)}</p>
+                                        <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Created At')}</label>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mt-1">{formatDate(ticket.created_at)}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Requester')}</label>
-                                        <p className="text-sm font-medium text-gray-900 mt-1">{ticket.requester?.name || t('Unknown (legacy ticket)')}</p>
+                                        <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Requester')}</label>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mt-1">{ticket.requester?.name || t('Unknown (legacy ticket)')}</p>
                                     </div>
                                     {canChangeStatus && (
                                         <div>
-                                            <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Status')}</label>
+                                            <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Status')}</label>
                                             <Select
                                                 value={ticket.status}
                                                 disabled={statusUpdating}
@@ -170,13 +170,13 @@ export default function Show() {
                             </div>
                             {ticket.assigned_agent && (
                                 <div>
-                                    <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Assigned To')}</label>
-                                    <p className="text-sm font-medium text-gray-900 mt-1">{ticket.assigned_agent.name}</p>
+                                    <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Assigned To')}</label>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mt-1">{ticket.assigned_agent.name}</p>
                                 </div>
                             )}
                             {auth.user?.permissions?.includes('assign-helpdesk-tickets') && (
                                 <div>
-                                    <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">{t('Assigned Agent')}</label>
+                                    <label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wide">{t('Assigned Agent')}</label>
                                     <Select
                                         value={ticket.assigned_agent_id?.toString() || 'unassigned'}
                                         onValueChange={(value) => router.put(route('helpdesk-tickets.assign', ticket.id), { assigned_agent_id: value === 'unassigned' ? null : Number(value) }, { preserveScroll: true })}
@@ -196,18 +196,18 @@ export default function Show() {
 
             {((ticket.status_histories?.length ?? 0) > 0 || (ticket.assignment_histories?.length ?? 0) > 0) && (
                 <Card className="mb-6">
-                    <CardHeader className="border-b bg-gray-50/50 py-4">
+                    <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5 py-4">
                         <CardTitle className="text-lg font-semibold">{t('History')}</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-6 p-6 md:grid-cols-2">
                         {(ticket.status_histories?.length ?? 0) > 0 && (
                             <div>
-                                <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500">{t('Status changes')}</h3>
+                                <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('Status changes')}</h3>
                                 <ul className="space-y-2 text-sm">
                                     {ticket.status_histories!.map((entry) => (
                                         <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0">
                                             <span>{entry.from_status ? `${t(statusLabel(entry.from_status))} \u2192 ` : ''}<strong>{t(statusLabel(entry.to_status))}</strong>{entry.changed_by_name ? ` \u00b7 ${entry.changed_by_name}` : ''}</span>
-                                            <span className="text-gray-500">{formatDate(entry.created_at)}</span>
+                                            <span className="text-gray-500 dark:text-slate-400">{formatDate(entry.created_at)}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -215,12 +215,12 @@ export default function Show() {
                         )}
                         {(ticket.assignment_histories?.length ?? 0) > 0 && (
                             <div>
-                                <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500">{t('Assignments')}</h3>
+                                <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('Assignments')}</h3>
                                 <ul className="space-y-2 text-sm">
                                     {ticket.assignment_histories!.map((entry) => (
                                         <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0">
                                             <span>{entry.from_agent_name || t('Unassigned')}{' \u2192 '}<strong>{entry.to_agent_name || t('Unassigned')}</strong>{entry.changed_by_name ? ` \u00b7 ${entry.changed_by_name}` : ''}</span>
-                                            <span className="text-gray-500">{formatDate(entry.created_at)}</span>
+                                            <span className="text-gray-500 dark:text-slate-400">{formatDate(entry.created_at)}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -232,10 +232,10 @@ export default function Show() {
 
             {/* Full Page Conversation */}
             <Card className="flex flex-col" style={{ height: 'calc(100vh - 50px)' }}>
-                <CardHeader className="border-b bg-gray-50/50 py-4">
+                <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5 py-4">
                     <div className="flex items-center justify-between">
                         <CardTitle className="text-lg font-semibold">{t('Conversation')}</CardTitle>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm text-gray-500 dark:text-slate-400">
                             {replies.length} {replies.length === 1 ? t('message') : t('messages')}
                         </div>
                     </div>
@@ -248,13 +248,13 @@ export default function Show() {
                             {replies.length === 0 ? (
                                 <div className="flex items-center justify-center h-full">
                                     <div className="text-center">
-                                        <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                                        <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center">
                                             <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                                             </svg>
                                         </div>
-                                        <h3 className="text-lg font-medium text-gray-900 mb-2">{t('No messages yet')}</h3>
-                                        <p className="text-gray-500">{t('Start the conversation by sending a message below.')}</p>
+                                        <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100 mb-2">{t('No messages yet')}</h3>
+                                        <p className="text-gray-500 dark:text-slate-400">{t('Start the conversation by sending a message below.')}</p>
                                     </div>
                                 </div>
                             ) : (
@@ -277,7 +277,7 @@ export default function Show() {
 
                         {/* Reply Form - Fixed at Bottom */}
                         {auth.user?.permissions?.includes('create-helpdesk-replies') && ticket.status !== 'closed' && (
-                            <div className="border-t bg-white">
+                            <div className="border-t bg-white dark:bg-card">
                                 <ReplyForm
                                     ticketId={ticket.id}
                                     onReplyAdded={handleReplyAdded}

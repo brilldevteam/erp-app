@@ -22,7 +22,7 @@ export default function Files({ lead }: FilesProps) {
         if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm'].includes(ext || '')) return <Video className="h-5 w-5 text-purple-500" />;
         if (['mp3', 'wav', 'flac', 'aac', 'ogg'].includes(ext || '')) return <Music className="h-5 w-5 text-green-500" />;
         if (['txt', 'doc', 'docx', 'pdf', 'rtf'].includes(ext || '')) return <FileText className="h-5 w-5 text-red-500" />;
-        return <File className="h-5 w-5 text-gray-500" />;
+        return <File className="h-5 w-5 text-gray-500 dark:text-slate-400" />;
     };
 
     const isImage = (fileName: string) => {
@@ -54,21 +54,21 @@ export default function Files({ lead }: FilesProps) {
                     {lead.files.map((file) => {
                         const imageUrl = getImagePath(file.file_path);
                         return (
-                            <div key={file.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors group">
+                            <div key={file.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-white/5 rounded-lg border hover:bg-gray-100 dark:hover:bg-white/5 transition-colors group">
                                 <div className="flex-shrink-0">
                                     {isImage(file.file_path) ? (
                                         <img src={imageUrl} alt={file.file_name} className="w-10 h-10 object-cover rounded border" />
                                     ) : (
-                                        <div className="w-10 h-10 bg-white rounded border flex items-center justify-center">
+                                        <div className="w-10 h-10 bg-white dark:bg-card rounded border flex items-center justify-center">
                                             {getFileIcon(file.file_name)}
                                         </div>
                                     )}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 truncate" title={file.file_name}>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate" title={file.file_name}>
                                         {file.file_name}
                                     </p>
-                                    <p className="text-xs text-gray-500">
+                                    <p className="text-xs text-gray-500 dark:text-slate-400">
                                         {file.file_name.split('.').pop()?.toUpperCase()} file
                                     </p>
                                 </div>
@@ -76,7 +76,7 @@ export default function Files({ lead }: FilesProps) {
                                     <TooltipProvider>
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>
-                                                <Button size="sm" variant="ghost" onClick={() => window.open(imageUrl, '_blank')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                <Button size="sm" variant="ghost" onClick={() => window.open(imageUrl, '_blank')} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                     <Eye className="h-4 w-4" />
                                                 </Button>
                                             </TooltipTrigger>
@@ -86,7 +86,7 @@ export default function Files({ lead }: FilesProps) {
                                     <TooltipProvider>
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>
-                                                <Button size="sm" variant="ghost" onClick={() => downloadFile(imageUrl)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                <Button size="sm" variant="ghost" onClick={() => downloadFile(imageUrl)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                     <Download className="h-4 w-4" />
                                                 </Button>
                                             </TooltipTrigger>
@@ -96,7 +96,7 @@ export default function Files({ lead }: FilesProps) {
                                     <TooltipProvider>
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>
-                                                <Button size="sm" variant="ghost" onClick={() => router.delete(route('lead.leads.delete-file', { lead: lead.id, file: file.id }))} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                                <Button size="sm" variant="ghost" onClick={() => router.delete(route('lead.leads.delete-file', { lead: lead.id, file: file.id }))} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </TooltipTrigger>
@@ -109,7 +109,7 @@ export default function Files({ lead }: FilesProps) {
                     })}
                 </div>
             ) : (
-                <div className="text-center py-8 text-gray-500 flex-1 flex flex-col items-center justify-center">
+                <div className="text-center py-8 text-gray-500 dark:text-slate-400 flex-1 flex flex-col items-center justify-center">
                     <File className="h-12 w-12 mx-auto mb-2 opacity-50" />
                     <p className="text-sm">{t('No files uploaded yet')}</p>
                 </div>

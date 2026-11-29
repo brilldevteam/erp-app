@@ -123,14 +123,14 @@ export default function InvoiceAging({ financialYear }: any) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('As Of Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('As Of Date')}</label>
                         <DatePicker value={asOfDate} onChange={setAsOfDate} placeholder={t('Select date')} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Customer')}</label>
                         <Popover open={customerPickerOpen} onOpenChange={(open) => {
                             setCustomerPickerOpen(open);
                             if (open) fetchData();
@@ -165,11 +165,11 @@ export default function InvoiceAging({ financialYear }: any) {
                         </Popover>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Invoice Date Range')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Invoice Date Range')}</label>
                         <DateRangePicker value={invoiceDateRange} onChange={setInvoiceDateRange} placeholder={t('Select date range')} />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Aging Bucket')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Aging Bucket')}</label>
                         <Select value={agingBucket} onValueChange={setAgingBucket}>
                             <SelectTrigger><SelectValue placeholder={t('All Buckets')} /></SelectTrigger>
                             <SelectContent>
@@ -192,10 +192,10 @@ export default function InvoiceAging({ financialYear }: any) {
             <CardContent className="p-0">
                 {data && data.customers.length > 0 ? (
                     <>
-                        <div className="flex flex-col gap-3 border-b bg-gray-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:pr-[90px]">
+                        <div className="flex flex-col gap-3 border-b bg-gray-50 dark:bg-white/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:pr-[90px]">
                             <div>
                                 <h3 className="font-semibold text-lg">{t('Invoice Aging Report')}</h3>
-                                <p className="text-sm text-gray-600">{t('As of')} {formatDate(data.as_of_date)}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300">{t('As of')} {formatDate(data.as_of_date)}</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                                 <DropdownMenu>
@@ -217,22 +217,22 @@ export default function InvoiceAging({ financialYear }: any) {
                         </div>
                         <div className="max-h-[60vh] overflow-auto">
                             <table className="w-full" style={{ minWidth: Math.max(700, activeColumns.length * 135) }}>
-                                <thead className="bg-gray-100 sticky top-0"><tr>{activeColumns.map(column => <th key={column.key} className={`px-4 py-3 text-sm font-semibold ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.label}</th>)}</tr></thead>
+                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0"><tr>{activeColumns.map(column => <th key={column.key} className={`px-4 py-3 text-sm font-semibold ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.label}</th>)}</tr></thead>
                                 <tbody>
                                     {data.customers.map(customer => (
                                         <Fragment key={`${customer.account_code}-${customer.customer_name}`}>
                                             {customer.invoices.map(invoice => (
-                                                <tr key={invoice.id} className="border-t hover:bg-gray-50">
+                                                <tr key={invoice.id} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                     {activeColumns.map(column => <td key={column.key} className={`whitespace-nowrap px-4 py-3 ${column.align === 'right' ? 'text-right' : 'text-left'} ${column.key === 'invoice_number' || column.key === 'total' ? 'font-semibold' : ''}`}>{invoiceValue(column.key, customer, invoice)}</td>)}
                                                 </tr>
                                             ))}
-                                            <tr className="border-t bg-gray-50 font-semibold">
+                                            <tr className="border-t bg-gray-50 dark:bg-white/5 font-semibold">
                                                 {activeColumns.map(column => <td key={column.key} className={`px-4 py-3 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : amountColumns.includes(column.key) ? formatCurrency(customer[column.key as keyof AgingAmounts]) : ''}</td>)}
                                             </tr>
-                                            <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-2 border-x-0 border-y border-gray-300 bg-gray-200 p-0" /></tr>
+                                            <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-2 border-x-0 border-y border-gray-300 dark:border-white/10 bg-gray-200 dark:bg-white/10 p-0" /></tr>
                                         </Fragment>
                                     ))}
-                                    <tr className="bg-gray-200 font-bold border-t-4">
+                                    <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4">
                                         {activeColumns.map(column => <td key={column.key} className={`px-4 py-4 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? t('Grand Total') : amountColumns.includes(column.key) ? formatCurrency(data.aging_summary[column.key as keyof AgingAmounts]) : ''}</td>)}
                                     </tr>
                                 </tbody>

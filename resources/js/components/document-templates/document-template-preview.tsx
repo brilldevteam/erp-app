@@ -107,14 +107,14 @@ export default function DocumentTemplatePreview({
     }
 
     return (
-        <div className={`bg-white text-slate-900 shadow-sm ${compact ? 'text-[10px]' : 'text-sm'}`}>
+        <div className={`bg-white dark:bg-card text-slate-900 dark:text-slate-100 shadow-sm ${compact ? 'text-[10px]' : 'text-sm'}`}>
             <div className={`${compact ? 'p-5' : 'p-8'} mx-auto min-h-[720px] max-w-4xl border`}>
                 <div className={`flex gap-6 border-b pb-6 ${headerLayoutClass}`}>
                     <div className={`space-y-2 ${companyInfoClass}`}>
                         {config.header.showLogo && logo && <img src={getImagePath(String(logo))} alt="Logo" className={`${logoClass} max-h-16 max-w-40 object-contain`} />}
                         {config.header.showCompanyName && <h2 className="text-xl font-bold">{document.company.name}</h2>}
-                        {config.header.showCompanyAddress && <p className="whitespace-pre-line text-slate-600">{[document.company.address, document.company.city, document.company.country].filter(Boolean).join('\n')}</p>}
-                        {config.header.showContactDetails && <p className="text-slate-600">{[document.company.phone, document.company.email].filter(Boolean).join(' | ')}</p>}
+                        {config.header.showCompanyAddress && <p className="whitespace-pre-line text-slate-600 dark:text-slate-300">{[document.company.address, document.company.city, document.company.country].filter(Boolean).join('\n')}</p>}
+                        {config.header.showContactDetails && <p className="text-slate-600 dark:text-slate-300">{[document.company.phone, document.company.email].filter(Boolean).join(' | ')}</p>}
                     </div>
                     <div className={`${documentBadgeClass} min-w-52 rounded-lg p-4 text-white`} style={{ backgroundColor: color }}>
                         <div className="text-2xl font-bold">{title}</div>
@@ -169,7 +169,7 @@ export default function DocumentTemplatePreview({
                 </table>
 
                 <div className="mt-6 flex justify-end">
-                    <div className="w-72 space-y-2 rounded-lg bg-slate-50 p-4">
+                    <div className="w-72 space-y-2 rounded-lg bg-slate-50 dark:bg-white/5 p-4">
                         {config.totals.showSubtotal && <TotalRow label="Subtotal" value={money(document.totals.subtotal)} />}
                         {config.totals.showDiscount && <TotalRow label="Discount" value={`-${money(Number(document.totals.discount || 0))}`} />}
                         {config.totals.showTax && <TotalRow label="Tax" value={hasAnyTax ? money(document.totals.tax) : '-'} />}
@@ -193,7 +193,7 @@ export default function DocumentTemplatePreview({
                     )}
                 </div>
 
-                {config.footer.footerText && <div className="mt-8 border-t pt-4 text-center text-slate-500">{config.footer.footerText}</div>}
+                {config.footer.footerText && <div className="mt-8 border-t pt-4 text-center text-slate-500 dark:text-slate-400">{config.footer.footerText}</div>}
             </div>
         </div>
     );
@@ -225,8 +225,8 @@ function CustomerStatementTemplate({
         : 'All transactions';
 
     return (
-        <div className={`bg-white font-['Noto_Sans'] text-[#252525] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
-            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col overflow-hidden bg-white ${compact ? 'p-5' : 'px-10 py-11'}`} style={pageStyle}>
+        <div className={`bg-white dark:bg-card font-['Noto_Sans'] text-[#252525] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
+            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col overflow-hidden bg-white dark:bg-card ${compact ? 'p-5' : 'px-10 py-11'}`} style={pageStyle}>
                 <div className="relative z-10 flex items-start justify-between gap-8 border-b-2 pb-7" style={{ borderColor: color }}>
                     <div className="max-w-[46%]">
                         {config.header.showLogo && logo && !logoFailed && <img src={getImagePath(String(logo))} alt={document.company.name || 'Company logo'} className="max-h-20 max-w-52 object-contain object-left" onError={() => setLogoFailed(true)} />}
@@ -310,25 +310,25 @@ function PaymentTemplatePreview({ template, document, compact, logo, signature }
     const amount = document.totals.grand_total || 600;
 
     return (
-        <div className={`bg-white font-serif text-slate-900 shadow-sm ${compact ? 'text-[10px]' : 'text-sm'}`}>
+        <div className={`bg-white dark:bg-card font-serif text-slate-900 dark:text-slate-100 shadow-sm ${compact ? 'text-[10px]' : 'text-sm'}`}>
             <div className={`${compact ? 'p-6' : 'p-10'} relative mx-auto min-h-[720px] max-w-4xl border`}>
                 <div className="absolute left-0 top-0 h-9 w-9 bg-[#171918] [clip-path:polygon(0_0,100%_0,0_100%)]" />
                 <div className="flex items-start justify-between gap-8 border-b pb-10">
                     <div className="pt-12">
                         <h1 className="text-2xl font-bold uppercase tracking-wide">PAYMENT</h1>
-                        {config.documentDetails.showDocumentNumber && <p className="mt-2 text-slate-500">{document.number}</p>}
+                        {config.documentDetails.showDocumentNumber && <p className="mt-2 text-slate-500 dark:text-slate-400">{document.number}</p>}
                     </div>
                     {config.header.showLogo && logo && <img src={getImagePath(String(logo))} alt="Logo" className="max-h-24 max-w-56 object-contain" />}
                 </div>
                 <div className="grid grid-cols-1 gap-10 border-b py-12 md:grid-cols-[1fr_1.1fr]">
                     <div className="space-y-8">
                         <div>
-                            <p className="font-semibold text-slate-500">Amount Received</p>
+                            <p className="font-semibold text-slate-500 dark:text-slate-400">Amount Received</p>
                             <p className="mt-4 text-5xl font-bold tracking-tight">{money(amount)}</p>
                         </div>
                         <div>
-                            <p className="font-semibold text-slate-500">Received From</p>
-                            <p className="mt-4 font-semibold text-slate-900">{document.customer.name}</p>
+                            <p className="font-semibold text-slate-500 dark:text-slate-400">Received From</p>
+                            <p className="mt-4 font-semibold text-slate-900 dark:text-slate-100">{document.customer.name}</p>
                         </div>
                     </div>
                     <div className="border-l pl-10">
@@ -341,14 +341,14 @@ function PaymentTemplatePreview({ template, document, compact, logo, signature }
                 <div className="mt-20 flex justify-end">
                     {config.footer.showSignature && <PaymentSignature signature={signature} text={template.signature_text || 'Authorized Signature'} />}
                 </div>
-                {config.footer.footerText && <div className="mt-12 border-t pt-4 text-center text-slate-500">{config.footer.footerText}</div>}
+                {config.footer.footerText && <div className="mt-12 border-t pt-4 text-center text-slate-500 dark:text-slate-400">{config.footer.footerText}</div>}
             </div>
         </div>
     );
 }
 
 function PaymentDetail({ label, value }: { label: string; value: string }) {
-    return <div className="mb-6 grid grid-cols-2 gap-6"><span className="text-slate-500">{label}</span><span className="font-bold">{value}</span></div>;
+    return <div className="mb-6 grid grid-cols-2 gap-6"><span className="text-slate-500 dark:text-slate-400">{label}</span><span className="font-bold">{value}</span></div>;
 }
 
 function PaymentSignature({ signature, text }: { signature?: string | null; text: string }) {
@@ -380,8 +380,8 @@ function ReferenceQuotationTemplate({
     const pageStyle = compact ? { aspectRatio: '210 / 297' } : { minHeight: A4_PAGE_MIN_HEIGHT };
 
     return (
-        <div className={`bg-white font-['Noto_Sans'] font-normal text-[#303030] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
-            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col bg-white ${compact ? 'p-5' : 'px-10 py-10'}`} style={pageStyle}>
+        <div className={`bg-white dark:bg-card font-['Noto_Sans'] font-normal text-[#303030] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
+            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col bg-white dark:bg-card ${compact ? 'p-5' : 'px-10 py-10'}`} style={pageStyle}>
                 <div className="relative z-10 flex items-start justify-between gap-8">
                     <div className="min-h-20 max-w-[42%]">
                         {logo && !logoFailed && <img src={getImagePath(String(logo))} alt={document.company.name || 'Company logo'} className="max-h-20 max-w-52 object-contain object-left" onError={() => setLogoFailed(true)} />}
@@ -496,8 +496,8 @@ function ReferenceInvoiceTemplate({
     const pageStyle = compact ? { aspectRatio: '210 / 297' } : { minHeight: A4_PAGE_MIN_HEIGHT };
 
     return (
-        <div className={`bg-white font-['Noto_Sans'] font-normal text-[#303030] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
-            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col bg-white ${compact ? 'p-5' : 'px-10 py-12'}`} style={pageStyle}>
+        <div className={`bg-white dark:bg-card font-['Noto_Sans'] font-normal text-[#303030] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
+            <div className={`relative mx-auto flex w-[210mm] max-w-full flex-col bg-white dark:bg-card ${compact ? 'p-5' : 'px-10 py-12'}`} style={pageStyle}>
                 <div className="relative z-10 flex items-start justify-between gap-8">
                     <div className="min-h-24 max-w-[42%]">
                         {logo && !logoFailed && <img src={getImagePath(String(logo))} alt={document.company.name || 'Company logo'} className="max-h-20 max-w-52 object-contain object-left" onError={() => setLogoFailed(true)} />}
@@ -644,7 +644,7 @@ function TotalRow({ label, value }: { label: string; value: string }) {
 }
 
 function Section({ title, content }: { title: string; content: string }) {
-    return <div className="break-inside-avoid"><div className="mb-1 break-inside-avoid text-[10pt] font-normal">{title}</div><TextLines text={content} className="whitespace-pre-line text-[7pt] leading-[1.35] text-slate-600" /></div>;
+    return <div className="break-inside-avoid"><div className="mb-1 break-inside-avoid text-[10pt] font-normal">{title}</div><TextLines text={content} className="whitespace-pre-line text-[7pt] leading-[1.35] text-slate-600 dark:text-slate-300" /></div>;
 }
 
 // One block per line, so a PDF page break falls between lines instead of slicing through one.

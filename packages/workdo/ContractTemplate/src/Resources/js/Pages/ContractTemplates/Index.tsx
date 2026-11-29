@@ -29,17 +29,17 @@ const getContractStatusColor = (status: any) => {
     switch (statusValue) {
         case 'pending':
         case 'draft':
-            return 'bg-yellow-100 text-yellow-800';
+            return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
         case 'accepted':
         case 'active':
-            return 'bg-green-100 text-green-800';
+            return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
         case 'declined':
-            return 'bg-red-100 text-red-800';
+            return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
         case 'closed':
         case 'archived':
-            return 'bg-gray-100 text-gray-800';
+            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         default:
-            return 'bg-blue-100 text-blue-800';
+            return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
     }
 };
 
@@ -242,7 +242,7 @@ export default function Index() {
                                         setActionTemplate(template);
                                         setActionType('convert');
                                         setShowActionModal(true);
-                                    }} className="h-8 w-8 p-0 text-indigo-600 hover:text-indigo-700">
+                                    }} className="h-8 w-8 p-0 text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300">
                                         <Replace className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -258,7 +258,7 @@ export default function Index() {
                                         setActionTemplate(template);
                                         setActionType('duplicate');
                                         setShowActionModal(true);
-                                    }} className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
+                                    }} className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300">
                                         <Copy className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -270,7 +270,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('preview-contract-templates') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
                                         <FileText className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -282,7 +282,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-contract-templates') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -294,7 +294,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-contract-templates') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -355,7 +355,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -395,10 +395,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.type_id} onValueChange={(value) => setFilters({ ...filters, type_id: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Type')} />
@@ -413,7 +413,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -426,7 +426,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
                                 <Select value={filters.user_id} onValueChange={(value) => setFilters({ ...filters, user_id: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by User')} />
@@ -441,7 +441,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Start Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
                                 <DatePicker
                                     value={filters.start_date}
                                     onChange={(date) => setFilters({ ...filters, start_date: date })}
@@ -449,7 +449,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('End Date')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('End Date')}</label>
                                 <DatePicker
                                     value={filters.end_date}
                                     onChange={(date) => setFilters({ ...filters, end_date: date })}
@@ -508,7 +508,7 @@ export default function Index() {
                                                         <FileSignature className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{template.subject}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{template.subject}</h3>
                                                         <p className="text-xs font-medium text-primary">{template.template_number || '-'}</p>
                                                     </div>
                                                 </div>
@@ -553,7 +553,7 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-center gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('convert-template-to-contract') && (
                                                         <Tooltip delayDuration={0}>
@@ -562,7 +562,7 @@ export default function Index() {
                                                                     setActionTemplate(template);
                                                                     setActionType('convert');
                                                                     setShowActionModal(true);
-                                                                }} className="h-8 w-8 p-0 text-indigo-600 hover:text-indigo-700">
+                                                                }} className="h-8 w-8 p-0 text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300">
                                                                     <Replace className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -578,7 +578,7 @@ export default function Index() {
                                                                     setActionTemplate(template);
                                                                     setActionType('duplicate');
                                                                     setShowActionModal(true);
-                                                                }} className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
+                                                                }} className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300">
                                                                     <Copy className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -590,7 +590,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('preview-contract-templates') && (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
                                                                     <FileText className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -602,7 +602,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('view-contract-templates') && (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -614,7 +614,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-contract-templates') && (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -662,7 +662,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={templates || { data: [], links: [], meta: {} }}
                         routeName="contract-templates.index"

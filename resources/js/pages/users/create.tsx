@@ -128,8 +128,8 @@ export default function Create({ onSuccess, roles = {} }: CreateUserProps) {
                                 </SelectContent>
                             </Select>
                             {Object.keys(roles).length === 0 && auth.user?.permissions?.includes('create-roles') && (
-                                <p className="text-xs text-gray-500 mb-1">
-                                    {t('Create role here.')} <button onClick={() => router.get(route('roles.create'))} className="text-blue-600 hover:underline">{t('Create role')}</button>
+                                <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                                    {t('Create role here.')} <button onClick={() => router.get(route('roles.create'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create role')}</button>
                                 </p>
                             )}
                             <InputError message={errors.type} />
@@ -151,7 +151,7 @@ export default function Create({ onSuccess, roles = {} }: CreateUserProps) {
                             </SelectContent>
                         </Select>
                         {!hasEmail && (
-                            <p className="text-xs text-gray-500 mt-1">{t('Add an email to enable login access.')}</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{t('Add an email to enable login access.')}</p>
                         )}
                         <InputError message={errors.is_enable_login} />
                     </div>

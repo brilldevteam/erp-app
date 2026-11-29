@@ -62,25 +62,25 @@ export default function StaffDashboard() {
 
     const getStatusColor = (status: string) => {
         switch (status.toLowerCase()) {
-            case 'finished': return 'bg-green-100 text-green-800';
-            case 'ongoing': return 'bg-blue-100 text-blue-800';
-            case 'onhold': return 'bg-yellow-100 text-yellow-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'finished': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            case 'ongoing': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+            case 'onhold': return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
     const StatCard = ({ title, value, subtitle, color = "blue", icon: Icon }: any) => {
         const colorClasses = {
-            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200",
-            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200",
-            red: "bg-gradient-to-r from-red-50 to-red-100 border-red-200",
-            orange: "bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200"
+            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60",
+            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60",
+            red: "bg-gradient-to-r from-red-50 to-red-100 border-red-200 dark:border-red-800/60",
+            orange: "bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60"
         };
         const textColors = {
-            blue: "text-blue-700",
-            green: "text-green-700",
-            red: "text-red-700",
-            orange: "text-orange-700"
+            blue: "text-blue-700 dark:text-blue-300",
+            green: "text-green-700 dark:text-green-300",
+            red: "text-red-700 dark:text-red-300",
+            orange: "text-orange-700 dark:text-orange-300"
         };
         return (
             <Card className={`relative overflow-hidden ${colorClasses[color as keyof typeof colorClasses]}`}>
@@ -156,7 +156,7 @@ export default function StaffDashboard() {
                                 />
                                 <div className="space-y-2">
                                     {taskPriority.filter(item => item.value > 0).map((item, index) => (
-                                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-white/5 rounded">
                                             <div className="flex items-center gap-2">
                                                 <div
                                                     className="w-3 h-3 rounded-full"
@@ -195,7 +195,7 @@ export default function StaffDashboard() {
                                                 {project.completed_tasks}/{project.total_tasks}
                                             </span>
                                         </div>
-                                        <div className="w-full bg-gray-200 rounded-full h-2">
+                                        <div className="w-full bg-gray-200 dark:bg-white/10 rounded-full h-2">
                                             <div
                                                 className="bg-blue-600 h-2 rounded-full"
                                                 style={{width: `${project.progress}%`}}
@@ -207,7 +207,7 @@ export default function StaffDashboard() {
                                     </div>
                                 ))
                             ) : (
-                                <p className="text-gray-500 text-center py-4">{t('No projects assigned')}</p>
+                                <p className="text-gray-500 dark:text-slate-400 text-center py-4">{t('No projects assigned')}</p>
                             )}
                         </CardContent>
                     </Card>
@@ -259,7 +259,7 @@ export default function StaffDashboard() {
                                 ))
                             ) : (
                                 <div className="col-span-full text-center py-8">
-                                    <p className="text-gray-500">{t('No tasks assigned yet')}</p>
+                                    <p className="text-gray-500 dark:text-slate-400">{t('No tasks assigned yet')}</p>
                                 </div>
                             )}
                         </div>

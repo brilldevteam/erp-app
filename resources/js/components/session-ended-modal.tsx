@@ -49,7 +49,7 @@ export function SessionEndedModal({ open, onRedirect }: SessionEndedModalProps) 
                         {t('Your session has ended because your password was changed or your account was logged out from another device.')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                <p className="text-sm font-medium text-gray-700">
+                <p className="text-sm font-medium text-gray-700 dark:text-slate-300">
                     {t('Redirecting to login in {{seconds}} seconds...', { seconds })}
                 </p>
                 <AlertDialogFooter>

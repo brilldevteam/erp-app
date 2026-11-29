@@ -174,19 +174,19 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
                 </div>
 
                 {attendanceInfo && data.type === 'clock_in_out' && (
-                    <div className="p-3 bg-blue-50 rounded-lg text-sm">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg text-sm">
                         <div className="grid grid-cols-3 gap-4 text-center">
                             <div>
-                                <div className="font-medium text-blue-900">{t('Total Hours')}</div>
-                                <div className="text-blue-700">{attendanceInfo.total_hours}h {attendanceInfo.total_minutes}m</div>
+                                <div className="font-medium text-blue-900 dark:text-blue-300">{t('Total Hours')}</div>
+                                <div className="text-blue-700 dark:text-blue-300">{attendanceInfo.total_hours}h {attendanceInfo.total_minutes}m</div>
                             </div>
                             <div>
-                                <div className="font-medium text-orange-900">{t('Used Hours')}</div>
-                                <div className="text-orange-700">{attendanceInfo.used_hours}h {attendanceInfo.used_minutes}m</div>
+                                <div className="font-medium text-orange-900 dark:text-orange-300">{t('Used Hours')}</div>
+                                <div className="text-orange-700 dark:text-orange-300">{attendanceInfo.used_hours}h {attendanceInfo.used_minutes}m</div>
                             </div>
                             <div>
-                                <div className="font-medium text-green-900">{t('Remaining Hours')}</div>
-                                <div className="text-green-700">{attendanceInfo.remaining_hours}h {attendanceInfo.remaining_minutes}m</div>
+                                <div className="font-medium text-green-900 dark:text-green-300">{t('Remaining Hours')}</div>
+                                <div className="text-green-700 dark:text-green-300">{attendanceInfo.remaining_hours}h {attendanceInfo.remaining_minutes}m</div>
                             </div>
                         </div>
                     </div>

@@ -93,7 +93,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, returnItem: SalesReturn) =>
                 auth.user?.permissions?.includes('view-sales-return-invoices') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('sales-returns.show', returnItem.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('sales-returns.show', returnItem.id))}>{value}</span>
                 ) : (
                     value
                 )
@@ -164,7 +164,7 @@ export default function Index() {
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => router.post(route('sales-returns.approve', returnItem.id))}
-                                            className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700"
+                                            className="h-8 w-8 p-0 text-gray-600 dark:text-slate-300 hover:text-gray-700 dark:hover:text-slate-300"
                                         >
                                             <CheckCircle className="h-4 w-4" />
                                         </Button>
@@ -183,7 +183,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.post(route('sales-returns.complete', returnItem.id))}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <Check className="h-4 w-4" />
                                     </Button>
@@ -200,7 +200,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.get(route('sales-returns.show', returnItem.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -266,7 +266,7 @@ export default function Index() {
             <Head title={t('Invoice Returns')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -305,11 +305,11 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                 {auth.user?.permissions?.includes('manage-users') && (
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Customer')}</label>
                                         <Select value={filters.customer_id} onValueChange={(value) => setFilters({...filters, customer_id: value})}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={t('Filter by customer')} />
@@ -326,7 +326,7 @@ export default function Index() {
                                 )}
                                  {auth.user?.permissions?.includes('manage-warehouses') && (
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Warehouse')}</label>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Warehouse')}</label>
                                         <Select value={filters.warehouse_id} onValueChange={(value) => setFilters({...filters, warehouse_id: value})}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder={t('Filter by warehouse')} />
@@ -342,7 +342,7 @@ export default function Index() {
                                     </div>
                                 )}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -355,7 +355,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -402,13 +402,13 @@ export default function Index() {
                             {returns.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {returns.data.map((returnItem) => (
-                                        <Card key={returnItem.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={returnItem.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="flex items-center justify-between mb-3">
                                                     {auth.user?.permissions?.includes('view-sales-return-invoices') ? (
-                                                        <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('sales-returns.show', returnItem.id))}>{returnItem.return_number}</h3>
+                                                        <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('sales-returns.show', returnItem.id))}>{returnItem.return_number}</h3>
                                                     ) : (
-                                                        <h3 className="font-semibold text-base text-gray-900">{returnItem.return_number}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{returnItem.return_number}</h3>
                                                     )}
                                                     <span className={getStatusBadgeClasses(returnItem.status)}>
                                                         {t(returnItem.status.charAt(0).toUpperCase() + returnItem.status.slice(1))}
@@ -418,24 +418,24 @@ export default function Index() {
                                                 <div className="space-y-2 mb-4">
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                            <p className="text-sm text-gray-900 truncate font-medium">{returnItem.customer?.name}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Customer')}</p>
+                                                            <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{returnItem.customer?.name}</p>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Return Date')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{formatDate(returnItem.return_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Return Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{formatDate(returnItem.return_date)}</p>
                                                         </div>
                                                     </div>
                                                     {returnItem.warehouse && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Warehouse')}</p>
-                                                            <p className="text-xs text-gray-900">{returnItem.warehouse.name}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Warehouse')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{returnItem.warehouse.name}</p>
                                                         </div>
                                                     )}
 
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Items')}</p>
-                                                        <div className="text-xs text-gray-900">
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Items')}</p>
+                                                        <div className="text-xs text-gray-900 dark:text-slate-100">
                                                             {returnItem.items?.slice(0, 2).map((item: any, index: number) => (
                                                                 <div key={index} className="flex justify-between">
                                                                     <span className="truncate">{item.product?.name}</span>
@@ -449,22 +449,22 @@ export default function Index() {
                                                             )}
                                                         </div>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Total Amount')}</span>
-                                                            <span className="text-lg font-bold text-gray-900">{formatCurrency(returnItem.total_amount)}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Total Amount')}</span>
+                                                            <span className="text-lg font-bold text-gray-900 dark:text-slate-100">{formatCurrency(returnItem.total_amount)}</span>
                                                         </div>
                                                     </div>
                                                 </div>
 
                                             </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
                                                 <div className="flex gap-1">
                                                     <TooltipProvider>
                                                         {returnItem.status === 'draft' && auth.user?.permissions?.includes('approve-sales-returns-invoices') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('sales-returns.approve', returnItem.id))} className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('sales-returns.approve', returnItem.id))} className="h-8 w-8 p-0 text-gray-600 dark:text-slate-300 hover:text-gray-700 dark:hover:text-slate-300">
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -474,7 +474,7 @@ export default function Index() {
                                                         {returnItem.status === 'approved' && auth.user?.permissions?.includes('complete-sales-returns-invoices') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('sales-returns.complete', returnItem.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.post(route('sales-returns.complete', returnItem.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <Check className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -489,7 +489,7 @@ export default function Index() {
                                                         {auth.user?.permissions?.includes('view-sales-return-invoices') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('sales-returns.show', returnItem.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('sales-returns.show', returnItem.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                         <Eye className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -529,7 +529,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={{...returns, ...returns.meta}}
                         routeName="sales-returns.index"

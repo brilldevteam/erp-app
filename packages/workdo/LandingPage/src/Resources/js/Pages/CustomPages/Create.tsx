@@ -49,7 +49,7 @@ export default function Create() {
             },
             onError: () => {
                 // Scroll to first error
-                const firstError = document.querySelector('.text-red-600');
+                const firstError = document.querySelector('.text-red-600 dark:text-red-300');
                 if (firstError) {
                     firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
@@ -142,7 +142,7 @@ export default function Create() {
                                     error={errors.slug}
                                 />
                                 <InputError message={errors.slug} />
-                                <p className="text-xs text-gray-500">{t('Auto-generated from title. You can customize it.')}</p>
+                                <p className="text-xs text-gray-500 dark:text-slate-400">{t('Auto-generated from title. You can customize it.')}</p>
                             </div>
                             <div>
                                 <Label htmlFor="meta_title">{t('Meta Title')}</Label>
@@ -197,9 +197,9 @@ export default function Create() {
                                 required
                             />
                             <InputError message={errors.content} />
-                            <p className="text-xs text-gray-500">{t('Use the toolbar above to format your content with headings, lists, links, and images.')}</p>
-                            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
-                                <p className="text-sm text-blue-800">
+                            <p className="text-xs text-gray-500 dark:text-slate-400">{t('Use the toolbar above to format your content with headings, lists, links, and images.')}</p>
+                            <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-md">
+                                <p className="text-sm text-blue-800 dark:text-blue-300">
                                     <strong>{t('Note')}:</strong> {t('Write HTML content without using html, head, and body tags. Only write the content that goes inside the page.')}
                                 </p>
                             </div>

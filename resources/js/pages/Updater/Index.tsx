@@ -41,7 +41,7 @@ export default function UpdaterIndex({ hasUpdates, pendingMigrations }: Props) {
     return (
         <>
             <Head title={t('System Updater')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-2xl">
                     <Card>
                         <CardHeader>
@@ -49,45 +49,45 @@ export default function UpdaterIndex({ hasUpdates, pendingMigrations }: Props) {
                         </CardHeader>
                         <CardContent>
                             {error && (
-                                <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-                                    <p className="text-red-700">{error}</p>
+                                <div className="mb-4 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-md">
+                                    <p className="text-red-700 dark:text-red-300">{error}</p>
                                 </div>
                             )}
 
                             {completed && (
-                                <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
-                                    <p className="text-green-700">{t('System updated successfully!')}</p>
-                                    <p className="text-sm text-green-600 mt-1">{t('Redirecting to dashboard...')}</p>
+                                <div className="mb-4 p-4 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800/60 rounded-md">
+                                    <p className="text-green-700 dark:text-green-300">{t('System updated successfully!')}</p>
+                                    <p className="text-sm text-green-600 dark:text-green-300 mt-1">{t('Redirecting to dashboard...')}</p>
                                 </div>
                             )}
 
                             {!hasUpdates && !completed ? (
                                 <div className="text-center py-8">
-                                    <div className="text-green-600 text-6xl mb-4">✓</div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                                    <div className="text-green-600 dark:text-green-300 text-6xl mb-4">✓</div>
+                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
                                         {t('System is up to date')}
                                     </h3>
-                                    <p className="text-gray-600">
+                                    <p className="text-gray-600 dark:text-slate-300">
                                         {t('No pending migrations found. Your system is running the latest version.')}
                                     </p>
                                 </div>
                             ) : !completed ? (
                                 <>
                                     <div className="mb-6">
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-3">
+                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-3">
                                             {t('Pending Updates')}
                                         </h3>
-                                        <p className="text-gray-600 mb-4">
+                                        <p className="text-gray-600 dark:text-slate-300 mb-4">
                                             {t('The following database migrations are pending and need to be executed:')}
                                         </p>
 
-                                        <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                                            <h4 className="font-medium text-blue-900 mb-2">
+                                        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-md p-4">
+                                            <h4 className="font-medium text-blue-900 dark:text-blue-300 mb-2">
                                                 {t('Migrations to run')} ({pendingMigrations.length}):
                                             </h4>
                                             <div className="max-h-40 overflow-y-auto">
                                                 {pendingMigrations.map((migration, index) => (
-                                                    <div key={index} className="text-sm text-blue-800 py-1">
+                                                    <div key={index} className="text-sm text-blue-800 dark:text-blue-300 py-1">
                                                         • {migration}
                                                     </div>
                                                 ))}
@@ -95,11 +95,11 @@ export default function UpdaterIndex({ hasUpdates, pendingMigrations }: Props) {
                                         </div>
                                     </div>
 
-                                    <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-6">
-                                        <h4 className="font-semibold text-yellow-800 mb-2">
+                                    <div className="bg-yellow-50 dark:bg-yellow-950/40 border border-yellow-200 dark:border-yellow-800/60 rounded-md p-4 mb-6">
+                                        <h4 className="font-semibold text-yellow-800 dark:text-yellow-300 mb-2">
                                             {t('Important Notice')}:
                                         </h4>
-                                        <ul className="text-sm text-yellow-700 space-y-1">
+                                        <ul className="text-sm text-yellow-700 dark:text-yellow-300 space-y-1">
                                             <li>• {t('Please backup your database before proceeding')}</li>
                                             <li>• {t('The update process may take a few minutes')}</li>
                                             <li>• {t('Do not close this page during the update')}</li>

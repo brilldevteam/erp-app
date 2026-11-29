@@ -180,11 +180,11 @@ export default function Index() {
             sortable: false,
             render: (value: string) => {
                 const statusMap = {
-                    '0': { label: t('Pending'), className: 'bg-yellow-100 text-yellow-800' },
-                    '1': { label: t('Approved'), className: 'bg-green-100 text-green-800' },
-                    '2': { label: t('Rejected'), className: 'bg-red-100 text-red-800' },
+                    '0': { label: t('Pending'), className: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' },
+                    '1': { label: t('Approved'), className: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' },
+                    '2': { label: t('Rejected'), className: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' },
                 };
-                const statusInfo = statusMap[value as keyof typeof statusMap] || { label: t('Unknown'), className: 'bg-gray-100 text-gray-800' };
+                const statusInfo = statusMap[value as keyof typeof statusMap] || { label: t('Unknown'), className: 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100' };
                 return (
                     <span className={`px-2 py-1 rounded-full text-sm ${statusInfo.className}`}>
                         {statusInfo.label}
@@ -202,7 +202,7 @@ export default function Index() {
                             <>
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => { setApprovalItem(reimbursement); setApprovedAmount(reimbursement.amount?.toString() || ''); }} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                        <Button variant="ghost" size="sm" onClick={() => { setApprovalItem(reimbursement); setApprovedAmount(reimbursement.amount?.toString() || ''); }} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                             <CheckCircle className="h-4 w-4" />
                                         </Button>
                                     </TooltipTrigger>
@@ -212,7 +212,7 @@ export default function Index() {
                                 </Tooltip>
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => setRejectionItem(reimbursement)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                        <Button variant="ghost" size="sm" onClick={() => setRejectionItem(reimbursement)} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                             <XCircle className="h-4 w-4" />
                                         </Button>
                                     </TooltipTrigger>
@@ -225,7 +225,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-reimbursements') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(reimbursement)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(reimbursement)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -237,7 +237,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-reimbursements') && reimbursement.status === '0' && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', reimbursement)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', reimbursement)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -298,7 +298,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -338,10 +338,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
                                 <Select value={filters.user_id} onValueChange={(value) => setFilters({...filters, user_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by User')} />
@@ -356,7 +356,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
                                 <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Category')} />
@@ -371,7 +371,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -432,7 +432,7 @@ export default function Index() {
                                                         <ReceiptIcon className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{reimbursement.reimbursement_number || '-'}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{reimbursement.reimbursement_number || '-'}</h3>
                                                         <p className="text-xs font-medium text-primary">{reimbursement.user?.name || '-'}</p>
                                                     </div>
                                                 </div>
@@ -466,10 +466,10 @@ export default function Index() {
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
                                                         <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            reimbursement.status === '0' ? 'bg-yellow-100 text-yellow-800' :
-                                                            reimbursement.status === '1' ? 'bg-green-100 text-green-800' :
-                                                            reimbursement.status === '2' ? 'bg-red-100 text-red-800' :
-                                                            'bg-gray-100 text-gray-800'
+                                                            reimbursement.status === '0' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                                            reimbursement.status === '1' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                            reimbursement.status === '2' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                                                            'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                                         }`}>
                                                             {reimbursement.status === '0' ? t('Pending') : reimbursement.status === '1' ? t('Approved') : reimbursement.status === '2' ? t('Rejected') : t('Unknown')}
                                                         </span>
@@ -478,13 +478,13 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('approve-reimbursements') && reimbursement.status === '0' && (
                                                         <>
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => { setApprovalItem(reimbursement); setApprovedAmount(reimbursement.amount?.toString() || ''); }} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => { setApprovalItem(reimbursement); setApprovedAmount(reimbursement.amount?.toString() || ''); }} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -494,7 +494,7 @@ export default function Index() {
                                                             </Tooltip>
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setRejectionItem(reimbursement)} className="h-9 w-9 p-0 text-red-600 hover:text-red-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => setRejectionItem(reimbursement)} className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                                                         <XCircle className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -507,7 +507,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('view-reimbursements') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(reimbursement)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(reimbursement)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -519,7 +519,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-reimbursements') && reimbursement.status === '0' && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', reimbursement)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', reimbursement)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -567,7 +567,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={reimbursements || { data: [], links: [], meta: {} }}
                         routeName="petty-cash-management.reimbursements.index"
@@ -601,15 +601,15 @@ export default function Index() {
                         <div className="space-y-4">
                             <div>
                                 <Label className="text-sm font-medium">{t('User')}</Label>
-                                <p className="mt-1 p-2 bg-gray-50 rounded border">{approvalItem.user?.name}</p>
+                                <p className="mt-1 p-2 bg-gray-50 dark:bg-white/5 rounded border">{approvalItem.user?.name}</p>
                             </div>
                             <div>
                                 <Label className="text-sm font-medium">{t('Category')}</Label>
-                                <p className="mt-1 p-2 bg-gray-50 rounded border">{approvalItem.category?.name || '-'}</p>
+                                <p className="mt-1 p-2 bg-gray-50 dark:bg-white/5 rounded border">{approvalItem.category?.name || '-'}</p>
                             </div>
                             <div>
                                 <Label className="text-sm font-medium">{t('Requested Amount')}</Label>
-                                <p className="mt-1 p-2 bg-gray-50 rounded border">{formatCurrency(approvalItem.amount)}</p>
+                                <p className="mt-1 p-2 bg-gray-50 dark:bg-white/5 rounded border">{formatCurrency(approvalItem.amount)}</p>
                             </div>
                             <CurrencyInput
                                 label={t('Approved Amount')}

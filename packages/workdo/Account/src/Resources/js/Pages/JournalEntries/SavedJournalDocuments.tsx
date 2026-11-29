@@ -27,7 +27,7 @@ export default function SavedJournalDocuments({ journalId, attachments, canAttac
                 if (!window.confirm(t('Remove this supporting document?'))) return;
                 setRemoving(true);
                 router.delete(route('account.journal-entries.attachments.destroy', [journalId, file.id]), { preserveScroll: true, onFinish: () => setRemoving(false) });
-            }}><Trash2 className="h-4 w-4 text-red-600" /></Button>}
+            }}><Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" /></Button>}
         </div>)}
         {canAttach && <div className="space-y-3">
             <JournalDocuments files={data.attachments} onChange={files => { clearErrors(); setData('attachments', files); }} errors={errors} existingCount={attachments.length} disabled={processing || removing} />

@@ -30,9 +30,9 @@ export default function Show({ revenue }: ShowRevenueProps) {
     const getStatusBadge = (status: string) => {
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${
-                status === 'posted' ? 'bg-green-100 text-green-800' :
-                status === 'approved' ? 'bg-blue-100 text-blue-800' :
-                'bg-gray-100 text-gray-800'
+                status === 'posted' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                status === 'approved' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
             }`}>
                 {status === 'posted' ? t('Posted') :
                  status === 'approved' ? t('Approved') :
@@ -53,29 +53,29 @@ export default function Show({ revenue }: ShowRevenueProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mt-4">
                             <div>
                                 <span className="font-semibold">{t('Revenue Number')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.revenue_number}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.revenue_number}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Revenue Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(revenue.revenue_date)}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(revenue.revenue_date)}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Category')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.category?.category_name || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.category?.category_name || '-'}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Bank Account')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.bank_account?.account_name || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.bank_account?.account_name || '-'}</p>
                             </div>
                             {revenue.chart_of_account && (
                                 <div>
                                     <span className="font-semibold">{t('Chart of Account')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
+                                    <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
                                 </div>
                             )}
                             <div>
                                 <span className="font-semibold">{t('Amount')}</span>
-                                <p className="mt-1 text-lg font-bold text-green-600">{formatCurrency(revenue.amount)}</p>
+                                <p className="mt-1 text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(revenue.amount)}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Status')}</span>
@@ -84,20 +84,20 @@ export default function Show({ revenue }: ShowRevenueProps) {
                             {revenue.reference_number && (
                                 <div>
                                     <span className="font-semibold">{t('Reference Number')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.reference_number}</p>
+                                    <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.reference_number}</p>
                                 </div>
                             )}
                             {revenue.approved_by && (
                                 <div>
                                     <span className="font-semibold">{t('Approved By')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.approved_by.name}</p>
+                                    <p className="mt-1 text-gray-500 dark:text-slate-400">{revenue.approved_by.name}</p>
                                 </div>
                             )}
                         </div>
                         {revenue.description && (
                             <div className=" text-sm mt-4">
                                 <span className="font-semibold">{t('Description')}</span>
-                                <p className="mt-1 p-3 bg-gray-50 rounded text-sm">{revenue.description}</p>
+                                <p className="mt-1 p-3 bg-gray-50 dark:bg-white/5 rounded text-sm">{revenue.description}</p>
                             </div>
                         )}
                     </CardContent>

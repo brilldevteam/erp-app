@@ -88,9 +88,9 @@ export default function UploadPackages() {
                                 <h3 className="font-medium">{t('Selected Files')} ({files.length})</h3>
                                 <div className="space-y-2 max-h-60 overflow-y-auto">
                                     {files.map((file, index) => (
-                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
                                             <div className="flex items-center gap-3">
-                                                <FileArchive className="h-5 w-5 text-blue-600" />
+                                                <FileArchive className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                                                 <div>
                                                     <p className="font-medium text-sm">{file.name}</p>
                                                     <p className="text-xs text-muted-foreground">
@@ -103,7 +103,7 @@ export default function UploadPackages() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => removeFile(index)}
-                                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                             >
                                                 <X className="h-4 w-4" />
                                             </Button>

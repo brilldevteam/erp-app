@@ -38,19 +38,19 @@ export default function ClientDashboard({ stats, recentPurchases, purchasedProdu
     
     const StatCard = ({ title, value, subtitle, color = "blue", icon: Icon }: any) => {
         const colorClasses = {
-            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200",
-            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200",
-            purple: "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200"
+            blue: "bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60",
+            green: "bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60",
+            purple: "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60"
         };
         const textColors = {
-            blue: "text-blue-700",
-            green: "text-green-700",
-            purple: "text-purple-700"
+            blue: "text-blue-700 dark:text-blue-300",
+            green: "text-green-700 dark:text-green-300",
+            purple: "text-purple-700 dark:text-purple-300"
         };
         const iconColors = {
-            blue: "text-blue-600",
-            green: "text-green-600",
-            purple: "text-purple-600"
+            blue: "text-blue-600 dark:text-blue-300",
+            green: "text-green-600 dark:text-green-300",
+            purple: "text-purple-600 dark:text-purple-300"
         };
         return (
             <Card className={`relative overflow-hidden ${colorClasses[color as keyof typeof colorClasses]}`}>
@@ -135,21 +135,21 @@ export default function ClientDashboard({ stats, recentPurchases, purchasedProdu
                             {purchasedProducts && purchasedProducts.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {purchasedProducts.slice(0, 10).map((product, index) => (
-                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{product.name}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{product.name}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">
                                                     {product.total_quantity} {t('units')} • {product.orders_count} {t('orders')}
                                                 </p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-sm font-bold text-green-600">{formatCurrency(product.total_spent)}</p>
+                                                <p className="text-sm font-bold text-green-600 dark:text-green-300">{formatCurrency(product.total_spent)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                     <p className="text-sm font-medium">{t('No purchases yet')}</p>
                                     <p className="text-xs">{t('Your purchased products will appear here')}</p>
@@ -170,20 +170,20 @@ export default function ClientDashboard({ stats, recentPurchases, purchasedProdu
                             {recentPurchases && recentPurchases.length > 0 ? (
                                 <div className="space-y-3 max-h-80 overflow-y-auto">
                                     {recentPurchases.slice(0, 5).map((purchase) => (
-                                        <div key={purchase.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                        <div key={purchase.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                             <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900">{purchase.sale_number}</h4>
-                                                <p className="text-xs text-gray-600 mt-1">{purchase.warehouse?.name || '-'}</p>
+                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{purchase.sale_number}</h4>
+                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{purchase.warehouse?.name || '-'}</p>
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-sm font-bold">{formatCurrency(purchase.total)}</p>
-                                                <p className="text-xs text-gray-500">{formatDate(purchase.created_at)}</p>
+                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(purchase.created_at)}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-12 text-gray-500">
+                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                     <ShoppingCart className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                     <p className="text-sm font-medium">{t('No recent purchases')}</p>
                                     <p className="text-xs">{t('Your transactions will appear here')}</p>

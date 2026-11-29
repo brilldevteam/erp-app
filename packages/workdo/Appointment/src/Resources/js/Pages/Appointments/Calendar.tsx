@@ -91,7 +91,7 @@ export default function AppointmentCalendar() {
             </CardHeader>
             <CardContent className="max-h-[75vh] overflow-y-auto">
               {events.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                   <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>{t('No Events')}</p>
                 </div>
@@ -107,7 +107,7 @@ export default function AppointmentCalendar() {
                       </div>
 
                       <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
                           <Clock className="h-4 w-4" />
                           <span>{formatDate(event.date)} - {formatTime(event.time)}</span>
                         </div>
@@ -120,7 +120,7 @@ export default function AppointmentCalendar() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => handleViewSchedules(event.schedule_data.appointment_id)}
-                                    className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700"
+                                    className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300"
                                   >
                                     <Clock className="h-4 w-4" />
                                   </Button>
@@ -151,11 +151,11 @@ export default function AppointmentCalendar() {
                         </div>
                       </div>
 
-                      <p className="text-sm text-gray-600 mb-3">{event.schedule_data?.name || event.description}</p>
+                      <p className="text-sm text-gray-600 dark:text-slate-300 mb-3">{event.schedule_data?.name || event.description}</p>
 
                       <div className="flex items-center gap-2 text-sm">
                         <Users className="h-4 w-4 text-gray-400" />
-                        <span className="text-gray-600">
+                        <span className="text-gray-600 dark:text-slate-300">
                           {event.attendees.join(', ')}
                         </span>
                       </div>

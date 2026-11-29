@@ -115,7 +115,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('On') : t('Off')}
                 </span>
@@ -127,7 +127,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {value ? t('On') : t('Off')}
                 </span>
@@ -143,7 +143,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-questions') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', question)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', question)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -204,7 +204,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -244,10 +244,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Question Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Question Type')}</label>
                                 <Select value={filters.question_type} onValueChange={(value) => setFilters({...filters, question_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Question Type')} />
@@ -310,7 +310,7 @@ export default function Index() {
                                                         <HelpCircleIcon className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{question.question_name}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{question.question_name}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -328,15 +328,15 @@ export default function Index() {
 
                                                 <div className="text-xs min-w-0">
                                                     <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Required Answer')}</p>
-                                                    <span className={`px-2 py-1 rounded-full text-xs inline-block ${question.required_answer ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                    <span className={`px-2 py-1 rounded-full text-xs inline-block ${question.required_answer ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                                         {question.required_answer ? t('Yes') : t('No')}
                                                     </span>
                                                 </div>
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <span className={`px-2 py-1 rounded-full text-xs ${question.enabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                            <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
+                                                <span className={`px-2 py-1 rounded-full text-xs ${question.enabled ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                                     {question.enabled ? t('Active') : t('Inactive')}
                                                 </span>
                                                 <div className="flex gap-2">
@@ -344,7 +344,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-questions') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', question)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', question)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <EditIcon className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -393,7 +393,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={questions || { data: [], links: [], meta: {} }}
                         routeName="appointment.questions.index"

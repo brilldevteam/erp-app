@@ -65,12 +65,12 @@ export function ListToolbar({
                                 onChange={e => onSearchChange(e.target.value)}
                                 autoComplete="off"
                                 placeholder={searchPlaceholder}
-                                className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background"
+                                className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background"
                             />
                             {searching
                                 ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" />
                                 : searchValue && (
-                                    <button type="button" onClick={() => onSearchChange('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}>
+                                    <button type="button" onClick={() => onSearchChange('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}>
                                         <X className="h-4 w-4" />
                                     </button>
                                 )}
@@ -80,7 +80,7 @@ export function ListToolbar({
                         {sorts && onSort && (
                             <label className="relative min-w-[160px] flex-1 sm:flex-none">
                                 <span className="sr-only">{sortLabel ?? t('Sort')}</span>
-                                <select value={sort} onChange={e => onSort(e.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-48">
+                                <select value={sort} onChange={e => onSort(e.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-48">
                                     {sorts.map(([value, text]) => <option key={value} value={value}>{t(`Sort: ${text}`)}</option>)}
                                 </select>
                                 <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -102,7 +102,7 @@ export function ListToolbar({
                     </div>
                 </div>
                 {tabs && onTab && (
-                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={tabsLabel}>
+                    <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={tabsLabel}>
                         {tabs.map(tab => (
                             <button
                                 key={tab.value}
@@ -117,7 +117,7 @@ export function ListToolbar({
                     </div>
                 )}
                 {showFilters && filters && (
-                    <div className={`grid gap-3 border-t bg-slate-50/30 p-4 sm:p-5 ${filtersClassName}`}>{filters}</div>
+                    <div className={`grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:p-5 ${filtersClassName}`}>{filters}</div>
                 )}
             </CardContent>
         </Card>
@@ -158,13 +158,13 @@ export function TableCard({ gridClass, headers, children, empty, isEmpty, footer
     return (
         <Card className={`relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40 ${className}`}>
             {title && <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 sm:px-6">{title}</div>}
-            <div className={`hidden gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid ${gridClass}`}>
+            <div className={`hidden gap-4 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 xl:grid ${gridClass}`}>
                 {headers.map((header, index) => <span key={index} className={header.right ? 'text-right' : ''}>{header.label}</span>)}
             </div>
             <div className="divide-y">
                 {isEmpty ? empty : children}
             </div>
-            {footer && <div className="border-t bg-slate-50/30 px-3">{footer}</div>}
+            {footer && <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3">{footer}</div>}
         </Card>
     );
 }
@@ -178,7 +178,7 @@ export function TableRow({ gridClass, onClick, children }: { gridClass: string; 
             tabIndex={clickable ? 0 : undefined}
             onClick={onClick}
             onKeyDown={clickable ? e => { if (e.key === 'Enter' || e.key === ' ') onClick?.(); } : undefined}
-            className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:px-6 xl:py-4 ${clickable ? 'cursor-pointer' : ''} ${gridClass}`}
+            className={`group grid gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:px-6 xl:py-4 ${clickable ? 'cursor-pointer' : ''} ${gridClass}`}
         >
             {children}
         </div>
@@ -188,11 +188,11 @@ export function TableRow({ gridClass, onClick, children }: { gridClass: string; 
 /** The rounded icon tile at the start of a row. */
 export function IconTile({ icon: Icon, tone = 'blue' }: { icon: ComponentType<{ className?: string }>; tone?: 'blue' | 'emerald' | 'amber' | 'rose' | 'slate' }) {
     const tones = {
-        blue: 'border-blue-100 bg-blue-50 text-blue-700',
-        emerald: 'border-emerald-100 bg-emerald-50 text-emerald-700',
-        amber: 'border-amber-100 bg-amber-50 text-amber-700',
-        rose: 'border-rose-100 bg-rose-50 text-rose-700',
-        slate: 'border-slate-200 bg-slate-50 text-slate-600',
+        blue: 'border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
+        emerald: 'border-emerald-100 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
+        amber: 'border-amber-100 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
+        rose: 'border-rose-100 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
+        slate: 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300',
     };
     return <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${tones[tone]}`}><Icon className="h-5 w-5" /></span>;
 }
@@ -201,19 +201,19 @@ export function IconTile({ icon: Icon, tone = 'blue' }: { icon: ComponentType<{ 
 export function RowTitle({ title, subtitle, note }: { title: ReactNode; subtitle?: ReactNode; note?: ReactNode }) {
     return (
         <div className="min-w-0">
-            <p className="truncate font-semibold leading-snug text-slate-900 group-hover:text-primary">{title}</p>
-            {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>}
+            <p className="truncate font-semibold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-primary">{title}</p>
+            {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
             {note && <p className="mt-0.5 truncate text-xs text-slate-400">{note}</p>}
         </div>
     );
 }
 
 const pillTones: Record<string, [string, string]> = {
-    slate: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
-    blue: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
-    emerald: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
-    amber: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
-    rose: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+    slate: ['border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300', 'bg-slate-400'],
+    blue: ['border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300', 'bg-blue-500'],
+    emerald: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+    amber: ['border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'bg-amber-500'],
+    rose: ['border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300', 'bg-rose-500'],
 };
 
 export function Pill({ tone = 'slate', children }: { tone?: keyof typeof pillTones; children: ReactNode }) {
@@ -225,8 +225,8 @@ export function Pill({ tone = 'slate', children }: { tone?: keyof typeof pillTon
 export function Metric({ label, children, right = true }: { label: string; children: ReactNode; right?: boolean }) {
     return (
         <div className={`flex justify-between text-sm ${right ? 'xl:block xl:text-right' : 'xl:block'}`}>
-            <span className="text-slate-500 xl:hidden">{label}</span>
-            <strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900">{children}</strong>
+            <span className="text-slate-500 dark:text-slate-400 xl:hidden">{label}</span>
+            <strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{children}</strong>
         </div>
     );
 }

@@ -53,7 +53,7 @@ export default function Index({ lead }: CallsProps) {
             header: t('Call Type'),
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'Inbound' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                    value === 'Inbound' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
                 }`}>
                     {t(value)}
                 </span>
@@ -81,7 +81,7 @@ export default function Index({ lead }: CallsProps) {
                         {auth?.user?.permissions?.includes('edit-lead-calls') && (
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => { setEditingCall(call); setEditKey(k => k + 1); }} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => { setEditingCall(call); setEditKey(k => k + 1); }} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>

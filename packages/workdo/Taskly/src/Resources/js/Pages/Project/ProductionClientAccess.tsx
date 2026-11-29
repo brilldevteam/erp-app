@@ -70,13 +70,13 @@ export default function ProductionClientAccess({ project }: { project: any }) {
 
     return <>
         {clients.length === 0 ? (
-            <Button variant="ghost" size="sm" className="h-8 w-32 justify-start gap-1 px-2 text-blue-600 hover:text-blue-700" onClick={openCreateLogin}>
+            <Button variant="ghost" size="sm" className="h-8 w-32 justify-start gap-1 px-2 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300" onClick={openCreateLogin}>
                 <UserPlus className="h-4 w-4" />{t('Create Login')}
             </Button>
         ) : clients.map(client => <div className="flex w-[116px] items-center justify-between" key={client.id}>
-            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => setProfileClient(client)}><UserCog className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Client Profile')} - {client.name}</TooltipContent></Tooltip>
-            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600" onClick={() => setPasswordClient(client)}><KeyRound className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Change Password')}</TooltipContent></Tooltip>
-            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-700" disabled={!client.is_enable_login || client.is_disable} onClick={() => router.post(route('video-production.client-access.impersonate', [project.id, client.id]))}><LogIn className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Login as Client')}</TooltipContent></Tooltip>
+            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 dark:text-blue-300" onClick={() => setProfileClient(client)}><UserCog className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Client Profile')} - {client.name}</TooltipContent></Tooltip>
+            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600 dark:text-amber-300" onClick={() => setPasswordClient(client)}><KeyRound className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Change Password')}</TooltipContent></Tooltip>
+            <Tooltip delayDuration={0}><TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-700 dark:text-emerald-300" disabled={!client.is_enable_login || client.is_disable} onClick={() => router.post(route('video-production.client-access.impersonate', [project.id, client.id]))}><LogIn className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>{t('Login as Client')}</TooltipContent></Tooltip>
         </div>)}
 
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>

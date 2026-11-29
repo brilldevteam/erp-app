@@ -97,10 +97,10 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
@@ -108,7 +108,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
@@ -116,7 +116,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                         <Select value={status} onValueChange={setStatus}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('All Status')} />
@@ -146,7 +146,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
                                         <th className="px-4 py-3 text-left text-sm font-semibold w-12"></th>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Journal #')}</th>
@@ -161,7 +161,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                 <tbody>
                                     {data.map((entry) => (
                                         <>
-                                            <tr key={entry.id} className="border-t hover:bg-gray-50 cursor-pointer" onClick={() => toggleRow(entry.id)}>
+                                            <tr key={entry.id} className="border-t hover:bg-gray-50 dark:hover:bg-white/5 cursor-pointer" onClick={() => toggleRow(entry.id)}>
                                                 <td className="px-4 py-3 text-sm">
                                                     {expandedRows.has(entry.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                                 </td>
@@ -173,21 +173,21 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                                 <td className="px-4 py-3 text-sm text-right">{formatCurrency(entry.total_credit)}</td>
                                                 <td className="px-4 py-3 text-sm text-center">
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        entry.status === 'posted' ? 'bg-green-100 text-green-800' : entry.status === 'reversed' ? 'bg-slate-200 text-slate-700' : 'bg-yellow-100 text-yellow-800'
+                                                        entry.status === 'posted' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : entry.status === 'reversed' ? 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300' : 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300'
                                                     }`}>
                                                         {t(entry.status === 'posted' ? 'Posted' : entry.status === 'reversed' ? 'Reversed' : 'Draft')}
                                                     </span>
                                                     {!entry.is_balanced && (
-                                                        <span className="px-2 py-1 rounded-full text-sm bg-red-100 text-red-800 ml-2">{t('Unbalanced')}</span>
+                                                        <span className="px-2 py-1 rounded-full text-sm bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300 ml-2">{t('Unbalanced')}</span>
                                                     )}
                                                 </td>
                                             </tr>
                                             {expandedRows.has(entry.id) && (
                                                 <tr>
-                                                    <td colSpan={8} className="px-4 py-2 bg-gray-50">
+                                                    <td colSpan={8} className="px-4 py-2 bg-gray-50 dark:bg-white/5">
                                                         <table className="w-full">
                                                             <thead>
-                                                                <tr className="text-xs text-gray-600">
+                                                                <tr className="text-xs text-gray-600 dark:text-slate-300">
                                                                     <th className="px-4 py-2 text-left">{t('Account Code')}</th>
                                                                     <th className="px-4 py-2 text-left">{t('Account Name')}</th>
                                                                     <th className="px-4 py-2 text-left">{t('Description')}</th>

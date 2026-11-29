@@ -52,14 +52,14 @@ export function QRCodeModal({ isOpen, onClose, url, title }: QRCodeModalProps) {
 
         <div className="overflow-y-auto flex-1 p-4 space-y-6">
           <div className="flex flex-col items-center space-y-4">
-            <div className="w-64 h-64 border border-gray-300 rounded flex items-center justify-center bg-background">
+            <div className="w-64 h-64 border border-gray-300 dark:border-white/10 rounded flex items-center justify-center bg-background">
               {qrUrl ? (
                 <img src={qrUrl} alt="QR Code" className="w-full h-full object-contain" />
               ) : (
-                <p className="text-gray-500">{t('Loading QR code...')}</p>
+                <p className="text-gray-500 dark:text-slate-400">{t('Loading QR code...')}</p>
               )}
             </div>
-            <p className="text-sm text-gray-600 text-center">
+            <p className="text-sm text-gray-600 dark:text-slate-300 text-center">
               {t('Point your camera at the QR code to open the work request form')}
             </p>
 

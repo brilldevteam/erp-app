@@ -136,7 +136,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, payment: RetainerPayment) =>
                 auth.user?.permissions?.includes('view-retainer-payments') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(payment)}>{value || `#${payment.id}`}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => setViewingItem(payment)}>{value || `#${payment.id}`}</span>
                 ) : (
                     value || `#${payment.id}`
                 )
@@ -170,9 +170,9 @@ export default function Index() {
             sortable: true,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'cleared' ? 'bg-green-100 text-green-800' :
-                    value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
+                    value === 'cleared' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                    'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -191,7 +191,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleStatusUpdate(payment.id, 'cleared')}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <CheckCircle className="h-4 w-4" />
                                     </Button>
@@ -208,7 +208,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleStatusUpdate(payment.id, 'cancelled')}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <X className="h-4 w-4" />
                                     </Button>
@@ -221,7 +221,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-retainer-payments') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(payment)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(payment)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -279,7 +279,7 @@ export default function Index() {
             <Head title={t('Retainer Payments')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -318,10 +318,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Customer')}</label>
                                 <Select value={filters.customer_id} onValueChange={(value) => setFilters({...filters, customer_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by customer')} />
@@ -336,7 +336,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -348,7 +348,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -395,18 +395,18 @@ export default function Index() {
                             {payments.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-5 gap-4">
                                     {payments.data.map((payment) => (
-                                        <Card key={payment.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={payment.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     {auth.user?.permissions?.includes('view-retainer-payments') ? (
-                                                        <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(payment)}>{payment.payment_number || `#${payment.id}`}</h3>
+                                                        <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => setViewingItem(payment)}>{payment.payment_number || `#${payment.id}`}</h3>
                                                     ) : (
-                                                        <h3 className="font-semibold text-base text-gray-900">{payment.payment_number || `#${payment.id}`}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{payment.payment_number || `#${payment.id}`}</h3>
                                                     )}
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        payment.status === 'cleared' ? 'bg-green-100 text-green-800' :
-                                                        payment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                        'bg-red-100 text-red-800'
+                                                        payment.status === 'cleared' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                        payment.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                                        'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                     }`}>
                                                         {t(payment.status.charAt(0).toUpperCase() + payment.status.slice(1))}
                                                     </span>
@@ -414,30 +414,30 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-4">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{payment.customer?.name}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Customer')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{payment.customer?.name}</p>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(payment.payment_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{formatDate(payment.payment_date)}</p>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Bank Account')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{payment.bank_account?.account_name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Bank Account')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{payment.bank_account?.account_name || '-'}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Amount')}</span>
-                                                            <span className="text-lg font-bold text-green-600">{formatCurrency(parseFloat(payment.payment_amount.toString()))}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Amount')}</span>
+                                                            <span className="text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(parseFloat(payment.payment_amount.toString()))}</span>
                                                         </div>
                                                     </div>
                                                     {payment.notes && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Notes')}</p>
-                                                            <p className="text-xs text-gray-900 line-clamp-2">{payment.notes}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Notes')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 line-clamp-2">{payment.notes}</p>
                                                         </div>
                                                     )}
                                                 </div>
@@ -452,7 +452,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => handleStatusUpdate(payment.id, 'cleared')}
-                                                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                         >
                                                                             <CheckCircle className="h-4 w-4" />
                                                                         </Button>
@@ -469,7 +469,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => handleStatusUpdate(payment.id, 'cancelled')}
-                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                         >
                                                                             <X className="h-4 w-4" />
                                                                         </Button>
@@ -490,7 +490,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => setViewingItem(payment)}
-                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                         >
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
@@ -540,7 +540,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={{...payments, ...payments.meta}}
                         routeName="retainer-payments.index"

@@ -27,24 +27,24 @@ export default function View({ resignation }: ViewProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Employee')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{resignation.employee?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Employee')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{resignation.employee?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Last Working Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{resignation.last_working_date ? formatDate(resignation.last_working_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Last Working Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{resignation.last_working_date ? formatDate(resignation.last_working_date) : '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Approved By')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{resignation.approved_by?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Approved By')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{resignation.approved_by?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Status')}</label>
                         <p className="p-1 rounded">
                             <span className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${
-                                resignation.status === 'accepted' ? 'bg-green-100 text-green-800' :
-                                resignation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                'bg-red-100 text-red-800'
+                                resignation.status === 'accepted' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                resignation.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                             }`}>
                                 {resignation.status?.charAt(0).toUpperCase() + resignation.status?.slice(1) || 'Pending'}
                             </span>
@@ -54,15 +54,15 @@ export default function View({ resignation }: ViewProps) {
                 
                 {resignation.reason && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Reason')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{resignation.reason}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Reason')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{resignation.reason}</p>
                     </div>
                 )}
                 
                 {resignation.description && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Description')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{resignation.description}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Description')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{resignation.description}</p>
                     </div>
                 )}
             </div>

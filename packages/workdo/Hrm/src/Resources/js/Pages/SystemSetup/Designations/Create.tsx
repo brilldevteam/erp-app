@@ -74,8 +74,8 @@ export default function Create({ onSuccess, branches, departments }: CreateDesig
                     </Select>
                     <InputError message={errors.branch_id} />
                     {branches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 hover:underline">{t('Create branch')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create branch')}</button>
                         </p>
                     )}
                 </div>
@@ -110,8 +110,8 @@ export default function Create({ onSuccess, branches, departments }: CreateDesig
                         const branchDepartments = data.branch_id ? departments.filter(dept => dept.branch_id?.toString() === data.branch_id) : [];
                         return ((data.branch_id && branchDepartments.length === 0) || (!data.branch_id && departments?.length === 0)) && auth?.user?.permissions?.includes('create-departments');
                     })() && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create department')}</button>
                         </p>
                     )}
                 </div>

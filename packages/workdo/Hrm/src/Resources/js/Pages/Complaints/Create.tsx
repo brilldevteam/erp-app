@@ -66,8 +66,8 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                     </Select>
                     <InputError message={errors.employee_id} />
                     {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
                     )}
                 </div>
@@ -105,8 +105,8 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                     </Select>
                     <InputError message={errors.complaint_type_id} />
                     {complaintTypes?.length === 0 && auth?.user?.permissions?.includes('create-complaint-types') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create complaint type here.')} <button type="button" onClick={() => router.get(route('hrm.complaint-types.index'))} className="text-blue-600 hover:underline">{t('Create complaint type')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create complaint type here.')} <button type="button" onClick={() => router.get(route('hrm.complaint-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create complaint type')}</button>
                         </p>
                     )}
                 </div>

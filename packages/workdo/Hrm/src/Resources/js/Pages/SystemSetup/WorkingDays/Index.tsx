@@ -71,13 +71,13 @@ export default function Index() {
 
                             <form onSubmit={handleSubmit}>
                                 <div className="space-y-4">
-                                    <p className="text-sm text-gray-600 mb-4">
+                                    <p className="text-sm text-gray-600 dark:text-slate-300 mb-4">
                                         {t('Select the days of the week that are considered working days for your organization.')}
                                     </p>
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {daysOfWeek.map((day) => (
-                                            <div key={day.key} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                                            <div key={day.key} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <Checkbox
                                                     id={day.key}
                                                     checked={data.working_days.includes(day.key)}

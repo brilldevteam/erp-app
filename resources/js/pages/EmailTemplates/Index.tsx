@@ -123,7 +123,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.visit(route('email-templates.edit', template.id))}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <Edit className="h-4 w-4" />
                                     </Button>
@@ -149,7 +149,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -184,10 +184,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Module')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Module')}</label>
                                 <Select value={filters.module_name} onValueChange={(value) => setFilters({...filters, module_name: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by module')} />
@@ -234,7 +234,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={emailTemplates}
                         routeName="email-templates.index"

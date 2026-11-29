@@ -16,7 +16,7 @@ export default function Activity({ deal }: ActivityProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {deal.activities && deal.activities.length > 0 ? (
                     deal.activities.map((activity: any, index: number) => (
-                        <div key={index} className="bg-white border rounded-lg p-4 shadow-sm">
+                        <div key={index} className="bg-white dark:bg-card border rounded-lg p-4 shadow-sm">
                             <div className="flex items-start gap-3">
                                 <div className="flex-shrink-0">
                                     <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
@@ -33,7 +33,7 @@ export default function Activity({ deal }: ActivityProps) {
                                     </div>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="text-sm text-gray-900 mb-1">
+                                    <div className="text-sm text-gray-900 dark:text-slate-100 mb-1">
                                         {(() => {
                                             try {
                                                 const parsed = JSON.parse(activity.remark || '{}');
@@ -43,7 +43,7 @@ export default function Activity({ deal }: ActivityProps) {
                                             }
                                         })()}
                                     </div>
-                                    <p className="text-xs text-gray-500">
+                                    <p className="text-xs text-gray-500 dark:text-slate-400">
                                         {formatDateTime(activity.created_at)}
                                     </p>
                                 </div>

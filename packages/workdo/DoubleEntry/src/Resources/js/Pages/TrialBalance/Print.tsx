@@ -47,21 +47,21 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Trial Balance')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="trial-balance-container bg-white max-w-4xl mx-auto p-12">
+            <div className="trial-balance-container bg-white dark:bg-card max-w-4xl mx-auto p-12">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-12">
                     <div>
@@ -105,7 +105,7 @@ export default function Print() {
                                     <td colSpan={6} className="pt-3 pb-1 font-bold">{t(group.label)}</td>
                                 </tr>
                                 {group.accounts.map((account) => (
-                                    <tr key={account.id ?? account.account_code} className="border-b border-gray-100">
+                                    <tr key={account.id ?? account.account_code} className="border-b border-gray-100 dark:border-white/10">
                                         <td className="py-1 pr-2 pl-2">{account.account_name}</td>
                                         <td className="py-1 pr-2">{account.account_code}</td>
                                         <td className="py-1 pl-2 text-right tabular-nums whitespace-nowrap">{formatBalance(account.opening_balance)}</td>
@@ -128,7 +128,7 @@ export default function Print() {
                 </div>
 
                 {/* Footer */}
-                <div className="mt-12 pt-6 border-t text-center text-sm text-gray-600">
+                <div className="mt-12 pt-6 border-t text-center text-sm text-gray-600 dark:text-slate-300">
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>
                 </div>
             </div>

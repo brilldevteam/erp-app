@@ -46,13 +46,13 @@ export default function View({ payment }: RetainerPaymentViewProps) {
     const getStatusColor = (status: string) => {
         switch (status) {
             case 'cleared':
-                return 'bg-green-100 text-green-800';
+                return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
             case 'pending':
-                return 'bg-yellow-100 text-yellow-800';
+                return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
             case 'cancelled':
-                return 'bg-red-100 text-red-800';
+                return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
             default:
-                return 'bg-gray-100 text-gray-800';
+                return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
         }
     };
 
@@ -72,34 +72,34 @@ export default function View({ payment }: RetainerPaymentViewProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                             <div>
                                 <span className="font-semibold">{t('Payment Number')}</span>
-                                <p className="mt-1 text-gray-500">{payment.payment_number || `#${payment.id}`}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{payment.payment_number || `#${payment.id}`}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Payment Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(payment.payment_date)}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(payment.payment_date)}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Customer')}</span>
-                                <p className="mt-1 text-gray-500">{payment.customer?.name || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{payment.customer?.name || '-'}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Bank Account')}</span>
-                                <p className="mt-1 text-gray-500">
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">
                                     {payment.bank_account?.account_name || '-'}
                                     {payment.bank_account?.account_number && ` (${payment.bank_account.account_number})`}
                                 </p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Payment Amount')}</span>
-                                <p className="mt-1 text-lg font-bold text-green-600">{formatCurrency(payment.payment_amount)}</p>
+                                <p className="mt-1 text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(payment.payment_amount)}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Status')}</span>
                                 <div className="mt-1">
                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                        payment.status === 'cleared' ? 'bg-green-100 text-green-800' :
-                                        payment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                        'bg-red-100 text-red-800'
+                                        payment.status === 'cleared' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                        payment.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                        'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                     }`}>
                                         {t(payment.status.charAt(0).toUpperCase() + payment.status.slice(1))}
                                     </span>
@@ -107,17 +107,17 @@ export default function View({ payment }: RetainerPaymentViewProps) {
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Reference Number')}</span>
-                                <p className="mt-1 text-gray-500">{payment.reference_number || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{payment.reference_number || '-'}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Created Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(payment.created_at)}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(payment.created_at)}</p>
                             </div>
                         </div>
                         {payment.notes && (
                             <div className="mt-4">
-                                <span className="text-gray-500">{t('Notes')}</span>
-                                <p className="mt-1 p-3 bg-gray-50 rounded text-sm">{payment.notes}</p>
+                                <span className="text-gray-500 dark:text-slate-400">{t('Notes')}</span>
+                                <p className="mt-1 p-3 bg-gray-50 dark:bg-white/5 rounded text-sm">{payment.notes}</p>
                             </div>
                         )}
                     </CardContent>

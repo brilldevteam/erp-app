@@ -74,27 +74,27 @@ export default function Addons({ modules }: Props) {
     return (
         <>
             <Head title={t('Installation - Add-ons')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-2xl">
-                    <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">{t('Add-on Installation')}</h2>
+                    <div className="bg-white dark:bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-6">{t('Add-on Installation')}</h2>
                         
 
 
                         {error && (
-                            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-                                <p className="text-red-700">{error}</p>
+                            <div className="mb-4 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-md">
+                                <p className="text-red-700 dark:text-red-300">{error}</p>
                             </div>
                         )}
 
-                        <p className="text-gray-600 mb-4">
+                        <p className="text-gray-600 dark:text-slate-300 mb-4">
                             {t('This step will install and enable all available add-on modules one by one.')}
                         </p>
 
-                        <div className="bg-blue-50 border border-blue-200 rounded-md p-4 mb-6">
-                            <h3 className="font-semibold text-blue-800 mb-2">{t('Add-ons Progress')} ({installedModules.length}/{modules.length}):</h3>
+                        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-md p-4 mb-6">
+                            <h3 className="font-semibold text-blue-800 dark:text-blue-300 mb-2">{t('Add-ons Progress')} ({installedModules.length}/{modules.length}):</h3>
                             
-                            <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div className="w-full bg-gray-200 dark:bg-white/10 rounded-full h-2 mb-4">
                                 <div 
                                     className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
                                     style={{ width: `${(installedModules.length / modules.length) * 100}%` }}
@@ -104,21 +104,21 @@ export default function Addons({ modules }: Props) {
                             <div className="max-h-60 overflow-y-auto space-y-2">
                                 {modules.map((module, index) => (
                                     <div key={module.name} className={`p-2 rounded border ${
-                                        installedModules.includes(module.name) ? 'bg-green-100 border-green-300' :
-                                        index === currentModuleIndex && installing ? 'bg-yellow-100 border-yellow-300' :
-                                        'bg-white border-gray-200'
+                                        installedModules.includes(module.name) ? 'bg-green-100 dark:bg-green-950/40 border-green-300 dark:border-green-800/60' :
+                                        index === currentModuleIndex && installing ? 'bg-yellow-100 dark:bg-yellow-950/40 border-yellow-300 dark:border-yellow-800/60' :
+                                        'bg-white dark:bg-card border-gray-200 dark:border-white/10'
                                     }`}>
                                         <div className="flex items-center justify-between">
                                             <div>
                                                 <h4 className="font-medium">{module.alias}</h4>
-                                                <p className="text-sm text-gray-600">{module.description}</p>
+                                                <p className="text-sm text-gray-600 dark:text-slate-300">{module.description}</p>
                                             </div>
                                             <div>
                                                 {installedModules.includes(module.name) && (
-                                                    <span className="text-green-600">✓ {t('Installed')}</span>
+                                                    <span className="text-green-600 dark:text-green-300">✓ {t('Installed')}</span>
                                                 )}
                                                 {index === currentModuleIndex && installing && (
-                                                    <span className="text-yellow-600">⏳ {t('Installing...')}</span>
+                                                    <span className="text-yellow-600 dark:text-yellow-300">⏳ {t('Installing...')}</span>
                                                 )}
                                             </div>
                                         </div>
@@ -130,7 +130,7 @@ export default function Addons({ modules }: Props) {
                         <div className="flex justify-between">
                             <Link
                                 href={route('installer.database')}
-                                className="py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                                className="py-2 px-4 border border-gray-300 dark:border-white/10 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-slate-300 bg-white dark:bg-card hover:bg-gray-50 dark:hover:bg-white/5"
                             >
                                 {t('Back')}
                             </Link>

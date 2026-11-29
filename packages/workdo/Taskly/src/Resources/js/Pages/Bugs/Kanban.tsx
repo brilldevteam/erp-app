@@ -139,19 +139,19 @@ export default function BugKanban() {
 
         return (
             <div
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
+                className="bg-white dark:bg-card rounded-lg shadow-sm border border-gray-200 dark:border-white/10 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
                 draggable={true}
                 onDragStart={handleDragStart}
             >
                 <div className="flex items-start justify-between mb-2">
-                    <h4 className="font-medium text-sm text-gray-900 leading-tight pr-2">{task.title}</h4>
+                    <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100 leading-tight pr-2">{task.title}</h4>
                     <div className="flex items-center gap-1">
                         {task.priority && (
                             <Badge className={`text-xs shrink-0 pointer-events-none ${
-                                task.priority === 'Low' ? 'bg-green-100 text-green-800' :
-                                task.priority === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
-                                task.priority === 'High' ? 'bg-orange-100 text-orange-800' :
-                                'bg-red-100 text-red-800'
+                                task.priority === 'Low' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                task.priority === 'Medium' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                task.priority === 'High' ? 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300' :
+                                'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                             }`}>
                                 {task.priority}
                             </Badge>
@@ -183,7 +183,7 @@ export default function BugKanban() {
                                     </DropdownMenuItem>
                                 )}
                                 {auth.user?.permissions?.includes('delete-project-bug') && (
-                                    <DropdownMenuItem onClick={() => openDeleteDialog(task.id)} className="text-red-600 focus:text-red-600">
+                                    <DropdownMenuItem onClick={() => openDeleteDialog(task.id)} className="text-red-600 dark:text-red-300 focus:text-red-600 dark:hover:text-red-300">
                                         <Trash2 className="h-3 w-3 mr-2" />
                                         {t('Delete')}
                                     </DropdownMenuItem>
@@ -195,7 +195,7 @@ export default function BugKanban() {
                 </div>
 
                 {task.description && (
-                    <p className="text-xs text-gray-600 mb-3 line-clamp-2">{task.description}</p>
+                    <p className="text-xs text-gray-600 dark:text-slate-300 mb-3 line-clamp-2">{task.description}</p>
                 )}
 
                 <div className="flex items-center justify-between mt-3">
@@ -205,7 +205,7 @@ export default function BugKanban() {
                                 <TooltipProvider key={index}>
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger>
-                                            <div className="h-8 w-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 flex items-center justify-center">
+                                            <div className="h-8 w-8 rounded-full border-2 border-white overflow-hidden bg-gray-100 dark:bg-white/5 flex items-center justify-center">
                                                 {user.avatar ? (
                                                     <img
                                                         src={getImagePath(user.avatar)}
@@ -224,8 +224,8 @@ export default function BugKanban() {
                                 </TooltipProvider>
                             ))}
                             {task.assigned_users.length > 2 && (
-                                <div className="h-8 w-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center">
-                                    <span className="text-xs text-gray-600">+{task.assigned_users.length - 2}</span>
+                                <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-white/10 border-2 border-white flex items-center justify-center">
+                                    <span className="text-xs text-gray-600 dark:text-slate-300">+{task.assigned_users.length - 2}</span>
                                 </div>
                             )}
                         </div>
@@ -234,7 +234,7 @@ export default function BugKanban() {
                     )}
 
                     {task.due_date && (
-                        <div className="flex items-center space-x-1 text-xs px-2 py-1 rounded bg-gray-100 text-gray-600">
+                        <div className="flex items-center space-x-1 text-xs px-2 py-1 rounded bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300">
                             <Calendar className="h-3 w-3" />
                             <span>{task.due_date}</span>
                         </div>

@@ -101,7 +101,7 @@ export default function DealReports() {
                                             align="right"
                                             verticalAlign="middle"
                                             formatter={(value, entry: any) => (
-                                                <span className="text-sm text-gray-700">
+                                                <span className="text-sm text-gray-700 dark:text-slate-300">
                                                     {value}: {entry.payload?.value} ({entry.payload?.percent !== undefined ? (entry.payload.percent * 100).toFixed(0) : 0}%)
                                                 </span>
                                             )}

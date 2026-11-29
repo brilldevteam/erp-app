@@ -27,33 +27,33 @@ function View({ termination }: ViewProps) {
             <div className="overflow-y-auto flex-1 p-4 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Employee')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.employee?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Employee')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.employee?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Termination Type')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.termination_type?.termination_type || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Termination Type')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.termination_type?.termination_type || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Notice Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.notice_date ? formatDate(termination.notice_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Notice Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.notice_date ? formatDate(termination.notice_date) : '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Termination Date')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.termination_date ? formatDate(termination.termination_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Termination Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.termination_date ? formatDate(termination.termination_date) : '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Approved By')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.approved_by?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Approved By')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.approved_by?.name || '-'}</p>
                     </div>
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Status')}</label>
                         <p className="p-1 rounded">
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                termination.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                termination.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                termination.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                'bg-gray-100 text-gray-800'
+                                termination.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                termination.status === 'approved' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                termination.status === 'rejected' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                                'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                             }`}>
                                 {t(termination.status?.charAt(0).toUpperCase() + termination.status?.slice(1) || 'Pending')}
                             </span>
@@ -63,15 +63,15 @@ function View({ termination }: ViewProps) {
                 
                 {termination.reason && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Reason')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.reason}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Reason')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.reason}</p>
                     </div>
                 )}
                 
                 {termination.description && (
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">{t('Description')}</label>
-                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{termination.description}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Description')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{termination.description}</p>
                     </div>
                 )}
             </div>

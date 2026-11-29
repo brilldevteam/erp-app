@@ -73,8 +73,8 @@ export default function Create({ onSuccess }: { onSuccess: () => void }) {
                             </SelectContent>
                         </Select>
                         {companies.length === 0 && auth.user?.permissions?.includes('create-users') && (
-                            <p className="text-xs text-gray-500 mb-1">
-                                {t('Create users here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create users')}</button>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                                {t('Create users here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create users')}</button>
                             </p>
                         )}
                         <InputError message={errors.company_id} />
@@ -97,8 +97,8 @@ export default function Create({ onSuccess }: { onSuccess: () => void }) {
                             </SelectContent>
                         </Select>
                         {categories.length === 0 && auth.user?.permissions?.includes('create-helpdesk-categories') && (
-                            <p className="text-xs text-gray-500 mb-1">
-                                {t('Create category here.')} <button onClick={() => router.get(route('helpdesk-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                                {t('Create category here.')} <button onClick={() => router.get(route('helpdesk-categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
                             </p>
                         )}
                         <InputError message={errors.category_id} />

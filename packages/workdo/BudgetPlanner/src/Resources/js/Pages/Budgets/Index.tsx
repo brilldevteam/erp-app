@@ -116,10 +116,10 @@ export default function Index() {
             render: (value: string) => {
                 const getTypeColor = (type: string) => {
                     switch(type) {
-                        case 'operational': return 'bg-purple-100 text-purple-800';
-                        case 'capital': return 'bg-orange-100 text-orange-800';
-                        case 'cash_flow': return 'bg-cyan-100 text-cyan-800';
-                        default: return 'bg-gray-100 text-gray-800';
+                        case 'operational': return 'bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300';
+                        case 'capital': return 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300';
+                        case 'cash_flow': return 'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300';
+                        default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
                     }
                 };
                 return (
@@ -142,11 +142,11 @@ export default function Index() {
             render: (value: string) => {
                 const getStatusColor = (status: string) => {
                     switch(status) {
-                        case 'draft': return 'bg-gray-100 text-gray-800';
-                        case 'approved': return 'bg-green-100 text-green-800';
-                        case 'active': return 'bg-blue-100 text-blue-800';
-                        case 'closed': return 'bg-red-100 text-red-800';
-                        default: return 'bg-gray-100 text-gray-800';
+                        case 'draft': return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+                        case 'approved': return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+                        case 'active': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+                        case 'closed': return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
+                        default: return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
                     }
                 };
                 return (
@@ -188,7 +188,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budgets.approve', budget.id))}
-                                                className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                             >
                                                 <CheckCircle className="h-4 w-4" />
                                             </Button>
@@ -205,7 +205,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budgets.active', budget.id))}
-                                                className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                             >
                                                 <Play className="h-4 w-4" />
                                             </Button>
@@ -222,7 +222,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => router.post(route('budget-planner.budgets.close', budget.id))}
-                                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                             >
                                                 <X className="h-4 w-4" />
                                             </Button>
@@ -239,7 +239,7 @@ export default function Index() {
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => openModal('edit', budget)}
-                                                className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                             >
                                                 <EditIcon className="h-4 w-4" />
                                             </Button>
@@ -301,7 +301,7 @@ export default function Index() {
             <Head title={t('Budgets')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -330,10 +330,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Budget Period')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Budget Period')}</label>
                                 <Select value={filters.period_id} onValueChange={(value) => setFilters({...filters, period_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Period')} />
@@ -348,7 +348,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.budget_type} onValueChange={(value) => setFilters({...filters, budget_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Type')} />
@@ -361,7 +361,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -414,16 +414,16 @@ export default function Index() {
                             {budgets?.data && budgets.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                     {budgets.data.map((budget) => (
-                                        <Card key={budget.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={budget.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
-                                                    <h3 className="font-semibold text-base text-gray-900">{budget.budget_name}</h3>
+                                                    <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{budget.budget_name}</h3>
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        budget.status === 'draft' ? 'bg-gray-100 text-gray-800' :
-                                                        budget.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                        budget.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                                                        budget.status === 'closed' ? 'bg-red-100 text-red-800' :
-                                                        'bg-gray-100 text-gray-800'
+                                                        budget.status === 'draft' ? 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100' :
+                                                        budget.status === 'approved' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                        budget.status === 'active' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                                        budget.status === 'closed' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                                                        'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                                     }`}>
                                                         {budget.status ? budget.status.charAt(0).toUpperCase() + budget.status.slice(1) : '-'}
                                                     </span>
@@ -431,30 +431,30 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-4">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Period')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{budget.budget_period?.period_name || '-'}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Period')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{budget.budget_period?.period_name || '-'}</p>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Type')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Type')}</p>
                                                             <span className={`px-2 py-1 rounded-full text-xs capitalize ${
-                                                                budget.budget_type === 'operational' ? 'bg-purple-100 text-purple-800' :
-                                                                budget.budget_type === 'capital' ? 'bg-orange-100 text-orange-800' :
-                                                                budget.budget_type === 'cash_flow' ? 'bg-cyan-100 text-cyan-800' :
-                                                                'bg-gray-100 text-gray-800'
+                                                                budget.budget_type === 'operational' ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300' :
+                                                                budget.budget_type === 'capital' ? 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300' :
+                                                                budget.budget_type === 'cash_flow' ? 'bg-cyan-100 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300' :
+                                                                'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
                                                             }`}>
                                                                 {budget.budget_type === 'cash_flow' ? 'Cash Flow' : budget.budget_type}
                                                             </span>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Approved By')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{budget.approved_by?.name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Approved By')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{budget.approved_by?.name || '-'}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Amount')}</span>
-                                                            <span className="text-lg font-bold text-green-600">{formatCurrency(budget.total_budget_amount)}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Amount')}</span>
+                                                            <span className="text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(budget.total_budget_amount)}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -468,7 +468,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => router.post(route('budget-planner.budgets.approve', budget.id))}
-                                                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                     >
                                                                         <CheckCircle className="h-4 w-4" />
                                                                     </Button>
@@ -485,7 +485,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => router.post(route('budget-planner.budgets.active', budget.id))}
-                                                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                     >
                                                                         <Play className="h-4 w-4" />
                                                                     </Button>
@@ -502,7 +502,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => router.post(route('budget-planner.budgets.close', budget.id))}
-                                                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                     >
                                                                         <X className="h-4 w-4" />
                                                                     </Button>
@@ -519,7 +519,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => openModal('edit', budget)}
-                                                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                     >
                                                                         <EditIcon className="h-4 w-4" />
                                                                     </Button>
@@ -568,7 +568,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={budgets || { data: [], links: [], meta: {} }}
                         routeName="budget-planner.budgets.index"

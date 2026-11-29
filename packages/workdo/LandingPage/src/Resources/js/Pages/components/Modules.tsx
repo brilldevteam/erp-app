@@ -9,24 +9,24 @@ interface ModulesProps {
 
 const MODULES_VARIANTS = {
     modules1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center max-w-3xl mx-auto',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center max-w-3xl mx-auto',
         layout: 'tabs'
     },
     modules2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         layout: 'cards'
     },
     modules3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         layout: 'accordion'
     },
     modules4: {
@@ -37,10 +37,10 @@ const MODULES_VARIANTS = {
         layout: 'slider'
     },
     modules5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         layout: 'grid'
     }
 };
@@ -123,7 +123,7 @@ export default function Modules({ settings }: ModulesProps) {
                         className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
                             activeTab === index
                                 ? 'text-white rounded-t-lg'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
+                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
                         }`}
                         style={activeTab === index ? { backgroundColor: colors.primary, borderColor: colors.primary } : {}}
                     >
@@ -133,10 +133,10 @@ export default function Modules({ settings }: ModulesProps) {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                 <div>
-                    <h3 className="text-2xl font-bold text-slate-900 mb-4">{modules[activeTab]?.title}</h3>
-                    <div className="text-gray-600 text-lg">{modules[activeTab]?.description}</div>
+                    <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">{modules[activeTab]?.title}</h3>
+                    <div className="text-gray-600 dark:text-slate-300 text-lg">{modules[activeTab]?.description}</div>
                 </div>
-                <div className="bg-gray-100 rounded-lg h-80 flex items-center justify-center overflow-hidden">
+                <div className="bg-gray-100 dark:bg-white/5 rounded-lg h-80 flex items-center justify-center overflow-hidden">
                     {modules[activeTab]?.image ? (
                         <img src={modules[activeTab].image.startsWith('http') ? modules[activeTab].image : getImagePath(modules[activeTab].image)} alt={modules[activeTab].title} className="w-full h-full object-cover" />
                     ) : (
@@ -150,16 +150,16 @@ export default function Modules({ settings }: ModulesProps) {
     const renderCards = () => (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-                    <div className="h-48 bg-gray-100 rounded-lg mb-6 flex items-center justify-center overflow-hidden">
+                <div key={index} className="bg-white dark:bg-card p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                    <div className="h-48 bg-gray-100 dark:bg-white/5 rounded-lg mb-6 flex items-center justify-center overflow-hidden">
                         {module.image ? (
                             <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover" />
                         ) : (
                             <Monitor className="h-12 w-12 text-gray-400" />
                         )}
                     </div>
-                    <h3 className="text-xl font-semibold text-slate-900 mb-3">{module.title}</h3>
-                    <div className="text-slate-700">{module.description}</div>
+                    <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-3">{module.title}</h3>
+                    <div className="text-slate-700 dark:text-slate-300">{module.description}</div>
                 </div>
             ))}
         </div>
@@ -168,10 +168,10 @@ export default function Modules({ settings }: ModulesProps) {
     const renderAccordion = () => (
         <div className="space-y-6 max-w-4xl mx-auto">
             {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white border border-gray-200 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+                <div key={index} className="bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
                     <button
                         onClick={() => setOpenAccordion(openAccordion === index ? -1 : index)}
-                        className="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
+                        className="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                         style={{ backgroundColor: openAccordion === index ? `${colors.primary}08` : 'transparent' }}
                     >
                         <div className="flex items-center space-x-4">
@@ -179,26 +179,26 @@ export default function Modules({ settings }: ModulesProps) {
                                 <Monitor className="h-6 w-6" style={{ color: colors.primary }} />
                             </div>
                             <div>
-                                <span className="font-bold text-slate-900 text-lg">{module.label}</span>
-                                <p className="text-sm text-gray-500 mt-1">{module.description?.substring(0, 60)}...</p>
+                                <span className="font-bold text-slate-900 dark:text-slate-100 text-lg">{module.label}</span>
+                                <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">{module.description?.substring(0, 60)}...</p>
                             </div>
                         </div>
                         <ChevronDown className={`h-6 w-6 text-gray-400 transition-transform duration-300 ${openAccordion === index ? 'rotate-180' : ''}`} style={{ color: openAccordion === index ? colors.primary : undefined }} />
                     </button>
                     {openAccordion === index && (
-                        <div className="px-8 pb-8 bg-gray-50">
+                        <div className="px-8 pb-8 bg-gray-50 dark:bg-white/5">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center pt-6">
                                 <div className="space-y-4">
-                                    <h3 className="text-2xl font-bold text-slate-900">{module.title}</h3>
-                                    <div className="text-slate-700 leading-relaxed">{module.description}</div>
+                                    <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{module.title}</h3>
+                                    <div className="text-slate-700 dark:text-slate-300 leading-relaxed">{module.description}</div>
                                 </div>
-                                <div className="h-64 bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden shadow-inner">
+                                <div className="h-64 bg-gray-100 dark:bg-white/5 rounded-xl flex items-center justify-center overflow-hidden shadow-inner">
                                     {module.image ? (
                                         <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover" />
                                     ) : (
                                         <div className="text-center">
                                             <Monitor className="h-16 w-16 text-gray-400 mx-auto mb-2" />
-                                            <p className="text-gray-500 text-sm">{t('Module Preview')}</p>
+                                            <p className="text-gray-500 dark:text-slate-400 text-sm">{t('Module Preview')}</p>
                                         </div>
                                     )}
                                 </div>
@@ -223,7 +223,7 @@ export default function Modules({ settings }: ModulesProps) {
                                     key={index}
                                     onClick={() => setCurrentSlide(index)}
                                     className={`w-3 h-3 rounded-full transition-colors ${
-                                        currentSlide === index ? 'bg-white' : 'bg-gray-600'
+                                        currentSlide === index ? 'bg-white dark:bg-card' : 'bg-gray-600'
                                     }`}
                                 />
                             ))}
@@ -244,11 +244,11 @@ export default function Modules({ settings }: ModulesProps) {
     const renderGrid = () => (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 hover:border-gray-200 group relative overflow-hidden">
+                <div key={index} className="bg-white dark:bg-card rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-white/10 hover:border-gray-200 dark:hover:border-white/10 group relative overflow-hidden">
                     <div className="p-8">
                         <div className="flex items-start space-x-6">
                             <div className="flex-shrink-0 relative">
-                                <div className="w-20 h-20 bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden">
+                                <div className="w-20 h-20 bg-gray-100 dark:bg-white/5 rounded-xl flex items-center justify-center overflow-hidden">
                                     {module.image ? (
                                         <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
                                     ) : (
@@ -260,8 +260,8 @@ export default function Modules({ settings }: ModulesProps) {
                                 </div>
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-gray-700 transition-colors">{module.title}</h3>
-                                <div className="text-slate-700 leading-relaxed mb-4">{module.description}</div>
+                                <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-3 group-hover:text-gray-700 dark:hover:text-slate-300 transition-colors">{module.title}</h3>
+                                <div className="text-slate-700 dark:text-slate-300 leading-relaxed mb-4">{module.description}</div>
                                 <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium" style={{ backgroundColor: `${colors.primary}15`, color: colors.primary }}>
                                     {module.label}
                                 </span>

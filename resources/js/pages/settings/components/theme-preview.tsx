@@ -71,7 +71,7 @@ export function ThemePreview({
   return (
     <div 
       className={`border rounded-lg overflow-hidden text-xs transition-all duration-300 ${
-        isDark ? 'bg-gray-900 text-white border-gray-700' : 'bg-white text-foreground border-gray-200'
+        isDark ? 'bg-gray-900 text-white border-gray-700' : 'bg-white dark:bg-card text-foreground border-gray-200 dark:border-white/10'
       } ${isRTL ? 'rtl' : 'ltr'}`}
       style={{
         '--primary-color': primaryColor
@@ -136,7 +136,7 @@ export function ThemePreview({
                 className={`w-full h-2 rounded ${
                   sidebarStyle === 'plain' 
                     ? (isDark ? 'bg-gray-600' : 'bg-muted-foreground/30')
-                    : 'bg-white/30'
+                    : 'bg-white/30 dark:bg-card'
                 }`}
               ></div>
             ))}

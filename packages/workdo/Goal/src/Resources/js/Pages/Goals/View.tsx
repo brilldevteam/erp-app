@@ -14,11 +14,11 @@ export default function View({ goal }: ViewGoalProps) {
     const getStatusBadge = (status: string) => {
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${
-                status === 'completed' ? 'bg-green-100 text-green-800' :
-                status === 'active' ? 'bg-blue-100 text-blue-800' :
-                status === 'paused' ? 'bg-yellow-100 text-yellow-800' :
-                status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                'bg-gray-100 text-gray-800'
+                status === 'completed' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                status === 'active' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                status === 'paused' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                status === 'cancelled' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
             }`}>
                 {t(status.charAt(0).toUpperCase() + status.slice(1))}
             </span>
@@ -28,10 +28,10 @@ export default function View({ goal }: ViewGoalProps) {
     const getPriorityBadge = (priority: string) => {
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${
-                priority === 'critical' ? 'bg-red-100 text-red-800' :
-                priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                'bg-green-100 text-green-800'
+                priority === 'critical' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                priority === 'high' ? 'bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300' :
+                priority === 'medium' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
             }`}>
                 {t(priority.charAt(0).toUpperCase() + priority.slice(1))}
             </span>
@@ -57,15 +57,15 @@ export default function View({ goal }: ViewGoalProps) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                             <div>
                                 <span className="font-semibold">{t('Goal Name')}</span>
-                                <p className="mt-1 text-gray-500">{goal.goal_name}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{goal.goal_name}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Category')}</span>
-                                <p className="mt-1 text-gray-500">{goal.category?.category_name || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{goal.category?.category_name || '-'}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Goal Type')}</span>
-                                <p className="mt-1 text-gray-500">{t(goal.goal_type.replace('_', ' '))}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{t(goal.goal_type.replace('_', ' '))}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Priority')}</span>
@@ -77,21 +77,21 @@ export default function View({ goal }: ViewGoalProps) {
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Chart of Account')}</span>
-                                <p className="mt-1 text-gray-500">{goal.account?.account_name || '-'}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{goal.account?.account_name || '-'}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Start Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(goal.start_date)}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(goal.start_date)}</p>
                             </div>
                             <div>
                                 <span className="font-semibold">{t('Target Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(goal.target_date)}</p>
+                                <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(goal.target_date)}</p>
                             </div>
                         </div>
                         {goal.goal_description && (
                             <div className="text-sm mt-4">
                                 <span className="font-semibold">{t('Description')}</span>
-                                <p className="mt-1 p-3 bg-gray-50 rounded text-sm">{goal.goal_description}</p>
+                                <p className="mt-1 p-3 bg-gray-50 dark:bg-white/5 rounded text-sm">{goal.goal_description}</p>
                             </div>
                         )}
                     </CardContent>
@@ -106,20 +106,20 @@ export default function View({ goal }: ViewGoalProps) {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <span className="font-semibold text-sm">{t('Target Amount')}</span>
-                                    <p className="mt-1 text-2xl font-bold text-blue-600">{formatCurrency(goal.target_amount)}</p>
+                                    <p className="mt-1 text-2xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(goal.target_amount)}</p>
                                 </div>
                                 <div>
                                     <span className="font-semibold text-sm">{t('Current Amount')}</span>
-                                    <p className="mt-1 text-2xl font-bold text-green-600">{formatCurrency(goal.current_amount)}</p>
+                                    <p className="mt-1 text-2xl font-bold text-green-600 dark:text-green-300">{formatCurrency(goal.current_amount)}</p>
                                 </div>
                             </div>
 
                             <div>
                                 <div className="flex justify-between items-center mb-2">
                                     <span className="font-semibold text-sm">{t('Progress')}</span>
-                                    <span className="text-sm text-gray-600">{progressPercentage.toFixed(1)}%</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{progressPercentage.toFixed(1)}%</span>
                                 </div>
-                                <div className="w-full bg-gray-200 rounded-full h-3">
+                                <div className="w-full bg-gray-200 dark:bg-white/10 rounded-full h-3">
                                     <div
                                         className="bg-blue-600 h-3 rounded-full transition-all duration-300"
                                         style={{ width: `${Math.min(progressPercentage, 100)}%` }}

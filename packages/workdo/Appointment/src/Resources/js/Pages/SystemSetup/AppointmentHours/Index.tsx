@@ -111,8 +111,8 @@ export default function AppointmentHours({ hours, weekdays }: AppointmentHoursPr
                                         return (
                                             <div key={day.key} className="flex items-center gap-4 p-4 border rounded-lg">
                                                 <div className="w-24 flex items-center gap-2">
-                                                    <span className="text-green-600 font-medium">{day.number}</span>
-                                                    <span className="text-green-600 font-medium">{day.label}</span>
+                                                    <span className="text-green-600 dark:text-green-300 font-medium">{day.number}</span>
+                                                    <span className="text-green-600 dark:text-green-300 font-medium">{day.label}</span>
                                                 </div>
 
                                                 <div className="flex-1 grid grid-cols-2 gap-4">

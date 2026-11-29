@@ -95,22 +95,22 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            scheduled: 'bg-blue-100 text-blue-800',
-            in_progress: 'bg-yellow-100 text-yellow-800',
-            completed: 'bg-green-100 text-green-800',
-            cancelled: 'bg-red-100 text-red-800'
+            scheduled: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            in_progress: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            completed: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            cancelled: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
-        return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+        return colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
     };
 
     const getPriorityBadge = (priority: string) => {
         const colors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-red-100 text-red-800',
-            critical: 'bg-red-100 text-red-800'
+            low: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            medium: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            high: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+            critical: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
-        return colors[priority as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+        return colors[priority as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
     };
 
     const tableColumns = [
@@ -167,7 +167,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('view-asset-maintenance') && (
                         <Tooltip key={`view-${maintenance.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('view', maintenance)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('view', maintenance)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                     <Eye className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -179,7 +179,7 @@ export default function Index() {
                     {auth.user?.permissions?.includes('edit-asset-maintenance') && (
                         <Tooltip key={`edit-${maintenance.id}`} delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', maintenance)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', maintenance)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -237,7 +237,7 @@ export default function Index() {
             <Head title={t('Maintenance')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -276,10 +276,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.maintenance_type} onValueChange={(value) => setFilters({...filters, maintenance_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by type')} />
@@ -293,7 +293,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -308,7 +308,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Priority')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Priority')}</label>
                                 <Select value={filters.priority} onValueChange={(value) => setFilters({...filters, priority: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by priority')} />
@@ -370,7 +370,7 @@ export default function Index() {
                                                         <Wrench className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{maintenance.title}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{maintenance.title}</h3>
                                                     </div>
                                                 </div>
                                             </div>
@@ -403,22 +403,22 @@ export default function Index() {
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-gray-50 rounded-lg p-3">
+                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                     <div className="space-y-2 text-xs">
                                                         <div className="flex justify-between">
-                                                            <span className="text-gray-600">{t('Scheduled')}:</span>
+                                                            <span className="text-gray-600 dark:text-slate-300">{t('Scheduled')}:</span>
                                                             <span className="font-medium">{formatDate(maintenance.scheduled_date)}</span>
                                                         </div>
                                                         {maintenance.completed_date && (
                                                             <div className="flex justify-between">
-                                                                <span className="text-gray-600">{t('Completed')}:</span>
+                                                                <span className="text-gray-600 dark:text-slate-300">{t('Completed')}:</span>
                                                                 <span className="font-medium">{formatDate(maintenance.completed_date)}</span>
                                                             </div>
                                                         )}
                                                         {maintenance.cost && (
                                                             <div className="flex justify-between border-t pt-2 mt-2">
-                                                                <span className="text-gray-600 font-medium">{t('Cost')}:</span>
-                                                                <span className="font-bold text-green-600">{formatCurrency(maintenance.cost)}</span>
+                                                                <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Cost')}:</span>
+                                                                <span className="font-bold text-green-600 dark:text-green-300">{formatCurrency(maintenance.cost)}</span>
                                                             </div>
                                                         )}
                                                     </div>
@@ -426,12 +426,12 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-asset-maintenance') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', maintenance)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', maintenance)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -441,7 +441,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('edit-asset-maintenance') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', maintenance)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', maintenance)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -455,7 +455,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(maintenance.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -485,7 +485,7 @@ export default function Index() {
                 </CardContent>
 
                 {maintenances.data && (
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={maintenances}
                             routeName="assets.asset-maintenance.index"

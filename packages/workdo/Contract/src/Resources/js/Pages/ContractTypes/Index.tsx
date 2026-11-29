@@ -123,7 +123,7 @@ export default function Index() {
                                 <Badge
                                     key={contract.id}
                                     variant="outline"
-                                    className="text-xs bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
+                                    className="text-xs bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/40"
                                 >
                                     {contract.contract_number}
                                 </Badge>
@@ -131,7 +131,7 @@ export default function Index() {
                             {remainingCount > 0 && (
                                 <Badge
                                     variant="secondary"
-                                    className="text-xs bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                    className="text-xs bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-white/10"
                                 >
                                     +{remainingCount} {t('more')}
                                 </Badge>
@@ -146,7 +146,7 @@ export default function Index() {
             header: t('Status'),
             sortable: false,
             render: (value: boolean) => (
-                <span className={`px-2 py-1 rounded-full text-sm ${value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                <span className={`px-2 py-1 rounded-full text-sm ${value ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                     }`}>
                     {value ? t('Active') : t('Inactive')}
                 </span>
@@ -162,7 +162,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-contract-types') && (contracttype.creator_id === auth.user?.id || contracttype.created_by === auth.user?.id) && (
                             <Tooltip >
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', contracttype)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', contracttype)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -223,7 +223,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -259,10 +259,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.is_active} onValueChange={(value) => setFilters({ ...filters, is_active: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -311,7 +311,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={contracttypes || { data: [], links: [], meta: {} }}
                         routeName="contract-types.index"

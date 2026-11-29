@@ -28,17 +28,17 @@ export default function View({ assetLocation }: ViewProps) {
             <div className="space-y-4 p-4">
                 <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-gray-600">{t('Code')}</span>
-                        <span className="text-sm text-gray-900">{assetLocation.code}</span>
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Code')}</span>
+                        <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.code}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-gray-600">{t('Type')}</span>
-                        <span className="text-sm text-gray-900 capitalize">{assetLocation.type}</span>
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Type')}</span>
+                        <span className="text-sm text-gray-900 dark:text-slate-100 capitalize">{assetLocation.type}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-gray-600">{t('Status')}</span>
+                        <span className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Status')}</span>
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            assetLocation.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            assetLocation.is_active ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                         }`}>
                             {assetLocation.is_active ? t('Active') : t('Inactive')}
                         </span>
@@ -47,36 +47,36 @@ export default function View({ assetLocation }: ViewProps) {
 
                 {(assetLocation.address || assetLocation.city || assetLocation.state || assetLocation.country) && (
                     <div className="border-t pt-4">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-3">{t('Address')}</h3>
+                        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">{t('Address')}</h3>
                         <div className="space-y-2">
                             {assetLocation.address && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Address')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.address}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Address')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.address}</span>
                                 </div>
                             )}
                             {assetLocation.city && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('City')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.city}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('City')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.city}</span>
                                 </div>
                             )}
                             {assetLocation.state && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('State')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.state}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('State')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.state}</span>
                                 </div>
                             )}
                             {assetLocation.country && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Country')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.country}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Country')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.country}</span>
                                 </div>
                             )}
                             {assetLocation.postal_code && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Postal Code')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.postal_code}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Postal Code')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.postal_code}</span>
                                 </div>
                             )}
                         </div>
@@ -85,24 +85,24 @@ export default function View({ assetLocation }: ViewProps) {
 
                 {(assetLocation.contact_person || assetLocation.contact_phone || assetLocation.contact_email) && (
                     <div className="border-t pt-4">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-3">{t('Contact')}</h3>
+                        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">{t('Contact')}</h3>
                         <div className="space-y-2">
                             {assetLocation.contact_person && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Person')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.contact_person}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Person')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.contact_person}</span>
                                 </div>
                             )}
                             {assetLocation.contact_phone && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Phone')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.contact_phone}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Phone')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.contact_phone}</span>
                                 </div>
                             )}
                             {assetLocation.contact_email && (
                                 <div className="flex justify-between">
-                                    <span className="text-sm text-gray-600">{t('Email')}</span>
-                                    <span className="text-sm text-gray-900">{assetLocation.contact_email}</span>
+                                    <span className="text-sm text-gray-600 dark:text-slate-300">{t('Email')}</span>
+                                    <span className="text-sm text-gray-900 dark:text-slate-100">{assetLocation.contact_email}</span>
                                 </div>
                             )}
                         </div>
@@ -111,8 +111,8 @@ export default function View({ assetLocation }: ViewProps) {
 
                 {assetLocation.description && (
                     <div className="border-t pt-4">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-3">{t('Description')}</h3>
-                        <p className="text-sm text-gray-700">{assetLocation.description}</p>
+                        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">{t('Description')}</h3>
+                        <p className="text-sm text-gray-700 dark:text-slate-300">{assetLocation.description}</p>
                     </div>
                 )}
             </div>

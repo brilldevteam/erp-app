@@ -120,7 +120,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, transfer: BankTransfer) =>
                 auth.user?.permissions?.includes('view-bank-transfers') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingTransfer(transfer)}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => setViewingTransfer(transfer)}>{value}</span>
                 ) : (
                     value
                 )
@@ -137,7 +137,7 @@ export default function Index() {
             render: (_: any, transfer: BankTransfer) => (
                 <div>
                     <div className="font-medium">{transfer.from_account.account_name}</div>
-                    <div className="text-sm text-gray-500">{transfer.from_account.account_number}</div>
+                    <div className="text-sm text-gray-500 dark:text-slate-400">{transfer.from_account.account_number}</div>
                 </div>
             )
         },
@@ -147,7 +147,7 @@ export default function Index() {
             render: (_: any, transfer: BankTransfer) => (
                 <div>
                     <div className="font-medium">{transfer.to_account.account_name}</div>
-                    <div className="text-sm text-gray-500">{transfer.to_account.account_number}</div>
+                    <div className="text-sm text-gray-500 dark:text-slate-400">{transfer.to_account.account_number}</div>
                 </div>
             )
         },
@@ -162,9 +162,9 @@ export default function Index() {
             sortable: true,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'completed' ? 'bg-green-100 text-green-800' :
-                    value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
+                    value === 'completed' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                    'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -184,7 +184,7 @@ export default function Index() {
                                         size="sm"
                                         onClick={() => handleProcess(transfer)}
                                         disabled={processingId === transfer.id}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Play className="h-4 w-4" />
                                     </Button>
@@ -201,7 +201,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setViewingTransfer(transfer)}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -214,7 +214,7 @@ export default function Index() {
                         {transfer.status === 'pending' && auth.user?.permissions?.includes('edit-bank-transfers') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', transfer)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', transfer)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -276,7 +276,7 @@ export default function Index() {
             <Head title={t('Bank Transfers')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -310,10 +310,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="flex flex-wrap items-end gap-4">
                             <div className="flex-1 min-w-[200px]">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -326,7 +326,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div className="flex-1 min-w-[200px]">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Account')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Account')}</label>
                                 <Select value={filters.from_account_id} onValueChange={(value) => setFilters({...filters, from_account_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by From Account')} />
@@ -341,7 +341,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div className="flex-1 min-w-[200px]">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Account')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Account')}</label>
                                 <Select value={filters.to_account_id} onValueChange={(value) => setFilters({...filters, to_account_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by To Account')} />
@@ -391,7 +391,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={banktransfers || { data: [], links: [], meta: {} }}
                         routeName="account.bank-transfers.index"

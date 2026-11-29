@@ -93,21 +93,21 @@ export default function Payslip() {
     const employeeEmail = payrollEntry.employee?.user?.email || payrollEntry.employee?.email;
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Payslip')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="payslip-container bg-white max-w-4xl mx-auto p-8">
+            <div className="payslip-container bg-white dark:bg-card max-w-4xl mx-auto p-8">
                 {/* Header */}
                 <div className="flex justify-between items-center mb-6">
                     <div>
@@ -115,7 +115,7 @@ export default function Payslip() {
                     </div>
                     <div className="text-right">
                         <h1 className="text-xl font-bold">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                        <p className="text-sm text-gray-600">{getCompanySetting('company_address')}</p>
+                        <p className="text-sm text-gray-600 dark:text-slate-300">{getCompanySetting('company_address')}</p>
                     </div>
                 </div>
 
@@ -170,7 +170,7 @@ export default function Payslip() {
                         <div className="grid grid-cols-2 gap-0 border border-black mt-1">
                             {/* Earnings Column */}
                             <div className="border-r border-black">
-                                <div className="bg-gray-100 px-3 py-2 border-b border-black">
+                                <div className="bg-gray-100 dark:bg-white/5 px-3 py-2 border-b border-black">
                                     <h3 className="font-bold">{t('Earnings')}</h3>
                                 </div>
                                 <div className="p-3 space-y-1">
@@ -182,7 +182,7 @@ export default function Payslip() {
                                     {/* Allowances Section */}
                                     {Object.keys(payrollEntry.allowances_breakdown || {}).length > 0 && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600 pt-1">{t('Allowances')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 pt-1">{t('Allowances')}:</div>
                                             {Object.entries(payrollEntry.allowances_breakdown || {}).map(([name, amount]) => (
                                                 <div key={name} className="flex justify-between pl-2">
                                                     <span className="text-sm">{name}</span>
@@ -195,7 +195,7 @@ export default function Payslip() {
                                     {/* Manual Overtime Section */}
                                     {Object.keys(payrollEntry.manual_overtimes_breakdown || {}).length > 0 && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600 pt-1">{t('Manual Overtime')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 pt-1">{t('Manual Overtime')}:</div>
                                             {Object.entries(payrollEntry.manual_overtimes_breakdown || {}).map(([name, amount]) => (
                                                 <div key={name} className="flex justify-between pl-2">
                                                     <span className="text-sm">{name}</span>
@@ -208,7 +208,7 @@ export default function Payslip() {
                                     {/* Attendance Overtime Section */}
                                     {payrollEntry.attendance_overtime_amount > 0 && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600 pt-1">{t('Attendance Overtime')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 pt-1">{t('Attendance Overtime')}:</div>
                                             <div className="flex justify-between pl-2">
                                                 <span className="text-sm">{t('OT Hours')} ({payrollEntry.attendance_overtime_hours}h)</span>
                                                 <span className="text-sm">{formatCurrency(payrollEntry.attendance_overtime_amount)}</span>
@@ -221,14 +221,14 @@ export default function Payslip() {
 
                             {/* Deductions Column */}
                             <div>
-                                <div className="bg-gray-100 px-3 py-2 border-b border-black">
+                                <div className="bg-gray-100 dark:bg-white/5 px-3 py-2 border-b border-black">
                                     <h3 className="font-bold">{t('Deduction')}</h3>
                                 </div>
                                 <div className="p-3 space-y-1">
                                     {/* Leave Deductions Section */}
                                     {(payrollEntry.unpaid_leave_deduction > 0 || payrollEntry.half_day_deduction > 0 || payrollEntry.absent_day_deduction > 0) && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600">{t('Leave Deductions')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300">{t('Leave Deductions')}:</div>
                                             {payrollEntry.unpaid_leave_deduction > 0 && (
                                                 <div className="flex justify-between pl-2">
                                                     <span className="text-sm">{t('Unpaid Leave')} ({payrollEntry.unpaid_leave_days}d)</span>
@@ -253,7 +253,7 @@ export default function Payslip() {
                                     {/* Other Deductions Section */}
                                     {Object.keys(payrollEntry.deductions_breakdown || {}).length > 0 && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600 pt-1">{t('Other Deductions')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 pt-1">{t('Other Deductions')}:</div>
                                             {Object.entries(payrollEntry.deductions_breakdown || {}).map(([name, amount]) => (
                                                 <div key={name} className="flex justify-between pl-2">
                                                     <span className="text-sm">{name}</span>
@@ -266,7 +266,7 @@ export default function Payslip() {
                                     {/* Loans Section */}
                                     {Object.keys(payrollEntry.loans_breakdown || {}).length > 0 && (
                                         <>
-                                            <div className="text-xs font-semibold text-gray-600 pt-1">{t('Loans')}:</div>
+                                            <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 pt-1">{t('Loans')}:</div>
                                             {Object.entries(payrollEntry.loans_breakdown || {}).map(([name, amount]) => (
                                                 <div key={name} className="flex justify-between pl-2">
                                                     <span className="text-sm">{name}</span>
@@ -296,7 +296,7 @@ export default function Payslip() {
 
                 {/* Net Salary Box */}
                 <div className="mt-4 w-48">
-                    <div className="bg-white border border-black rounded-lg p-3 flex items-center justify-center min-h-[4rem] text-center">
+                    <div className="bg-white dark:bg-card border border-black rounded-lg p-3 flex items-center justify-center min-h-[4rem] text-center">
                         <div>
                             <div className="text-sm text-black">{t('Net Salary')}</div>
                             <div className="text-xl font-bold text-black">{formatCurrency(payrollEntry.net_pay)}</div>
@@ -307,9 +307,9 @@ export default function Payslip() {
                 {/* Footer with Company Details */}
                 <div className="mt-6 flex justify-between items-end">
                     <div className="text-center flex-1">
-                        <p className="text-xs text-gray-600">{t('This is a computer generated payslip and does not require signature.')}</p>
+                        <p className="text-xs text-gray-600 dark:text-slate-300">{t('This is a computer generated payslip and does not require signature.')}</p>
                     </div>
-                    <div className="text-right text-sm text-gray-600 max-w-xs">
+                    <div className="text-right text-sm text-gray-600 dark:text-slate-300 max-w-xs">
                         <div className="font-semibold">{getCompanySetting('company_name') || 'YOUR COMPANY'}</div>
                         {getCompanySetting('company_address') && <div>{getCompanySetting('company_address')}</div>}
                         {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (

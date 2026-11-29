@@ -59,7 +59,7 @@ export default function UpdatePasswordForm({
         <section className={className}>
             <form onSubmit={updatePassword} className="mt-6 space-y-6">
                 {auth.impersonating && (
-                    <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <div className="rounded-md border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
                         {t('Leave Login As User to change password.')}
                     </div>
                 )}
@@ -103,7 +103,7 @@ export default function UpdatePasswordForm({
                     />
 
                     <InputError message={errors.password} className="mt-2" />
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                         {t('Use at least 8 characters with uppercase, lowercase, number, and symbol.')}
                     </p>
                 </div>

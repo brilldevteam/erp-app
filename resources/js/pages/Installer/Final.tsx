@@ -13,40 +13,40 @@ export default function Final({ credentials }: Props) {
     return (
         <>
             <Head title={t('Installation Complete')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-md">
-                    <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                    <div className="bg-white dark:bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10">
                         <div className="text-center">
-                            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
-                                <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 dark:bg-green-950/40 mb-4">
+                                <svg className="h-6 w-6 text-green-600 dark:text-green-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
                                 </svg>
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-4">
                                 {t('Installation Complete!')} 
                             </h2>
-                            <p className="text-gray-600 mb-8">
+                            <p className="text-gray-600 dark:text-slate-300 mb-8">
                                 {t('Your application has been successfully installed and configured.')}
                             </p>
                             <div className="space-y-4 text-left">
-                                <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
-                                    <h3 className="font-semibold text-blue-800 mb-3">{t('Default Login Credentials')}:</h3>
+                                <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-md p-4">
+                                    <h3 className="font-semibold text-blue-800 dark:text-blue-300 mb-3">{t('Default Login Credentials')}:</h3>
                                     <div className="space-y-3 text-sm">
                                         <div>
-                                            <strong className="text-blue-800">{t('Admin Account')}:</strong><br/>
-                                            <span className="text-blue-700">{t('Email')}: {credentials.admin.email}</span><br/>
-                                            <span className="text-blue-700">{t('Password')}: {credentials.admin.password}</span>
+                                            <strong className="text-blue-800 dark:text-blue-300">{t('Admin Account')}:</strong><br/>
+                                            <span className="text-blue-700 dark:text-blue-300">{t('Email')}: {credentials.admin.email}</span><br/>
+                                            <span className="text-blue-700 dark:text-blue-300">{t('Password')}: {credentials.admin.password}</span>
                                         </div>
                                         <div>
-                                            <strong className="text-blue-800">{t('Company Account')}:</strong><br/>
-                                            <span className="text-blue-700">{t('Email')}: {credentials.company.email}</span><br/>
-                                            <span className="text-blue-700">{t('Password')}: {credentials.company.password}</span>
+                                            <strong className="text-blue-800 dark:text-blue-300">{t('Company Account')}:</strong><br/>
+                                            <span className="text-blue-700 dark:text-blue-300">{t('Email')}: {credentials.company.email}</span><br/>
+                                            <span className="text-blue-700 dark:text-blue-300">{t('Password')}: {credentials.company.password}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
-                                    <h3 className="font-semibold text-yellow-800 mb-2">{t('Important Security Note')}:</h3>
-                                    <p className="text-sm text-yellow-700">
+                                <div className="bg-yellow-50 dark:bg-yellow-950/40 border border-yellow-200 dark:border-yellow-800/60 rounded-md p-4">
+                                    <h3 className="font-semibold text-yellow-800 dark:text-yellow-300 mb-2">{t('Important Security Note')}:</h3>
+                                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
                                         {t('Please change the default passwords after login and delete the installer files from your server.')}
                                     </p>
                                 </div>

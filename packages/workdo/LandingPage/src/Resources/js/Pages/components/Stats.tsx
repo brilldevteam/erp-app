@@ -12,19 +12,19 @@ const STATS_VARIANTS = {
         layout: 'colored'
     },
     stats2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
         grid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8',
         statValue: 'text-4xl md:text-5xl font-bold mb-3',
-        statLabel: 'text-slate-700 text-sm md:text-base font-medium',
+        statLabel: 'text-slate-700 dark:text-slate-300 text-sm md:text-base font-medium',
         layout: 'cards'
     },
     stats3: {
-        section: 'bg-white py-16',
+        section: 'bg-white dark:bg-card py-16',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
         grid: 'grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12',
-        statValue: 'text-3xl md:text-4xl font-bold text-slate-900 mb-2',
-        statLabel: 'text-slate-700 text-sm md:text-base font-medium',
+        statValue: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-2',
+        statLabel: 'text-slate-700 dark:text-slate-300 text-sm md:text-base font-medium',
         layout: 'minimal'
     },
     stats4: {
@@ -74,7 +74,7 @@ export default function Stats({ settings }: StatsProps) {
     const renderStat = (stat: any, index: number) => {
         if (config.layout === 'cards') {
             return (
-                <div key={index} className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 text-center border border-gray-100 hover:border-gray-200 transform hover:-translate-y-1">
+                <div key={index} className="group bg-white dark:bg-card p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 text-center border border-gray-100 dark:border-white/10 hover:border-gray-200 dark:hover:border-white/10 transform hover:-translate-y-1">
                     <div className={config.statValue} style={{ color: colors.primary }}>{stat.value}</div>
                     <div className={config.statLabel}>{stat.label}</div>
                     <div className="mt-4 w-12 h-1 mx-auto rounded-full transition-all duration-300" style={{ backgroundColor: colors.primary, opacity: 0.3 }}></div>

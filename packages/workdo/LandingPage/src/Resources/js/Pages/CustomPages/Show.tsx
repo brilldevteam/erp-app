@@ -41,7 +41,7 @@ export default function Show({ page, landingPageSettings }: ShowProps) {
     };
 
     return (
-        <div className="min-h-screen bg-white" style={{
+        <div className="min-h-screen bg-white dark:bg-card" style={{
             '--color-primary': colorScheme.primary,
             '--color-secondary': colorScheme.secondary,
             '--color-accent': colorScheme.accent
@@ -56,7 +56,7 @@ export default function Show({ page, landingPageSettings }: ShowProps) {
             <section className="py-20">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
-                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-slate-100 mb-6">
                             {page.title}
                         </h1>
                     </div>
@@ -64,7 +64,7 @@ export default function Show({ page, landingPageSettings }: ShowProps) {
                     <div className="prose prose-lg max-w-none">
                         <div 
                             dangerouslySetInnerHTML={{ __html: page.content }}
-                            className="text-gray-700 leading-relaxed"
+                            className="text-gray-700 dark:text-slate-300 leading-relaxed"
                         />
                     </div>
                 </div>

@@ -100,10 +100,10 @@ export default function OrdersIndex({ orders }: Props) {
     const getStatusBadge = (status: string) => {
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${
-                status === 'succeeded' ? 'bg-green-100 text-green-800' :
-                status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                status === 'failed' ? 'bg-red-100 text-red-800' :
-                'bg-gray-100 text-gray-800'
+                status === 'succeeded' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                status === 'failed' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'
             }`}>
                 {t(status.charAt(0).toUpperCase() + status.slice(1))}
             </span>
@@ -131,7 +131,7 @@ key: 'coupon_code',
             render: (_: any, order: Order) => {
                 const couponCode = order.total_coupon_used?.coupon_detail?.code;
                 return couponCode ? (
-                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                    <Badge variant="outline" className="bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60">
                         {couponCode}
                     </Badge>
                 ) : (
@@ -146,7 +146,7 @@ key: 'coupon_code',
                 <div>
                     <div>{formatAdminCurrency(order.price, pageProps)}</div>
                     {order.total_coupon_used?.coupon_detail && order.original_price && (
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-500 dark:text-slate-400">
                             <span className="line-through">{formatAdminCurrency(order.original_price, pageProps)}</span>
                         </div>
                     )}
@@ -182,7 +182,7 @@ key: 'coupon_code',
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -230,7 +230,7 @@ key: 'coupon_code',
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={orders}
                         routeName="orders.index"

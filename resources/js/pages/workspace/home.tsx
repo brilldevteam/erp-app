@@ -62,9 +62,9 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
 
     const byId = new Map(modules.map(module => [module.id, module]));
 
-    // Someone who can only use one app has nothing to choose from, so they land in that app. `?home=1` (the Home links) keeps Home open.
-    const stayOnHome = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('home') === '1';
-    const onlyApp = eligible && mode === 'workspace' && !stayOnHome && visibleModules.length === 1 ? visibleModules[0] : null;
+    // Someone who can only use one app has nothing to choose from, so when they sign in they land in that app.
+    // Only the sign-in landing does this; opening Home yourself always shows Home.
+    const onlyApp = eligible && mode === 'workspace' && arrivedBySignIn && visibleModules.length === 1 ? visibleModules[0] : null;
     useEffect(() => {
         if (onlyApp) return visitWhenReady(onlyApp.href);
     }, [onlyApp?.href]);

@@ -24,24 +24,24 @@ interface DedicationProps {
 
 const DEDICATION_VARIANTS = {
     dedication1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 max-w-3xl mx-auto text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 max-w-3xl mx-auto text-center',
         layout: 'alternating'
     },
     dedication2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'cards'
     },
     dedication3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'tabs'
     },
     dedication4: {
@@ -52,10 +52,10 @@ const DEDICATION_VARIANTS = {
         layout: 'timeline'
     },
     dedication5: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
         layout: 'carousel'
     }
 };
@@ -102,13 +102,13 @@ export default function Dedication({ settings, title: propTitle, description: pr
                 return (
                     <div key={index} className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${!isEven ? 'lg:grid-flow-col-dense' : ''}`}>
                         <div className={isEven ? 'lg:order-1' : 'lg:order-2'}>
-                            <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">{section.title}</h3>
-                            <p className="text-gray-600 mb-6 leading-relaxed">{section.description}</p>
+                            <h3 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-slate-100 mb-4">{section.title}</h3>
+                            <p className="text-gray-600 dark:text-slate-300 mb-6 leading-relaxed">{section.description}</p>
                             <div className="space-y-3">
                                 {section.keyPoints?.map((point: string, pointIndex: number) => (
                                     <div key={pointIndex} className="flex items-center">
-                                        <CheckCircle className="h-5 w-5 text-green-600 mr-3 flex-shrink-0" />
-                                        <span className="text-gray-700">{point}</span>
+                                        <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-300 mr-3 flex-shrink-0" />
+                                        <span className="text-gray-700 dark:text-slate-300">{point}</span>
                                     </div>
                                 ))}
                             </div>
@@ -128,17 +128,17 @@ export default function Dedication({ settings, title: propTitle, description: pr
     const renderCards = () => (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {subSections.map((section: any, index: number) => (
-                <div key={index} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                <div key={index} className="bg-white dark:bg-card p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
                     <div className="h-48 mb-6 rounded-lg overflow-hidden">
                         <img src={getImagePath(section.screenshot)} alt={section.title} className="w-full h-full object-cover" />
                     </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-3">{section.title}</h3>
-                    <p className="text-gray-600 mb-4">{section.description}</p>
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-3">{section.title}</h3>
+                    <p className="text-gray-600 dark:text-slate-300 mb-4">{section.description}</p>
                     <div className="space-y-2">
                         {section.keyPoints?.slice(0, 3).map((point: string, pointIndex: number) => (
                             <div key={pointIndex} className="flex items-center">
-                                <CheckCircle className="h-4 w-4 text-green-600 mr-2 flex-shrink-0" />
-                                <span className="text-gray-700 text-sm">{point}</span>
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-300 mr-2 flex-shrink-0" />
+                                <span className="text-gray-700 dark:text-slate-300 text-sm">{point}</span>
                             </div>
                         ))}
                     </div>
@@ -157,7 +157,7 @@ export default function Dedication({ settings, title: propTitle, description: pr
                         className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
                             activeTab === index
                                 ? 'text-white rounded-t-lg'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
+                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
                         }`}
                         style={activeTab === index ? { backgroundColor: colors.primary, borderColor: colors.primary } : {}}
                     >
@@ -167,13 +167,13 @@ export default function Dedication({ settings, title: propTitle, description: pr
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                 <div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-4">{subSections[activeTab]?.title}</h3>
-                    <p className="text-gray-600 mb-6">{subSections[activeTab]?.description}</p>
+                    <h3 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-4">{subSections[activeTab]?.title}</h3>
+                    <p className="text-gray-600 dark:text-slate-300 mb-6">{subSections[activeTab]?.description}</p>
                     <div className="space-y-3">
                         {subSections[activeTab]?.keyPoints?.map((point: string, pointIndex: number) => (
                             <div key={pointIndex} className="flex items-center">
-                                <CheckCircle className="h-5 w-5 text-green-600 mr-3 flex-shrink-0" />
-                                <span className="text-gray-700">{point}</span>
+                                <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-300 mr-3 flex-shrink-0" />
+                                <span className="text-gray-700 dark:text-slate-300">{point}</span>
                             </div>
                         ))}
                     </div>
@@ -227,15 +227,15 @@ export default function Dedication({ settings, title: propTitle, description: pr
         return (
             <div className="relative">
                 <div className="overflow-hidden rounded-xl">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center p-8 bg-gray-50 rounded-xl">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center p-8 bg-gray-50 dark:bg-white/5 rounded-xl">
                         <div>
-                            <h3 className="text-2xl font-bold text-gray-900 mb-4">{currentSection.title}</h3>
-                            <p className="text-gray-600 mb-6">{currentSection.description}</p>
+                            <h3 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-4">{currentSection.title}</h3>
+                            <p className="text-gray-600 dark:text-slate-300 mb-6">{currentSection.description}</p>
                         <div className="space-y-3 mb-6">
                             {currentSection.keyPoints?.map((point: string, pointIndex: number) => (
                                 <div key={pointIndex} className="flex items-center">
-                                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 flex-shrink-0" />
-                                    <span className="text-gray-700">{point}</span>
+                                    <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-300 mr-3 flex-shrink-0" />
+                                    <span className="text-gray-700 dark:text-slate-300">{point}</span>
                                 </div>
                             ))}
                         </div>
@@ -247,9 +247,9 @@ export default function Dedication({ settings, title: propTitle, description: pr
                                         setIsAutoPlaying(false);
                                     }
                                 }}
-                                className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                                className="w-8 h-8 rounded-full bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/10 flex items-center justify-center transition-colors"
                             >
-                                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-4 h-4 text-gray-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                                 </svg>
                             </button>
@@ -265,7 +265,7 @@ export default function Dedication({ settings, title: propTitle, description: pr
                                         className={`transition-all duration-300 rounded-full ${
                                             currentSlide === index 
                                                 ? 'w-8 h-3' 
-                                                : 'w-3 h-3 bg-gray-300 hover:bg-gray-400'
+                                                : 'w-3 h-3 bg-gray-300 dark:bg-white/10 hover:bg-gray-400'
                                         }`}
                                         style={currentSlide === index ? { backgroundColor: colors.primary } : {}}
                                     />
@@ -279,9 +279,9 @@ export default function Dedication({ settings, title: propTitle, description: pr
                                         setIsAutoPlaying(false);
                                     }
                                 }}
-                                className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors"
+                                className="w-8 h-8 rounded-full bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/10 flex items-center justify-center transition-colors"
                             >
-                                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-4 h-4 text-gray-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                                 </svg>
                             </button>
@@ -300,7 +300,7 @@ export default function Dedication({ settings, title: propTitle, description: pr
         if (!subSections?.length) {
             return (
                 <div className="text-center py-12">
-                    <p className="text-gray-500">{t('No content available')}</p>
+                    <p className="text-gray-500 dark:text-slate-400">{t('No content available')}</p>
                 </div>
             );
         }

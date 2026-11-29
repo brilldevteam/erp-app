@@ -58,7 +58,7 @@ export default function YearEndClose({ open, onOpenChange }: YearEndCloseProps) 
                             required
                         />
                         {errors.financial_year && (
-                            <p className="text-sm text-red-600">{errors.financial_year}</p>
+                            <p className="text-sm text-red-600 dark:text-red-300">{errors.financial_year}</p>
                         )}
                     </div>
 
@@ -74,13 +74,13 @@ export default function YearEndClose({ open, onOpenChange }: YearEndCloseProps) 
                             required
                         />
                         {errors.closing_date && (
-                            <p className="text-sm text-red-600">{errors.closing_date}</p>
+                            <p className="text-sm text-red-600 dark:text-red-300">{errors.closing_date}</p>
                         )}
                     </div>
 
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                        <h4 className="font-medium text-yellow-900 mb-2">{t('Warning')}</h4>
-                        <ul className="text-sm text-yellow-800 space-y-1">
+                    <div className="bg-yellow-50 dark:bg-yellow-950/40 border border-yellow-200 dark:border-yellow-800/60 rounded-lg p-4">
+                        <h4 className="font-medium text-yellow-900 dark:text-yellow-300 mb-2">{t('Warning')}</h4>
+                        <ul className="text-sm text-yellow-800 dark:text-yellow-300 space-y-1">
                             <li>• {t('This will close all revenue and expense accounts')}</li>
                             <li>• {t('Net income will be transferred to retained earnings')}</li>
                             <li>• {t('Opening balances will be created for next year')}</li>

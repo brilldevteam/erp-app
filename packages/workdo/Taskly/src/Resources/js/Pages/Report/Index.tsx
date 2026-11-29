@@ -94,11 +94,11 @@ export default function Index() {
 
     const getStatusColor = (status: string) => {
         const colors = {
-            'Ongoing': 'bg-blue-100 text-blue-800',
-            'Onhold': 'bg-yellow-100 text-yellow-800',
-            'Finished': 'bg-green-100 text-green-800'
+            'Ongoing': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            'Onhold': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'Finished': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
         };
-        return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+        return colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
     };
 
     const tableColumns = [
@@ -114,7 +114,7 @@ export default function Index() {
                 const [completed, total] = (value || '0/0').split('/');
                 const isAllCompleted = completed === total && total !== '0';
                 return (
-                    <span className={isAllCompleted ? 'text-green-600 font-semibold' : ''}>
+                    <span className={isAllCompleted ? 'text-green-600 dark:text-green-300 font-semibold' : ''}>
                         {value || '0/0'}
                     </span>
                 );
@@ -127,7 +127,7 @@ export default function Index() {
                 const [completed, total] = (value || '0/0').split('/');
                 const isAllCompleted = completed === total && total !== '0';
                 return (
-                    <span className={isAllCompleted ? 'text-green-600 font-semibold' : ''}>
+                    <span className={isAllCompleted ? 'text-green-600 dark:text-green-300 font-semibold' : ''}>
                         {value || '0/0'}
                     </span>
                 );
@@ -140,7 +140,7 @@ export default function Index() {
                 const [completed, total] = (value || '0/0').split('/');
                 const isAllCompleted = completed === total && total !== '0';
                 return (
-                    <span className={isAllCompleted ? 'text-green-600 font-semibold' : ''}>
+                    <span className={isAllCompleted ? 'text-green-600 dark:text-green-300 font-semibold' : ''}>
                         {value || '0/0'}
                     </span>
                 );
@@ -158,7 +158,7 @@ export default function Index() {
                 if (!value) return '-';
                 const isOverdue = new Date(value) < new Date();
                 return (
-                    <span className={isOverdue ? 'text-red-600' : ''}>
+                    <span className={isOverdue ? 'text-red-600 dark:text-red-300' : ''}>
                         {formatDate(value)}
                     </span>
                 );
@@ -186,7 +186,7 @@ export default function Index() {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => router.get(route('project.report.show', item.id))}
-                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                    className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                 >
                                     <Eye className="h-4 w-4" />
                                 </Button>
@@ -213,7 +213,7 @@ export default function Index() {
             <Head title={t('Project Reports')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -247,10 +247,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -263,7 +263,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DatePicker
                                     value={filters.date}
                                     onChange={(value) => setFilters({...filters, date: value})}
@@ -303,7 +303,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={projects}
                         routeName="project.report.index"

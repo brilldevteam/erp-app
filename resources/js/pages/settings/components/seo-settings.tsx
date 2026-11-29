@@ -227,30 +227,30 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
 
                   {/* Search Result Preview */}
                   <div className="space-y-4">
-                    <div className="border rounded-md p-3 bg-white">
-                      <div className="text-xs text-green-600 mb-1">example.com</div>
-                      <div className="text-sm font-medium text-blue-600 hover:underline cursor-pointer line-clamp-1">
+                    <div className="border rounded-md p-3 bg-white dark:bg-card">
+                      <div className="text-xs text-green-600 dark:text-green-300 mb-1">example.com</div>
+                      <div className="text-sm font-medium text-blue-600 dark:text-blue-300 hover:underline cursor-pointer line-clamp-1">
                         {settings.metaTitle || t('Your page title will appear here')}
                       </div>
-                      <div className="text-xs text-gray-600 mt-1 line-clamp-2">
+                      <div className="text-xs text-gray-600 dark:text-slate-300 mt-1 line-clamp-2">
                         {settings.metaDescription || t('Your meta description will appear here in search results...')}
                       </div>
                     </div>
 
                     {/* Social Media Preview */}
                     {settings.metaImage && (
-                      <div className="border rounded-md bg-white p-3">
+                      <div className="border rounded-md bg-white dark:bg-card p-3">
                         <div className="text-xs text-muted-foreground mb-2">{t('Social Media Preview')}</div>
                         <img
                           src={getImagePath(settings.metaImage)}
                           alt="Social preview"
-                          className="w-full h-24 object-contain rounded mb-2 bg-gray-100"
+                          className="w-full h-24 object-contain rounded mb-2 bg-gray-100 dark:bg-white/5"
                         />
                         <div className="space-y-1">
-                          <div className="text-sm font-medium text-gray-900 line-clamp-1">
+                          <div className="text-sm font-medium text-gray-900 dark:text-slate-100 line-clamp-1">
                             {settings.metaTitle || t('Your page title')}
                           </div>
-                          <div className="text-xs text-gray-500 line-clamp-2">
+                          <div className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">
                             {settings.metaDescription || t('Your description...')}
                           </div>
                         </div>
@@ -258,9 +258,9 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
                     )}
 
                     {/* SEO Tips */}
-                    <div className="border rounded-md p-3 bg-blue-50">
-                      <div className="text-xs font-medium text-blue-900 mb-2">{t('SEO Tips')}</div>
-                      <ul className="text-xs text-blue-700 space-y-1">
+                    <div className="border rounded-md p-3 bg-blue-50 dark:bg-blue-950/40">
+                      <div className="text-xs font-medium text-blue-900 dark:text-blue-300 mb-2">{t('SEO Tips')}</div>
+                      <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
                         <li>• {t('Title: 50-60 characters optimal')}</li>
                         <li>• {t('Description: 150-160 characters')}</li>
                         <li>• {t('Include target keywords early')}</li>

@@ -285,7 +285,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                             <div key={invoice.id} className="flex items-center justify-between p-2 border rounded">
                                                 <div>
                                                     <span className="font-medium">{invoice.invoice_number}</span>
-                                                    <span className="text-sm text-gray-500 ml-2">
+                                                    <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">
                                                         Balance: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={invoice.balance_amount || 0} currencyCode={invoice.currency_code} baseAmount={Number(invoice.balance_amount || 0) * Number(invoice.exchange_rate || 1)} baseCurrencyCode={invoice.base_currency_code} />
                                                     </span>
                                                 </div>
@@ -301,7 +301,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="text-center py-4 text-gray-500">
+                                    <div className="text-center py-4 text-gray-500 dark:text-slate-400">
                                         {t('No outstanding invoices found for this vendor')}
                                     </div>
                                 )}
@@ -319,7 +319,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                             <div key={debitNote.id} className="flex items-center justify-between p-2 border rounded">
                                                 <div>
                                                     <span className="font-medium">{debitNote.debit_note_number}</span>
-                                                    <span className="text-sm text-gray-500 ml-2">
+                                                    <span className="text-sm text-gray-500 dark:text-slate-400 ml-2">
                                                         Balance: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={debitNote.balance_amount || 0} currencyCode={debitNote.currency_code} baseAmount={Number(debitNote.balance_amount || 0) * Number(debitNote.exchange_rate || 1)} baseCurrencyCode={debitNote.base_currency_code} />
                                                     </span>
                                                 </div>
@@ -348,7 +348,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="text-center py-4 text-gray-500">
+                                    <div className="text-center py-4 text-gray-500 dark:text-slate-400">
                                         {t('No debit notes available for this vendor')}
                                     </div>
                                 )}
@@ -370,7 +370,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                         <div key={allocation.invoice_id} className="flex items-center gap-3 p-3 border rounded">
                                             <div className="flex-1">
                                                 <div className="font-medium">{invoice?.invoice_number}</div>
-                                                <div className="text-sm text-gray-500">
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">
                                                     {t('Balance')}: <DualCurrencyAmount baseFirst className="inline-flex flex-col align-top" amount={invoice?.balance_amount || 0} currencyCode={invoice?.currency_code} baseAmount={Number(invoice?.balance_amount || 0) * Number(invoice?.exchange_rate || 1)} baseCurrencyCode={invoice?.base_currency_code} />
                                                 </div>
                                             </div>
@@ -389,7 +389,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                                 size="sm"
                                                 onClick={() => removeAllocation(allocation.invoice_id)}
                                             >
-                                                <Trash2 className="h-4 w-4 text-red-600" />
+                                                <Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" />
                                             </Button>
                                         </div>
                                     );
@@ -397,10 +397,10 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                 {selectedDebitNotes.map((debitNote, index) => {
                                     const note = availableDebitNotes.find(d => d.id === debitNote.debit_note_id);
                                     return (
-                                        <div key={`debit-${index}`} className="flex items-center gap-3 p-3 border rounded bg-green-50">
+                                        <div key={`debit-${index}`} className="flex items-center gap-3 p-3 border rounded bg-green-50 dark:bg-green-950/40">
                                             <div className="flex-1">
-                                                <div className="font-medium text-green-700">{note?.debit_note_number}</div>
-                                                <div className="text-sm text-gray-500">
+                                                <div className="font-medium text-green-700 dark:text-green-300">{note?.debit_note_number}</div>
+                                                <div className="text-sm text-gray-500 dark:text-slate-400">
                                                     {t('Credit applied to payment')}
                                                 </div>
                                             </div>
@@ -443,7 +443,7 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                                                     updateTotalAmount(selectedAllocations, newDebitNotes);
                                                 }}
                                             >
-                                                <Trash2 className="h-4 w-4 text-red-600" />
+                                                <Trash2 className="h-4 w-4 text-red-600 dark:text-red-300" />
                                             </Button>
                                         </div>
                                     );

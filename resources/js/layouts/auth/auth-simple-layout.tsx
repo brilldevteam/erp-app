@@ -35,7 +35,7 @@ export default function AuthSimpleLayout({ children, title, description, variant
                 <meta property="og:image" content={adminAllSetting?.metaImage ? getImagePath(adminAllSetting.metaImage) : ''} />
             </Head>
 
-            <div className="auth-shell relative min-h-[100dvh] overflow-hidden bg-[#f3f6f5] px-4 py-5 text-slate-950 sm:px-6 sm:py-8 lg:px-10">
+            <div className="auth-shell relative min-h-[100dvh] overflow-hidden bg-[#f3f6f5] px-4 py-5 text-slate-950 dark:text-slate-100 sm:px-6 sm:py-8 lg:px-10">
                 <style>{`
                     .auth-shell { --auth-accent: ${primaryColor}; }
                     .auth-shell .auth-primary { background-color: var(--auth-accent) !important; color: white !important; }
@@ -48,25 +48,25 @@ export default function AuthSimpleLayout({ children, title, description, variant
 
                 <header className="relative z-20 mx-auto mb-5 flex max-w-[1320px] items-center justify-between sm:mb-7">
                     <Link href={route('dashboard')} className="flex items-center gap-3" aria-label={appName}>
-                        <span className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 shadow-sm">
+                        <span className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card px-2 shadow-sm">
                             {logoSrc && !logoFailed ? (
                                 <img src={getImagePath(logoSrc)} alt={appName} className="max-h-7 w-auto max-w-32 object-contain" onError={() => setLogoFailed(true)} />
-                            ) : <span className="flex items-center px-1 text-[17px] font-bold tracking-[-0.045em] text-slate-950">wazely<span className="ml-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-white">erp</span></span>}
+                            ) : <span className="flex items-center px-1 text-[17px] font-bold tracking-[-0.045em] text-slate-950 dark:text-slate-100">wazely<span className="ml-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-white">erp</span></span>}
                         </span>
-                        <span className="hidden text-sm font-semibold tracking-tight text-slate-700 sm:block">Business management, simplified.</span>
+                        <span className="hidden text-sm font-semibold tracking-tight text-slate-700 dark:text-slate-300 sm:block">Business management, simplified.</span>
                     </Link>
-                    <div className="rounded-xl border border-slate-200 bg-white/90 px-2 py-1 shadow-sm backdrop-blur"><LanguageSwitcher /></div>
+                    <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-card px-2 py-1 shadow-sm backdrop-blur"><LanguageSwitcher /></div>
                 </header>
 
-                <main className="relative z-10 mx-auto grid w-full max-w-[1320px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_30px_90px_-45px_rgba(15,23,42,0.45)] lg:min-h-[720px] lg:grid-cols-[minmax(0,0.92fr)_minmax(520px,1.08fr)]">
+                <main className="relative z-10 mx-auto grid w-full max-w-[1320px] overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-card shadow-[0_30px_90px_-45px_rgba(15,23,42,0.45)] lg:min-h-[720px] lg:grid-cols-[minmax(0,0.92fr)_minmax(520px,1.08fr)]">
                     <section className="order-2 flex items-center px-6 py-10 sm:px-10 lg:order-1 lg:px-16 lg:py-14 xl:px-20">
                         <div className="auth-form mx-auto w-full max-w-[460px]">
                             <div className="mb-8">
-                                <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">
+                                <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300">
                                     <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Secure workspace
                                 </span>
-                                <h1 className="text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl">{title}</h1>
-                                <p className="mt-3 max-w-md text-sm leading-6 text-slate-500 sm:text-base">{description}</p>
+                                <h1 className="text-3xl font-semibold tracking-[-0.035em] text-slate-950 dark:text-slate-100 sm:text-4xl">{title}</h1>
+                                <p className="mt-3 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400 sm:text-base">{description}</p>
                             </div>
                             {children}
                         </div>
@@ -88,26 +88,26 @@ export default function AuthSimpleLayout({ children, title, description, variant
 
                             <div className="hidden lg:block">
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.055] p-5">
+                                    <div className="rounded-2xl border border-white/[0.08] bg-white dark:bg-card/[0.055] p-5">
                                         <div className="flex items-center justify-between text-slate-400"><span className="text-[11px] font-medium uppercase tracking-[0.08em]">Active projects</span><BarChart3 className="h-4 w-4" /></div>
                                         <p className="mt-4 text-[28px] font-medium tracking-[-0.04em]">24</p>
                                         <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-300"><Check className="h-3.5 w-3.5" /> All on track</p>
                                     </div>
-                                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.055] p-5">
+                                    <div className="rounded-2xl border border-white/[0.08] bg-white dark:bg-card/[0.055] p-5">
                                         <div className="flex items-center justify-between text-slate-400"><span className="text-[11px] font-medium uppercase tracking-[0.08em]">Team members</span><UsersRound className="h-4 w-4" /></div>
                                         <p className="mt-4 text-[28px] font-medium tracking-[-0.04em]">48</p>
-                                        <p className="mt-1.5 text-[11px] text-slate-500">Across 6 departments</p>
+                                        <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Across 6 departments</p>
                                     </div>
                                 </div>
-                                <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.055] p-5">
-                                    <div className="mb-5 flex items-center justify-between"><span className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Operations overview</span><span className="rounded-full border border-white/[0.08] bg-white/[0.06] px-2.5 py-1 text-[10px] text-slate-400">This month</span></div>
+                                <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white dark:bg-card/[0.055] p-5">
+                                    <div className="mb-5 flex items-center justify-between"><span className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">Operations overview</span><span className="rounded-full border border-white/[0.08] bg-white dark:bg-card/[0.06] px-2.5 py-1 text-[10px] text-slate-400">This month</span></div>
                                     <div className="flex h-24 items-end gap-3" aria-hidden="true">
-                                        {[42, 56, 48, 76, 64, 88, 72, 94].map((height, index) => <span key={index} className="flex-1 rounded-t-md bg-white/15" style={{ height: `${height}%`, backgroundColor: index === 7 ? primaryColor : undefined }} />)}
+                                        {[42, 56, 48, 76, 64, 88, 72, 94].map((height, index) => <span key={index} className="flex-1 rounded-t-md bg-white/15 dark:bg-card" style={{ height: `${height}%`, backgroundColor: index === 7 ? primaryColor : undefined }} />)}
                                     </div>
                                 </div>
                             </div>
 
-                            <p className="text-xs text-slate-500">{settings.footerText || `Copyright © ${appName}`}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{settings.footerText || `Copyright © ${appName}`}</p>
                         </div>
                     </section>
                 </main>

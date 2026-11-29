@@ -13,7 +13,7 @@ export default function InvoiceStatusHistory({ items = [] }: { items?: HistoryIt
     if (!items.length) return null;
 
     return (
-        <section className="rounded-lg border bg-white p-6">
+        <section className="rounded-lg border bg-white dark:bg-card p-6">
             <h2 className="text-lg font-semibold">Status History</h2>
             <div className="mt-4 divide-y">
                 {items.map((item) => (

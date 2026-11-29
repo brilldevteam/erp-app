@@ -85,7 +85,7 @@ export default function Index() {
             key: 'permissions_count',
             header: t('Permissions'),
             render: (_: any, role: Role) => (
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300">
                     {role.permissions_count || 0}
                 </span>
             )
@@ -96,7 +96,7 @@ export default function Index() {
             render: (_: any, role: Role) => (
                 <div className="flex flex-wrap gap-1">
                     {role.users?.slice(0, 5).map((user: any) => (
-                        <span key={user.id} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                        <span key={user.id} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300">
                             {user.name}
                         </span>
                     ))}
@@ -115,7 +115,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-roles') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('roles.edit', role.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('roles.edit', role.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -178,7 +178,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -235,7 +235,7 @@ export default function Index() {
                             {roles.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                     {roles.data.map((role) => (
-                                        <Card key={role.id} className="border border-gray-200">
+                                        <Card key={role.id} className="border border-gray-200 dark:border-white/10">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <div className="flex items-center gap-3">
@@ -243,7 +243,7 @@ export default function Index() {
                                                             <Shield className="h-5 w-5 text-primary" />
                                                         </div>
                                                         <div>
-                                                            <h3 className="font-semibold text-base text-gray-900">{role.label}</h3>
+                                                            <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{role.label}</h3>
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-1">
@@ -251,7 +251,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-roles') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.visit(route('roles.edit', role.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-600 hover:bg-transparent">
+                                                                        <Button variant="ghost" size="sm" onClick={() => router.visit(route('roles.edit', role.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-600 dark:hover:text-blue-300 hover:bg-transparent">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -267,7 +267,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(role.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600  hover:text-red-600 hover:bg-transparent"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300  hover:text-red-600 dark:hover:text-red-300 hover:bg-transparent"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -283,14 +283,14 @@ export default function Index() {
 
                                                 <div className="space-y-3">
                                                     <div className="flex items-center justify-between">
-                                                        <span className="text-xs font-medium text-gray-600">{t('Permissions')}</span>
-                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                                                        <span className="text-xs font-medium text-gray-600 dark:text-slate-300">{t('Permissions')}</span>
+                                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300">
                                                             {role.permissions_count || 0}
                                                         </span>
                                                     </div>
 
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Users')}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Users')}</p>
                                                         <div className="flex items-center gap-1">
                                                             {role.users && role.users.length > 0 ? (
                                                                 <div className="flex -space-x-1">
@@ -313,13 +313,13 @@ export default function Index() {
                                                                         </TooltipProvider>
                                                                     ))}
                                                                     {role.users.length > 4 && (
-                                                                        <div className="h-8 w-8 rounded-full bg-gray-200 border-2 border-background flex items-center justify-center">
-                                                                            <span className="text-xs text-gray-600">+{role.users.length - 4}</span>
+                                                                        <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-white/10 border-2 border-background flex items-center justify-center">
+                                                                            <span className="text-xs text-gray-600 dark:text-slate-300">+{role.users.length - 4}</span>
                                                                         </div>
                                                                     )}
                                                                 </div>
                                                             ) : (
-                                                                <span className="text-xs text-gray-500">{t('No users')}</span>
+                                                                <span className="text-xs text-gray-500 dark:text-slate-400">{t('No users')}</span>
                                                             )}
                                                         </div>
                                                     </div>
@@ -345,7 +345,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={roles as any}
                         routeName="roles.index"

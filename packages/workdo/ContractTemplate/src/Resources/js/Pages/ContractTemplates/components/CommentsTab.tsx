@@ -105,22 +105,22 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                 </CardHeader>
                 <CardContent className="p-4">
                     {auth.user?.permissions?.includes('create-contract-template-comments') && (
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-lg p-4 mb-4">
                             <div className="flex items-start gap-3">
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
+                                    <AvatarFallback className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium mb-2 text-blue-900">{auth.user?.name}</p>
+                                    <p className="text-sm font-medium mb-2 text-blue-900 dark:text-blue-300">{auth.user?.name}</p>
                                     <Textarea
                                         value={createCommentText}
                                         onChange={(e) => setCreateCommentText(e.target.value)}
                                         placeholder={t('Write your comment...')}
                                         rows={3}
-                                        className="resize-none mb-3 bg-white border-blue-200 focus:border-blue-300"
+                                        className="resize-none mb-3 bg-white dark:bg-card border-blue-200 dark:border-blue-800/60 focus:border-blue-300 dark:hover:border-blue-800/60"
                                     />
                                     <div className="flex justify-end">
                                         <Button onClick={handleCreateCommentSubmit} disabled={!createCommentText.trim()} size="sm">
@@ -148,25 +148,25 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                             <>
                                 <div className="space-y-4">
                                     {paginatedComments.data.map((comment: any) => (
-                                        <div key={comment.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow group max-w-fit">
+                                        <div key={comment.id} className="border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:shadow-md transition-shadow group max-w-fit">
                                             <div className="flex items-start gap-3">
                                                 <Avatar className="h-8 w-8">
                                                     <AvatarImage src={comment.user?.avatar ? getImagePath(comment.user.avatar, pageProps) : comment.user?.profile_photo_url} alt={comment.user?.name} />
-                                                    <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
+                                                    <AvatarFallback className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                                                         {comment.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <div>
                                                     <div className="flex items-center gap-2 mb-1">
                                                         <span className="text-sm font-medium">{comment.user?.name}</span>
-                                                        <span className="text-xs text-gray-500">{formatDateTime(comment.created_at)}</span>
+                                                        <span className="text-xs text-gray-500 dark:text-slate-400">{formatDateTime(comment.created_at)}</span>
                                                         {(comment.user_id === auth.user?.id || comment.created_by === auth.user?.id) && (
                                                             <TooltipProvider>
                                                                 <div className="flex gap-1">
                                                                     {auth.user?.permissions?.includes('edit-contract-template-comments') && (
                                                                         <Tooltip delayDuration={0}>
                                                                             <TooltipTrigger asChild>
-                                                                                <Button variant="ghost" size="sm" onClick={() => openEditComment(comment)} className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700">
+                                                                                <Button variant="ghost" size="sm" onClick={() => openEditComment(comment)} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                                     <Edit className="h-3 w-3" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
@@ -196,8 +196,8 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                                                             </TooltipProvider>
                                                         )}
                                                     </div>
-                                                    <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                                                        <p className="text-sm text-gray-700">{comment.comment}</p>
+                                                    <div className="mt-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-3">
+                                                        <p className="text-sm text-gray-700 dark:text-slate-300">{comment.comment}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -206,7 +206,7 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                                 </div>
 
                                 {filteredComments.length > commentPerPage && (
-                                    <div className="px-4 py-3 border-t bg-gray-50/30 mt-4">
+                                    <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5 mt-4">
                                         <div className="flex items-center justify-between">
                                             <div className="text-sm text-muted-foreground">
                                                 {t('Showing')} <span className="font-medium text-foreground">{((commentPage - 1) * commentPerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(commentPage * commentPerPage, filteredComments.length)}</span> {t('of')} <span className="font-medium text-foreground">{filteredComments.length}</span> {t('results')}
@@ -266,7 +266,7 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                         ) : (
                             <div className="text-center py-12">
                                 <MessageSquare className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                <p className="text-gray-500 text-sm">{commentSearch ? t('No comments found') : t('No comments yet')}</p>
+                                <p className="text-gray-500 dark:text-slate-400 text-sm">{commentSearch ? t('No comments found') : t('No comments yet')}</p>
                                 <p className="text-gray-400 text-xs mt-1">{commentSearch ? t('Try adjusting your search') : t('Be the first to add a comment')}</p>
                             </div>
                         );
@@ -288,18 +288,18 @@ export default function CommentsTab({ template, setDeleteConfig }: CommentsTabPr
                             <div className="flex gap-3">
                                 <Avatar className="h-8 w-8 flex-shrink-0">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
+                                    <AvatarFallback className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-900 mb-2">{auth.user?.name}</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mb-2">{auth.user?.name}</p>
                                     <Textarea
                                         value={commentText}
                                         onChange={(e) => setCommentText(e.target.value)}
                                         placeholder={t('Write your comment...')}
                                         rows={3}
-                                        className="resize-none border-gray-200 focus:border-blue-300 focus:ring-blue-200"
+                                        className="resize-none border-gray-200 dark:border-white/10 focus:border-blue-300 dark:hover:border-blue-800/60 focus:ring-blue-200"
                                     />
                                 </div>
                             </div>

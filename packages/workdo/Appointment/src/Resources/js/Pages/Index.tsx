@@ -71,13 +71,13 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            'pending': 'bg-yellow-100 text-yellow-800',
-            'approved': 'bg-green-100 text-green-800',
-            'reject': 'bg-red-100 text-red-800',
-            'complete': 'bg-blue-100 text-blue-800'
+            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
         };
         return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800'}`}>
+            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
                 {t(status)}
             </span>
         );
@@ -120,40 +120,40 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-                <Card className="bg-gradient-to-r from-pink-50 to-pink-100 border-pink-200 cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.get(route('appointment.appointments.index'))}>
+                <Card className="bg-gradient-to-r from-pink-50 to-pink-100 border-pink-200 dark:border-pink-800/60 cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.get(route('appointment.appointments.index'))}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-pink-700">{t('Total Appointments')}</CardTitle>
-                        <Calendar className="h-8 w-8 text-pink-600" />
+                        <CardTitle className="text-sm font-medium text-pink-700 dark:text-pink-300">{t('Total Appointments')}</CardTitle>
+                        <Calendar className="h-8 w-8 text-pink-600 dark:text-pink-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-pink-700">{stats.total_appointments}</div>
+                        <div className="text-3xl font-bold text-pink-700 dark:text-pink-300">{stats.total_appointments}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+                <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-green-700">{t('Total Approved')}</CardTitle>
-                        <CheckCircle className="h-8 w-8 text-green-600" />
+                        <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Total Approved')}</CardTitle>
+                        <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-green-700">{stats.total_approved}</div>
+                        <div className="text-3xl font-bold text-green-700 dark:text-green-300">{stats.total_approved}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
+                <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200 dark:border-red-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-red-700">{t('Total Rejected')}</CardTitle>
-                        <XCircle className="h-8 w-8 text-red-600" />
+                        <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">{t('Total Rejected')}</CardTitle>
+                        <XCircle className="h-8 w-8 text-red-600 dark:text-red-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-red-700">{stats.total_rejected}</div>
+                        <div className="text-3xl font-bold text-red-700 dark:text-red-300">{stats.total_rejected}</div>
                     </CardContent>
                 </Card>
-                <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200">
+                <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200 dark:border-yellow-800/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-yellow-700">{t('Total Pending')}</CardTitle>
-                        <Clock className="h-8 w-8 text-yellow-600" />
+                        <CardTitle className="text-sm font-medium text-yellow-700 dark:text-yellow-300">{t('Total Pending')}</CardTitle>
+                        <Clock className="h-8 w-8 text-yellow-600 dark:text-yellow-300" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold text-yellow-700">{stats.total_pending}</div>
+                        <div className="text-3xl font-bold text-yellow-700 dark:text-yellow-300">{stats.total_pending}</div>
                     </CardContent>
                 </Card>
             </div>
@@ -199,8 +199,8 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
                                                                     size="sm"
                                                                     onClick={() => copyAppointmentLink(appointment.encrypted_id)}
                                                                     className={`h-6 w-6 p-0 transition-colors ${copiedCode === appointment.encrypted_id
-                                                                        ? 'text-green-600 hover:text-green-700 bg-green-50'
-                                                                        : 'text-purple-600 hover:text-purple-700'
+                                                                        ? 'text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300 bg-green-50 dark:bg-green-950/40'
+                                                                        : 'text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300'
                                                                         }`}
                                                                 >
                                                                     {copiedCode === appointment.encrypted_id ? <Copy className="h-3 w-3" /> : <Link className="h-3 w-3" />}
@@ -213,14 +213,14 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
                                                     )}
                                                 </TooltipProvider>
                                             </div>
-                                            <p className="text-xs text-gray-600 mb-1">
+                                            <p className="text-xs text-gray-600 dark:text-slate-300 mb-1">
                                                 <span className="font-medium">{t('Type')}:</span> {appointment.appointment_type === '0' ? t('Paid') : t('Free')}
                                             </p>
-                                            <p className="text-xs text-gray-600 mb-2">
+                                            <p className="text-xs text-gray-600 dark:text-slate-300 mb-2">
                                                 <span className="font-medium">{t('Weekday')}:</span> {JSON.parse(appointment.week_day || '[]').map(day => day.charAt(0).toUpperCase() + day.slice(1)).join(', ')}
                                             </p>
                                             <div className="flex items-center justify-between">
-                                                <span className="text-xs text-gray-500">
+                                                <span className="text-xs text-gray-500 dark:text-slate-400">
                                                     {formatDate(appointment.created_at)}
                                                 </span>
                                             </div>
@@ -245,7 +245,7 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
                                         {Array.from({ length: Math.ceil(recent_appointments.length / 4) }).map((_, index) => (
                                             <button
                                                 key={index}
-                                                className={`w-2 h-2 rounded-full transition-all duration-200 ${Math.floor(currentSlide / 4) === index ? 'bg-primary scale-125' : 'bg-gray-300 hover:bg-gray-400'
+                                                className={`w-2 h-2 rounded-full transition-all duration-200 ${Math.floor(currentSlide / 4) === index ? 'bg-primary scale-125' : 'bg-gray-300 dark:bg-white/10 hover:bg-gray-400'
                                                     }`}
                                                 onClick={() => setCurrentSlide(index * 4)}
                                             />
@@ -264,7 +264,7 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
                             )}
                         </div>
                     ) : (
-                        <div className="text-center py-8 text-gray-500">
+                        <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                             <Calendar className="h-12 w-12 mx-auto mb-2 opacity-50" />
                             <p>{t('No appointments found')}</p>
                         </div>
@@ -332,27 +332,27 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
 
                             {/* Right: Status Labels */}
                             <div className="flex flex-col justify-center gap-2">
-                                <div className="flex justify-between items-center p-2 bg-blue-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <span className='text-sm mr-2'>{t('Complete')}</span>
                                     <span className={`px-2 py-1 rounded-full text-sm bg-blue-500 text-white`}>
                                         {chart_data.complete ?? 0}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-green-50 dark:bg-green-950/40 rounded">
                                     <span className='text-sm'>{t('Approved')}</span>
                                     <span className={`px-2 py-1 rounded-full text-sm bg-green-500 text-white`}>
                                         {stats.total_approved ?? 0}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-yellow-50 dark:bg-yellow-950/40 rounded">
                                     <span className='text-sm'>{t('Pending')}</span>
-                                    <span className={`px-2 py-1 rounded-full text-sm bg-yellow-100 text-yellow-800`}>
+                                    <span className={`px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300`}>
                                         {stats.total_pending ?? 0}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center p-2 bg-red-50 rounded">
+                                <div className="flex justify-between items-center p-2 bg-red-50 dark:bg-red-950/40 rounded">
                                     <span className='text-sm'>{t('Rejected')}</span>
-                                    <span className={`px-2 py-1 rounded-full text-sm bg-red-100 text-red-800`}>
+                                    <span className={`px-2 py-1 rounded-full text-sm bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300`}>
                                         {stats.total_rejected ?? 0}
                                     </span>
                                 </div>
@@ -362,7 +362,7 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
 
                     {/* Recent Schedules Section */}
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 cursor-pointer hover:text-blue-600 transition-colors" onClick={() => router.get(route('appointment.schedules.index'))}>
+                        <CardTitle className="flex items-center gap-2 cursor-pointer hover:text-blue-600 dark:hover:text-blue-300 transition-colors" onClick={() => router.get(route('appointment.schedules.index'))}>
                             <Clock className="h-5 w-5" />
                             {t('Recent Schedules')}
                         </CardTitle>
@@ -382,7 +382,7 @@ export default function AppointmentIndex({ stats, recent_appointments, recent_sc
                                 </div>
                             ))
                         ) : (
-                            <div className="flex items-center justify-center h-40 text-gray-500">
+                            <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                 <div className="text-center">
                                     <Clock className="h-12 w-12 mx-auto mb-3 opacity-40" />
                                     <p className="text-sm font-medium">{t('No recent schedules')}</p>

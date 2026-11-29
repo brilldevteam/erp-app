@@ -99,12 +99,12 @@ export default function SecurityIndex() {
 
             <div className="space-y-6">
                 <Card className="shadow-sm">
-                    <CardHeader className="border-b bg-gray-50/50">
+                    <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5">
                         <div className="flex items-center gap-3">
                             <ShieldCheck className="h-5 w-5 text-primary" />
                             <div>
                                 <CardTitle className="text-base">{t('Change Password')}</CardTitle>
-                                <p className="mt-1 text-sm text-gray-600">{t('Protect your account with a strong password.')}</p>
+                                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{t('Protect your account with a strong password.')}</p>
                             </div>
                         </div>
                     </CardHeader>
@@ -114,30 +114,30 @@ export default function SecurityIndex() {
                 </Card>
 
                 <Card className="shadow-sm">
-                    <CardHeader className="border-b bg-gray-50/50">
+                    <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5">
                         <div className="flex items-center gap-3">
                             <MonitorSmartphone className="h-5 w-5 text-primary" />
                             <div>
                                 <CardTitle className="text-base">{t('Active Sessions')}</CardTitle>
-                                <p className="mt-1 text-sm text-gray-600">{t('Review devices currently signed in to your account.')}</p>
+                                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{t('Review devices currently signed in to your account.')}</p>
                             </div>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-6 p-6">
                         <div className="divide-y rounded-md border">
                             {!sessionListingAvailable ? (
-                                <div className="p-4 text-sm text-gray-500">{t('Active session listing requires database session storage.')}</div>
+                                <div className="p-4 text-sm text-gray-500 dark:text-slate-400">{t('Active session listing requires database session storage.')}</div>
                             ) : sessions.length === 0 ? (
-                                <div className="p-4 text-sm text-gray-500">{t('No active sessions found.')}</div>
+                                <div className="p-4 text-sm text-gray-500 dark:text-slate-400">{t('No active sessions found.')}</div>
                             ) : sessions.map((session) => (
                                 <div key={session.id} className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <p className="font-medium text-gray-900">{deviceLabel(session.device)}</p>
+                                            <p className="font-medium text-gray-900 dark:text-slate-100">{deviceLabel(session.device)}</p>
                                             {session.is_current && <Badge variant="secondary">{t('Current')}</Badge>}
                                         </div>
-                                        <p className="text-sm text-gray-600">{session.ip_address || t('Unknown IP')}</p>
-                                        <p className="text-xs text-gray-500">{t('Last active')}: {formatDateTime(session.last_activity, pageProps)}</p>
+                                        <p className="text-sm text-gray-600 dark:text-slate-300">{session.ip_address || t('Unknown IP')}</p>
+                                        <p className="text-xs text-gray-500 dark:text-slate-400">{t('Last active')}: {formatDateTime(session.last_activity, pageProps)}</p>
                                     </div>
                                     <Button
                                         variant="outline"
@@ -152,7 +152,7 @@ export default function SecurityIndex() {
                             ))}
                         </div>
 
-                        <form onSubmit={logoutOtherSessions} className="rounded-md border bg-gray-50/50 p-4">
+                        <form onSubmit={logoutOtherSessions} className="rounded-md border bg-gray-50/50 dark:bg-white/5 p-4">
                             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                                 <div>
                                     <Label htmlFor="logout_current_password">{t('Current Password')}</Label>
@@ -177,32 +177,32 @@ export default function SecurityIndex() {
                 </Card>
 
                 <Card className="shadow-sm">
-                    <CardHeader className="border-b bg-gray-50/50">
+                    <CardHeader className="border-b bg-gray-50/50 dark:bg-white/5">
                         <div className="flex items-center gap-3">
                             <History className="h-5 w-5 text-primary" />
                             <div>
                                 <CardTitle className="text-base">{t('Login History')}</CardTitle>
-                                <p className="mt-1 text-sm text-gray-600">{t('Recent sign-in activity for this account.')}</p>
+                                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">{t('Recent sign-in activity for this account.')}</p>
                             </div>
                         </div>
                     </CardHeader>
                     <CardContent className="p-6">
                         <div className="divide-y rounded-md border">
                             {loginHistories.length === 0 ? (
-                                <div className="p-4 text-sm text-gray-500">{t('No login history found.')}</div>
+                                <div className="p-4 text-sm text-gray-500 dark:text-slate-400">{t('No login history found.')}</div>
                             ) : loginHistories.map((history) => (
                                 <div key={history.id} className="grid gap-2 p-4 md:grid-cols-[1fr_160px] md:items-center">
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <p className="font-medium text-gray-900">{historyDeviceLabel(history.details)}</p>
+                                            <p className="font-medium text-gray-900 dark:text-slate-100">{historyDeviceLabel(history.details)}</p>
                                             <Badge variant={history.type === 'success' ? 'default' : 'destructive'}>{t(history.type)}</Badge>
                                         </div>
-                                        <p className="text-sm text-gray-600">{history.ip || t('Unknown IP')}</p>
+                                        <p className="text-sm text-gray-600 dark:text-slate-300">{history.ip || t('Unknown IP')}</p>
                                         {history.details.location && (
-                                            <p className="text-xs text-gray-500">{history.details.location}</p>
+                                            <p className="text-xs text-gray-500 dark:text-slate-400">{history.details.location}</p>
                                         )}
                                     </div>
-                                    <p className="text-sm text-gray-600 md:text-right">
+                                    <p className="text-sm text-gray-600 dark:text-slate-300 md:text-right">
                                         {history.created_at ? formatDateTime(history.created_at, pageProps) : '-'}
                                     </p>
                                 </div>

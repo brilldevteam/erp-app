@@ -160,7 +160,7 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                             type="text"
                             value={data.purchase_cost}
                             readOnly
-                            className="bg-gray-50 cursor-not-allowed"
+                            className="bg-gray-50 dark:bg-white/5 cursor-not-allowed"
                             placeholder="0.00"
                         />
                         <InputError message={errors.purchase_cost} />

@@ -105,22 +105,22 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                 </CardHeader>
                 <CardContent className="p-4">
                     {auth.user?.permissions?.includes('create-contract-template-notes') && (
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                        <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800/60 rounded-lg p-4 mb-4">
                             <div className="flex items-start gap-3">
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-green-100 text-green-700">
+                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium mb-2 text-green-900">{auth.user?.name}</p>
+                                    <p className="text-sm font-medium mb-2 text-green-900 dark:text-green-300">{auth.user?.name}</p>
                                     <Textarea
                                         value={createNoteText}
                                         onChange={(e) => setCreateNoteText(e.target.value)}
                                         placeholder={t('Write your note...')}
                                         rows={4}
-                                        className="resize-none mb-3 bg-white border-green-200 focus:border-green-300"
+                                        className="resize-none mb-3 bg-white dark:bg-card border-green-200 dark:border-green-800/60 focus:border-green-300 dark:hover:border-green-800/60"
                                     />
                                     <div className="flex justify-end">
                                         <Button onClick={handleCreateNoteSubmit} disabled={!createNoteText.trim()} size="sm">
@@ -148,25 +148,25 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                             <>
                                 <div className="space-y-4">
                                     {paginatedNotes.data.map((note: any) => (
-                                        <div key={note.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow group">
+                                        <div key={note.id} className="border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:shadow-md transition-shadow group">
                                             <div className="flex items-start gap-3">
                                                 <Avatar className="h-8 w-8">
                                                     <AvatarImage src={note.user?.avatar ? getImagePath(note.user.avatar, pageProps) : note.user?.profile_photo_url} alt={note.user?.name} />
-                                                    <AvatarFallback className="text-xs bg-green-100 text-green-700">
+                                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
                                                         {note.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-2 mb-1">
                                                         <span className="text-sm font-medium">{note.user?.name}</span>
-                                                        <span className="text-xs text-gray-500">{formatDateTime(note.created_at)}</span>
+                                                        <span className="text-xs text-gray-500 dark:text-slate-400">{formatDateTime(note.created_at)}</span>
                                                         {(note.user_id === auth.user?.id || note.created_by === auth.user?.id) && (
                                                             <TooltipProvider>
                                                                 <div className="flex gap-1">
                                                                     {auth.user?.permissions?.includes('edit-contract-template-notes') && (
                                                                         <Tooltip delayDuration={0}>
                                                                             <TooltipTrigger asChild>
-                                                                                <Button variant="ghost" size="sm" onClick={() => openEditNote(note)} className="h-6 w-6 p-0 text-blue-600 hover:text-blue-700">
+                                                                                <Button variant="ghost" size="sm" onClick={() => openEditNote(note)} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                                     <Edit className="h-3 w-3" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
@@ -196,8 +196,8 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                                                             </TooltipProvider>
                                                         )}
                                                     </div>
-                                                    <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                                                        <p className="text-sm text-gray-700">{note.note}</p>
+                                                    <div className="mt-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-3">
+                                                        <p className="text-sm text-gray-700 dark:text-slate-300">{note.note}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -206,7 +206,7 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                                 </div>
 
                                 {filteredNotes.length > notePerPage && (
-                                    <div className="px-4 py-3 border-t bg-gray-50/30 mt-4">
+                                    <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5 mt-4">
                                         <div className="flex items-center justify-between">
                                             <div className="text-sm text-muted-foreground">
                                                 {t('Showing')} <span className="font-medium text-foreground">{((notePage - 1) * notePerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(notePage * notePerPage, filteredNotes.length)}</span> {t('of')} <span className="font-medium text-foreground">{filteredNotes.length}</span> {t('results')}
@@ -266,7 +266,7 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                         ) : (
                             <div className="text-center py-12">
                                 <StickyNote className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                <p className="text-gray-500 text-sm">{noteSearch ? t('No notes found') : t('No notes yet')}</p>
+                                <p className="text-gray-500 dark:text-slate-400 text-sm">{noteSearch ? t('No notes found') : t('No notes yet')}</p>
                                 <p className="text-gray-400 text-xs mt-1">{noteSearch ? t('Try adjusting your search') : t('Be the first to add a note')}</p>
                             </div>
                         );
@@ -287,18 +287,18 @@ export default function NotesTab({ template, setDeleteConfig }: NotesTabProps) {
                             <div className="flex gap-3">
                                 <Avatar className="h-8 w-8 flex-shrink-0">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-green-100 text-green-700">
+                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-900 mb-2">{auth.user?.name}</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mb-2">{auth.user?.name}</p>
                                     <Textarea
                                         value={noteText}
                                         onChange={(e) => setNoteText(e.target.value)}
                                         placeholder={t('Write your note...')}
                                         rows={4}
-                                        className="resize-none border-gray-200 focus:border-green-300 focus:ring-green-200"
+                                        className="resize-none border-gray-200 dark:border-white/10 focus:border-green-300 dark:hover:border-green-800/60 focus:ring-green-200"
                                     />
                                 </div>
                             </div>

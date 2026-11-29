@@ -112,10 +112,10 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account')}</label>
                         <Select value={accountId} onValueChange={setAccountId}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select Account')} />
@@ -130,7 +130,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                         </Select>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
@@ -138,7 +138,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
@@ -160,12 +160,12 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
             {data ? (
                 <CardContent className="p-0">
                     {selectedAccount && (
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">
                                 {selectedAccount.account_code} - {selectedAccount.account_name}
                             </h3>
                             {fromDate && toDate && (
-                                <p className="text-sm text-gray-600">
+                                <p className="text-sm text-gray-600 dark:text-slate-300">
                                     {t('Statement Period')}: {formatDate(fromDate)} {t('to')} {formatDate(toDate)}
                                 </p>
                             )}
@@ -175,7 +175,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Description')}</th>
@@ -187,7 +187,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                                 </thead>
                                 <tbody>
                                     {data.opening_balance !== 0 && (
-                                        <tr className="bg-blue-50">
+                                        <tr className="bg-blue-50 dark:bg-blue-950/40">
                                             <td className="px-4 py-3 text-sm font-semibold" colSpan={5}>
                                                 {t('Opening Balance')}
                                             </td>
@@ -198,7 +198,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                                     )}
                                     {data.transactions.length > 0 ? (
                                         data.transactions.map((transaction) => (
-                                            <tr key={transaction.id} className="border-t hover:bg-gray-50">
+                                            <tr key={transaction.id} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <td className="px-4 py-3 text-sm">{formatDate(transaction.date)}</td>
                                                 <td className="px-4 py-3 text-sm">{transaction.description}</td>
                                                 <td className="px-4 py-3 text-sm">{transaction.reference_type}</td>
@@ -227,7 +227,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                                     )}
                                     {data.transactions.length > 0 && (
                                         <>
-                                            <tr className="bg-gray-50 border-t-2">
+                                            <tr className="bg-gray-50 dark:bg-white/5 border-t-2">
                                                 <td className="px-4 py-3 text-sm font-semibold" colSpan={3}>
                                                     {t('Total')}
                                                 </td>
@@ -239,7 +239,7 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                                                 </td>
                                                 <td className="px-4 py-3 text-sm"></td>
                                             </tr>
-                                            <tr className="bg-gray-100 font-semibold sticky bottom-0">
+                                            <tr className="bg-gray-100 dark:bg-white/5 font-semibold sticky bottom-0">
                                                 <td className="px-4 py-3 text-sm" colSpan={5}>
                                                     {t('Closing Balance')}
                                                 </td>

@@ -43,10 +43,10 @@ export default function StatementPrint() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title="Customer Statement" />
-            {isDownloading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"><div className="rounded bg-white px-6 py-4 font-semibold shadow-lg">Generating statement PDF...</div></div>}
-            <div ref={content} className="statement-container bg-white">
+            {isDownloading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"><div className="rounded bg-white dark:bg-card px-6 py-4 font-semibold shadow-lg">Generating statement PDF...</div></div>}
+            <div ref={content} className="statement-container bg-white dark:bg-card">
                 <DocumentTemplatePreview template={documentTemplate} document={templateDocument} />
             </div>
         </div>

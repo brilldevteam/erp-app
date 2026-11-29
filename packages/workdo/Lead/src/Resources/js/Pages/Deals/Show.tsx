@@ -121,7 +121,7 @@ export default function Show() {
                 return <Clients deal={currentDeal} availableClients={availableClients} onRegisterAddHandler={(handler) => setAddHandlers(prev => ({...prev, clients: handler}))} onDealUpdate={setCurrentDeal} />;
             default:
                 return (
-                    <div className="text-center py-8 text-gray-500">
+                    <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                         {t('This section is under development')}
                     </div>
                 );

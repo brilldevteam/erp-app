@@ -193,6 +193,15 @@ class Module
 
     public function allModules()
     {
+        // This list is built on every page visit; reading it module by module cost ~30 cache queries each time.
+        // One cached copy (5 minutes, and cleared whenever a module cache is cleared) is enough.
+        return Cache::remember('all_modules_list', 300, function () {
+            return $this->buildAllModules();
+        });
+    }
+
+    protected function buildAllModules()
+    {
          $directories = array_map(function ($dir) {
             return basename($dir);
         }, $this->getDirectories());
@@ -202,6 +211,7 @@ class Module
 
     public function moduleCacheForget($module = null)
     {
+        Cache::forget('all_modules_list');
         try {
             if(is_null($module)){
                 Cache::forget($this->addon->module);

@@ -21,14 +21,14 @@ const FOOTER_VARIANTS = {
         layout: 'standard'
     },
     footer2: {
-        footer: 'bg-white py-16 border-t border-gray-100 shadow-inner',
+        footer: 'bg-white dark:bg-card py-16 border-t border-gray-100 dark:border-white/10 shadow-inner',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
         grid: 'flex flex-col md:flex-row justify-between items-start space-y-8 md:space-y-0 md:space-x-12',
-        companyName: 'text-xl font-bold text-slate-900',
-        description: 'text-slate-700 text-sm max-w-md leading-relaxed',
-        sectionTitle: 'text-sm font-semibold text-slate-900 mb-4',
-        newsletterTitle: 'text-lg font-semibold text-slate-900 mb-4',
-        copyright: 'mt-12 pt-8 border-t border-gray-100 text-center text-gray-500 text-sm',
+        companyName: 'text-xl font-bold text-slate-900 dark:text-slate-100',
+        description: 'text-slate-700 dark:text-slate-300 text-sm max-w-md leading-relaxed',
+        sectionTitle: 'text-sm font-semibold text-slate-900 dark:text-slate-100 mb-4',
+        newsletterTitle: 'text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4',
+        copyright: 'mt-12 pt-8 border-t border-gray-100 dark:border-white/10 text-center text-gray-500 dark:text-slate-400 text-sm',
         layout: 'minimal'
     },
     footer3: {
@@ -43,14 +43,14 @@ const FOOTER_VARIANTS = {
         layout: 'centered'
     },
     footer4: {
-        footer: 'bg-gray-50 py-20 border-t border-gray-200',
+        footer: 'bg-gray-50 dark:bg-white/5 py-20 border-t border-gray-200 dark:border-white/10',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
         grid: 'grid grid-cols-1 lg:grid-cols-2 gap-20 items-start',
-        companyName: 'text-2xl font-bold text-slate-900 mb-6',
-        description: 'text-slate-700 mb-8 leading-relaxed text-lg',
-        sectionTitle: 'text-lg font-semibold mb-6 text-slate-900',
-        newsletterTitle: 'text-xl font-bold mb-6 text-slate-900',
-        copyright: 'border-t border-gray-200 mt-16 pt-8 text-center text-gray-500',
+        companyName: 'text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6',
+        description: 'text-slate-700 dark:text-slate-300 mb-8 leading-relaxed text-lg',
+        sectionTitle: 'text-lg font-semibold mb-6 text-slate-900 dark:text-slate-100',
+        newsletterTitle: 'text-xl font-bold mb-6 text-slate-900 dark:text-slate-100',
+        copyright: 'border-t border-gray-200 dark:border-white/10 mt-16 pt-8 text-center text-gray-500 dark:text-slate-400',
         layout: 'split'
     },
     footer5: {
@@ -150,12 +150,12 @@ export default function Footer({ settings }: FooterProps) {
                     <p className={config.description}>{description}</p>
                     <div className="flex flex-col space-y-2">
                         <div className="flex items-center text-sm">
-                            <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                            <span className="text-slate-700">{contactEmail}</span>
+                            <Mail className="h-4 w-4 mr-2 text-gray-500 dark:text-slate-400" />
+                            <span className="text-slate-700 dark:text-slate-300">{contactEmail}</span>
                         </div>
                         <div className="flex items-center text-sm">
-                            <Phone className="h-4 w-4 mr-2 text-gray-500" />
-                            <span className="text-slate-700">{phone}</span>
+                            <Phone className="h-4 w-4 mr-2 text-gray-500 dark:text-slate-400" />
+                            <span className="text-slate-700 dark:text-slate-300">{phone}</span>
                         </div>
                     </div>
                 </div>
@@ -186,7 +186,7 @@ export default function Footer({ settings }: FooterProps) {
                                 minHeight: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px'
                             }}
                         />
-                        <span className={`${config.layout === 'split' ? 'text-gray-600' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
+                        <span className={`${config.layout === 'split' ? 'text-gray-600 dark:text-slate-300' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
                             {contactEmail}
                         </span>
                     </div>
@@ -201,7 +201,7 @@ export default function Footer({ settings }: FooterProps) {
                                 minHeight: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px'
                             }}
                         />
-                        <span className={`${config.layout === 'split' ? 'text-gray-600' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
+                        <span className={`${config.layout === 'split' ? 'text-gray-600 dark:text-slate-300' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
                             {phone}
                         </span>
                     </div>
@@ -222,11 +222,11 @@ export default function Footer({ settings }: FooterProps) {
                                     {section.links.slice(0, 4).map((link: any, linkIndex: number) => (
                                         <li key={linkIndex}>
                                             {link.target === '_blank' ? (
-                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-gray-900 transition-colors text-sm hover:underline">
+                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 transition-colors text-sm hover:underline">
                                                     {link.text}
                                                 </a>
                                             ) : (
-                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 hover:text-gray-900 transition-colors text-sm hover:underline">
+                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 transition-colors text-sm hover:underline">
                                                     {link.text}
                                                 </Link>
                                             )}
@@ -280,11 +280,11 @@ export default function Footer({ settings }: FooterProps) {
                                     {section.links.map((link: any, linkIndex: number) => (
                                         <li key={linkIndex}>
                                             {link.target === '_blank' ? (
-                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-gray-900 transition-colors text-sm">
+                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 transition-colors text-sm">
                                                     {link.text}
                                                 </a>
                                             ) : (
-                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 hover:text-gray-900 transition-colors text-sm">
+                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100 transition-colors text-sm">
                                                     {link.text}
                                                 </Link>
                                             )}
@@ -328,7 +328,7 @@ export default function Footer({ settings }: FooterProps) {
             return (
                 <div className="space-y-3">
                     <h3 className={config.newsletterTitle}>{newsletterTitle}</h3>
-                    <p className="text-slate-700 text-sm">{newsletterDescription}</p>
+                    <p className="text-slate-700 dark:text-slate-300 text-sm">{newsletterDescription}</p>
                     <div className="flex items-center space-x-3">
                         <form onSubmit={handleNewsletterSubmit} className="flex items-center space-x-3">
                             <input
@@ -337,7 +337,7 @@ export default function Footer({ settings }: FooterProps) {
                                 value={emailInput}
                                 onChange={(e) => setEmailInput(e.target.value)}
                                 disabled={isSubmitting}
-                                className="px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm disabled:opacity-50"
+                                className="px-3 py-2 border border-gray-300 dark:border-white/10 rounded-md text-gray-900 dark:text-slate-100 placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm disabled:opacity-50"
                             />
                             <button
                                 type="submit"
@@ -356,7 +356,7 @@ export default function Footer({ settings }: FooterProps) {
         return (
             <div className={config.layout === 'split' ? 'lg:col-span-2' : ''}>
                 <h3 className={config.newsletterTitle}>{newsletterTitle}</h3>
-                <p className={`text-sm mb-4 ${config.layout === 'split' ? 'text-slate-700' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300' : 'text-gray-400'}`}>
+                <p className={`text-sm mb-4 ${config.layout === 'split' ? 'text-slate-700 dark:text-slate-300' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300' : 'text-gray-400'}`}>
                     {newsletterDescription}
                 </p>
                 <div className={`flex ${config.layout === 'modern' ? 'shadow-2xl' : ''}`}>
@@ -369,9 +369,9 @@ export default function Footer({ settings }: FooterProps) {
                             disabled={isSubmitting}
                             className={`flex-1 px-4 py-3 rounded-l-lg text-sm focus:outline-none transition-all duration-300 disabled:opacity-50 ${
                                 config.layout === 'split'
-                                    ? 'bg-white border border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
+                                    ? 'bg-white dark:bg-card border border-gray-300 dark:border-white/10 text-gray-900 dark:text-slate-100 placeholder-gray-500 focus:border-blue-500'
                                     : config.layout === 'modern'
-                                        ? 'bg-white/20 backdrop-blur-md border border-white/30 text-white placeholder-white/60 focus:border-white focus:bg-white/30'
+                                        ? 'bg-white/20 dark:bg-card backdrop-blur-md border border-white/30 text-white placeholder-white/60 focus:border-white focus:bg-white/30'
                                         : 'bg-gray-800 border border-gray-600 text-white placeholder-gray-400 focus:border-blue-500'
                             }`}
                         />
@@ -460,9 +460,9 @@ export default function Footer({ settings }: FooterProps) {
                     <div className="absolute inset-0 bg-black/20"></div>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
                     <div className="absolute top-0 left-0 w-full h-full">
-                        <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-                        <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                        <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-white/10 rounded-full blur-2xl animate-pulse delay-500"></div>
+                        <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 dark:bg-card rounded-full blur-3xl animate-pulse"></div>
+                        <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 dark:bg-card rounded-full blur-3xl animate-pulse delay-1000"></div>
+                        <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-white/10 dark:bg-card rounded-full blur-2xl animate-pulse delay-500"></div>
                     </div>
                     <style>{`
                         @keyframes gradientShift {

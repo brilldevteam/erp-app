@@ -104,7 +104,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, sale: PosSale) =>
                 auth.user?.permissions?.includes('view-pos-orders') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{value}</span>
                 ) : (
                     value
                 )
@@ -137,7 +137,7 @@ export default function Index() {
                     <TooltipProvider>
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                     <Eye className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -183,7 +183,7 @@ export default function Index() {
         >
             <Head title={t('POS Orders')} />
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -223,10 +223,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Customer')}</label>
                                 <Input
                                     placeholder={t('Filter by customer')}
                                     value={filters.customer}
@@ -234,7 +234,7 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Warehouse')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Warehouse')}</label>
                                 <Input
                                     placeholder={t('Filter by warehouse')}
                                     value={filters.warehouse}
@@ -281,7 +281,7 @@ export default function Index() {
                             {sales.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {sales.data.map((sale) => (
-                                        <Card key={sale.id} className="border border-gray-200">
+                                        <Card key={sale.id} className="border border-gray-200 dark:border-white/10">
                                             <div className="p-4">
                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="p-2 bg-primary/10 rounded-lg">
@@ -289,16 +289,16 @@ export default function Index() {
                                                     </div>
                                                     <div className="flex-1">
                                                         {auth.user?.permissions?.includes('view-pos-orders') ? (
-                                                            <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{sale.sale_number}</h3>
+                                                            <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{sale.sale_number}</h3>
                                                         ) : (
-                                                            <h3 className="font-semibold text-base text-gray-900">{sale.sale_number}</h3>
+                                                            <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{sale.sale_number}</h3>
                                                         )}
                                                     </div>
                                                     {auth.user?.permissions?.includes('view-pos-orders') && (
                                                         <TooltipProvider>
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600">
+                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300">
                                                                         <Eye className="h-4 w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -312,15 +312,15 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{sale.customer?.name || t('Walk-in Customer')}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Customer')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{sale.customer?.name || t('Walk-in Customer')}</p>
                                                     </div>
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Warehouse')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{sale.warehouse?.name}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Warehouse')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{sale.warehouse?.name}</p>
                                                     </div>
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Total')}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Total')}</p>
                                                         <p className="text-sm">{formatCurrency(sale.total || 0)}</p>
                                                     </div>
                                                 </div>
@@ -346,7 +346,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={sales}
                         routeName="pos.orders"

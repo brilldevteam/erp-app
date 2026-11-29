@@ -23,12 +23,12 @@ export default function Gallery({ data, getSectionData, updateSectionData, updat
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-indigo-100 rounded-lg">
-                                <Image className="h-5 w-5 text-indigo-600" />
+                            <div className="p-2 bg-indigo-100 dark:bg-indigo-950/40 rounded-lg">
+                                <Image className="h-5 w-5 text-indigo-600 dark:text-indigo-300" />
                             </div>
                             <div>
                                 <CardTitle  className="text-base">{t('Image Gallery')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Product showcase slider')}</p>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Product showcase slider')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

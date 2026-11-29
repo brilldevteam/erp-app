@@ -148,20 +148,20 @@ export default function Index() {
                                         <IconTile icon={Package} tone={quantity > 0 ? 'blue' : 'slate'} />
                                         <RowTitle title={item.name} />
                                     </div>
-                                    <div className="flex justify-between text-sm text-slate-600 xl:block"><span className="text-slate-500 xl:hidden">{t('Code')}</span><span className="truncate">{item.sku || '-'}</span></div>
+                                    <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300 xl:block"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Code')}</span><span className="truncate">{item.sku || '-'}</span></div>
                                     <div className="flex justify-between text-sm xl:block xl:text-right">
-                                        <span className="text-slate-500 xl:hidden">{t('Quantity')}</span>
-                                        <strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900">{quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} <span className="font-medium text-slate-500">{item.unit_name ?? ''}</span></strong>
+                                        <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Quantity')}</span>
+                                        <strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} <span className="font-medium text-slate-500 dark:text-slate-400">{item.unit_name ?? ''}</span></strong>
                                     </div>
                                     <div>{quantity > 0 ? <Pill tone="emerald">{t('In stock')}</Pill> : <Pill tone="amber">{t('Out of stock')}</Pill>}</div>
                                     <RowActions>
                                         {can('create-stock') && (
                                             <>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50" title={t('Add Stock')} aria-label={t('Add Stock')} onClick={() => openModal(item)}>
-                                                    <Plus className="h-4 w-4 text-blue-600" />
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/40" title={t('Add Stock')} aria-label={t('Add Stock')} onClick={() => openModal(item)}>
+                                                    <Plus className="h-4 w-4 text-blue-600 dark:text-blue-300" />
                                                 </Button>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50" title={t('Adjust Stock')} aria-label={t('Adjust Stock')} onClick={() => openAdjust(item)}>
-                                                    <SlidersHorizontal className="h-4 w-4 text-amber-600" />
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Adjust Stock')} aria-label={t('Adjust Stock')} onClick={() => openAdjust(item)}>
+                                                    <SlidersHorizontal className="h-4 w-4 text-amber-600 dark:text-amber-300" />
                                                 </Button>
                                             </>
                                         )}
@@ -180,12 +180,12 @@ export default function Index() {
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <Label className="text-sm font-medium text-gray-700">{t('Product Name')}</Label>
-                            <div className="px-3 py-2 bg-gray-50 border rounded-md text-gray-900">{selectedItem?.name || ''}</div>
+                            <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Product Name')}</Label>
+                            <div className="px-3 py-2 bg-gray-50 dark:bg-white/5 border rounded-md text-gray-900 dark:text-slate-100">{selectedItem?.name || ''}</div>
                         </div>
                         <div>
-                            <Label className="text-sm font-medium text-gray-700">{t('SKU')}</Label>
-                            <div className="px-3 py-2 bg-gray-50 border rounded-md text-gray-900">{selectedItem?.sku || ''}</div>
+                            <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('SKU')}</Label>
+                            <div className="px-3 py-2 bg-gray-50 dark:bg-white/5 border rounded-md text-gray-900 dark:text-slate-100">{selectedItem?.sku || ''}</div>
                         </div>
                         <div>
                             <Label htmlFor="warehouse_id">{t('Warehouse')}</Label>
@@ -195,12 +195,12 @@ export default function Index() {
                                     {warehouses.map(warehouse => <SelectItem key={warehouse.id} value={warehouse.id.toString()}>{warehouse.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            {errors.warehouse_id && <p className="text-sm text-red-600">{errors.warehouse_id}</p>}
+                            {errors.warehouse_id && <p className="text-sm text-red-600 dark:text-red-300">{errors.warehouse_id}</p>}
                         </div>
                         <div>
                             <Label htmlFor="quantity">{t('Quantity')}</Label>
                             <Input id="quantity" type="number" min="0" step="any" value={data.quantity} onChange={e => setData('quantity', e.target.value)} placeholder={t('Enter quantity')} />
-                            {errors.quantity && <p className="text-sm text-red-600">{errors.quantity}</p>}
+                            {errors.quantity && <p className="text-sm text-red-600 dark:text-red-300">{errors.quantity}</p>}
                         </div>
                         <div className="flex justify-end gap-2 pt-4">
                             <Button type="button" variant="outline" onClick={closeModal}>{t('Cancel')}</Button>
@@ -218,7 +218,7 @@ export default function Index() {
                     <form onSubmit={submitAdjust} className="space-y-4">
                         <div>
                             <Label>{t('Product Name')}</Label>
-                            <div className="px-3 py-2 bg-gray-50 border rounded-md text-gray-900">{adjustItem?.name}</div>
+                            <div className="px-3 py-2 bg-gray-50 dark:bg-white/5 border rounded-md text-gray-900 dark:text-slate-100">{adjustItem?.name}</div>
                         </div>
                         <div>
                             <Label>{t('Warehouse')}</Label>
@@ -228,7 +228,7 @@ export default function Index() {
                                     {warehouses.map(w => <SelectItem key={w.id} value={w.id.toString()}>{w.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            {adjust.errors.warehouse_id && <p className="text-sm text-red-600">{adjust.errors.warehouse_id}</p>}
+                            {adjust.errors.warehouse_id && <p className="text-sm text-red-600 dark:text-red-300">{adjust.errors.warehouse_id}</p>}
                             {adjust.data.warehouse_id && (
                                 <p className="text-xs text-muted-foreground mt-1">{t('Currently in stock')}: {stockIn(adjustItem, adjust.data.warehouse_id)}</p>
                             )}
@@ -250,7 +250,7 @@ export default function Index() {
                                 <Input type="number" min="0" step="any" value={adjust.data.quantity} onChange={e => adjust.setData('quantity', e.target.value)} />
                             </div>
                         </div>
-                        {adjust.errors.quantity && <p className="text-sm text-red-600">{adjust.errors.quantity}</p>}
+                        {adjust.errors.quantity && <p className="text-sm text-red-600 dark:text-red-300">{adjust.errors.quantity}</p>}
                         <div>
                             <Label>{t('Reason')}</Label>
                             <Select value={adjust.data.reason} onValueChange={v => adjust.setData('reason', v)}>

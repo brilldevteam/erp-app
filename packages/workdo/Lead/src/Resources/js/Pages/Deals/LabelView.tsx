@@ -73,8 +73,8 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-100 rounded-lg">
-                            <Tag className="h-5 w-5 text-purple-600" />
+                        <div className="p-2 bg-purple-100 dark:bg-purple-950/40 rounded-lg">
+                            <Tag className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                         </div>
                         <div>
                             <DialogTitle className="text-base font-semibold">{t('Deal Labels')}</DialogTitle>
@@ -82,7 +82,7 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
                         </div>
                     </div>
                     {selectedCount > 0 && (
-                        <span className="text-xs bg-purple-100 text-purple-700 font-medium px-2 py-1 rounded-full mr-6">
+                        <span className="text-xs bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-medium px-2 py-1 rounded-full mr-6">
                             {selectedCount} {t('selected')}
                         </span>
                     )}
@@ -101,8 +101,8 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
                             <label
                                 key={label.id}
                                 htmlFor={`label-${label.id}`}
-                                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors hover:bg-gray-50 ${
-                                    selectedLabels[label.id] ? 'bg-gray-50' : ''
+                                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-white/5 ${
+                                    selectedLabels[label.id] ? 'bg-gray-50 dark:bg-white/5' : ''
                                 }`}
                             >
                                 <Checkbox

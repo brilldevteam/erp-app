@@ -140,14 +140,14 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
                 </div>
                 
                 {leaveBalance && (
-                    <div className="p-3 bg-blue-50 rounded-lg">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
                         <div className="text-sm space-y-1">
                             <p><strong>{t('Leave Balance')}:</strong></p>
                             <p>{t('Total')}: {leaveBalance.total_leaves} {t('days')}</p>
                             <p>{t('Used')}: {leaveBalance.used_leaves} {t('days')} </p>
                             <p>{t('Available')}: {leaveBalance.available_leaves} {t('days')}</p>
                             {totalDays > 0 && (
-                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 font-semibold' : 'text-green-600'}>
+                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 dark:text-red-300 font-semibold' : 'text-green-600 dark:text-green-300'}>
                                     {t('Requesting')}: {totalDays} {t('days')}
                                 </p>
                             )}

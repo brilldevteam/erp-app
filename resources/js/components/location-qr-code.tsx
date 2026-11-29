@@ -35,7 +35,7 @@ export function LocationQrCode({ url = '', className }: LocationQrCodeProps) {
     }, [url]);
 
     return (
-        <div className={cn('flex min-h-32 items-center justify-center rounded-md border bg-white p-2', className)}>
+        <div className={cn('flex min-h-32 items-center justify-center rounded-md border bg-white dark:bg-card p-2', className)}>
             {dataUrl
                 ? <img src={dataUrl} alt={t('Location QR Code')} className="h-28 w-28 object-contain" />
                 : <span className="px-3 text-center text-xs text-muted-foreground">{t('Enter a valid map link to generate the QR code')}</span>}

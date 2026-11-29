@@ -52,16 +52,16 @@ export default function Comparisons() {
                     {comparisons.data.length > 0 ? (
                         <div className="space-y-4">
                             {comparisons.data.map((comparison) => (
-                                <div key={comparison.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border">
+                                <div key={comparison.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-white/5 rounded-lg border">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 bg-blue-50 rounded-lg border flex items-center justify-center">
-                                            <GitCompare className="w-5 h-5 text-blue-600" />
+                                        <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950/40 rounded-lg border flex items-center justify-center">
+                                            <GitCompare className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                                         </div>
                                         <div>
                                             <h3 className="font-medium">
                                                 {formatBalanceSheetPeriod(comparison.current_period)} vs {formatBalanceSheetPeriod(comparison.previous_period)}
                                             </h3>
-                                            <p className="text-sm text-gray-600 flex items-center gap-1">
+                                            <p className="text-sm text-gray-600 dark:text-slate-300 flex items-center gap-1">
                                                 <Calendar className="h-3 w-3" />
                                                 {t('Compared on')} {formatDate(comparison.comparison_date)}
                                             </p>
@@ -89,7 +89,7 @@ export default function Comparisons() {
                 </CardContent>
 
                 {comparisons.data.length > 0 && (
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                         <Pagination
                             data={comparisons}
                             routeName="double-entry.balance-sheets.comparisons"

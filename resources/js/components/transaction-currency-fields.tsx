@@ -104,7 +104,7 @@ export default function TransactionCurrencyFields({
                 className="inline-flex min-h-9 items-center gap-3 whitespace-nowrap text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', multiCurrencyEnabled ? 'bg-primary' : 'bg-muted-foreground/70')}>
-                    <span className={cn('absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform', multiCurrencyEnabled ? 'translate-x-[22px]' : 'translate-x-0.5')} />
+                    <span className={cn('absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white dark:bg-card shadow-sm transition-transform', multiCurrencyEnabled ? 'translate-x-[22px]' : 'translate-x-0.5')} />
                 </span>
                 <span>{t('Multi-Currency Transaction')}</span>
             </button>
@@ -185,7 +185,7 @@ export default function TransactionCurrencyFields({
             <div className="rounded border bg-muted/30 px-3 py-2 text-sm md:col-span-2">
                 {t('Base-currency equivalent')}: <strong>{baseCurrency} {converted.toFixed(2)}</strong>
                 {exchangeDifference !== null && Math.abs(exchangeDifference) >= 0.005 && Number(exchangeRate) > 0 && (
-                    <span className={`ml-4 font-semibold ${exchangeDifference > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <span className={`ml-4 font-semibold ${exchangeDifference > 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}`}>
                         {exchangeDifference > 0 ? t('Exchange gain') : t('Exchange loss')}: {baseCurrency} {Math.abs(exchangeDifference).toFixed(2)}
                     </span>
                 )}

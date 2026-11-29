@@ -134,53 +134,53 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                 {/* Employee Quick Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div onClick={() => window.location.href = route('hrm.attendances.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+                        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-blue-700">{t('My Attendance')}</CardTitle>
-                                <Clock className="h-5 w-5 text-blue-600" />
+                                <CardTitle className="text-sm font-semibold text-blue-700 dark:text-blue-300">{t('My Attendance')}</CardTitle>
+                                <Clock className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-blue-900">{stats.my_attendance}</div>
-                                <p className="text-xs text-blue-600 mt-1">{t('Days this month')}</p>
+                                <div className="text-3xl font-bold text-blue-900 dark:text-blue-300">{stats.my_attendance}</div>
+                                <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">{t('Days this month')}</p>
                             </CardContent>
                         </Card>
                     </div>
 
                     <div onClick={() => window.location.href = route('hrm.leave-applications.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+                        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-green-700">{t('Total Approved Leave')}</CardTitle>
-                                <Calendar className="h-5 w-5 text-green-600" />
+                                <CardTitle className="text-sm font-semibold text-green-700 dark:text-green-300">{t('Total Approved Leave')}</CardTitle>
+                                <Calendar className="h-5 w-5 text-green-600 dark:text-green-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-green-900">{stats.total_approved_leave_month}</div>
-                                <p className="text-xs text-green-600 mt-1">{t('Current Month Leave')}</p>
+                                <div className="text-3xl font-bold text-green-900 dark:text-green-300">{stats.total_approved_leave_month}</div>
+                                <p className="text-xs text-green-600 dark:text-green-300 mt-1">{t('Current Month Leave')}</p>
                             </CardContent>
                         </Card>
                     </div>
 
                     <div onClick={() => window.location.href = route('hrm.leave-applications.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
+                        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-purple-700">{t('Pending Requests')}</CardTitle>
-                                <AlertCircle className="h-5 w-5 text-purple-600" />
+                                <CardTitle className="text-sm font-semibold text-purple-700 dark:text-purple-300">{t('Pending Requests')}</CardTitle>
+                                <AlertCircle className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-purple-900">{stats.pending_requests}</div>
-                                <p className="text-xs text-purple-600 mt-1">{t('Awaiting approval')}</p>
+                                <div className="text-3xl font-bold text-purple-900 dark:text-purple-300">{stats.pending_requests}</div>
+                                <p className="text-xs text-purple-600 dark:text-purple-300 mt-1">{t('Awaiting approval')}</p>
                             </CardContent>
                         </Card>
                     </div>
 
                     <div onClick={() => window.location.href = route('hrm.attendances.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200">
+                        <Card className="bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-orange-700">{t('Total Absent Days')}</CardTitle>
-                                <XCircle className="h-5 w-5 text-orange-600" />
+                                <CardTitle className="text-sm font-semibold text-orange-700 dark:text-orange-300">{t('Total Absent Days')}</CardTitle>
+                                <XCircle className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-orange-900">{stats.total_absent_days}</div>
-                                <p className="text-xs text-orange-600 mt-1">{t('This Month')}</p>
+                                <div className="text-3xl font-bold text-orange-900 dark:text-orange-300">{stats.total_absent_days}</div>
+                                <p className="text-xs text-orange-600 dark:text-orange-300 mt-1">{t('This Month')}</p>
                             </CardContent>
                         </Card>
                     </div>
@@ -189,40 +189,40 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                 {/* Employee Records */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div onClick={() => window.location.href = route('hrm.awards.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200">
+                        <Card className="bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200 dark:border-emerald-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-emerald-700">{t('Total Awards')}</CardTitle>
-                                <Award className="h-5 w-5 text-emerald-600" />
+                                <CardTitle className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{t('Total Awards')}</CardTitle>
+                                <Award className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-emerald-900">{stats.total_awards}</div>
-                                <p className="text-xs text-emerald-600 mt-1">{t('This Month')}</p>
+                                <div className="text-3xl font-bold text-emerald-900 dark:text-emerald-300">{stats.total_awards}</div>
+                                <p className="text-xs text-emerald-600 dark:text-emerald-300 mt-1">{t('This Month')}</p>
                             </CardContent>
                         </Card>
                     </div>
 
                     <div onClick={() => window.location.href = route('hrm.warnings.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200">
+                        <Card className="bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200 dark:border-yellow-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-yellow-700">{t('Total Warnings')}</CardTitle>
-                                <Shield className="h-5 w-5 text-yellow-600" />
+                                <CardTitle className="text-sm font-semibold text-yellow-700 dark:text-yellow-300">{t('Total Warnings')}</CardTitle>
+                                <Shield className="h-5 w-5 text-yellow-600 dark:text-yellow-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-yellow-900">{stats.total_warnings}</div>
-                                <p className="text-xs text-yellow-600 mt-1">{t('This Year')}</p>
+                                <div className="text-3xl font-bold text-yellow-900 dark:text-yellow-300">{stats.total_warnings}</div>
+                                <p className="text-xs text-yellow-600 dark:text-yellow-300 mt-1">{t('This Year')}</p>
                             </CardContent>
                         </Card>
                     </div>
 
                     <div onClick={() => window.location.href = route('hrm.complaints.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
+                        <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200 dark:border-red-800/60">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-red-700">{t('Total Complaints')}</CardTitle>
-                                <MessageSquare className="h-5 w-5 text-red-600" />
+                                <CardTitle className="text-sm font-semibold text-red-700 dark:text-red-300">{t('Total Complaints')}</CardTitle>
+                                <MessageSquare className="h-5 w-5 text-red-600 dark:text-red-300" />
                             </CardHeader>
                             <CardContent>
-                                <div className="text-3xl font-bold text-red-900">{stats.total_complaints}</div>
-                                <p className="text-xs text-red-600 mt-1">{t('This Year')}</p>
+                                <div className="text-3xl font-bold text-red-900 dark:text-red-300">{stats.total_complaints}</div>
+                                <p className="text-xs text-red-600 dark:text-red-300 mt-1">{t('This Year')}</p>
                             </CardContent>
                         </Card>
                     </div>
@@ -232,7 +232,7 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                 {auth.user?.permissions?.includes('use-staff-time-clock') && <TimeClockCard initialStatus={stats.time_clock} permissions={auth.user?.permissions || []} deviceAccess={timeClockDeviceAccess} />}
                 {false && (auth.user?.permissions?.includes('clock-in') || auth.user?.permissions?.includes('clock-out')) && (
                     <div className="grid grid-cols-1 gap-6">
-                        <Card className="bg-gradient-to-r from-slate-50 to-slate-100 border-slate-200">
+                        <Card className="bg-gradient-to-r from-slate-50 to-slate-100 border-slate-200 dark:border-white/10">
                             <CardContent className="p-6">
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                     {/* Left Side - Clock In/Out */}
@@ -245,8 +245,8 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                 <div>
                                                     {clockOutTime ? (
                                                         <div>
-                                                            <h3 className="text-lg font-semibold text-gray-900">{t('Today\'s Attendance')}</h3>
-                                                            <div className="mt-3 space-y-2 text-sm text-gray-600">
+                                                            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Today\'s Attendance')}</h3>
+                                                            <div className="mt-3 space-y-2 text-sm text-gray-600 dark:text-slate-300">
                                                                 <p><strong>{t('Clock In')}:</strong> {formatDateTime(clockInTime)}</p>
                                                                 <p><strong>{t('Clock Out')}:</strong> {formatDateTime(clockOutTime)}</p>
                                                                 <p><strong>{t('Total Working Hours')}:</strong> {totalWorkingHours}</p>
@@ -254,10 +254,10 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                         </div>
                                                     ) : (
                                                         <div>
-                                                            <h3 className="text-lg font-semibold text-gray-900">
+                                                            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                                                                 {isClockedIn ? t('Clocked In') : t('Not Clocked In')}
                                                             </h3>
-                                                            <p className="text-sm text-gray-600">
+                                                            <p className="text-sm text-gray-600 dark:text-slate-300">
                                                                 {isClockedIn ? `${t('Since')}: ${formatDateTime(clockTime)}` : t('Ready to start your day?')}
                                                             </p>
                                                             {!clockOutTime && !stats.attendance_data?.can_clock && (
@@ -273,11 +273,11 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                                             });
                                                                             return (
                                                                                 <div className="text-sm">
-                                                                                    <p className="font-bold text-orange-600">{t('You are on approved leave today')}</p>
+                                                                                    <p className="font-bold text-orange-600 dark:text-orange-300">{t('You are on approved leave today')}</p>
                                                                                     {todayLeave && (
-                                                                                        <div className="mt-3 space-y-2 text-xs text-gray-600">
+                                                                                        <div className="mt-3 space-y-2 text-xs text-gray-600 dark:text-slate-300">
                                                                                             <p><strong>{t('Leave Type')}:</strong> {todayLeave.leave_type}</p>
-                                                                                            <p><strong>{t('Status')}:</strong> <span className="text-green-600">{todayLeave.status}</span></p>
+                                                                                            <p><strong>{t('Status')}:</strong> <span className="text-green-600 dark:text-green-300">{todayLeave.status}</span></p>
                                                                                             <p><strong>{t('Date')}:</strong> {formatDate(todayLeave.start_date)} - {formatDate(todayLeave.end_date)} ({todayLeave.total_days} day{todayLeave.total_days > 1 ? 's' : ''})</p>
                                                                                         </div>
                                                                                     )}
@@ -292,9 +292,9 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                                             });
                                                                             return (
                                                                                 <div className="text-sm">
-                                                                                    <p className="font-bold text-red-600">{t('Today is a holiday')}</p>
+                                                                                    <p className="font-bold text-red-600 dark:text-red-300">{t('Today is a holiday')}</p>
                                                                                     {todayHoliday && (
-                                                                                        <div className="mt-3 space-y-2 text-xs text-gray-600">
+                                                                                        <div className="mt-3 space-y-2 text-xs text-gray-600 dark:text-slate-300">
                                                                                             <p><strong>{t('Title')}:</strong> {todayHoliday.title}</p>
                                                                                             <p><strong>{t('Date')}:</strong> {formatDate(todayHoliday.startDate)} - {formatDate(todayHoliday.endDate)} ({Math.ceil((new Date(todayHoliday.endDate) - new Date(todayHoliday.startDate)) / (1000 * 60 * 60 * 24)) + 1} day{Math.ceil((new Date(todayHoliday.endDate) - new Date(todayHoliday.startDate)) / (1000 * 60 * 60 * 24)) + 1 > 1 ? 's' : ''})</p>
                                                                                         </div>
@@ -304,7 +304,7 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                                         } else if (stats.attendance_data?.is_non_working_day) {
                                                                             return (
                                                                                 <div className="text-sm">
-                                                                                    <p className="font-bold text-red-600">{t('Today is not a working day')}</p>
+                                                                                    <p className="font-bold text-red-600 dark:text-red-300">{t('Today is not a working day')}</p>
                                                                                 </div>
                                                                             );
                                                                         }
@@ -319,7 +319,7 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                             {!clockOutTime && stats.attendance_data?.can_clock && ((isClockedIn && auth.user?.permissions?.includes('clock-out')) || (!isClockedIn && auth.user?.permissions?.includes('clock-in'))) && (
                                                 <Button
                                                     onClick={handleClockAction}
-                                                    className={`px-6 py-3 ${isClockedIn ? 'bg-red-500 hover:bg-red-600' : 'bg-green-100 text-green-800 hover:bg-green-200'}`}
+                                                    className={`px-6 py-3 ${isClockedIn ? 'bg-red-500 hover:bg-red-600' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 hover:bg-green-200'}`}
                                                 >
                                                     {isClockedIn ? (
                                                         <>
@@ -338,21 +338,21 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                     </div>
                                     
                                     {/* Right Side - Important Notes */}
-                                    <div className="lg:col-span-1 border rounded-lg p-4 bg-blue-50">
-                                        <h4 className="font-medium mb-3 text-blue-900">
+                                    <div className="lg:col-span-1 border rounded-lg p-4 bg-blue-50 dark:bg-blue-950/40">
+                                        <h4 className="font-medium mb-3 text-blue-900 dark:text-blue-300">
                                             {t('Important Notes')}
                                         </h4>
-                                        <div className="space-y-2 text-sm text-blue-800">
+                                        <div className="space-y-2 text-sm text-blue-800 dark:text-blue-300">
                                             <div className="flex items-start gap-2">
-                                                <span className="text-blue-600 font-bold mt-0.5">○</span>
+                                                <span className="text-blue-600 dark:text-blue-300 font-bold mt-0.5">○</span>
                                                 <span>{t('You can clock in and clock out only once per day')}</span>
                                             </div>
                                             <div className="flex items-start gap-2">
-                                                <span className="text-blue-600 font-bold mt-0.5">○</span>
+                                                <span className="text-blue-600 dark:text-blue-300 font-bold mt-0.5">○</span>
                                                 <span>{t('If you forget to clock out, the system will automatically clock you out at shift end time when you clock in next day')}</span>
                                             </div>
                                             <div className="flex items-start gap-2">
-                                                <span className="text-blue-600 font-bold mt-0.5">○</span>
+                                                <span className="text-blue-600 dark:text-blue-300 font-bold mt-0.5">○</span>
                                                 <span>{t('Your shift timing')}: <span className="font-bold">{stats.attendance_data?.shift_start_time ? formatTime(stats.attendance_data.shift_start_time) : '--:--'} - {stats.attendance_data?.shift_end_time ? formatTime(stats.attendance_data.shift_end_time) : '--:--'}</span></span>
                                             </div>
                                         </div>
@@ -383,28 +383,28 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                                 case 'present': return <CheckCircle className="h-5 w-5 text-green-500" />;
                                                 case 'absent': return <XCircle className="h-5 w-5 text-red-500" />;
                                                 case 'half day': return <AlertCircle className="h-5 w-5 text-yellow-500" />;
-                                                default: return <Clock className="h-5 w-5 text-gray-500" />;
+                                                default: return <Clock className="h-5 w-5 text-gray-500 dark:text-slate-400" />;
                                             }
                                         };
                                         
                                         const getStatusBadge = (status) => {
                                             const statusColors = {
-                                                'present': 'bg-green-100 text-green-800',
-                                                'absent': 'bg-red-100 text-red-800',
-                                                'half day': 'bg-yellow-100 text-yellow-800'
+                                                'present': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+                                                'absent': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+                                                'half day': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300'
                                             };
-                                            return statusColors[status] || 'bg-gray-100 text-gray-800';
+                                            return statusColors[status] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
                                         };
                                         
 
                                         
                                         return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                                            <div key={index} className="flex items-center justify-between p-3 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-white/10">
                                                 <div className="flex items-center gap-3">
                                                     {getStatusIcon(attendance.status)}
                                                     <div>
                                                         <p className="text-sm font-medium">{formatDate(attendance.date)}</p>
-                                                        <p className="text-xs text-gray-500">
+                                                        <p className="text-xs text-gray-500 dark:text-slate-400">
                                                             {attendance.clock_in && attendance.clock_out 
                                                                 ? `${formatDateTime(attendance.clock_in)} - ${formatDateTime(attendance.clock_out)}`
                                                                 : attendance.clock_in 
@@ -421,7 +421,7 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                         );
                                     })
                                 ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
+                                    <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                         <div className="text-center">
                                             <Clock className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                             <p className="text-sm">{t('No attendance records found')}</p>
@@ -446,17 +446,17 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                     stats.recent_leave_applications.map((leave, index) => {
                                         const getStatusColor = (status: string) => {
                                             const statusColors = {
-                                                pending: 'bg-yellow-100 text-yellow-800',
-                                                approved: 'bg-green-100 text-green-800',
-                                                rejected: 'bg-red-100 text-red-800'
+                                                pending: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+                                                approved: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+                                                rejected: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                             };
                                             return statusColors[status.toLowerCase() as keyof typeof statusColors] || statusColors.pending;
                                         };
                                         return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                                            <div key={index} className="flex items-center justify-between p-3 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-white/10">
                                                 <div>
                                                     <p className="text-sm font-medium">{leave.leave_type}</p>
-                                                    <p className="text-xs text-gray-500">
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400">
                                                         {leave.start_date === leave.end_date
                                                             ? `${formatDate(leave.start_date)} (${leave.total_days} ${t('day')}${leave.total_days > 1 ? 's' : ''})`
                                                             : `${formatDate(leave.start_date)} - ${formatDate(leave.end_date)} (${leave.total_days} ${t('day')}${leave.total_days > 1 ? 's' : ''})`
@@ -470,7 +470,7 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                         );
                                     })
                                 ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
+                                    <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                         <div className="text-center">
                                             <Calendar className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                             <p className="text-sm">{t('No leave applications found')}</p>
@@ -498,24 +498,24 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                     stats.recent_awards.map((award, index) => {
                                         const colors = ['bg-green-500', 'bg-blue-500', 'bg-purple-500', 'bg-orange-500', 'bg-red-500', 'bg-indigo-500'];
                                         return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                                            <div key={index} className="flex items-center justify-between p-3 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-white/10">
                                                 <div className="flex items-center gap-3">
                                                     <div className={`${colors[index % 6]} rounded-full p-1.5`}>
                                                         <Award className="h-3 w-3 text-white" />
                                                     </div>
                                                     <div>
                                                         <p className="text-sm font-medium">{award.award_type}</p>
-                                                        <p className="text-xs text-gray-500">{formatDate(award.award_date)}</p>
+                                                        <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(award.award_date)}</p>
                                                     </div>
                                                 </div>
-                                                <span className="px-2 py-1 rounded-full text-sm bg-green-100 text-green-800">
+                                                <span className="px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300">
                                                     {t('Received')}
                                                 </span>
                                             </div>
                                         );
                                     })
                                 ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
+                                    <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                         <div className="text-center">
                                             <Award className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                             <p className="text-sm">{t('No awards found')}</p>
@@ -540,24 +540,24 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                     stats.recent_warnings.map((warning, index) => {
                                         const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-pink-500', 'bg-rose-500'];
                                         return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                                            <div key={index} className="flex items-center justify-between p-3 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-white/10">
                                                 <div className="flex items-center gap-3">
                                                     <div className={`${colors[index % 5]} rounded-full p-1.5`}>
                                                         <Shield className="h-3 w-3 text-white" />
                                                     </div>
                                                     <div>
                                                         <p className="text-sm font-medium">{warning.warning_type}</p>
-                                                        <p className="text-xs text-gray-500">{formatDate(warning.warning_date)}</p>
+                                                        <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(warning.warning_date)}</p>
                                                     </div>
                                                 </div>
-                                                <span className="px-2 py-1 rounded-full text-sm bg-red-100 text-red-800">
+                                                <span className="px-2 py-1 rounded-full text-sm bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300">
                                                     {t('Warning')}
                                                 </span>
                                             </div>
                                         );
                                     })
                                 ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
+                                    <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                         <div className="text-center">
                                             <Shield className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                             <p className="text-sm">{t('No warnings found')}</p>
@@ -602,20 +602,20 @@ export default function EmployeeDashboard({ message, stats }: EmployeeDashboardP
                                         const colors = ['bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-orange-500', 'bg-red-500', 'bg-indigo-500'];
                                         const timeAgo = formatDate(announcement.created_at);
                                         return (
-                                            <div key={index} className="flex items-start space-x-3 p-3 bg-white rounded-lg border border-gray-200">
+                                            <div key={index} className="flex items-start space-x-3 p-3 bg-white dark:bg-card rounded-lg border border-gray-200 dark:border-white/10">
                                                 <div className={`${colors[index % 6]} rounded-full p-1.5`}>
                                                     <FileText className="h-3 w-3 text-white" />
                                                 </div>
                                                 <div className="flex-1">
                                                     <p className="text-sm font-medium">{announcement.title}</p>
-                                                    <p className="text-xs text-gray-600">{announcement.description}</p>
-                                                    <p className="text-xs text-gray-500">{timeAgo}</p>
+                                                    <p className="text-xs text-gray-600 dark:text-slate-300">{announcement.description}</p>
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400">{timeAgo}</p>
                                                 </div>
                                             </div>
                                         );
                                     })
                                 ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
+                                    <div className="flex items-center justify-center h-40 text-gray-500 dark:text-slate-400">
                                         <div className="text-center">
                                             <FileText className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                                             <p className="text-sm">{t('No active announcements')}</p>

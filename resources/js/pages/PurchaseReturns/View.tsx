@@ -11,16 +11,16 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { formatDate, formatDateTime } from '@/utils/helpers';
 
 const tones: Record<string, [string, string]> = {
-    draft: ['border-slate-200 bg-slate-50 text-slate-600', 'bg-slate-400'],
-    approved: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
-    completed: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
-    cancelled: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
-    partial: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
-    applied: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
-    posted: ['border-blue-200 bg-blue-50/70 text-blue-700', 'bg-blue-500'],
-    paid: ['border-emerald-200 bg-emerald-50/70 text-emerald-700', 'bg-emerald-500'],
-    partially_paid: ['border-amber-200 bg-amber-50/70 text-amber-700', 'bg-amber-500'],
-    overdue: ['border-rose-200 bg-rose-50/70 text-rose-700', 'bg-rose-500'],
+    draft: ['border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300', 'bg-slate-400'],
+    approved: ['border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300', 'bg-blue-500'],
+    completed: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+    cancelled: ['border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300', 'bg-rose-500'],
+    partial: ['border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'bg-amber-500'],
+    applied: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+    posted: ['border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300', 'bg-blue-500'],
+    paid: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+    partially_paid: ['border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'bg-amber-500'],
+    overdue: ['border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300', 'bg-rose-500'],
 };
 const steps: Array<[string, string, string]> = [['draft', 'Draft', 'Waiting for approval'], ['approved', 'Approved', 'Debit note created'], ['completed', 'Completed', 'Goods back with the vendor']];
 const reasons: Record<string, string> = { defective: 'Defective', wrong_item: 'Wrong item', damaged: 'Damaged', excess_quantity: 'Excess quantity', other: 'Other' };
@@ -90,7 +90,7 @@ export default function View() {
                         <div className="flex min-w-0 flex-1 items-start gap-3">
                             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Undo2 className="h-6 w-6" /></span>
                             <div className="min-w-0 flex-1">
-                                <div className="flex min-w-0 flex-wrap items-center gap-2"><h1 className="min-w-0 truncate text-xl font-semibold sm:text-2xl" title={item.return_number}>{item.return_number}</h1><Pill value={status} t={t} />{reason && <span className="whitespace-nowrap rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600">{t(reason)}</span>}</div>
+                                <div className="flex min-w-0 flex-wrap items-center gap-2"><h1 className="min-w-0 truncate text-xl font-semibold sm:text-2xl" title={item.return_number}>{item.return_number}</h1><Pill value={status} t={t} />{reason && <span className="whitespace-nowrap rounded-full border border-slate-200 dark:border-white/10 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">{t(reason)}</span>}</div>
                                 <p className="mt-1 min-w-0 break-words text-sm text-muted-foreground">{vendorName} · {t('Returned')} {item.return_date ? formatDate(item.return_date) : '—'} · <span className="font-medium text-foreground">{money(item.total_amount, currency)}</span></p>
                             </div>
                         </div>
@@ -102,7 +102,7 @@ export default function View() {
                             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">{t('More actions')}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => router.visit(route('purchase-returns.index'))}><Undo2 className="mr-2 h-4 w-4" />{t('All purchase returns')}</DropdownMenuItem>
                                 {vendor && can('view-vendor-detail-report') && <DropdownMenuItem onClick={() => router.visit(route('account.reports.vendor-detail', vendor.user_id))}><FileText className="mr-2 h-4 w-4" />{t('Vendor report')}</DropdownMenuItem>}
-                                {canDelete && <><DropdownMenuSeparator /><DropdownMenuItem className="text-rose-600 focus:text-rose-700" onClick={() => openDeleteDialog(item.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem></>}
+                                {canDelete && <><DropdownMenuSeparator /><DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-700 dark:hover:text-rose-300" onClick={() => openDeleteDialog(item.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem></>}
                             </DropdownMenuContent></DropdownMenu>
                         </div>
                     </div>
@@ -112,7 +112,7 @@ export default function View() {
                             const done = index < currentIndex || (index === currentIndex && status === 'completed');
                             const current = index === currentIndex && !done;
                             return <li key={value} className="flex min-w-0 items-center gap-2.5">
-                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${done ? 'border-primary bg-primary text-primary-foreground' : current ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 bg-slate-50 text-slate-400'}`}>{done ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
+                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${done ? 'border-primary bg-primary text-primary-foreground' : current ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-400'}`}>{done ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
                                 <span className="min-w-0"><span className={`block text-sm leading-tight ${current ? 'font-semibold text-foreground' : done ? 'text-foreground' : 'text-muted-foreground'}`}>{t(text)}</span><span className="block text-xs text-muted-foreground">{t(hint)}</span></span>
                             </li>;
                         })}
@@ -122,7 +122,7 @@ export default function View() {
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Metric label={t('Return total')} value={money(item.total_amount)} icon={ReceiptText} note={`${currency || ''}${currency ? ' · ' : ''}${num(item.tax_amount) > 0 ? `${t('Includes tax')} ${money(item.tax_amount)}` : t('No tax')}`} />
                     <Metric label={t('Items returned')} value={`${lines.length}`} icon={Package} note={`${qty(units)} ${units === 1 ? t('unit') : t('units')}`} />
-                    <Metric label={t('Debit note')} value={debitNote ? debitNote.debit_note_number : '—'} icon={FileMinus2} wrap tone={debitNote?.status === 'draft' ? 'text-amber-700' : ''} note={debitNote ? `${t(label(debitNote.status))} · ${t('Balance')} ${money(debitNote.balance_amount)}` : status === 'draft' ? t('Created when the return is approved') : t('No debit note found')} />
+                    <Metric label={t('Debit note')} value={debitNote ? debitNote.debit_note_number : '—'} icon={FileMinus2} wrap tone={debitNote?.status === 'draft' ? 'text-amber-700 dark:text-amber-300' : ''} note={debitNote ? `${t(label(debitNote.status))} · ${t('Balance')} ${money(debitNote.balance_amount)}` : status === 'draft' ? t('Created when the return is approved') : t('No debit note found')} />
                     <Metric label={t('Original bill')} value={bill?.invoice_number || '—'} icon={FileText} wrap note={bill ? `${t('Bill total')} ${money(bill.total_amount, bill.currency_code)}` : t('No bill linked')} />
                 </section>
 
@@ -131,7 +131,7 @@ export default function View() {
                         <Card className="overflow-hidden">
                             <CardHeader><CardTitle>{t('Items returned')}</CardTitle><p className="text-sm text-muted-foreground">{t('What is going back to the vendor, out of what was billed')}</p></CardHeader>
                             <CardContent className="p-0">
-                                <div className="hidden grid-cols-[minmax(0,1fr)_130px_100px_110px] gap-4 border-y bg-slate-50/70 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 lg:grid">
+                                <div className="hidden grid-cols-[minmax(0,1fr)_130px_100px_110px] gap-4 border-y bg-slate-50/70 dark:bg-white/5 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 lg:grid">
                                     <span>{t('Item')}</span><span>{t('Returned · billed')}</span><span className="text-right">{t('Rate')}</span><span className="text-right">{t('Total')}</span>
                                 </div>
                                 <div className="divide-y">
@@ -141,19 +141,19 @@ export default function View() {
                                         const percent = billed > 0 ? Math.min(100, returned / billed * 100) : 0;
                                         return <div key={line.id} className="grid gap-3 px-6 py-4 lg:grid-cols-[minmax(0,1fr)_130px_100px_110px] lg:items-start lg:gap-4">
                                             <div className="min-w-0">
-                                                <p className="break-words font-medium text-slate-900">{line.product?.name || t('Item')}</p>
+                                                <p className="break-words font-medium text-slate-900 dark:text-slate-100">{line.product?.name || t('Item')}</p>
                                                 {line.product?.sku && <p className="mt-0.5 text-xs text-muted-foreground">{t('SKU')} {line.product.sku}</p>}
-                                                {line.reason && <p className="mt-1 break-words text-xs text-slate-600">{t('Reason')}: {line.reason}</p>}
-                                                {(line.taxes || []).length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{line.taxes.map((tax: any) => <span key={tax.id} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{tax.tax_name}{tax.tax_rate !== undefined && tax.tax_rate !== null ? ` ${num(tax.tax_rate)}%` : ''}</span>)}</div>}
+                                                {line.reason && <p className="mt-1 break-words text-xs text-slate-600 dark:text-slate-300">{t('Reason')}: {line.reason}</p>}
+                                                {(line.taxes || []).length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{line.taxes.map((tax: any) => <span key={tax.id} className="rounded-md bg-slate-100 dark:bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">{tax.tax_name}{tax.tax_rate !== undefined && tax.tax_rate !== null ? ` ${num(tax.tax_rate)}%` : ''}</span>)}</div>}
                                             </div>
-                                            <div className="text-sm"><div className="flex items-baseline justify-between gap-2"><span className="whitespace-nowrap font-medium">{qty(returned)}{line.product?.unit ? ` ${line.product.unit}` : ''}</span>{billed > 0 && <span className="text-xs text-muted-foreground">{t('of')} {qty(billed)}</span>}</div>{billed > 0 && <div className="mt-1.5 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-amber-500" style={{ width: `${percent}%` }} /></div>}</div>
+                                            <div className="text-sm"><div className="flex items-baseline justify-between gap-2"><span className="whitespace-nowrap font-medium">{qty(returned)}{line.product?.unit ? ` ${line.product.unit}` : ''}</span>{billed > 0 && <span className="text-xs text-muted-foreground">{t('of')} {qty(billed)}</span>}</div>{billed > 0 && <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-white/5"><div className="h-1.5 rounded-full bg-amber-500" style={{ width: `${percent}%` }} /></div>}</div>
                                             <div className="flex justify-between text-sm lg:block lg:text-right"><span className="text-muted-foreground lg:hidden">{t('Rate')}</span><span className="whitespace-nowrap">{money(line.unit_price)}</span>{num(line.discount_amount) > 0 && <span className="block whitespace-nowrap text-xs text-muted-foreground">−{money(line.discount_amount)}</span>}{num(line.tax_amount) > 0 && <span className="block whitespace-nowrap text-xs text-muted-foreground">{t('Tax')} {money(line.tax_amount)}</span>}</div>
                                             <div className="flex justify-between text-sm lg:block lg:text-right"><span className="text-muted-foreground lg:hidden">{t('Total')}</span><span className="whitespace-nowrap font-semibold">{money(line.total_amount)}</span></div>
                                         </div>;
                                     })}
                                     {lines.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{t('No items on this return.')}</p>}
                                 </div>
-                                <div className="border-t bg-slate-50/50 px-6 py-5">
+                                <div className="border-t bg-slate-50/50 dark:bg-white/5 px-6 py-5">
                                     <div className="ml-auto max-w-sm space-y-2">
                                         <Row label={t('Subtotal')} value={money(item.subtotal)} />
                                         {num(item.discount_amount) > 0 && <Row label={t('Discount')} value={`−${money(item.discount_amount)}`} />}
@@ -171,7 +171,7 @@ export default function View() {
                     </div>
 
                     <div className="min-w-0 space-y-5">
-                        {attention.length > 0 && <Card><CardHeader><CardTitle>{t('Attention')}</CardTitle></CardHeader><CardContent className="space-y-3">{attention.map(text => <div key={text} className="flex gap-3 rounded-xl border p-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><p className="text-sm font-medium">{text}</p></div>)}</CardContent></Card>}
+                        {attention.length > 0 && <Card><CardHeader><CardTitle>{t('Attention')}</CardTitle></CardHeader><CardContent className="space-y-3">{attention.map(text => <div key={text} className="flex gap-3 rounded-xl border p-3"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" /><p className="text-sm font-medium">{text}</p></div>)}</CardContent></Card>}
 
                         <Card><CardHeader><CardTitle>{t('Return details')}</CardTitle></CardHeader><CardContent className="space-y-3">
                             <Row label={t('Return date')} value={item.return_date ? formatDate(item.return_date) : '—'} />
@@ -191,7 +191,7 @@ export default function View() {
                             {notes.length ? <div className="divide-y rounded-xl border">{notes.map(note => {
                                 const body = <><span className="min-w-0"><span className={`block truncate text-sm font-medium ${canOpenNote ? 'text-primary' : ''}`}>{note.debit_note_number}</span><span className="block text-xs text-muted-foreground">{note.debit_note_date ? formatDate(note.debit_note_date) : ''}{num(note.applied_amount) > 0 ? ` · ${t('Used')} ${money(note.applied_amount)}` : ''}</span></span><span className="flex shrink-0 items-center gap-2"><span className="text-sm font-medium">{money(note.total_amount)}</span><Pill value={note.status} t={t} /></span></>;
                                 return canOpenNote
-                                    ? <button key={note.id} type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-blue-50/40" onClick={() => router.visit(route('account.debit-notes.show', note.id))}>{body}</button>
+                                    ? <button key={note.id} type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-blue-50/40 dark:hover:bg-blue-950/40" onClick={() => router.visit(route('account.debit-notes.show', note.id))}>{body}</button>
                                     : <div key={note.id} className="flex items-center justify-between gap-3 px-4 py-3">{body}</div>;
                             })}</div> : <p className="text-sm text-muted-foreground">{status === 'draft' ? t('A debit note is created automatically when this return is approved.') : t('No debit note found.')}</p>}
                         </CardContent></Card>

@@ -715,7 +715,7 @@ export default function Edit() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         asChild
-                                                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                     >
                                                                         <a
                                                                             href={getImagePath(doc.file_path)}

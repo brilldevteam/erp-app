@@ -164,7 +164,7 @@ export default function Index() {
             sortable: true,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'debit' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                    value === 'debit' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -193,9 +193,9 @@ export default function Index() {
             sortable: true,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'cleared' ? 'bg-green-100 text-green-800' :
-                    value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
+                    value === 'cleared' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                    'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -215,7 +215,7 @@ export default function Index() {
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => markReconciled(transaction.id)}
-                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                         >
                                             <Circle className="h-4 w-4" />
                                         </Button>
@@ -231,7 +231,7 @@ export default function Index() {
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <div className="inline-flex">
-                                        <CheckCircle className="h-4 w-4 text-green-600" />
+                                        <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-300" />
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent>
@@ -291,7 +291,7 @@ export default function Index() {
         >
             <Head title={t('Bank Transactions')} />
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -330,10 +330,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Bank Account')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Bank Account')}</label>
                                 <Select value={filters.bank_account_id} onValueChange={(value) => setFilters({...filters, bank_account_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Bank Account')} />
@@ -348,7 +348,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Transaction Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Transaction Type')}</label>
                                 <Select value={filters.transaction_type} onValueChange={(value) => setFilters({...filters, transaction_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Type')} />
@@ -360,7 +360,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -404,56 +404,56 @@ export default function Index() {
                             {transactions?.data?.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {transactions?.data?.map((transaction) => (
-                                        <Card key={transaction.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={transaction.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="w-12 h-12 bg-primary rounded-lg border flex items-center justify-center">
                                                         <CreditCardIcon className="w-6 h-6 text-primary-foreground" />
                                                     </div>
                                                     <div className="flex-1">
-                                                        <h3 className="font-semibold text-base text-gray-900">{transaction.reference_number}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{transaction.reference_number}</h3>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Bank Account')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{transaction.bank_account.account_name} ({transaction.bank_account.account_number})</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-2">{t('Bank Account')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100 truncate">{transaction.bank_account.account_name} ({transaction.bank_account.account_number})</p>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Date')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Date')}</span>
                                                         <span className="text-sm font-medium">{formatDate(transaction.transaction_date)}</span>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Type')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Type')}</span>
                                                         <span className={`px-2 py-1 rounded-full text-sm ${
-                                                            transaction.transaction_type === 'debit' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
+                                                            transaction.transaction_type === 'debit' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300'
                                                         }`}>
                                                             {t(transaction.transaction_type.charAt(0).toUpperCase() + transaction.transaction_type.slice(1))}
                                                         </span>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Amount')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Amount')}</span>
                                                         <span className="text-sm font-medium">{formatCurrency(transaction.amount)}</span>
                                                     </div>
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Balance')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Balance')}</span>
                                                         <span className="text-sm font-medium">{formatCurrency(transaction.running_balance)}</span>
                                                     </div>
                                                     {transaction.description && (
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Description')}</p>
-                                                            <p className="text-xs text-gray-900">{transaction.description}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Description')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{transaction.description}</p>
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
                                                 <span className={`px-2 py-1 rounded-full text-sm ${
-                                                    transaction.transaction_status === 'cleared' ? 'bg-green-100 text-green-800' :
-                                                    transaction.transaction_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    'bg-red-100 text-red-800'
+                                                    transaction.transaction_status === 'cleared' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                    transaction.transaction_status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                                    'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                 }`}>
                                                     {t(transaction.transaction_status.charAt(0).toUpperCase() + transaction.transaction_status.slice(1))}
                                                 </span>
@@ -467,7 +467,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => markReconciled(transaction.id)}
-                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                         >
                                                                             <Circle className="h-4 w-4" />
                                                                         </Button>
@@ -483,7 +483,7 @@ export default function Index() {
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
                                                                     <div className="inline-flex">
-                                                                        <CheckCircle className="h-4 w-4 text-green-600" />
+                                                                        <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-300" />
                                                                     </div>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
@@ -510,7 +510,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={transactions || { data: [], links: [], meta: {} }}
                         routeName="account.bank-transactions.index"

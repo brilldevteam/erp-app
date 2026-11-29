@@ -90,7 +90,7 @@ export default function Index() {
             render: (value: string) => {
                 if (!value) {
                     return (
-                        <div className="w-12 h-12 bg-gray-100 rounded-md border flex items-center justify-center">
+                        <div className="w-12 h-12 bg-gray-100 dark:bg-white/5 rounded-md border flex items-center justify-center">
                             <Image className="w-6 h-6 text-gray-400" />
                         </div>
                     );
@@ -111,18 +111,18 @@ export default function Index() {
                                 if (fallback) fallback.classList.remove('hidden');
                             }}
                         />
-                        <div className="hidden w-12 h-12 bg-gray-100 rounded-md border flex items-center justify-center">
+                        <div className="hidden w-12 h-12 bg-gray-100 dark:bg-white/5 rounded-md border flex items-center justify-center">
                             <Image className="w-6 h-6 text-gray-400" />
                         </div>
                     </div>
                 ) : (
-                    <div className="w-12 h-12 bg-gray-100 rounded-md border flex items-center justify-center cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => {
+                    <div className="w-12 h-12 bg-gray-100 dark:bg-white/5 rounded-md border flex items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-white/10 transition-colors" onClick={() => {
                         const link = document.createElement('a');
                         link.href = getImagePath(value);
                         link.download = value.split('/').pop() || 'file';
                         link.click();
                     }}>
-                        <Download className="w-6 h-6 text-gray-600" />
+                        <Download className="w-6 h-6 text-gray-600 dark:text-slate-300" />
                     </div>
                 );
             }
@@ -174,7 +174,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes(`view-${permissionSuffix}`) && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.show`, item.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.show`, item.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -186,7 +186,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes(`edit-${permissionSuffix}`) && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.edit`, item.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.edit`, item.id))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <Edit className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -274,7 +274,7 @@ export default function Index() {
 
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -314,10 +314,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
                                 <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by category')} />
@@ -372,7 +372,7 @@ export default function Index() {
                             {items.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {items.data.map((item) => (
-                                        <Card key={item.id} className="border border-gray-200 h-full flex flex-col">
+                                        <Card key={item.id} className="border border-gray-200 dark:border-white/10 h-full flex flex-col">
                                             <div className="p-4 flex flex-col flex-1">
                                                 <div className="flex items-center gap-3 mb-3">
                                                 {item.image ? (
@@ -389,57 +389,57 @@ export default function Index() {
                                                                 if (fallback) fallback.classList.remove('hidden');
                                                             }}
                                                         />
-                                                        <div className="hidden w-12 h-12 bg-gray-100 rounded-md border flex items-center justify-center">
+                                                        <div className="hidden w-12 h-12 bg-gray-100 dark:bg-white/5 rounded-md border flex items-center justify-center">
                                                             <Image className="w-6 h-6 text-gray-400" />
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <div className="w-12 h-12 bg-gray-100 rounded-md border flex items-center justify-center">
+                                                    <div className="w-12 h-12 bg-gray-100 dark:bg-white/5 rounded-md border flex items-center justify-center">
                                                         <Image className="w-6 h-6 text-gray-400" />
                                                     </div>
                                                 )}
                                                     <div className="flex-1">
-                                                        <h3 className="font-semibold text-base text-gray-900">{item.name}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{item.name}</h3>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-2 mb-3 flex-1">
                                                     {catalogType !== 'service' && item.sku && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('SKU')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('SKU')}</span>
                                                             <span className="text-sm font-medium">{item.sku}</span>
                                                         </div>
                                                     )}
                                                     {item.sale_price && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('Sale Price')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Sale Price')}</span>
                                                             <span className="text-sm font-medium">{formatCurrency(item.sale_price)}</span>
                                                         </div>
                                                     )}
                                                     {item.purchase_price && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('Purchase Price')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Purchase Price')}</span>
                                                             <span className="text-sm font-medium">{formatCurrency(item.purchase_price)}</span>
                                                         </div>
                                                     )}
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Quantity')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Quantity')}</span>
                                                         <span className="text-sm font-medium">{item.type === 'service' ? '_' : (Number(Number(item.total_quantity).toFixed(4)) || 0)}</span>
                                                     </div>
                                                     {item.category && (
                                                         <div className="flex justify-between">
-                                                            <span className="text-sm text-gray-600">{t('Category')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Category')}</span>
                                                             <span className="text-sm font-medium">{item.category.name}</span>
                                                         </div>
                                                     )}
                                                     <div className="flex justify-between">
-                                                        <span className="text-sm text-gray-600">{t('Unit')}</span>
+                                                        <span className="text-sm text-gray-600 dark:text-slate-300">{t('Unit')}</span>
                                                         <span className="text-sm font-medium">{item.type === 'service' ? '_' : (item.unit_relation?.unit_name || '-')}</span>
                                                     </div>
                                                 </div>
 
                                                 <div className="flex items-center justify-between pt-3 border-t">
-                                                    <span className="px-2 py-1 rounded-full text-sm bg-green-100 text-green-800 capitalize">
+                                                    <span className="px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 capitalize">
                                                         {singularLabel}
                                                     </span>
                                                     <div className="flex gap-1">
@@ -447,7 +447,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes(`view-${permissionSuffix}`) && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.show`, item.id))} className="h-9 w-9 p-0 text-green-600 hover:text-green-700 hover:bg-green-50">
+                                                                <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.show`, item.id))} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300 hover:bg-green-50 dark:hover:bg-green-950/40">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -457,7 +457,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes(`edit-${permissionSuffix}`) && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.edit`, item.id))} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                                                                <Button variant="ghost" size="sm" onClick={() => router.visit(route(`${routeBase}.edit`, item.id))} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40">
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -471,7 +471,7 @@ export default function Index() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeleteDialog(item.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40"
                                                                 >
                                                                     <Trash2 className="h-4 w-4" />
                                                                 </Button>
@@ -504,7 +504,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={items}
                         routeName={`${routeBase}.index`}

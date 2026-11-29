@@ -631,7 +631,7 @@ export default function MessengerPage() {
             }
             
             return (
-                <div className="mt-2 flex items-center gap-2 p-2 bg-white/10 rounded-lg">
+                <div className="mt-2 flex items-center gap-2 p-2 bg-white/10 dark:bg-card rounded-lg">
                     <span className="text-lg">{getFileIcon(file.name)}</span>
                     <span className="text-sm truncate flex-1">{file.name}</span>
                 </div>
@@ -657,7 +657,7 @@ export default function MessengerPage() {
         }
         
         return (
-            <div className="mt-2 flex items-center gap-2 p-2 bg-white/10 rounded-lg">
+            <div className="mt-2 flex items-center gap-2 p-2 bg-white/10 dark:bg-card rounded-lg">
                 <span className="text-lg">{getFileIcon(fileName)}</span>
                 <span className="text-sm truncate flex-1">{fileName}</span>
                 <Button
@@ -686,10 +686,10 @@ export default function MessengerPage() {
                             <div className="p-2 bg-primary/10 rounded-lg">
                                 <MessageCircle className="h-5 w-5 text-primary" />
                             </div>
-                            <h2 className="font-semibold text-gray-900">{t('Conversations')}</h2>
+                            <h2 className="font-semibold text-gray-900 dark:text-slate-100">{t('Conversations')}</h2>
                         </div>
                         
-                        <div className="flex gap-1 mb-4 p-1 bg-gray-100 rounded-lg">
+                        <div className="flex gap-1 mb-4 p-1 bg-gray-100 dark:bg-white/5 rounded-lg">
                             <Button
                                 variant={activeTab === 'users' ? 'default' : 'ghost'}
                                 size="sm"
@@ -731,11 +731,11 @@ export default function MessengerPage() {
                                     <div
                                         key={user.id}
                                         onClick={() => handleUserSelect(user)}
-                                        className={`group flex items-center gap-3 p-3 cursor-pointer transition-all duration-150 border-b border-gray-100 ${
+                                        className={`group flex items-center gap-3 p-3 cursor-pointer transition-all duration-150 border-b border-gray-100 dark:border-white/10 ${
                                             selectedUser?.id === user.id 
-                                                ? 'bg-gray-100 border-r-4 border-primary' 
-                                                : 'hover:bg-gray-50'
-                                        } ${pinnedUsers.includes(user.id) ? 'bg-blue-50 border-l-2 border-blue-300' : ''}`}
+                                                ? 'bg-gray-100 dark:bg-white/5 border-r-4 border-primary' 
+                                                : 'hover:bg-gray-50 dark:hover:bg-white/5'
+                                        } ${pinnedUsers.includes(user.id) ? 'bg-blue-50 dark:bg-blue-950/40 border-l-2 border-blue-300 dark:border-blue-800/60' : ''}`}
                                     >
                                         <div className="relative">
                                             <Avatar className="h-12 w-12">
@@ -759,10 +759,10 @@ export default function MessengerPage() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between mb-1">
-                                                    <p className="font-semibold text-sm text-gray-900 truncate">{user.name}</p>
+                                                    <p className="font-semibold text-sm text-gray-900 dark:text-slate-100 truncate">{user.name}</p>
                                                     <div className="flex items-center gap-1">
                                                         {user.last_message && (
-                                                            <span className="text-xs text-gray-500">
+                                                            <span className="text-xs text-gray-500 dark:text-slate-400">
                                                                 {new Date(user.last_message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                             </span>
                                                         )}
@@ -774,7 +774,7 @@ export default function MessengerPage() {
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center justify-between">
-                                                    <p className="text-xs text-gray-500 truncate flex-1">
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400 truncate flex-1">
                                                         {user.last_message ? (
                                                             (user.last_message.body || user.last_message.message) ? 
                                                                 ((user.last_message.body || user.last_message.message).length > 20 ? 
@@ -812,7 +812,7 @@ export default function MessengerPage() {
                                                             >
                                                                 <span className={`text-base transition-colors ${
                                                                     favoriteUsers.includes(user.id) 
-                                                                        ? 'text-yellow-500 hover:text-yellow-600' 
+                                                                        ? 'text-yellow-500 hover:text-yellow-600 dark:hover:text-yellow-300' 
                                                                         : 'text-gray-400 hover:text-yellow-500'
                                                                 }`}>
                                                                     <Star className={`h-4 w-4 ${favoriteUsers.includes(user.id) ? 'fill-current' : ''}`} />
@@ -825,8 +825,8 @@ export default function MessengerPage() {
                                         </div>
                                     </div>
                                 ))}
-                                <div className={`text-center py-12 text-gray-500 ${filteredUsers.length === 0 ? '' : 'hidden'}`}>
-                                    <div className="p-4 bg-gray-50 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                                <div className={`text-center py-12 text-gray-500 dark:text-slate-400 ${filteredUsers.length === 0 ? '' : 'hidden'}`}>
+                                    <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
                                         <UserIcon className="h-8 w-8 text-gray-300" />
                                     </div>
                                     <p className="text-sm font-medium">{t('No users found')}</p>
@@ -850,8 +850,8 @@ export default function MessengerPage() {
                                 </AvatarFallback>
                             </Avatar>
                             <div>
-                                <h3 className="font-semibold text-gray-900">{selectedUser?.name || ''}</h3>
-                                <p className="text-sm text-gray-500">{selectedUser?.is_online ? t('Online') : t('Offline')}</p>
+                                <h3 className="font-semibold text-gray-900 dark:text-slate-100">{selectedUser?.name || ''}</h3>
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{selectedUser?.is_online ? t('Online') : t('Offline')}</p>
                             </div>
                         </div>
                     </CardHeader>
@@ -868,7 +868,7 @@ export default function MessengerPage() {
                             >
                                 {isLoadingMessages && currentPage > 1 && (
                                     <div className="flex justify-center py-3 mb-2">
-                                        <div className="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full animate-pulse">
+                                        <div className="text-xs text-gray-500 dark:text-slate-400 bg-gray-100 dark:bg-white/5 px-3 py-1 rounded-full animate-pulse">
                                             {t('Loading messages...')}
                                         </div>
                                     </div>
@@ -884,19 +884,19 @@ export default function MessengerPage() {
                                                             variant="ghost"
                                                             size="sm"
                                                             onClick={() => setOpenDropdown(openDropdown === message.id ? null : message.id)}
-                                                            className="h-6 w-6 p-0 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                                            className="h-6 w-6 p-0 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-white/5"
                                                         >
                                                             <MoreVertical className="h-4 w-4" />
                                                         </Button>
                                                         {openDropdown === message.id && (
-                                                            <div className="absolute left-0 top-7 bg-white shadow-xl rounded-lg py-2 min-w-[140px] z-20 border">
+                                                            <div className="absolute left-0 top-7 bg-white dark:bg-card shadow-xl rounded-lg py-2 min-w-[140px] z-20 border">
                                                                 {auth.user?.permissions?.includes('delete-messages') && (
                                                                     <button
                                                                         onClick={() => {
                                                                             handleDeleteMessage(message.id);
                                                                             setOpenDropdown(null);
                                                                         }}
-                                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
+                                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-3 transition-colors"
                                                                     >
                                                                         <Trash2 className="h-4 w-4 text-red-500" /> {t('Delete')}
                                                                     </button>
@@ -910,7 +910,7 @@ export default function MessengerPage() {
                                                         className={`relative px-3 py-2 rounded-lg shadow-sm ${
                                                             isOwnMessage
                                                                 ? 'bg-primary text-white rounded-br-sm'
-                                                                : 'bg-white text-gray-900 border rounded-bl-sm'
+                                                                : 'bg-white dark:bg-card text-gray-900 dark:text-slate-100 border rounded-bl-sm'
                                                         }`}
                                                         onDoubleClick={() => isOwnMessage && handleEditMessage(message)}
                                                     >
@@ -941,7 +941,7 @@ export default function MessengerPage() {
                                                             )}
                                                         <div className="flex items-center justify-end gap-1 mt-1">
                                                             <span className={`text-xs ${
-                                                                isOwnMessage ? 'text-primary-100' : 'text-gray-500'
+                                                                isOwnMessage ? 'text-primary-100' : 'text-gray-500 dark:text-slate-400'
                                                             }`}>
                                                                 {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                             </span>
@@ -961,19 +961,19 @@ export default function MessengerPage() {
                                                             variant="ghost"
                                                             size="sm"
                                                             onClick={() => setOpenDropdown(openDropdown === message.id ? null : message.id)}
-                                                            className="h-6 w-6 p-0 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                                            className="h-6 w-6 p-0 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-slate-300 hover:bg-gray-100 dark:hover:bg-white/5"
                                                         >
                                                             <MoreVertical className="h-4 w-4" />
                                                         </Button>
                                                         {openDropdown === message.id && (
-                                                            <div className="absolute right-0 top-7 bg-white shadow-xl rounded-lg py-2 min-w-[140px] z-20 border">
+                                                            <div className="absolute right-0 top-7 bg-white dark:bg-card shadow-xl rounded-lg py-2 min-w-[140px] z-20 border">
                                                                 {isOwnMessage && auth.user?.permissions?.includes('edit-messages') && (
                                                                     <button
                                                                         onClick={() => {
                                                                             handleEditMessage(message);
                                                                             setOpenDropdown(null);
                                                                         }}
-                                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+                                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/5 flex items-center gap-3 transition-colors"
                                                                     >
                                                                         <Edit className="h-4 w-4 text-blue-500" /> {t('Edit')}
                                                                     </button>
@@ -984,7 +984,7 @@ export default function MessengerPage() {
                                                                             handleDeleteMessage(message.id);
                                                                             setOpenDropdown(null);
                                                                         }}
-                                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
+                                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-3 transition-colors"
                                                                     >
                                                                         <Trash2 className="h-4 w-4 text-red-500" /> {t('Delete')}
                                                                     </button>
@@ -996,7 +996,7 @@ export default function MessengerPage() {
                                             </div>
                                         );
                                     }) : (
-                                        <div className="flex items-center justify-center h-full text-gray-500">
+                                        <div className="flex items-center justify-center h-full text-gray-500 dark:text-slate-400">
                                             <p>{t('No messages yet. Start the conversation!')}</p>
                                         </div>
                                     )}
@@ -1017,7 +1017,7 @@ export default function MessengerPage() {
                                             <div className="relative flex-1">
                                                 <div className="relative">
                                                     {selectedFile && (
-                                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-gray-100 rounded px-2 py-1 z-10">
+                                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-gray-100 dark:bg-white/5 rounded px-2 py-1 z-10">
                                                             <span className="text-xs">{getFileIcon(selectedFile.name)}</span>
                                                             <span className="text-xs font-medium truncate max-w-20">{selectedFile.name}</span>
                                                             <Button
@@ -1045,7 +1045,7 @@ export default function MessengerPage() {
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                                        className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
+                                                        className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
                                                     >
                                                         <Smile className="h-4 w-4" />
                                                     </Button>
@@ -1054,7 +1054,7 @@ export default function MessengerPage() {
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => fileInputRef.current?.click()}
-                                                        className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
+                                                        className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600 dark:hover:text-slate-300"
                                                     >
                                                         <Paperclip className="h-4 w-4" />
                                                     </Button>
@@ -1083,12 +1083,12 @@ export default function MessengerPage() {
                             </div>
                         </div>
                         <div className={`flex-1 flex items-center justify-center ${selectedUser ? 'hidden' : ''}`}>
-                            <div className="text-center text-gray-500">
+                            <div className="text-center text-gray-500 dark:text-slate-400">
                                 <div className="p-6 bg-primary/5 rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center">
                                     <MessageCircle className="h-12 w-12 text-primary/60" />
                                 </div>
-                                <h3 className="text-xl font-semibold text-gray-900 mb-2">{t('Select a conversation')}</h3>
-                                <p className="text-gray-500">{t('Choose a user from the list to start messaging')}</p>
+                                <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{t('Select a conversation')}</h3>
+                                <p className="text-gray-500 dark:text-slate-400">{t('Choose a user from the list to start messaging')}</p>
                             </div>
                         </div>
                     </CardContent>

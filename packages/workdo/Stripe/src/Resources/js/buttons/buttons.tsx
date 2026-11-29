@@ -78,14 +78,14 @@ export const beautySpaPayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             component: (
                 <Label htmlFor="stripe-beauty-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[#df9896] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[#df9896] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-beauty-payment" />
@@ -111,13 +111,13 @@ export const lmsPayment = (data?: any) => {
             dataUrl: route('lms.payment.stripe.store', { userSlug: userSlug }),
             onFormSubmit: data?.onFormSubmit,
             component: (
-                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 rounded-lg w-full hover:border-blue-300 transition-colors cursor-pointer">
+                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 dark:border-white/10 rounded-lg w-full hover:border-blue-300 dark:hover:border-blue-800/60 transition-colors cursor-pointer">
                     <RadioGroupItem value="stripe" id="stripe-lms" />
                     <Label htmlFor="stripe-lms" className="cursor-pointer flex items-center space-x-3 flex-1">
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                         <div>
-                            <div className="font-medium text-gray-900">{t('Credit/Debit Card')}</div>
-                            <div className="text-sm text-gray-500">{t('Pay securely with Stripe')}</div>
+                            <div className="font-medium text-gray-900 dark:text-slate-100">{t('Credit/Debit Card')}</div>
+                            <div className="text-sm text-gray-500 dark:text-slate-400">{t('Pay securely with Stripe')}</div>
                         </div>
                     </Label>
                 </div>
@@ -140,12 +140,12 @@ export const parkingPayment = (data?: any) => {
             dataUrl: route('parking.payment.stripe.store', { userSlug: userSlug }),
             onFormSubmit: data?.onFormSubmit,
             component: (
-                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-600 transition-colors">
+                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 dark:border-white/10 rounded-lg cursor-pointer hover:border-teal-600 transition-colors">
                     <RadioGroupItem value="stripe" id="stripe-parking" />
                     <Label htmlFor="stripe-parking" className="cursor-pointer flex items-center space-x-3 flex-1">
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                         <div>
-                            <div className="font-medium text-gray-900">{t('Stripe')}</div>
+                            <div className="font-medium text-gray-900 dark:text-slate-100">{t('Stripe')}</div>
                         </div>
                     </Label>
                 </div>
@@ -168,14 +168,14 @@ export const laundryPayment = (data?: any) => {
             dataUrl: route('laundry.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-laundry-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-primary cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-primary cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-laundry-payment" />
@@ -210,11 +210,11 @@ export const eventsPayment = (data?: any) => {
                         onChange={() => data?.onMethodChange?.('stripe')}
                         required
                     />
-                    <div className={`p-4 border-2 rounded-lg transition-all hover:border-red-200 flex items-center ${isSelected ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                    <div className={`p-4 border-2 rounded-lg transition-all hover:border-red-200 dark:hover:border-red-800/60 flex items-center ${isSelected ? 'border-red-500 bg-red-50 dark:bg-red-950/40' : 'border-gray-200 dark:border-white/10'
                         }`}>
-                        <div className={`w-4 h-4 rounded-full border-2 mr-3 flex-shrink-0 ${isSelected ? 'border-red-500 bg-red-500' : 'border-gray-300'
+                        <div className={`w-4 h-4 rounded-full border-2 mr-3 flex-shrink-0 ${isSelected ? 'border-red-500 bg-red-500' : 'border-gray-300 dark:border-white/10'
                             }`}>
-                            {isSelected && <div className="w-2 h-2 bg-white rounded-full m-auto mt-0.5"></div>}
+                            {isSelected && <div className="w-2 h-2 bg-white dark:bg-card rounded-full m-auto mt-0.5"></div>}
                         </div>
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8  mr-3" />
                         <span className="font-semibold">{t('Stripe')}</span>
@@ -241,8 +241,8 @@ export const holidayzPayment = (data?: any) => {
                 <div className="flex items-center space-x-3">
                     <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                     <div>
-                        <div className="font-medium text-gray-900">{t('Credit/Debit Card')}</div>
-                        <div className="text-sm text-gray-500">{t('Pay securely with Stripe')}</div>
+                        <div className="font-medium text-gray-900 dark:text-slate-100">{t('Credit/Debit Card')}</div>
+                        <div className="text-sm text-gray-500 dark:text-slate-400">{t('Pay securely with Stripe')}</div>
                     </div>
                 </div>
             )
@@ -262,13 +262,13 @@ export const facilitiesPayment = (data?: any) => {
             dataUrl: route('facilities.payment.stripe.store', { userSlug: userSlug }),
             onFormSubmit: data?.onFormSubmit,
             component: (
-                <div className="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-blue-300 transition-colors cursor-pointer">
+                <div className="flex items-center space-x-3 p-4 border-2 border-gray-200 dark:border-white/10 rounded-lg hover:border-blue-300 dark:hover:border-blue-800/60 transition-colors cursor-pointer">
                     <RadioGroupItem value="stripe" id="stripe-facilities" />
                     <Label htmlFor="stripe-facilities" className="cursor-pointer flex items-center space-x-3 flex-1">
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                         <div>
-                            <div className="font-medium text-gray-900">{t('Credit/Debit Card')}</div>
-                            <div className="text-sm text-gray-500">{t('Pay securely with Stripe')}</div>
+                            <div className="font-medium text-gray-900 dark:text-slate-100">{t('Credit/Debit Card')}</div>
+                            <div className="text-sm text-gray-500 dark:text-slate-400">{t('Pay securely with Stripe')}</div>
                         </div>
                     </Label>
                 </div>
@@ -291,14 +291,14 @@ export const vehicleBookingPayment = (data?: any) => {
             dataUrl: route('vehicle-booking.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-vehicle-booking-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-yellow-500 cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-yellow-500 cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-vehicle-booking-payment" />
@@ -321,14 +321,14 @@ export const movieShowPayment = (data?: any) => {
             dataUrl: route('movie-booking.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-movie-show-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-primary cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-primary cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-movie-show-payment" />
@@ -374,13 +374,13 @@ export const coworkingSpacePayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             paymentType: paymentType,
             component: (
-                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 rounded-lg w-full hover:border-blue-300 transition-colors cursor-pointer">
+                <div className="flex items-center space-x-3 p-3 border-2 border-gray-200 dark:border-white/10 rounded-lg w-full hover:border-blue-300 dark:hover:border-blue-800/60 transition-colors cursor-pointer">
                     <RadioGroupItem value="stripe" id="stripe-coworking" />
                     <Label htmlFor="stripe-coworking" className="cursor-pointer flex items-center space-x-3 flex-1">
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                         <div>
                             <div className="font-medium text-white-900">{t('Credit/Debit Card')}</div>
-                            <div className="text-sm text-gray-500">{t('Pay securely with Stripe')}</div>
+                            <div className="text-sm text-gray-500 dark:text-slate-400">{t('Pay securely with Stripe')}</div>
                         </div>
                     </Label>
                 </div>
@@ -405,14 +405,14 @@ export const sportsClubPayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             component: (
                 <Label htmlFor="stripe-sports-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[#4FAF5F] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[#4FAF5F] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-sports-payment" />
@@ -440,14 +440,14 @@ export const sportsClubPlanPayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             component: (
                 <Label htmlFor="stripe-sports-plan-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[#4FAF5F] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[#4FAF5F] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-sports-plan-payment" />
@@ -475,7 +475,7 @@ export const influencerMarketingPayment = (data?: any) => {
             component: (
                 <>
                     <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
-                    <span className="text-sm font-medium text-slate-700">{t('Stripe')}</span>
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('Stripe')}</span>
                 </>
             )
         }];
@@ -494,14 +494,14 @@ export const waterParkPayment = (data?: any) => {
             dataUrl: route('water-park.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-water-park-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-sky-500 cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-sky-500 cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-water-park-payment" />
@@ -528,10 +528,10 @@ export const tvStudioPayment = (data?: any) => {
                         type="radio"
                         name="payment"
                         value="stripe"
-                        className="text-red-600"
+                        className="text-red-600 dark:text-red-300"
                     />
                     <span className="mx-3 text-white">{t('Stripe')}</span>
-                    <div className="ml-auto w-12 h-8 rounded overflow-hidden bg-white flex items-center justify-center">
+                    <div className="ml-auto w-12 h-8 rounded overflow-hidden bg-white dark:bg-card flex items-center justify-center">
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-6 w-6 object-contain" />
                     </div>
                 </label>
@@ -554,7 +554,7 @@ export const artShowcasePayment = (data?: any) => {
                 <div className="flex items-center space-x-3 flex-1">
                     <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                     <div>
-                        <div className="font-medium text-gray-900">{t('Stripe')}</div>
+                        <div className="font-medium text-gray-900 dark:text-slate-100">{t('Stripe')}</div>
                     </div>
                 </div>
             )
@@ -574,14 +574,14 @@ export const tattooStudioPayment = (data?: any) => {
             dataUrl: route('tattoo-studio.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-tattoo-studio-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-blue-500 cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-blue-500 cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-tattoo-studio-payment" />
@@ -615,11 +615,11 @@ export const photoStudioPayment = (data?: any) => {
                         checked={isSelected}
                         onChange={() => data?.onMethodChange?.('stripe')}
                     />
-                    <div className={`p-4 border-2 rounded-none transition-all flex items-center gap-3 ${isSelected ? 'border-[#674B2F] bg-[#674B2F]/5' : 'border-gray-300'
+                    <div className={`p-4 border-2 rounded-none transition-all flex items-center gap-3 ${isSelected ? 'border-[#674B2F] bg-[#674B2F]/5' : 'border-gray-300 dark:border-white/10'
                         }`}>
-                        <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${isSelected ? 'border-[#674B2F] bg-[#674B2F]' : 'border-gray-300'
+                        <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${isSelected ? 'border-[#674B2F] bg-[#674B2F]' : 'border-gray-300 dark:border-white/10'
                             }`}>
-                            {isSelected && <div className="w-2 h-2 bg-white rounded-full m-auto mt-0.5"></div>}
+                            {isSelected && <div className="w-2 h-2 bg-white dark:bg-card rounded-full m-auto mt-0.5"></div>}
                         </div>
                         <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                         <span className="font-medium">{t('Stripe')}</span>
@@ -644,7 +644,7 @@ export const ebookPayment = (data?: any) => {
             component: (
                 <>
                     <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
-                    <span className="text-sm font-medium text-slate-700">{t('Stripe')}</span>
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('Stripe')}</span>
                 </>
             )
         }];
@@ -666,8 +666,8 @@ export const yogaClassesPayment = (data?: any) => {
                 <div className="flex items-center space-x-3 flex-1">
                     <img src={getPackageFavicon('Stripe')} alt="Stripe" className="h-8 w-8" />
                     <div>
-                        <div className="font-medium text-gray-900">{t('Credit/Debit Card')}</div>
-                        <div className="text-sm text-gray-500">{t('Pay securely with Stripe')}</div>
+                        <div className="font-medium text-gray-900 dark:text-slate-100">{t('Credit/Debit Card')}</div>
+                        <div className="text-sm text-gray-500 dark:text-slate-400">{t('Pay securely with Stripe')}</div>
                     </div>
                 </div>
             )
@@ -689,14 +689,14 @@ export const hairCareStudioPayment = (data?: any) => {
             dataUrl: route('hair-care-studio.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-hair-care-studio-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[#C58154] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[#C58154] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-hair-care-studio-payment" />
@@ -720,14 +720,14 @@ export const petCarePayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             component: (
                 <Label htmlFor="stripe-pet-care-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[#df9896] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[#df9896] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-pet-care-payment" />
@@ -750,14 +750,14 @@ export const boutiqueStudioPayment = (data?: any) => {
             dataUrl: route('boutique-studio.payment.stripe.store', { userSlug: userSlug }),
             component: (
                 <Label htmlFor="stripe-boutique-studio-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-[var(--primary-color)] cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-[var(--primary-color)] cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>
-                                <h5 className="text-base font-medium text-gray-800">{t('Stripe')}</h5>
+                                <h5 className="text-base font-medium text-gray-800 dark:text-slate-100">{t('Stripe')}</h5>
                             </div>
                         </div>
                         <RadioGroupItem value="stripe" id="stripe-boutique-studio-payment" />
@@ -783,10 +783,10 @@ export const investmentSystemPayment = (data?: any) => {
             onFormSubmit: data?.onFormSubmit,
             component: (
                 <Label htmlFor="stripe-investment-payment"
-                    className="block border border-gray-200 rounded-lg p-4 hover:border-blue-500 cursor-pointer transition-all duration-200">
+                    className="block border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:border-blue-500 cursor-pointer transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white border">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-card border">
                                 <img src={getPackageFavicon('Stripe')} alt="Stripe Logo" className="object-contain w-full h-full" />
                             </div>
                             <div>

@@ -35,7 +35,7 @@ export default function ReceiptModal({ isOpen, onClose, completedSale, globalSet
         <Dialog open={isOpen} onOpenChange={onClose}>
                 <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto backdrop-blur-none">
                     <DialogHeader className="no-print">
-                        <DialogTitle className="flex items-center justify-center text-green-600">
+                        <DialogTitle className="flex items-center justify-center text-green-600 dark:text-green-300">
                             <CheckCircle className="h-6 w-6 mr-2" />
                             {t('Sale Completed Successfully!')}
                         </DialogTitle>
@@ -43,13 +43,13 @@ export default function ReceiptModal({ isOpen, onClose, completedSale, globalSet
 
                     <div className="space-y-4">
                         {/* Success Message */}
-                        <div className="text-center bg-green-50 p-4 rounded-lg no-print">
-                            <p className="text-green-800 font-medium">{t('Your transaction has been processed successfully.')}</p>
-                            <p className="text-green-600 text-sm mt-1">{t('Receipt Number')}: {completedSale.pos_number}</p>
+                        <div className="text-center bg-green-50 dark:bg-green-950/40 p-4 rounded-lg no-print">
+                            <p className="text-green-800 dark:text-green-300 font-medium">{t('Your transaction has been processed successfully.')}</p>
+                            <p className="text-green-600 dark:text-green-300 text-sm mt-1">{t('Receipt Number')}: {completedSale.pos_number}</p>
                         </div>
 
                         {/* Thermal Receipt Preview */}
-                        <div ref={receiptRef} className="mx-auto w-72 bg-white border border-gray-200 shadow-lg font-mono text-xs leading-tight print-area print-receipt">
+                        <div ref={receiptRef} className="mx-auto w-72 bg-white dark:bg-card border border-gray-200 dark:border-white/10 shadow-lg font-mono text-xs leading-tight print-area print-receipt">
                             <div className="p-3">
                                 {/* Header */}
                                 <div className="text-center mb-3">
@@ -103,7 +103,7 @@ export default function ReceiptModal({ isOpen, onClose, completedSale, globalSet
                                             taxDisplay = '-';
                                         }
                                         return (
-                                            <div key={item.id} className="mb-3 pb-2 border-b border-dotted border-gray-300">
+                                            <div key={item.id} className="mb-3 pb-2 border-b border-dotted border-gray-300 dark:border-white/10">
                                                 <div className="font-bold text-sm mb-1 truncate">{item.name}</div>
                                                 <div className="space-y-0.5 text-xs">
                                                     <div className="flex justify-between">

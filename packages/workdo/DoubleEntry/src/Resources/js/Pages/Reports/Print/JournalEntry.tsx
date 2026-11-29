@@ -70,26 +70,26 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Journal Entry Report')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="report-container bg-white max-w-6xl mx-auto p-8">
+            <div className="report-container bg-white dark:bg-card max-w-6xl mx-auto p-8">
                 <div className="border-b-2 border-gray-800 pb-6 mb-8">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                            <div className="text-sm text-gray-600 space-y-0.5">
+                            <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                            <div className="text-sm text-gray-600 dark:text-slate-300 space-y-0.5">
                                 {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
                                 {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (
                                     <p>
@@ -100,25 +100,25 @@ export default function Print() {
                             </div>
                         </div>
                         <div className="text-right">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-3">{t('JOURNAL ENTRY REPORT')}</h2>
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-3">{t('JOURNAL ENTRY REPORT')}</h2>
                             {filters.from_date && filters.to_date && (
-                                <p className="text-sm text-gray-600">{formatDate(filters.from_date)} {t('to')} {formatDate(filters.to_date)}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300">{formatDate(filters.from_date)} {t('to')} {formatDate(filters.to_date)}</p>
                             )}
                         </div>
                     </div>
                 </div>
 
                 {data.map((entry) => (
-                    <div key={entry.id} className="mb-6 border border-gray-300 p-4 page-break-inside-avoid">
-                        <div className="flex justify-between mb-3 pb-2 border-b border-gray-200">
+                    <div key={entry.id} className="mb-6 border border-gray-300 dark:border-white/10 p-4 page-break-inside-avoid">
+                        <div className="flex justify-between mb-3 pb-2 border-b border-gray-200 dark:border-white/10">
                             <div>
                                 <p className="font-bold text-base">{entry.journal_number}</p>
-                                <p className="text-sm text-gray-600">{formatDate(entry.date)} | {entry.reference_type}</p>
-                                <p className="text-sm text-gray-700">{entry.description}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300">{formatDate(entry.date)} | {entry.reference_type}</p>
+                                <p className="text-sm text-gray-700 dark:text-slate-300">{entry.description}</p>
                             </div>
                             <div className="text-right">
                                 <p className="text-sm font-semibold">{entry.status === 'posted' ? t('Posted') : entry.status === 'reversed' ? t('Reversed') : t('Draft')}</p>
-                                {!entry.is_balanced && <p className="text-sm text-red-600 font-semibold">{t('Unbalanced')}</p>}
+                                {!entry.is_balanced && <p className="text-sm text-red-600 dark:text-red-300 font-semibold">{t('Unbalanced')}</p>}
                             </div>
                         </div>
                         <table className="w-full border-collapse">
@@ -133,7 +133,7 @@ export default function Print() {
                             </thead>
                             <tbody>
                                 {entry.items.map((item, idx) => (
-                                    <tr key={idx} className="border-b border-gray-200">
+                                    <tr key={idx} className="border-b border-gray-200 dark:border-white/10">
                                         <td className="py-2 px-2 text-sm">{item.account_code}</td>
                                         <td className="py-2 px-2 text-sm">{item.account_name}</td>
                                         <td className="py-2 px-2 text-sm break-words">{item.description}</td>
@@ -155,7 +155,7 @@ export default function Print() {
                     </div>
                 ))}
 
-                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600">
+                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600 dark:text-slate-300">
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>
                 </div>
             </div>

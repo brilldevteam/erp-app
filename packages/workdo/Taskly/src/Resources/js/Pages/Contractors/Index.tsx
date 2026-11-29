@@ -59,7 +59,7 @@ export default function Index() {
         <div className="flex justify-end gap-1">
             {auth.user.permissions.includes('edit-project-contractors') && (
                 <Button variant="ghost" size="icon" onClick={() => setModal({ open: true, contract })} aria-label={t('Edit')}>
-                    <Edit className="h-4 w-4 text-blue-600" />
+                    <Edit className="h-4 w-4 text-blue-600 dark:text-blue-300" />
                 </Button>
             )}
             {auth.user.permissions.includes('delete-project-contractors') && (

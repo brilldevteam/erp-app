@@ -188,9 +188,9 @@ export default function AIAssistantSettings({ userSettings = {}, auth }: AIAssis
                                 disabled={!canEdit || aiSettings.clear_ai_api_key}
                             >
                                 {showApiKey ? (
-                                    <EyeOff className="h-4 w-4 text-gray-500" />
+                                    <EyeOff className="h-4 w-4 text-gray-500 dark:text-slate-400" />
                                 ) : (
-                                    <Eye className="h-4 w-4 text-gray-500" />
+                                    <Eye className="h-4 w-4 text-gray-500 dark:text-slate-400" />
                                 )}
                             </Button>
                             </div>

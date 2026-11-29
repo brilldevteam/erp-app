@@ -108,8 +108,8 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                     </Select>
                     <InputError message={errors.holiday_type_id} />
                     {holidayTypes?.length === 0 && auth?.user?.permissions?.includes('create-holiday-types') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create holiday type here.')} <button type="button" onClick={() => router.get(route('hrm.holiday-types.index'))} className="text-blue-600 hover:underline">{t('Create holiday type')}</button>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create holiday type here.')} <button type="button" onClick={() => router.get(route('hrm.holiday-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create holiday type')}</button>
                         </p>
                     )}
                 </div>

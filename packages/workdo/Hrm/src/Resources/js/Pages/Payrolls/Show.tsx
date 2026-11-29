@@ -103,10 +103,10 @@ export default function Show() {
 
     const getStatusColor = (status: string) => {
         const colors = {
-            draft: 'bg-yellow-100 text-yellow-800',
-            processing: 'bg-blue-100 text-blue-800',
-            completed: 'bg-green-100 text-green-800',
-            cancelled: 'bg-red-100 text-red-800'
+            draft: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            processing: 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300',
+            completed: 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            cancelled: 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
         };
         return colors[status as keyof typeof colors] || colors.draft;
     };
@@ -118,7 +118,7 @@ export default function Show() {
             render: (_: any, entry: PayrollEntry) => (
                 <div>
                     <div className="font-medium">{entry.employee?.user?.name || entry.employee?.name}</div>
-                    <div className="text-sm text-gray-500">{entry.employee?.user?.email || entry.employee?.email}</div>
+                    <div className="text-sm text-gray-500 dark:text-slate-400">{entry.employee?.user?.email || entry.employee?.email}</div>
                 </div>
             )
         },
@@ -156,14 +156,14 @@ export default function Show() {
             key: 'gross_pay',
             header: t('Gross Pay'),
             render: (value: number) => (
-                <span className="font-medium text-green-600">{formatCurrency(value)}</span>
+                <span className="font-medium text-green-600 dark:text-green-300">{formatCurrency(value)}</span>
             )
         },
         {
             key: 'net_pay',
             header: t('Net Pay'),
             render: (value: number) => (
-                <span className="font-bold text-blue-600">{formatCurrency(value)}</span>
+                <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(value)}</span>
             )
         },
         {
@@ -171,8 +171,8 @@ export default function Show() {
             header: t('Status'),
             render: (value: string) => {
                 const statusColors = {
-                    'paid': 'bg-green-100 text-green-800',
-                    'unpaid': 'bg-red-100 text-red-800'
+                    'paid': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+                    'unpaid': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 };
                 return (
                     <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value as keyof typeof statusColors] || statusColors.unpaid}`}>
@@ -190,7 +190,7 @@ export default function Show() {
                         {auth.user?.permissions?.includes('pay-payslip') && entry.status !== 'paid' && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => handlePayment(entry.id)} className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
+                                    <Button variant="ghost" size="sm" onClick={() => handlePayment(entry.id)} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
                                         <CreditCard className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -202,7 +202,7 @@ export default function Show() {
                         {auth.user?.permissions?.includes('download-payslip') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => window.open(route('hrm.payroll-entries.print', entry.id) + '?download=pdf', '_blank')} className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
+                                    <Button variant="ghost" size="sm" onClick={() => window.open(route('hrm.payroll-entries.print', entry.id) + '?download=pdf', '_blank')} className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300">
                                         <Download className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -214,7 +214,7 @@ export default function Show() {
                         {auth.user?.permissions?.includes('view-payslip') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openPayslipModal(entry)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openPayslipModal(entry)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -226,7 +226,7 @@ export default function Show() {
                         {auth.user?.permissions?.includes('delete-payslip') && entry.status !== 'paid' && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(entry.id)} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(entry.id)} className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300">
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -263,14 +263,14 @@ export default function Show() {
                                     <Calculator className="h-6 w-6 text-primary" />
                                 </div>
                                 <div>
-                                    <CardTitle className="text-1xl font-bold text-gray-900">{payroll.title}</CardTitle>
+                                    <CardTitle className="text-1xl font-bold text-gray-900 dark:text-slate-100">{payroll.title}</CardTitle>
                                     <div className="flex items-center gap-6 mt-2">
-                                        <p className="text-base text-gray-600">
+                                        <p className="text-base text-gray-600 dark:text-slate-300">
                                             {formatDate(payroll.pay_period_start)} - {formatDate(payroll.pay_period_end)}
                                         </p>
-                                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                                        <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-slate-300">
                                             <div className="flex items-center gap-2">
-                                                <Calendar className="h-4 w-4 text-gray-500" />
+                                                <Calendar className="h-4 w-4 text-gray-500 dark:text-slate-400" />
                                                 <span className="font-medium">{t('Pay Date')}:</span>
                                                 <span>{formatDate(payroll.pay_date)}</span>
                                             </div>
@@ -283,11 +283,11 @@ export default function Show() {
                                 </div>
                             </div>
                             <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                                payroll.status === 'draft' ? 'bg-yellow-100 text-yellow-800' :
-                                payroll.status === 'processing' ? 'bg-blue-100 text-blue-800' :
-                                payroll.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                payroll.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                                'bg-yellow-100 text-yellow-800'
+                                payroll.status === 'draft' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                payroll.status === 'processing' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                payroll.status === 'completed' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                payroll.status === 'cancelled' ? 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300' :
+                                'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300'
                             }`}>
                                 {t(payroll.status?.charAt(0).toUpperCase() + payroll.status?.slice(1) || 'Draft')}
                             </span>
@@ -295,40 +295,40 @@ export default function Show() {
                     </CardHeader>
                     <CardContent className="pt-0">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                            <div className="flex items-center gap-4 p-5 bg-blue-50 rounded-xl border border-blue-100">
-                                <div className="p-2 bg-blue-100 rounded-lg">
-                                    <Users className="h-6 w-6 text-blue-600" />
+                            <div className="flex items-center gap-4 p-5 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-100 dark:border-blue-800/60">
+                                <div className="p-2 bg-blue-100 dark:bg-blue-950/40 rounded-lg">
+                                    <Users className="h-6 w-6 text-blue-600 dark:text-blue-300" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Employees')}</p>
-                                    <p className="text-2xl font-bold text-blue-600">{payroll.employee_count}</p>
+                                    <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Employees')}</p>
+                                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-300">{payroll.employee_count}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 p-5 bg-green-50 rounded-xl border border-green-100">
-                                <div className="p-2 bg-green-100 rounded-lg">
-                                    <DollarSign className="h-6 w-6 text-green-600" />
+                            <div className="flex items-center gap-4 p-5 bg-green-50 dark:bg-green-950/40 rounded-xl border border-green-100 dark:border-green-800/60">
+                                <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-lg">
+                                    <DollarSign className="h-6 w-6 text-green-600 dark:text-green-300" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Gross Pay')}</p>
-                                    <p className="text-2xl font-bold text-green-600">{formatCurrency(payroll.total_gross_pay)}</p>
+                                    <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Gross Pay')}</p>
+                                    <p className="text-2xl font-bold text-green-600 dark:text-green-300">{formatCurrency(payroll.total_gross_pay)}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 p-5 bg-red-50 rounded-xl border border-red-100">
-                                <div className="p-2 bg-red-100 rounded-lg">
-                                    <DollarSign className="h-6 w-6 text-red-600" />
+                            <div className="flex items-center gap-4 p-5 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-100 dark:border-red-800/60">
+                                <div className="p-2 bg-red-100 dark:bg-red-950/40 rounded-lg">
+                                    <DollarSign className="h-6 w-6 text-red-600 dark:text-red-300" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Deductions')}</p>
-                                    <p className="text-2xl font-bold text-red-600">{formatCurrency(payroll.total_deductions)}</p>
+                                    <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Deductions')}</p>
+                                    <p className="text-2xl font-bold text-red-600 dark:text-red-300">{formatCurrency(payroll.total_deductions)}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 p-5 bg-purple-50 rounded-xl border border-purple-100">
-                                <div className="p-2 bg-purple-100 rounded-lg">
-                                    <DollarSign className="h-6 w-6 text-purple-600" />
+                            <div className="flex items-center gap-4 p-5 bg-purple-50 dark:bg-purple-950/40 rounded-xl border border-purple-100 dark:border-purple-800/60">
+                                <div className="p-2 bg-purple-100 dark:bg-purple-950/40 rounded-lg">
+                                    <DollarSign className="h-6 w-6 text-purple-600 dark:text-purple-300" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Net Pay')}</p>
-                                    <p className="text-2xl font-bold text-purple-600">{formatCurrency(payroll.total_net_pay)}</p>
+                                    <p className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Net Pay')}</p>
+                                    <p className="text-2xl font-bold text-purple-600 dark:text-purple-300">{formatCurrency(payroll.total_net_pay)}</p>
                                 </div>
                             </div>
                         </div>
@@ -340,12 +340,12 @@ export default function Show() {
                 <Card className="shadow-sm">
                     <CardHeader className="pb-6">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-gray-100 rounded-lg">
-                                <Users className="h-5 w-5 text-gray-600" />
+                            <div className="p-2 bg-gray-100 dark:bg-white/5 rounded-lg">
+                                <Users className="h-5 w-5 text-gray-600 dark:text-slate-300" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg font-semibold text-gray-900">{t('Employee Salary Details')}</CardTitle>
-                                <p className="text-sm text-gray-600 mt-1">{t('Detailed breakdown of employee salaries and deductions')}</p>
+                                <CardTitle className="text-lg font-semibold text-gray-900 dark:text-slate-100">{t('Employee Salary Details')}</CardTitle>
+                                <p className="text-sm text-gray-600 dark:text-slate-300 mt-1">{t('Detailed breakdown of employee salaries and deductions')}</p>
                             </div>
                         </div>
                     </CardHeader>
@@ -358,11 +358,11 @@ export default function Show() {
                                     className="rounded-none"
                                     emptyState={
                                         <div className="flex flex-col items-center justify-center py-16">
-                                            <div className="p-4 bg-gray-100 rounded-full mb-4">
+                                            <div className="p-4 bg-gray-100 dark:bg-white/5 rounded-full mb-4">
                                                 <Calculator className="h-12 w-12 text-gray-400" />
                                             </div>
-                                            <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('No Salary Data')}</h3>
-                                            <p className="text-gray-500 text-center max-w-md leading-relaxed">
+                                            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">{t('No Salary Data')}</h3>
+                                            <p className="text-gray-500 dark:text-slate-400 text-center max-w-md leading-relaxed">
                                                 {t('No employee salary data found for this payroll. Run the payroll process to generate salary calculations.')}
                                             </p>
                                         </div>

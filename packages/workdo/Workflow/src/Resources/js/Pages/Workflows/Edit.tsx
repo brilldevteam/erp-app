@@ -295,7 +295,7 @@ export default function Edit() {
                         <CardContent>
                             <div className="space-y-4">
                                 {data.conditions.map((condition, index) => (
-                                    <Card key={index} className="border border-gray-200">
+                                    <Card key={index} className="border border-gray-200 dark:border-white/10">
                                         <CardContent className="p-4">
                                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                                 <div>
@@ -354,7 +354,7 @@ export default function Edit() {
                                                             onClick={() => removeCondition(index)}
                                                             variant="ghost"
                                                             size="sm"
-                                                            className="text-red-600 hover:text-red-700"
+                                                            className="text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
@@ -376,7 +376,7 @@ export default function Edit() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Card className="border border-gray-200">
+                            <Card className="border border-gray-200 dark:border-white/10">
                                 <CardContent className="p-4">
                                     <div className="space-y-4">
                                         <div>
@@ -393,15 +393,15 @@ export default function Edit() {
                                         </div>
 
                                         {data.actions.types && data.actions.types.map((actionType) => (
-                                            <div key={actionType} className="border rounded-lg p-4 bg-gray-50">
-                                                <h4 className="font-medium text-gray-900 mb-3">{actionType} {t('Configuration')}</h4>
+                                            <div key={actionType} className="border rounded-lg p-4 bg-gray-50 dark:bg-white/5">
+                                                <h4 className="font-medium text-gray-900 dark:text-slate-100 mb-3">{actionType} {t('Configuration')}</h4>
                                                 <ActionConfigField
                                                     actionType={actionType}
                                                     config={data.actions.configs?.[actionType] || {}}
                                                     onConfigChange={(field, value) => updateActionConfig(actionType, field, value)}
                                                 />
                                                 <div className="mt-4">
-                                                    <Label className="text-sm font-medium text-gray-700">{t('Message')}</Label>
+                                                    <Label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Message')}</Label>
                                                     <Textarea
                                                         value={data.actions.configs?.[actionType]?.message || ''}
                                                         onChange={(e) => updateActionConfig(actionType, 'message', e.target.value)}

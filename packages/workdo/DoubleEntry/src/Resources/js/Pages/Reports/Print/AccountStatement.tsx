@@ -74,26 +74,26 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Account Statement')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="report-container bg-white max-w-5xl mx-auto p-8">
+            <div className="report-container bg-white dark:bg-card max-w-5xl mx-auto p-8">
                 <div className="border-b-2 border-gray-800 pb-6 mb-8">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                            <div className="text-sm text-gray-600 space-y-0.5">
+                            <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-2">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                            <div className="text-sm text-gray-600 dark:text-slate-300 space-y-0.5">
                                 {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
                                 {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (
                                     <p>
@@ -104,12 +104,12 @@ export default function Print() {
                             </div>
                         </div>
                         <div className="text-right">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-3">{t('ACCOUNT STATEMENT')}</h2>
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-3">{t('ACCOUNT STATEMENT')}</h2>
                             {selectedAccount && (
-                                <div className="text-sm text-gray-700 space-y-1">
+                                <div className="text-sm text-gray-700 dark:text-slate-300 space-y-1">
                                     <p className="font-semibold text-base">{selectedAccount.account_code} - {selectedAccount.account_name}</p>
                                     {filters.from_date && filters.to_date && (
-                                        <p className="text-gray-600">{formatDate(filters.from_date)} {t('to')} {formatDate(filters.to_date)}</p>
+                                        <p className="text-gray-600 dark:text-slate-300">{formatDate(filters.from_date)} {t('to')} {formatDate(filters.to_date)}</p>
                                     )}
                                 </div>
                             )}
@@ -130,7 +130,7 @@ export default function Print() {
                     </thead>
                     <tbody>
                         {data.opening_balance !== 0 && (
-                            <tr className="border-b border-gray-300">
+                            <tr className="border-b border-gray-300 dark:border-white/10">
                                 <td colSpan={5} className="py-2 px-3 text-sm font-semibold">{t('Opening Balance')}</td>
                                 <td className="py-2 px-3 text-sm text-right font-semibold tabular-nums">
                                     {formatCurrency(data.opening_balance)}
@@ -138,7 +138,7 @@ export default function Print() {
                             </tr>
                         )}
                         {data.transactions.map((transaction) => (
-                            <tr key={transaction.id} className="border-b border-gray-200 page-break-inside-avoid">
+                            <tr key={transaction.id} className="border-b border-gray-200 dark:border-white/10 page-break-inside-avoid">
                                 <td className="py-2 px-3 text-sm whitespace-nowrap">{formatDate(transaction.date)}</td>
                                 <td className="py-2 px-3 text-sm break-words">{transaction.description}</td>
                                 <td className="py-2 px-3 text-sm">{transaction.reference_type}</td>
@@ -172,7 +172,7 @@ export default function Print() {
                     </tbody>
                 </table>
 
-                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600">
+                <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600 dark:text-slate-300">
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>
                 </div>
             </div>

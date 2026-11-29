@@ -136,7 +136,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openModal('edit', budgetAllocation)}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
@@ -198,7 +198,7 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -233,10 +233,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Budget')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Budget')}</label>
                                 <Select value={filters.budget_id} onValueChange={(value) => setFilters({...filters, budget_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Budget')} />
@@ -251,7 +251,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account')}</label>
                                 <Select value={filters.account_id} onValueChange={(value) => setFilters({...filters, account_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Account')} />
@@ -303,7 +303,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={budgetAllocations || { data: [], links: [], meta: {} }}
                         routeName="budget-planner.budget-allocations.index"

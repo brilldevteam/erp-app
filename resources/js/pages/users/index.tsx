@@ -121,9 +121,9 @@ export default function Index() {
     };
 
     const summaryCards = [
-        { label: t('Total users'), value: summary.total, icon: UsersIcon, tone: 'bg-blue-50 text-blue-600', valueTone: '' },
-        { label: t('Login enabled'), value: summary.enabled, icon: ShieldCheck, tone: 'bg-green-50 text-green-600', valueTone: '' },
-        { label: t('Login disabled'), value: summary.disabled, icon: ShieldOff, tone: 'bg-rose-50 text-rose-600', valueTone: '' },
+        { label: t('Total users'), value: summary.total, icon: UsersIcon, tone: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300', valueTone: '' },
+        { label: t('Login enabled'), value: summary.enabled, icon: ShieldCheck, tone: 'bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-300', valueTone: '' },
+        { label: t('Login disabled'), value: summary.disabled, icon: ShieldOff, tone: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300', valueTone: '' },
     ];
 
     const rowColumns = 'xl:grid-cols-[minmax(240px,1.3fr)_minmax(200px,1.1fr)_150px_140px_96px]';
@@ -187,12 +187,12 @@ export default function Index() {
                                     onChange={e => setSearch(e.target.value)}
                                     autoComplete="off"
                                     placeholder={t('Search users by name, email or mobile')}
-                                    className="h-10 border-slate-200 bg-slate-50/70 pl-10 pr-10 focus-visible:bg-background"
+                                    className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background"
                                 />
                                 {isSearching ? (
                                     <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" />
                                 ) : search && (
-                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 hover:text-foreground" aria-label={t('Clear search')}>
+                                    <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}>
                                         <X className="h-4 w-4" />
                                     </button>
                                 )}
@@ -200,7 +200,7 @@ export default function Index() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <label className="relative min-w-[160px] flex-1 sm:flex-none">
                                     <span className="sr-only">{t('Sort users')}</span>
-                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-background pl-3 pr-9 text-sm sm:w-44">
+                                    <select value={filters.sort || 'created_at'} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-44">
                                         {sorts.map(([value, label]) => <option key={value} value={value}>{`${t('Sort')}: ${t(label)}`}</option>)}
                                     </select>
                                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -217,7 +217,7 @@ export default function Index() {
                             </div>
                         </div>
 
-                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 px-4 py-2 sm:px-5" role="tablist" aria-label={t('User views')}>
+                        <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={t('User views')}>
                             {views.map(([value, label]) => (
                                 <button
                                     key={value}
@@ -232,7 +232,7 @@ export default function Index() {
                         </div>
 
                         {showAdvanced && (
-                            <div className="grid gap-3 border-t bg-slate-50/30 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_auto]">
+                            <div className="grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_auto]">
                                 {can('manage-roles') && (
                                     <div className="space-y-1.5">
                                         <span className="text-xs font-medium text-muted-foreground">{t('Role')}</span>
@@ -263,7 +263,7 @@ export default function Index() {
                 </Card>
 
                 <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
-                    <div className={`hidden gap-4 border-b bg-slate-50/70 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid ${rowColumns}`}>
+                    <div className={`hidden gap-4 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 xl:grid ${rowColumns}`}>
                         <span>{t('User')}</span>
                         <span>{t('Contact')}</span>
                         <span>{t('Role')}</span>
@@ -287,36 +287,36 @@ export default function Index() {
                                     tabIndex={0}
                                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openUser(user); } }}
                                     onClick={() => openUser(user)}
-                                    className={`group grid cursor-pointer gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:px-6 xl:py-4 ${rowColumns}`}
+                                    className={`group grid cursor-pointer gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:px-6 xl:py-4 ${rowColumns}`}
                                 >
                                     <div className="flex min-w-0 items-center gap-3.5">
                                         <span className="relative h-11 w-11 shrink-0">
                                             {user.avatar ? (
-                                                <img src={getImagePath(user.avatar)} alt={user.name} className="h-11 w-11 rounded-xl border border-blue-100 object-cover" />
+                                                <img src={getImagePath(user.avatar)} alt={user.name} className="h-11 w-11 rounded-xl border border-blue-100 dark:border-blue-800/60 object-cover" />
                                             ) : (
-                                                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-sm font-semibold text-blue-700">{user.name?.charAt(0).toUpperCase()}</span>
+                                                <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-sm font-semibold text-blue-700 dark:text-blue-300">{user.name?.charAt(0).toUpperCase()}</span>
                                             )}
                                             <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white ${user.is_online ? 'bg-green-500' : 'bg-gray-400'}`} title={user.is_online ? t('Online') : t('Offline')} />
                                         </span>
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold text-slate-900 group-hover:text-primary" title={user.name}>{user.name}</p>
-                                            <p className="mt-0.5 truncate text-xs text-slate-500">{user.is_online ? t('Online') : t('Offline')}</p>
+                                            <p className="truncate font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary" title={user.name}>{user.name}</p>
+                                            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{user.is_online ? t('Online') : t('Offline')}</p>
                                         </div>
                                     </div>
 
                                     <div className="min-w-0 text-sm">
-                                        <p className="truncate font-medium text-slate-700" title={email ?? undefined}>{email || t('No email')}</p>
-                                        <p className="mt-0.5 truncate text-xs text-slate-500">{user.mobile_no || t('No mobile')}</p>
+                                        <p className="truncate font-medium text-slate-700 dark:text-slate-300" title={email ?? undefined}>{email || t('No email')}</p>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{user.mobile_no || t('No mobile')}</p>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-3 text-sm xl:block">
-                                        <span className="text-slate-500 xl:hidden">{t('Role')}</span>
-                                        <span className="inline-flex max-w-full items-center truncate rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium capitalize text-blue-700">{displayRole(user)}</span>
+                                        <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Role')}</span>
+                                        <span className="inline-flex max-w-full items-center truncate rounded-full border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-medium capitalize text-blue-700 dark:text-blue-300">{displayRole(user)}</span>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-3 text-sm xl:block">
-                                        <span className="text-slate-500 xl:hidden">{t('Login')}</span>
-                                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${user.is_enable_login ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
+                                        <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Login')}</span>
+                                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${user.is_enable_login ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'}`}>
                                             <span className={`h-1.5 w-1.5 rounded-full ${user.is_enable_login ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                                             {user.is_enable_login ? t('Enabled') : t('Disabled')}
                                         </span>
@@ -343,7 +343,7 @@ export default function Index() {
                                                     {canDelete && (
                                                         <>
                                                             <DropdownMenuSeparator />
-                                                            <DropdownMenuItem className="text-rose-600 focus:text-rose-600" onClick={() => openDeleteDialog(user.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
+                                                            <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-600 dark:hover:text-rose-300" onClick={() => openDeleteDialog(user.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
                                                         </>
                                                     )}
                                                 </DropdownMenuContent>
@@ -370,7 +370,7 @@ export default function Index() {
                     </div>
 
                     {users.total > 0 && (
-                        <div className="border-t bg-slate-50/30 px-3">
+                        <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3">
                             <Pagination data={users} onPageChange={page => navigate({ page })} />
                         </div>
                     )}

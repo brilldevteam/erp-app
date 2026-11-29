@@ -7,26 +7,26 @@ interface FeaturesProps {
 
 const FEATURES_VARIANTS = {
     features1: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center max-w-3xl mx-auto',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center max-w-3xl mx-auto',
         grid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8',
         layout: 'grid'
     },
     features2: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         grid: 'space-y-8',
         layout: 'list'
     },
     features3: {
-        section: 'bg-white py-20',
+        section: 'bg-white dark:bg-card py-20',
         container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         grid: 'grid grid-cols-1 md:grid-cols-2 gap-8',
         layout: 'cards'
     },
@@ -39,10 +39,10 @@ const FEATURES_VARIANTS = {
         layout: 'split'
     },
     features5: {
-        section: 'bg-gray-50 py-20',
+        section: 'bg-gray-50 dark:bg-white/5 py-20',
         container: 'max-w-full px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 mb-16 text-center',
+        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
+        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
         grid: 'relative overflow-hidden',
         layout: 'carousel'
     }
@@ -94,25 +94,25 @@ export default function Features({ settings }: FeaturesProps) {
 
         if (config.layout === 'grid') {
             return (
-                <div key={index} className="text-center p-6 hover:bg-gray-50 rounded-lg transition-colors">
+                <div key={index} className="text-center p-6 hover:bg-gray-50 dark:hover:bg-white/5 rounded-lg transition-colors">
                     <div className="w-16 h-16 mx-auto mb-4 rounded-lg flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
                         <IconComponent className="h-8 w-8 text-white" />
                     </div>
-                    <h3 className="text-xl font-semibold text-slate-900 mb-3">{feature.title}</h3>
-                    <p className="text-slate-700">{feature.description}</p>
+                    <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-3">{feature.title}</h3>
+                    <p className="text-slate-700 dark:text-slate-300">{feature.description}</p>
                 </div>
             );
         }
 
         if (config.layout === 'list') {
             return (
-                <div key={index} className="flex items-start space-x-6 p-6 bg-white rounded-lg shadow-sm">
+                <div key={index} className="flex items-start space-x-6 p-6 bg-white dark:bg-card rounded-lg shadow-sm">
                     <div className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
                         <IconComponent className="h-6 w-6 text-white" />
                     </div>
                     <div>
-                        <h3 className="text-xl font-semibold text-slate-900 mb-2">{feature.title}</h3>
-                        <p className="text-slate-700">{feature.description}</p>
+                        <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">{feature.title}</h3>
+                        <p className="text-slate-700 dark:text-slate-300">{feature.description}</p>
                     </div>
                 </div>
             );
@@ -120,12 +120,12 @@ export default function Features({ settings }: FeaturesProps) {
 
         if (config.layout === 'cards') {
             return (
-                <div key={index} className="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                <div key={index} className="bg-white dark:bg-card p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
                     <div className="w-14 h-14 mb-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
                         <IconComponent className="h-7 w-7 text-white" />
                     </div>
-                    <h3 className="text-2xl font-semibold text-slate-900 mb-4">{feature.title}</h3>
-                    <p className="text-slate-700 text-lg">{feature.description}</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-slate-100 mb-4">{feature.title}</h3>
+                    <p className="text-slate-700 dark:text-slate-300 text-lg">{feature.description}</p>
                 </div>
             );
         }
@@ -147,12 +147,12 @@ export default function Features({ settings }: FeaturesProps) {
         if (config.layout === 'carousel') {
             return (
                 <div key={index} className="flex-shrink-0 w-80 mr-6 group">
-                    <div className="bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-100 hover:border-gray-200 transform hover:-translate-y-2 h-full">
+                    <div className="bg-white dark:bg-card p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-100 dark:border-white/10 hover:border-gray-200 dark:hover:border-white/10 transform hover:-translate-y-2 h-full">
                         <div className="w-16 h-16 mb-6 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300" style={{ backgroundColor: `${colors.primary}15` }}>
                             <IconComponent className="h-8 w-8" style={{ color: colors.primary }} />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-4 group-hover:text-gray-700 transition-colors">{feature.title}</h3>
-                        <p className="text-slate-700 leading-relaxed mb-6">{feature.description}</p>
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-4 group-hover:text-gray-700 dark:hover:text-slate-300 transition-colors">{feature.title}</h3>
+                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed mb-6">{feature.description}</p>
                         <div className="w-12 h-1 rounded-full transition-all duration-300" style={{ backgroundColor: colors.primary }}></div>
                     </div>
                 </div>
@@ -219,13 +219,13 @@ export default function Features({ settings }: FeaturesProps) {
                         </div>
                         <button
                             onClick={prevSlide}
-                            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 p-3 rounded-full shadow-xl transition-all hover:scale-110 z-10"
+                            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110 z-10"
                         >
                             <ChevronLeft className="w-6 h-6" />
                         </button>
                         <button
                             onClick={nextSlide}
-                            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 p-3 rounded-full shadow-xl transition-all hover:scale-110 z-10"
+                            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110 z-10"
                         >
                             <ChevronRight className="w-6 h-6" />
                         </button>

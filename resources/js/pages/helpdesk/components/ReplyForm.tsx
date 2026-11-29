@@ -62,7 +62,7 @@ export default function ReplyForm({ ticketId, onReplyAdded, disabled }: ReplyFor
 
 
     return (
-        <div className="border-t bg-gray-50/50 p-3">
+        <div className="border-t bg-gray-50/50 dark:bg-white/5 p-3">
             <div className="space-y-2">
                 <div className="relative">
                     <RichTextEditor
@@ -81,7 +81,7 @@ export default function ReplyForm({ ticketId, onReplyAdded, disabled }: ReplyFor
                 {files.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {files.map((file, index) => (
-                            <span key={`${file.name}-${index}`} className="inline-flex max-w-[240px] items-center gap-1 rounded bg-gray-200 px-2 py-1 text-xs">
+                            <span key={`${file.name}-${index}`} className="inline-flex max-w-[240px] items-center gap-1 rounded bg-gray-200 dark:bg-white/10 px-2 py-1 text-xs">
                                 <span className="truncate">{file.name}</span>
                                 <button type="button" aria-label={t('Remove attachment')} onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}>
                                     <X className="h-3 w-3" />
@@ -121,7 +121,7 @@ export default function ReplyForm({ ticketId, onReplyAdded, disabled }: ReplyFor
                                     disabled={disabled || isSubmitting}
                                     className="h-4 w-4"
                                 />
-                                <label htmlFor="is_internal" className="text-xs text-gray-600 cursor-pointer whitespace-nowrap">
+                                <label htmlFor="is_internal" className="text-xs text-gray-600 dark:text-slate-300 cursor-pointer whitespace-nowrap">
                                     {t('Internal')}
                                 </label>
                             </div>

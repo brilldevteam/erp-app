@@ -53,7 +53,7 @@ export default function View() {
                                 <div className="flex items-center gap-2">
                                     <p className="text-lg text-muted-foreground">#{quotation.quotation_number}</p>
                                     {quotation.revision_number > 1 && (
-                                        <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                                        <span className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 px-2 py-1 rounded-full">
                                             v{quotation.revision_number}
                                         </span>
                                     )}
@@ -108,7 +108,7 @@ export default function View() {
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(quotation.due_date) < new Date() ? 'text-red-600' : ''}>
+                                        <span className={new Date(quotation.due_date) < new Date() ? 'text-red-600 dark:text-red-300' : ''}>
                                             {formatDate(quotation.due_date)}
                                         </span>
                                     </div>
@@ -123,7 +123,7 @@ export default function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
+                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex justify-between items-center">
                                         <div className="flex flex-wrap gap-2">
                                             {auth.user?.permissions?.includes('print-quotations') && (
@@ -179,7 +179,7 @@ export default function View() {
 
                                         </div>
                                         <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(quotation.total_amount)}</div>
+                                            <div className="text-xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(quotation.total_amount)}</div>
                                             <div className="text-sm text-muted-foreground">{t('Quotation Amount')}</div>
                                         </div>
                                     </div>
@@ -269,7 +269,7 @@ export default function View() {
                                 {quotation.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">{t('Discount')}</span>
-                                        <span className="font-medium text-red-600">-{formatCurrency(quotation.discount_amount)}</span>
+                                        <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(quotation.discount_amount)}</span>
                                     </div>
                                 )}
                                 {quotation.tax_amount > 0 && (

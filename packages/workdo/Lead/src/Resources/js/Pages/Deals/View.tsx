@@ -28,37 +28,37 @@ export default function View({ deal }: ViewProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Deal Name')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.name || '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Deal Name')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.name || '-'}</p>
                     </div>
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Price')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.price ? `$${deal.price}` : '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Price')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.price ? `$${deal.price}` : '-'}</p>
                     </div>
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Phone')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.phone || '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Phone')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.phone || '-'}</p>
                     </div>
                 </div>
                 <div className="space-y-4">
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Pipeline')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.pipeline?.name || '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Pipeline')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.pipeline?.name || '-'}</p>
                     </div>
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Stage')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.stage?.name || '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Stage')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.stage?.name || '-'}</p>
                     </div>
                     <div>
-                        <h3 className="text-sm font-medium text-gray-500">{t('Status')}</h3>
-                        <p className="mt-1 text-sm text-gray-900">{deal.status || '-'}</p>
+                        <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Status')}</h3>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.status || '-'}</p>
                     </div>
                 </div>
             </div>
             {deal.notes && (
                 <div>
-                    <h3 className="text-sm font-medium text-gray-500">{t('Notes')}</h3>
-                    <div className="mt-1 text-sm text-gray-900" dangerouslySetInnerHTML={{ __html: deal.notes }} />
+                    <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Notes')}</h3>
+                    <div className="mt-1 text-sm text-gray-900 dark:text-slate-100" dangerouslySetInnerHTML={{ __html: deal.notes }} />
                 </div>
             )}
         </div>

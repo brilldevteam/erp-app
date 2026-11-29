@@ -248,7 +248,7 @@ export default function Show() {
                                     className="w-12 h-12 rounded-full object-cover"
                                 />
                             ) : (
-                                <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
+                                <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center">
                                     <UserIcon className="w-6 h-6 text-gray-400" />
                                 </div>
                             )}
@@ -261,9 +261,9 @@ export default function Show() {
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg">
-                            <div className="p-2 bg-green-100 rounded-lg">
-                                <DollarSign className="h-6 w-6 text-green-600" />
+                        <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-950/40 rounded-lg">
+                            <div className="p-2 bg-green-100 dark:bg-green-950/40 rounded-lg">
+                                <DollarSign className="h-6 w-6 text-green-600 dark:text-green-300" />
                             </div>
                             <div className="flex-1">
                                 <p className="text-sm text-muted-foreground">{t('Basic Salary')}</p>
@@ -310,7 +310,7 @@ export default function Show() {
                                     </form>
                                 ) : (
                                     <div className="flex items-center gap-2">
-                                        <p className="text-2xl font-bold text-green-600">
+                                        <p className="text-2xl font-bold text-green-600 dark:text-green-300">
                                             {formatCurrency(employee.basic_salary ?? 0)}
                                         </p>
                                         {auth.user?.permissions?.includes('edit-set-salary') && (
@@ -321,7 +321,7 @@ export default function Show() {
                                                             variant="ghost"
                                                             size="sm"
                                                             onClick={() => setIsEditing(true)}
-                                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                         >
                                                             <Edit className="h-4 w-4" />
                                                         </Button>
@@ -337,17 +337,17 @@ export default function Show() {
                             </div>
                         </div>
 
-                        <div className="p-4 bg-gray-50 rounded-lg">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
                             <p className="text-sm text-muted-foreground mb-1">{t('Branch')}</p>
                             <p className="font-medium">{employee.branch?.branch_name || '-'}</p>
                         </div>
 
-                        <div className="p-4 bg-gray-50 rounded-lg">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
                             <p className="text-sm text-muted-foreground mb-1">{t('Department')}</p>
                             <p className="font-medium">{employee.department?.department_name || '-'}</p>
                         </div>
 
-                        <div className="p-4 bg-gray-50 rounded-lg">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
                             <p className="text-sm text-muted-foreground mb-1">{t('Designation')}</p>
                             <p className="font-medium">{employee.designation?.designation_name || '-'}</p>
                         </div>
@@ -362,7 +362,7 @@ export default function Show() {
                     <CardHeader>
                         <div className="flex items-center justify-between">
                             <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-green-600" />
+                                <DollarSign className="h-5 w-5 text-green-600 dark:text-green-300" />
                                 {t('Allowances')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-allowances') && (
@@ -423,7 +423,7 @@ export default function Show() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openAllowanceModal('edit', allowance)}
-                                                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                    className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                 >
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
@@ -471,7 +471,7 @@ export default function Show() {
                     <CardHeader>
                         <div className="flex items-center justify-between">
                             <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-red-600" />
+                                <DollarSign className="h-5 w-5 text-red-600 dark:text-red-300" />
                                 {t('Deductions')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-deductions') && (
@@ -532,7 +532,7 @@ export default function Show() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openDeductionModal('edit', deduction)}
-                                                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                    className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                 >
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
@@ -580,7 +580,7 @@ export default function Show() {
                     <CardHeader>
                         <div className="flex items-center justify-between">
                             <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-blue-600" />
+                                <DollarSign className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                                 {t('Loans')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-loans') && (
@@ -646,7 +646,7 @@ export default function Show() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => openLoanModal('view', loan)}
-                                                                className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
@@ -662,7 +662,7 @@ export default function Show() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openLoanModal('edit', loan)}
-                                                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                    className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                 >
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>
@@ -710,7 +710,7 @@ export default function Show() {
                     <CardHeader>
                         <div className="flex items-center justify-between">
                             <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-orange-600" />
+                                <DollarSign className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                                 {t('Overtimes')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-overtimes') && (
@@ -764,7 +764,7 @@ export default function Show() {
                                         sortable: false,
                                         render: (_: any, row: Overtime) => (
                                             <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                                row.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                                row.status === 'active' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                             }`}>
                                                 {t(row.status === 'active' ? 'Active' : 'Expired')}
                                             </span>
@@ -782,7 +782,7 @@ export default function Show() {
                                                                 variant="ghost"
                                                                 size="sm"
                                                                 onClick={() => openOvertimeModal('view', overtime)}
-                                                                className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                             >
                                                                 <Eye className="h-4 w-4" />
                                                             </Button>
@@ -798,7 +798,7 @@ export default function Show() {
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() => openOvertimeModal('edit', overtime)}
-                                                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                    className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                 >
                                                                     <Edit className="h-4 w-4" />
                                                                 </Button>

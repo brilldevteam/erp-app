@@ -57,13 +57,13 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            'pending': 'bg-yellow-100 text-yellow-800',
-            'approved': 'bg-green-100 text-green-800',
-            'reject': 'bg-red-100 text-red-800',
-            'complete': 'bg-blue-100 text-blue-800'
+            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
+            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
+            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
         };
         return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800'}`}>
+            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
                 {t(status)}
             </span>
         );
@@ -86,41 +86,41 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
             <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Name')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Name')}</Label>
                         <div className="mt-1 font-medium">{schedule.name}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Email')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Email')}</Label>
                         <div className="mt-1 font-medium">{schedule.email}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Phone')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Phone')}</Label>
                         <div className="mt-1 font-medium">{schedule.phone}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Date')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Date')}</Label>
                         <div className="mt-1 font-medium">{formatDate(schedule.date)}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Start Time')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Start Time')}</Label>
                         <div className="mt-1 font-medium">{formatTime(schedule.start_time)}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('End Time')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('End Time')}</Label>
                         <div className="mt-1 font-medium">{formatTime(schedule.end_time)}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Appointment')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment')}</Label>
                         <div className="mt-1 font-medium">{schedule.appointment?.appointment_name || '-'}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Status')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Status')}</Label>
                         <div className="mt-1">{getStatusBadge(schedule.status)}</div>
                     </div>
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Appointment Type')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment Type')}</Label>
                         <div className="mt-1">
-                            <span className={`px-2 py-1 rounded-full text-sm ${schedule.appointment?.appointment_type === '0' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            <span className={`px-2 py-1 rounded-full text-sm ${schedule.appointment?.appointment_type === '0' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
                                 {schedule.appointment?.appointment_type === '0' ? t('Paid') : t('Free')}
                             </span>
                         </div>
@@ -128,14 +128,14 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
                 </div>
                 {schedule.questions && Object.keys(parseQuestions(schedule.questions)).length > 0 && (
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Questions & Answers')}</Label>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Questions & Answers')}</Label>
                         <div className="mt-2 space-y-2">
                             {Object.entries(parseQuestions(schedule.questions)).map(([question, answer], index) => (
-                                <div key={index} className="space-y-2 border border-gray-200 rounded p-3">
-                                    <div className="font-medium text-gray-900">
+                                <div key={index} className="space-y-2 border border-gray-200 dark:border-white/10 rounded p-3">
+                                    <div className="font-medium text-gray-900 dark:text-slate-100">
                                         {t('Question')}: {question}
                                     </div>
-                                    <div className="text-gray-700 bg-gray-50 p-1 rounded">
+                                    <div className="text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-white/5 p-1 rounded">
                                         {t('Answer')}: {answer || t('No answer')}
                                     </div>
                                 </div>
@@ -145,16 +145,16 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
                 )}
                 {schedule.status === 'cancel' && schedule.cancel_description && (
                     <div>
-                        <Label className="text-sm font-medium text-gray-500">{t('Cancel Description')}</Label>
-                        <div className="mt-2 bg-red-50 p-3 rounded-lg">
-                            <p className="text-sm text-red-800">{schedule.cancel_description}</p>
+                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Cancel Description')}</Label>
+                        <div className="mt-2 bg-red-50 dark:bg-red-950/40 p-3 rounded-lg">
+                            <p className="text-sm text-red-800 dark:text-red-300">{schedule.cancel_description}</p>
                         </div>
                     </div>
                 )}
                 {schedule.status === 'pending' && (
                     <>
                         <div>
-                            <Label className="text-sm font-medium text-gray-500">
+                            <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">
                                 {t('Assign User')}
                             </Label>
                             <Select value={selectedUserId} onValueChange={(value) => {

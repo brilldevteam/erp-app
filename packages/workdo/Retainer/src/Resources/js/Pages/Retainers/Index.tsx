@@ -126,7 +126,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, retainer: Retainer) =>
                 auth.user?.permissions?.includes('view-retainer') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('retainers.show', retainer.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('retainers.show', retainer.id))}>{value}</span>
                 ) : (
                     <span>{value}</span>
                 )
@@ -150,11 +150,11 @@ export default function Index() {
                 const isExpired = new Date(value) < new Date();
                 return (
                     <div>
-                        <span className={isExpired ? 'text-red-600 font-medium' : ''}>
+                        <span className={isExpired ? 'text-red-600 dark:text-red-300 font-medium' : ''}>
                             {formatDate(value)}
                         </span>
                         {isExpired && (
-                            <div className="text-xs text-red-600 font-medium mt-1">
+                            <div className="text-xs text-red-600 dark:text-red-300 font-medium mt-1">
                                 {t('Overdue')}
                             </div>
                         )}
@@ -203,7 +203,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => window.open(route('retainers.print', retainer.id) + '?download=pdf', '_blank')}
-                                        className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700"
+                                        className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300"
                                     >
                                         <Download className="h-4 w-4" />
                                     </Button>
@@ -221,7 +221,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.post(route('retainers.sent', retainer.id))}
-                                        className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700"
+                                        className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300"
                                     >
                                         <Send className="h-4 w-4" />
                                     </Button>
@@ -238,7 +238,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.post(route('retainers.accept', retainer.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Check className="h-4 w-4" />
                                     </Button>
@@ -255,7 +255,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.post(route('retainers.reject', retainer.id))}
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                     >
                                         <X className="h-4 w-4" />
                                     </Button>
@@ -273,7 +273,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.get(route('sales-invoices.show', retainer.invoice_id))}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <Receipt className="h-4 w-4" />
                                     </Button>
@@ -290,7 +290,7 @@ export default function Index() {
                                                 size="sm"
                                                 onClick={(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? () => openConvertDialog(retainer.id) : undefined}
                                                 disabled={!((retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0)}
-                                                className={`h-8 w-8 p-0 ${(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? 'text-indigo-600 hover:text-indigo-700' : 'text-gray-400 cursor-not-allowed'}`}
+                                                className={`h-8 w-8 p-0 ${(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? 'text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300' : 'text-gray-400 cursor-not-allowed'}`}
                                             >
                                                 <RefreshCw className="h-4 w-4" />
                                             </Button>
@@ -310,7 +310,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openDuplicateDialog(retainer.id)}
-                                        className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700"
+                                        className="h-8 w-8 p-0 text-gray-600 dark:text-slate-300 hover:text-gray-700 dark:hover:text-slate-300"
                                     >
                                         <Copy className="h-4 w-4" />
                                     </Button>
@@ -328,7 +328,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.get(route('retainers.show', retainer.id))}
-                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -346,7 +346,7 @@ export default function Index() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => router.visit(route('retainers.edit', retainer.id))}
-                                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                     >
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
@@ -415,7 +415,7 @@ export default function Index() {
             <Head title={t('Retainers')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -454,11 +454,11 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             {auth.user?.permissions?.includes('manage-users') && (
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Customer')}</label>
                                     <Select value={filters.customer_id} onValueChange={(value) => setFilters({ ...filters, customer_id: value })}>
                                         <SelectTrigger>
                                             <SelectValue placeholder={t('Filter by customer')} />
@@ -474,7 +474,7 @@ export default function Index() {
                                 </div>
                             )}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -489,7 +489,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({ ...filters, date_range: value })}
@@ -536,13 +536,13 @@ export default function Index() {
                             {retainers.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {retainers.data.map((retainer) => (
-                                        <Card key={retainer.id} className="border border-gray-200 hover:shadow-md transition-shadow flex flex-col h-full">
+                                        <Card key={retainer.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow flex flex-col h-full">
                                             <div className="p-4 flex flex-col flex-1">
                                                 <div className="flex items-center justify-between mb-3">
                                                     {auth.user?.permissions?.includes('view-retainer') ? (
-                                                        <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('retainers.show', retainer.id))}>{retainer.retainer_number}</h3>
+                                                        <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('retainers.show', retainer.id))}>{retainer.retainer_number}</h3>
                                                     ) : (
-                                                        <h3 className="font-semibold text-base text-gray-900">{retainer.retainer_number}</h3>
+                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{retainer.retainer_number}</h3>
                                                     )}
                                                     <span className={getStatusBadgeClasses(retainer.status)}>
                                                         {t(retainer.status.charAt(0).toUpperCase() + retainer.status.slice(1))}
@@ -551,40 +551,40 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-4">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{retainer.customer?.name}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Customer')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{retainer.customer?.name}</p>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Retainer Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(retainer.retainer_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Retainer Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{formatDate(retainer.retainer_date)}</p>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Due Date')}</p>
-                                                            <p className={`text-xs ${new Date(retainer.due_date) < new Date() ? 'text-red-600 font-medium' : 'text-gray-900'}`}>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Due Date')}</p>
+                                                            <p className={`text-xs ${new Date(retainer.due_date) < new Date() ? 'text-red-600 dark:text-red-300 font-medium' : 'text-gray-900 dark:text-slate-100'}`}>
                                                                 {formatDate(retainer.due_date)}
                                                                 {new Date(retainer.due_date) < new Date() && (
-                                                                    <span className="block text-red-600 font-medium">{t('Overdue')}</span>
+                                                                    <span className="block text-red-600 dark:text-red-300 font-medium">{t('Overdue')}</span>
                                                                 )}
                                                             </p>
                                                         </div>
                                                     </div>
 
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="grid grid-cols-2 gap-2 text-xs">
                                                             <div className="flex justify-between">
-                                                                <span className="text-gray-600">{t('Subtotal')}:</span>
+                                                                <span className="text-gray-600 dark:text-slate-300">{t('Subtotal')}:</span>
                                                                 <span className="font-medium">{formatCurrency(retainer.subtotal)}</span>
                                                             </div>
                                                             <div className="flex justify-between">
-                                                                <span className="text-gray-600">{t('Tax')}:</span>
+                                                                <span className="text-gray-600 dark:text-slate-300">{t('Tax')}:</span>
                                                                 <span className="font-medium">{formatCurrency(retainer.tax_amount)}</span>
                                                             </div>
                                                         </div>
                                                         <div className="border-t mt-2 pt-2">
                                                             <div className="flex justify-between items-center">
-                                                                <span className="text-sm font-semibold text-gray-900">{t('Total Amount')}</span>
-                                                                <span className="text-lg font-bold text-gray-900">{formatCurrency(retainer.total_amount)}</span>
+                                                                <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Total Amount')}</span>
+                                                                <span className="text-lg font-bold text-gray-900 dark:text-slate-100">{formatCurrency(retainer.total_amount)}</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -600,7 +600,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => window.open(route('retainers.print', retainer.id) + '?download=pdf', '_blank')}
-                                                                            className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700"
+                                                                            className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300"
                                                                         >
                                                                             <Download className="h-4 w-4" />
                                                                         </Button>
@@ -617,7 +617,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.get(route('retainers.show', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                         >
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
@@ -638,7 +638,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.post(route('retainers.sent', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700"
+                                                                            className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300"
                                                                         >
                                                                             <Send className="h-4 w-4" />
                                                                         </Button>
@@ -655,7 +655,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.post(route('retainers.accept', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                            className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
                                                                         >
                                                                             <Check className="h-4 w-4" />
                                                                         </Button>
@@ -672,7 +672,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.post(route('retainers.reject', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                                                                         >
                                                                             <X className="h-4 w-4" />
                                                                         </Button>
@@ -689,7 +689,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.get(route('sales-invoices.show', retainer.invoice_id))}
-                                                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                         >
                                                                             <Receipt className="h-4 w-4" />
                                                                         </Button>
@@ -706,7 +706,7 @@ export default function Index() {
                                                                                     size="sm"
                                                                                     onClick={(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? () => openConvertDialog(retainer.id) : undefined}
                                                                                     disabled={!((retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0)}
-                                                                                    className={`h-8 w-8 p-0 ${(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? 'text-indigo-600 hover:text-indigo-700' : 'text-gray-400 cursor-not-allowed'}`}
+                                                                                    className={`h-8 w-8 p-0 ${(retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 ? 'text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300' : 'text-gray-400 cursor-not-allowed'}`}
                                                                                 >
                                                                                     <RefreshCw className="h-4 w-4" />
                                                                                 </Button>
@@ -725,7 +725,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.post(route('retainers.duplicate', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700"
+                                                                            className="h-8 w-8 p-0 text-gray-600 dark:text-slate-300 hover:text-gray-700 dark:hover:text-slate-300"
                                                                         >
                                                                             <Copy className="h-4 w-4" />
                                                                         </Button>
@@ -742,7 +742,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => router.visit(route('retainers.edit', retainer.id))}
-                                                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                                                         >
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
@@ -793,7 +793,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={{ ...retainers, ...retainers.meta }}
                         routeName="retainers.index"

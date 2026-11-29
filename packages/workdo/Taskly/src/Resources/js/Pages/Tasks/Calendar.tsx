@@ -92,7 +92,7 @@ export default function Calendar() {
             </CardHeader>
             <CardContent className="max-h-[75vh] overflow-y-auto">
               {events.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                   <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>{t('No Tasks')}</p>
                 </div>
@@ -108,7 +108,7 @@ export default function Calendar() {
                       </div>
 
                       <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-300">
                           <Clock className="h-4 w-4" />
                           <span>
                             {event.startDate === event.endDate ?
@@ -119,7 +119,7 @@ export default function Calendar() {
                         </div>
                       </div>
 
-                      <p className="text-sm text-gray-600 mb-3">{event.description}</p>
+                      <p className="text-sm text-gray-600 dark:text-slate-300 mb-3">{event.description}</p>
                     </div>
                   ))}
                 </div>

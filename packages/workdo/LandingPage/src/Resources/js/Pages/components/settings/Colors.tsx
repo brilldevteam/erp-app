@@ -42,12 +42,12 @@ export default function Colors({ data, getSectionData, updateSectionData, update
         <Card>
             <CardHeader>
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-pink-100 rounded-lg">
-                        <Palette className="h-5 w-5 text-pink-600" />
+                    <div className="p-2 bg-pink-100 dark:bg-pink-950/40 rounded-lg">
+                        <Palette className="h-5 w-5 text-pink-600 dark:text-pink-300" />
                     </div>
                     <div>
                         <CardTitle className="text-base">{t('Color Settings')}</CardTitle>
-                        <p className="text-sm text-gray-500">{t('Customize the color scheme of your landing page')}</p>
+                        <p className="text-sm text-gray-500 dark:text-slate-400">{t('Customize the color scheme of your landing page')}</p>
                     </div>
                 </div>
             </CardHeader>
@@ -134,7 +134,7 @@ export default function Colors({ data, getSectionData, updateSectionData, update
                                         });
                                     }}
                                     className={`p-3 border-2 rounded-xl hover:shadow-lg transition-all transform hover:scale-105 ${
-                                        isActive ? 'border-blue-500 shadow-lg ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300'
+                                        isActive ? 'border-blue-500 shadow-lg ring-2 ring-blue-200' : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/10'
                                     }`}
                                     title={preset.name}
                                 >
@@ -153,7 +153,7 @@ export default function Colors({ data, getSectionData, updateSectionData, update
                                         ></div>
                                     </div>
                                     <div className={`text-xs font-medium ${
-                                        isActive ? 'text-blue-600' : 'text-gray-600'
+                                        isActive ? 'text-blue-600 dark:text-blue-300' : 'text-gray-600 dark:text-slate-300'
                                     }`}>{preset.name}</div>
                                     {isActive && (
                                         <div className="w-2 h-2 bg-blue-500 rounded-full mx-auto mt-1"></div>

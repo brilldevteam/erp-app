@@ -68,21 +68,21 @@ export default function Print() {
     };
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white dark:bg-card">
             <Head title={t('Purchase Invoice')} />
 
             {isDownloading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white p-6 rounded-lg shadow-lg">
+                    <div className="bg-white dark:bg-card p-6 rounded-lg shadow-lg">
                         <div className="flex items-center space-x-3">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                            <p className="text-lg font-semibold text-gray-700">{t('Generating PDF...')}</p>
+                            <p className="text-lg font-semibold text-gray-700 dark:text-slate-300">{t('Generating PDF...')}</p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="invoice-container bg-white max-w-4xl mx-auto p-8">
+            <div className="invoice-container bg-white dark:bg-card max-w-4xl mx-auto p-8">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-8">
                     <div className="w-1/2">
@@ -145,7 +145,7 @@ export default function Print() {
                                     <p>{invoice.vendor_details.shipping_address.city}, {invoice.vendor_details.shipping_address.state} {invoice.vendor_details.shipping_address.zip_code}</p>
                                 </>
                             ) : (
-                                <p className="text-gray-500">{t('Same as vendor address')}</p>
+                                <p className="text-gray-500 dark:text-slate-400">{t('Same as vendor address')}</p>
                             )}
                         </div>
                     </div>
@@ -157,8 +157,8 @@ export default function Print() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                             {customFields.map((field) => (
                                 <div key={field.id} className="space-y-1">
-                                    <div className="font-semibold text-gray-700">{(field as any).label || (field as any).name || 'Custom Field'}:</div>
-                                    <div className="text-gray-900">{field.component}</div>
+                                    <div className="font-semibold text-gray-700 dark:text-slate-300">{(field as any).label || (field as any).name || 'Custom Field'}:</div>
+                                    <div className="text-gray-900 dark:text-slate-100">{field.component}</div>
                                 </div>
                             ))}
                         </div>
@@ -169,7 +169,7 @@ export default function Print() {
                 <div className="mb-8">
                     <table className="w-full table-fixed">
                         <thead>
-                            <tr className="border-b border-gray-300">
+                            <tr className="border-b border-gray-300 dark:border-white/10">
                                 <th className="text-left py-3 font-bold">{t('ITEM')}</th>
                                 <th className="text-center py-3 font-bold">{t('QTY')}</th>
                                 <th className="text-right py-3 font-bold">{t('PRICE')}</th>
@@ -184,9 +184,9 @@ export default function Print() {
                                     <td className="py-4">
                                         <div className="font-semibold">{item.product?.name || item.item_name}</div>
                                         {item.product?.sku && (
-                                            <div className="text-xs text-gray-500">{t('SKU')}: {item.product.sku}</div>
+                                            <div className="text-xs text-gray-500 dark:text-slate-400">{t('SKU')}: {item.product.sku}</div>
                                         )}
-                                        {item.description && <div className="mt-1 whitespace-pre-wrap text-xs text-gray-600">{item.description}</div>}
+                                        {item.description && <div className="mt-1 whitespace-pre-wrap text-xs text-gray-600 dark:text-slate-300">{item.description}</div>}
                                     </td>
                                     <td className="text-center py-4">{Number(item.quantity)}</td>
                                     <td className="text-right py-4">{money(item.unit_price)}</td>

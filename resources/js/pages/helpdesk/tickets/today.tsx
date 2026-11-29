@@ -127,10 +127,10 @@ export default function Today() {
     }), [filteredTickets]);
 
     const priorityConfig = {
-        urgent: { label: 'Urgent', textColor: 'text-red-800', bgColor: 'bg-red-100' },
-        high: { label: 'High', textColor: 'text-orange-800', bgColor: 'bg-orange-100' },
-        medium: { label: 'Medium', textColor: 'text-yellow-800', bgColor: 'bg-yellow-100' },
-        low: { label: 'Low', textColor: 'text-green-800', bgColor: 'bg-green-100' },
+        urgent: { label: 'Urgent', textColor: 'text-red-800 dark:text-red-300', bgColor: 'bg-red-100 dark:bg-red-950/40' },
+        high: { label: 'High', textColor: 'text-orange-800 dark:text-orange-300', bgColor: 'bg-orange-100 dark:bg-orange-950/40' },
+        medium: { label: 'Medium', textColor: 'text-yellow-800 dark:text-yellow-300', bgColor: 'bg-yellow-100 dark:bg-yellow-950/40' },
+        low: { label: 'Low', textColor: 'text-green-800 dark:text-green-300', bgColor: 'bg-green-100 dark:bg-green-950/40' },
     };
 
     const renderTicketCard = (ticket: any) => {
@@ -150,7 +150,7 @@ export default function Today() {
         return (
             <Card 
                 key={ticket.id} 
-                className="relative hover:shadow-md transition-shadow bg-white border border-gray-200"
+                className="relative hover:shadow-md transition-shadow bg-white dark:bg-card border border-gray-200 dark:border-white/10"
             >
                 <CardContent className="p-4">
                     {/* Header Row */}
@@ -160,24 +160,24 @@ export default function Today() {
                             {auth.user?.permissions?.includes('view-helpdesk-tickets') ? (
                                 <button
                                     onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}
-                                    className="text-base font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                                    className="text-base font-bold text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                                 >
                                     #{ticket.ticket_id}
                                 </button>
                             ) : (
-                                <span className="text-base font-bold text-gray-900">#{ticket.ticket_id}</span>
+                                <span className="text-base font-bold text-gray-900 dark:text-slate-100">#{ticket.ticket_id}</span>
                             )}
 
                             {/* Old Indicator */}
                             {old && (
-                                <span className="px-1.5 py-0.5 text-xs font-semibold text-red-600 bg-red-100 rounded">
+                                <span className="px-1.5 py-0.5 text-xs font-semibold text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-950/40 rounded">
                                     !
                                 </span>
                             )}
 
                             {/* Reply Count */}
                             {hasReplies && (
-                                <span className="flex items-center gap-1 text-xs text-gray-500">
+                                <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400">
                                     <MessageSquare className="h-3.5 w-3.5" />
                                     {replyCount}
                                 </span>
@@ -187,20 +187,20 @@ export default function Today() {
                         {/* Status Badge */}
                         <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
                             ticket.status === 'open' 
-                                ? 'bg-blue-100 text-blue-800' 
-                                : 'bg-yellow-100 text-yellow-800'
+                                ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' 
+                                : 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300'
                         }`}>
                             {ticket.status === 'open' ? t('Open') : t('In Progress')}
                         </span>
                     </div>
 
                     {/* Title */}
-                    <h3 className="text-sm font-medium text-gray-900 mb-3 line-clamp-2" title={ticket.title}>
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-slate-100 mb-3 line-clamp-2" title={ticket.title}>
                         {ticket.title}
                     </h3>
 
                     {/* Meta Info Row */}
-                    <div className="space-y-2 text-xs text-gray-600 mb-3 pb-3 border-b">
+                    <div className="space-y-2 text-xs text-gray-600 dark:text-slate-300 mb-3 pb-3 border-b">
                         {/* First Row: Category, Creator */}
                         <div className="flex items-center gap-2 flex-wrap">
                             {/* Category */}
@@ -234,7 +234,7 @@ export default function Today() {
                             {/* Created Time */}
                             <div className="flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
-                                <span className={old ? 'text-red-600 font-semibold' : ''}>
+                                <span className={old ? 'text-red-600 dark:text-red-300 font-semibold' : ''}>
                                     {t('Created')}: {getTimeAgo(ticket.created_at)}
                                 </span>
                             </div>
@@ -245,7 +245,7 @@ export default function Today() {
                                     <span className="text-gray-300">•</span>
                                     <div className="flex items-center gap-1">
                                         <MessageSquare className="h-3 w-3" />
-                                        <span className={lastReplyByAdmin ? 'text-blue-600 font-medium' : 'text-gray-600'}>
+                                        <span className={lastReplyByAdmin ? 'text-blue-600 dark:text-blue-300 font-medium' : 'text-gray-600 dark:text-slate-300'}>
                                             {lastReply.creator?.name || lastReply.sender_name || t('Deleted user')}: {lastReplyTime}
                                         </span>
                                     </div>
@@ -277,7 +277,7 @@ export default function Today() {
                                         variant="outline" 
                                         size="sm" 
                                         onClick={() => handleQuickStatusChange(ticket, 'in_progress')}
-                                        className="flex-1 h-8 text-xs border-yellow-300 text-yellow-700 hover:bg-yellow-50"
+                                        className="flex-1 h-8 text-xs border-yellow-300 dark:border-yellow-800/60 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-50 dark:hover:bg-yellow-950/40"
                                     >
                                         <PlayCircle className="h-3.5 w-3.5 mr-1" />
                                         {t('Start')}
@@ -288,7 +288,7 @@ export default function Today() {
                                         variant="outline" 
                                         size="sm" 
                                         onClick={() => handleQuickStatusChange(ticket, 'resolved')}
-                                        className="flex-1 h-8 text-xs border-green-300 text-green-700 hover:bg-green-50"
+                                        className="flex-1 h-8 text-xs border-green-300 dark:border-green-800/60 text-green-700 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-950/40"
                                     >
                                         <CheckCircle className="h-3.5 w-3.5 mr-1" />
                                         {t('Resolve')}
@@ -306,7 +306,7 @@ export default function Today() {
                                             variant="ghost" 
                                             size="sm" 
                                             onClick={() => openModal('edit', ticket)} 
-                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
                                         >
                                             <EditIcon className="h-4 w-4" />
                                         </Button>
@@ -347,7 +347,7 @@ export default function Today() {
                     <h2 className={`text-sm font-bold uppercase ${config.textColor}`}>
                         {t(config.label)}
                     </h2>
-                    <span className="text-xs text-gray-500 font-medium">
+                    <span className="text-xs text-gray-500 dark:text-slate-400 font-medium">
                         ({ticketsList.length})
                     </span>
                 </div>
@@ -372,41 +372,41 @@ export default function Today() {
                         {/* Statistics */}
                         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 text-sm">
                             <div className="flex items-center gap-2">
-                                <span className="text-gray-500 font-medium">{t('Total')}:</span>
-                                <span className="text-xl font-bold text-gray-900">{stats.total}</span>
+                                <span className="text-gray-500 dark:text-slate-400 font-medium">{t('Total')}:</span>
+                                <span className="text-xl font-bold text-gray-900 dark:text-slate-100">{stats.total}</span>
                             </div>
                             
-                            <div className="hidden sm:block h-6 w-px bg-gray-300"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-300 dark:bg-white/10"></div>
 
                             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                                 <div className="flex items-center gap-1.5">
-                                    <div className="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{t('Urgent')}</div>
-                                    <span className="font-semibold text-gray-900">{stats.urgent}</span>
+                                    <div className="px-2 py-0.5 bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300 rounded-full text-xs font-semibold">{t('Urgent')}</div>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">{stats.urgent}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                    <div className="px-2 py-0.5 bg-orange-100 text-orange-800 rounded-full text-xs font-semibold">{t('High')}</div>
-                                    <span className="font-semibold text-gray-900">{stats.high}</span>
+                                    <div className="px-2 py-0.5 bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 rounded-full text-xs font-semibold">{t('High')}</div>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">{stats.high}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                    <div className="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">{t('Medium')}</div>
-                                    <span className="font-semibold text-gray-900">{stats.medium}</span>
+                                    <div className="px-2 py-0.5 bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 rounded-full text-xs font-semibold">{t('Medium')}</div>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">{stats.medium}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                    <div className="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{t('Low')}</div>
-                                    <span className="font-semibold text-gray-900">{stats.low}</span>
+                                    <div className="px-2 py-0.5 bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 rounded-full text-xs font-semibold">{t('Low')}</div>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">{stats.low}</span>
                                 </div>
                             </div>
 
-                            <div className="hidden sm:block h-6 w-px bg-gray-300"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-300 dark:bg-white/10"></div>
 
                             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-gray-600">{t('Open')}:</span>
-                                    <span className="font-semibold text-blue-600">{stats.open}</span>
+                                    <span className="text-gray-600 dark:text-slate-300">{t('Open')}:</span>
+                                    <span className="font-semibold text-blue-600 dark:text-blue-300">{stats.open}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-gray-600">{t('In Progress')}:</span>
-                                    <span className="font-semibold text-yellow-600">{stats.in_progress}</span>
+                                    <span className="text-gray-600 dark:text-slate-300">{t('In Progress')}:</span>
+                                    <span className="font-semibold text-yellow-600 dark:text-yellow-300">{stats.in_progress}</span>
                                 </div>
                             </div>
                         </div>
@@ -431,25 +431,25 @@ export default function Today() {
                                     <SelectItem value="all">{t('All')} ({stats.total})</SelectItem>
                                     <SelectItem value="urgent">
                                         <div className="flex items-center gap-2">
-                                            <span className="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{t('Urgent')}</span>
+                                            <span className="px-2 py-0.5 bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300 rounded-full text-xs font-semibold">{t('Urgent')}</span>
                                             <span>({stats.urgent})</span>
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="high">
                                         <div className="flex items-center gap-2">
-                                            <span className="px-2 py-0.5 bg-orange-100 text-orange-800 rounded-full text-xs font-semibold">{t('High')}</span>
+                                            <span className="px-2 py-0.5 bg-orange-100 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 rounded-full text-xs font-semibold">{t('High')}</span>
                                             <span>({stats.high})</span>
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="medium">
                                         <div className="flex items-center gap-2">
-                                            <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">{t('Medium')}</span>
+                                            <span className="px-2 py-0.5 bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 rounded-full text-xs font-semibold">{t('Medium')}</span>
                                             <span>({stats.medium})</span>
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="low">
                                         <div className="flex items-center gap-2">
-                                            <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-semibold">{t('Low')}</span>
+                                            <span className="px-2 py-0.5 bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 rounded-full text-xs font-semibold">{t('Low')}</span>
                                             <span>({stats.low})</span>
                                         </div>
                                     </SelectItem>
@@ -486,10 +486,10 @@ export default function Today() {
                 <Card>
                     <CardContent className="text-center py-12">
                         <Clock className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                        <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-1">
                             {searchQuery ? t('No tickets found') : t('No pending tickets')}
                         </h3>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-gray-500 dark:text-slate-400">
                             {searchQuery ? t('Try adjusting your search query') : t('All tickets are resolved or closed. Great job!')}
                         </p>
                         {searchQuery && (

@@ -233,7 +233,7 @@ export default function Create() {
                                                 <InputError message={(errors as any)[`items.${index}.credit_amount`]} />
                                             </td>
                                             <td className="px-1 py-3 text-right align-top">
-                                                <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeLine(index)} disabled={data.items.length <= 2}>
+                                                <Button type="button" variant="ghost" size="sm" className="text-red-600 dark:text-red-300" onClick={() => removeLine(index)} disabled={data.items.length <= 2}>
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </td>
@@ -253,7 +253,7 @@ export default function Create() {
                                     <span>{t('Total Credit')}</span>
                                     <span className="font-medium">{formatCurrency(totalCredit)}</span>
                                 </div>
-                                <div className={`mt-2 flex justify-between border-t pt-2 font-semibold ${isBalanced ? 'text-green-600' : 'text-red-600'}`}>
+                                <div className={`mt-2 flex justify-between border-t pt-2 font-semibold ${isBalanced ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}`}>
                                     <span>{t('Difference')}</span>
                                     <span>{formatCurrency(difference)}</span>
                                 </div>

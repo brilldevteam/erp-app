@@ -92,7 +92,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             }}
                         />
                         <Label htmlFor="all" className="flex items-center gap-2 cursor-pointer font-semibold">
-                            <CheckSquare className="h-4 w-4 text-indigo-600" />
+                            <CheckSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />
                             {t('All')}
                         </Label>
                     </div>
@@ -105,7 +105,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, tasks: !!checked})}
                         />
                         <Label htmlFor="tasks" className="flex items-center gap-2 cursor-pointer font-medium">
-                            <CheckSquare className="h-4 w-4 text-blue-600" />
+                            <CheckSquare className="h-4 w-4 text-blue-600 dark:text-blue-300" />
                             {t('Tasks')}
                         </Label>
                     </div>
@@ -145,7 +145,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, bugs: !!checked})}
                         />
                         <Label htmlFor="bugs" className="flex items-center gap-2 cursor-pointer font-medium">
-                            <Bug className="h-4 w-4 text-red-600" />
+                            <Bug className="h-4 w-4 text-red-600 dark:text-red-300" />
                             {t('Bugs')}
                         </Label>
                     </div>
@@ -172,7 +172,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, activity: !!checked})}
                         />
                         <Label htmlFor="activity" className="flex items-center gap-2 cursor-pointer">
-                            <Activity className="h-4 w-4 text-orange-600" />
+                            <Activity className="h-4 w-4 text-orange-600 dark:text-orange-300" />
                             {t('Activity')}
                         </Label>
                     </div>
@@ -184,7 +184,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, teamMembers: !!checked})}
                         />
                         <Label htmlFor="teamMembers" className="flex items-center gap-2 cursor-pointer">
-                            <Users className="h-4 w-4 text-cyan-600" />
+                            <Users className="h-4 w-4 text-cyan-600 dark:text-cyan-300" />
                             {t('Team Members')}
                         </Label>
                     </div>
@@ -196,7 +196,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, clients: !!checked})}
                         />
                         <Label htmlFor="clients" className="flex items-center gap-2 cursor-pointer">
-                            <UserCheck className="h-4 w-4 text-teal-600" />
+                            <UserCheck className="h-4 w-4 text-teal-600 dark:text-teal-300" />
                             {t('Clients')}
                         </Label>
                     </div>
@@ -208,7 +208,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, milestones: !!checked})}
                         />
                         <Label htmlFor="milestones" className="flex items-center gap-2 cursor-pointer">
-                            <Milestone className="h-4 w-4 text-green-600" />
+                            <Milestone className="h-4 w-4 text-green-600 dark:text-green-300" />
                             {t('Milestones')}
                         </Label>
                     </div>
@@ -220,7 +220,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             onCheckedChange={(checked) => setOptions({...options, projectFiles: !!checked})}
                         />
                         <Label htmlFor="projectFiles" className="flex items-center gap-2 cursor-pointer">
-                            <FileText className="h-4 w-4 text-purple-600" />
+                            <FileText className="h-4 w-4 text-purple-600 dark:text-purple-300" />
                             {t('Project Files')}
                         </Label>
                     </div>

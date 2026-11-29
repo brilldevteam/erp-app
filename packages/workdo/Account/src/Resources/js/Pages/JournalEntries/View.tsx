@@ -58,7 +58,7 @@ export default function View() {
                             </div>
                             <div>
                                 <div className="text-sm text-muted-foreground">{t('Status')}</div>
-                                <span className="inline-flex rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700">
+                                <span className="inline-flex rounded-full bg-green-100 dark:bg-green-950/40 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-300">
                                     {t(journalEntry.status)}
                                 </span>
                             </div>

@@ -21,13 +21,13 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Head title={t('Email verification')} />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-300">
                     {t('A new verification link has been sent to the email address you provided during registration.')}
                 </div>
             )}
 
             {(errors as any).email && (
-                <div className="mb-4 text-center text-sm font-medium text-red-600">
+                <div className="mb-4 text-center text-sm font-medium text-red-600 dark:text-red-300">
                     {(errors as any).email}
                 </div>
             )}

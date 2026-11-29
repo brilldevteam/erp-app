@@ -154,10 +154,10 @@ export default function Index() {
             sortable: false,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'ahead' ? 'bg-green-100 text-green-800' :
-                    value === 'on_track' ? 'bg-blue-100 text-blue-800' :
-                    value === 'behind' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
+                    value === 'ahead' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                    value === 'on_track' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                    value === 'behind' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                    'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                 }`}>
                     {t(value.replace('_', ' ').charAt(0).toUpperCase() + value.replace('_', ' ').slice(1))}
                 </span>
@@ -172,7 +172,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-goal-tracking') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('goal.tracking.show', tracking.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                    <Button variant="ghost" size="sm" onClick={() => router.visit(route('goal.tracking.show', tracking.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -184,7 +184,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('edit-goal-tracking') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', tracking)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', tracking)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                         <EditIcon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -243,7 +243,7 @@ export default function Index() {
             <Head title={t('Tracking')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -282,10 +282,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Goal')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Goal')}</label>
                                 <Select value={filters.goal_id || 'all'} onValueChange={(value) => setFilters({...filters, goal_id: value === 'all' ? '' : value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Goal')} />
@@ -301,7 +301,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.on_track_status || 'all'} onValueChange={(value) => setFilters({...filters, on_track_status: value === 'all' ? '' : value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -316,7 +316,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
@@ -363,43 +363,43 @@ export default function Index() {
                             {trackings?.data && trackings.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {trackings.data.map((tracking) => (
-                                        <Card key={tracking.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={tracking.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
-                                                    <h3 className="font-semibold text-base text-gray-900 truncate">{tracking.goal?.goal_name}</h3>
+                                                    <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100 truncate">{tracking.goal?.goal_name}</h3>
                                                 </div>
 
                                                 <div className="space-y-3 mb-4">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Date')}</p>
-                                                        <p className="text-sm text-gray-900 font-medium">{formatDate(tracking.tracking_date)}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Date')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-slate-100 font-medium">{formatDate(tracking.tracking_date)}</p>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
                                                         <div className="flex justify-between items-center mb-2">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Contribution')}</span>
-                                                            <span className="text-lg font-bold text-blue-600">{formatCurrency(tracking.contribution_amount)}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Contribution')}</span>
+                                                            <span className="text-lg font-bold text-blue-600 dark:text-blue-300">{formatCurrency(tracking.contribution_amount)}</span>
                                                         </div>
                                                         <div className="flex justify-between items-center mb-2">
-                                                            <span className="text-sm text-gray-600">{t('Current')}</span>
-                                                            <span className="text-sm font-semibold text-green-600">{formatCurrency(tracking.current_amount)}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Current')}</span>
+                                                            <span className="text-sm font-semibold text-green-600 dark:text-green-300">{formatCurrency(tracking.current_amount)}</span>
                                                         </div>
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm text-gray-600">{t('Progress')}</span>
-                                                            <span className="text-sm font-semibold text-purple-600">{tracking.progress_percentage}%</span>
+                                                            <span className="text-sm text-gray-600 dark:text-slate-300">{t('Progress')}</span>
+                                                            <span className="text-sm font-semibold text-purple-600 dark:text-purple-300">{tracking.progress_percentage}%</span>
                                                         </div>
                                                     </div>
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Days Left')}</p>
-                                                        <p className="text-xs text-gray-900">{tracking.days_remaining}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Days Left')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-slate-100">{tracking.days_remaining}</p>
                                                     </div>
                                                 </div>
 
                                                 <div className="flex justify-between items-center pt-3 border-t">
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        tracking.on_track_status === 'ahead' ? 'bg-green-100 text-green-800' :
-                                                        tracking.on_track_status === 'on_track' ? 'bg-blue-100 text-blue-800' :
-                                                        tracking.on_track_status === 'behind' ? 'bg-yellow-100 text-yellow-800' :
-                                                        'bg-red-100 text-red-800'
+                                                        tracking.on_track_status === 'ahead' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' :
+                                                        tracking.on_track_status === 'on_track' ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300' :
+                                                        tracking.on_track_status === 'behind' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
+                                                        'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                                     }`}>
                                                         {t(tracking.on_track_status.replace('_', ' ').charAt(0).toUpperCase() + tracking.on_track_status.replace('_', ' ').slice(1))}
                                                     </span>
@@ -408,7 +408,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('view-goal-tracking') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.visit(route('goal.tracking.show', tracking.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => router.visit(route('goal.tracking.show', tracking.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -420,7 +420,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-goal-tracking') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', tracking)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', tracking)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -469,7 +469,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
                     <Pagination
                         data={trackings || { data: [], links: [], meta: {} }}
                         routeName="goal.tracking.index"

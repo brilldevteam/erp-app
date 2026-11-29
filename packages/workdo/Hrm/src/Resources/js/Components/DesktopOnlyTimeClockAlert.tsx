@@ -7,15 +7,15 @@ export default function DesktopOnlyTimeClockAlert({ message }: { message?: strin
     const { t } = useTranslation();
 
     return (
-        <Card className="border-amber-200 bg-amber-50 shadow-sm">
+        <Card className="border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 shadow-sm">
             <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-amber-900">
+                <CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-300">
                     <Monitor className="h-5 w-5" />
                     {t('My Time Clock')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-white p-4 text-amber-900">
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-card p-4 text-amber-900 dark:text-amber-300">
                     <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div>
                         <p className="font-medium">{t('Desktop or laptop required')}</p>

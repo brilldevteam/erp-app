@@ -6,20 +6,20 @@ export default function Welcome() {
     return (
         <>
             <Head title={t('Installation - Welcome')} />
-            <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className="min-h-screen bg-gray-50 dark:bg-white/5 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
                 <div className="sm:mx-auto sm:w-full sm:max-w-md">
-                    <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+                    <div className="bg-white dark:bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10">
                         <div className="text-center">
-                            <h2 className="text-3xl font-extrabold text-gray-900 mb-6">
+                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-slate-100 mb-6">
                                 {t('Welcome to Installation')}
                             </h2>
-                            <p className="text-gray-600 mb-8">
+                            <p className="text-gray-600 dark:text-slate-300 mb-8">
                                 {t('This installer will guide you through the setup process for your application.')}
                             </p>
                             <div className="space-y-4">
                                 <div className="text-left">
-                                    <h3 className="font-semibold text-gray-900 mb-2">{t('Installation Steps')}:</h3>
-                                    <ul className="text-sm text-gray-600 space-y-1">
+                                    <h3 className="font-semibold text-gray-900 dark:text-slate-100 mb-2">{t('Installation Steps')}:</h3>
+                                    <ul className="text-sm text-gray-600 dark:text-slate-300 space-y-1">
                                         <li>• {t('Check server requirements')}</li>
                                         <li>• {t('Verify file permissions')}</li>
                                         <li>• {t('Configure environment')}</li>

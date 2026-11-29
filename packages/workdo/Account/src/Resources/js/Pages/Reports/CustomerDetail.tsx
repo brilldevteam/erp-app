@@ -62,17 +62,17 @@ export default function CustomerDetail() {
                     <div className="mb-4">
                         <h2 className="text-1xl font-bold">{customerData.customer.name}</h2>
                         {customerData.customer.email && !customerData.customer.email.endsWith('@import.local') && (
-                            <p className="text-sm text-gray-600">{customerData.customer.email}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{customerData.customer.email}</p>
                         )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">{t('Start Date')}</label>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
                             <DatePicker value={startDate} onChange={setStartDate} placeholder={t('Select start date')} />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">{t('End Date')}</label>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('End Date')}</label>
                             <DatePicker value={endDate} onChange={setEndDate} placeholder={t('Select end date')} />
                         </div>
                         <div className="flex items-end gap-2">
@@ -86,26 +86,26 @@ export default function CustomerDetail() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6 p-4 bg-gray-50 rounded-lg">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6 p-4 bg-gray-50 dark:bg-white/5 rounded-lg">
                         <div>
-                            <p className="text-sm text-gray-600">{t('Total Invoiced')}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Total Invoiced')}</p>
                             <p className="text-lg font-semibold">{formatCurrency(customerData.summary.total_invoiced)}</p>
                         </div>
                         <div>
-                            <p className="text-sm text-gray-600">{t('Total Returns')}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Total Returns')}</p>
                             <p className="text-lg font-semibold">{formatCurrency(customerData.summary.total_returns)}</p>
                         </div>
                         <div>
-                            <p className="text-sm text-gray-600">{t('Total Credit Notes')}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Total Credit Notes')}</p>
                             <p className="text-lg font-semibold">{formatCurrency(customerData.summary.total_credit_notes)}</p>
                         </div>
                         <div>
-                            <p className="text-sm text-gray-600">{t('Total Payments')}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Total Payments')}</p>
                             <p className="text-lg font-semibold">{formatCurrency(customerData.summary.total_payments)}</p>
                         </div>
                         <div>
-                            <p className="text-sm text-gray-600">{t('Balance')}</p>
-                            <p className="text-lg font-semibold text-blue-600">{formatCurrency(customerData.summary.balance)}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('Balance')}</p>
+                            <p className="text-lg font-semibold text-blue-600 dark:text-blue-300">{formatCurrency(customerData.summary.balance)}</p>
                         </div>
                     </div>
                 </CardContent>
@@ -114,13 +114,13 @@ export default function CustomerDetail() {
             <div className="grid grid-cols-1 gap-4">
                 <Card className="shadow-sm">
                     <CardContent className="p-0">
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Sales Invoices')}</h3>
                         </div>
                         {customerData.invoices.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100">
+                                    <thead className="bg-gray-100 dark:bg-white/5">
                                         <tr>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Invoice Number')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Invoice Date')}</th>
@@ -134,12 +134,12 @@ export default function CustomerDetail() {
                                     </thead>
                                     <tbody>
                                         {customerData.invoices.map((invoice: any, idx: number) => (
-                                            <tr key={idx} className="border-t hover:bg-gray-50">
+                                            <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <td className="px-4 py-3 font-medium">{invoice.invoice_number}</td>
                                                 <td className="px-4 py-3">{formatDate(invoice.date)}</td>
                                                 <td className="px-4 py-3">{formatDate(invoice.due_date)}</td>
                                                 <td className="px-4 py-3">
-                                                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800 capitalize">
+                                                    <span className="px-2 py-1 text-xs rounded-full bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 capitalize">
                                                         {invoice.status}
                                                     </span>
                                                 </td>
@@ -160,13 +160,13 @@ export default function CustomerDetail() {
 
                 <Card className="shadow-sm">
                     <CardContent className="p-0">
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Sales Returns')}</h3>
                         </div>
                         {customerData.returns.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100">
+                                    <thead className="bg-gray-100 dark:bg-white/5">
                                         <tr>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Return Number')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
@@ -178,11 +178,11 @@ export default function CustomerDetail() {
                                     </thead>
                                     <tbody>
                                         {customerData.returns.map((ret: any, idx: number) => (
-                                            <tr key={idx} className="border-t hover:bg-gray-50">
+                                            <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <td className="px-4 py-3 font-medium">{ret.return_number}</td>
                                                 <td className="px-4 py-3">{formatDate(ret.date)}</td>
                                                 <td className="px-4 py-3">
-                                                    <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800 capitalize">
+                                                    <span className="px-2 py-1 text-xs rounded-full bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300 capitalize">
                                                         {ret.status}
                                                     </span>
                                                 </td>
@@ -202,13 +202,13 @@ export default function CustomerDetail() {
 
                 <Card className="shadow-sm">
                     <CardContent className="p-0">
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Credit Notes')}</h3>
                         </div>
                         {customerData.credit_notes.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100">
+                                    <thead className="bg-gray-100 dark:bg-white/5">
                                         <tr>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Credit Note Number')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
@@ -220,11 +220,11 @@ export default function CustomerDetail() {
                                     </thead>
                                     <tbody>
                                         {customerData.credit_notes.map((note: any, idx: number) => (
-                                            <tr key={idx} className="border-t hover:bg-gray-50">
+                                            <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <td className="px-4 py-3 font-medium">{note.credit_note_number}</td>
                                                 <td className="px-4 py-3">{formatDate(note.date)}</td>
                                                 <td className="px-4 py-3">
-                                                    <span className="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800 capitalize">
+                                                    <span className="px-2 py-1 text-xs rounded-full bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 capitalize">
                                                         {note.status}
                                                     </span>
                                                 </td>
@@ -244,13 +244,13 @@ export default function CustomerDetail() {
 
                 <Card className="shadow-sm">
                     <CardContent className="p-0">
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Customer Payments')}</h3>
                         </div>
                         {customerData.payments.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100">
+                                    <thead className="bg-gray-100 dark:bg-white/5">
                                         <tr>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Payment Number')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
@@ -262,13 +262,13 @@ export default function CustomerDetail() {
                                     </thead>
                                     <tbody>
                                         {customerData.payments.map((payment: any, idx: number) => (
-                                            <tr key={idx} className="border-t hover:bg-gray-50">
+                                            <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                                 <td className="px-4 py-3 font-medium">{payment.payment_number}</td>
                                                 <td className="px-4 py-3">{formatDate(payment.date)}</td>
-                                                <td className="px-4 py-3 text-sm text-gray-600">{payment.bank_account || '-'}</td>
-                                                <td className="px-4 py-3 text-sm text-gray-600">{payment.reference_number || '-'}</td>
+                                                <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-300">{payment.bank_account || '-'}</td>
+                                                <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-300">{payment.reference_number || '-'}</td>
                                                 <td className="px-4 py-3">
-                                                    <span className="px-2 py-1 text-xs rounded-full bg-teal-100 text-teal-800 capitalize">
+                                                    <span className="px-2 py-1 text-xs rounded-full bg-teal-100 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 capitalize">
                                                         {payment.status}
                                                     </span>
                                                 </td>

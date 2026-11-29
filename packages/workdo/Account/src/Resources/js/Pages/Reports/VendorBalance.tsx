@@ -38,10 +38,10 @@ export default function VendorBalance({ financialYear }: any) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('As Of Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('As Of Date')}</label>
                         <DatePicker value={asOfDate} onChange={setAsOfDate} placeholder={t('Select date')} />
                     </div>
                     <div className="flex items-end">
@@ -67,15 +67,15 @@ export default function VendorBalance({ financialYear }: any) {
             <CardContent className="p-0">
                 {data && data.vendors.length > 0 ? (
                     <>
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
                             <h3 className="font-semibold text-lg">{t('Vendor Balance Summary')}</h3>
-                            <p className="text-sm text-gray-600">{t('As of')} {formatDate(data.as_of_date)}</p>
+                            <p className="text-sm text-gray-600 dark:text-slate-300">{t('As of')} {formatDate(data.as_of_date)}</p>
                             <p className="text-sm font-semibold mt-2">{t('Total Outstanding')}: {formatCurrency(data.total_balance)}</p>
                         </div>
 
                         <div className="overflow-y-auto max-h-[60vh]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Vendor')}</th>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Email')}</th>
@@ -87,27 +87,27 @@ export default function VendorBalance({ financialYear }: any) {
                                 </thead>
                                 <tbody>
                                     {data.vendors.map((vendor: any, idx: number) => (
-                                        <tr key={idx} className="border-t hover:bg-gray-50">
+                                        <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
                                             <td className="px-4 py-3">
                                                 {auth.user?.permissions?.includes('view-vendor-detail-report') ? (
-                                                    <Link href={route('account.reports.vendor-detail', vendor.vendor_id)} className="text-blue-600 hover:text-blue-700">
+                                                    <Link href={route('account.reports.vendor-detail', vendor.vendor_id)} className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                         {vendor.vendor_name}
                                                     </Link>
                                                 ) : (
                                                     vendor.vendor_name
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 text-sm text-gray-600">{vendor.vendor_email}</td>
+                                            <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-300">{vendor.vendor_email}</td>
                                             <td className="px-4 py-3 text-right">{formatCurrency(vendor.total_billed)}</td>
-                                            <td className="px-4 py-3 text-right text-red-600">{formatCurrency(vendor.total_returns)}</td>
+                                            <td className="px-4 py-3 text-right text-red-600 dark:text-red-300">{formatCurrency(vendor.total_returns)}</td>
                                             <td className="px-4 py-3 text-right">{formatCurrency(vendor.total_paid)}</td>
                                             <td className="px-4 py-3 text-right font-semibold">{formatCurrency(vendor.balance)}</td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-gray-200 font-bold border-t-4">
+                                    <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4">
                                         <td colSpan={2} className="px-4 py-4">{t('Total')}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.vendors.reduce((sum: number, v: any) => sum + v.total_billed, 0))}</td>
-                                        <td className="px-4 py-4 text-right text-red-600">{formatCurrency(data.vendors.reduce((sum: number, v: any) => sum + v.total_returns, 0))}</td>
+                                        <td className="px-4 py-4 text-right text-red-600 dark:text-red-300">{formatCurrency(data.vendors.reduce((sum: number, v: any) => sum + v.total_returns, 0))}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.vendors.reduce((sum: number, v: any) => sum + v.total_paid, 0))}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.total_balance)}</td>
                                     </tr>

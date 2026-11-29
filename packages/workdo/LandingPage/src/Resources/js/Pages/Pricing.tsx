@@ -71,27 +71,27 @@ export default function Pricing(props: PricingProps) {
             
             <Header settings={settings} />
             
-            <main className="min-h-screen bg-gray-50 py-20">
+            <main className="min-h-screen bg-gray-50 dark:bg-white/5 py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
-                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-slate-100 mb-6">
                             {pricingSettings.title || t('Subscription Setting')}
                         </h1>
-                        <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+                        <p className="text-xl text-gray-600 dark:text-slate-300 max-w-3xl mx-auto mb-8">
                             {pricingSettings.subtitle || t('Choose the perfect subscription plan for your business needs')}
                         </p>
                     </div>
 
                     {/* Monthly/Yearly Toggle */}
                     <div className="flex items-center justify-center mb-8">
-                        <div className="bg-gray-100 p-1 rounded-lg">
+                        <div className="bg-gray-100 dark:bg-white/5 p-1 rounded-lg">
                             <div className="flex items-center">
                                 <button
                                     onClick={() => setPriceType('monthly')}
                                     className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                                         priceType === 'monthly'
-                                            ? 'bg-white text-gray-900 shadow-sm'
-                                            : 'text-gray-600 hover:text-gray-900'
+                                            ? 'bg-white dark:bg-card text-gray-900 dark:text-slate-100 shadow-sm'
+                                            : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100'
                                     }`}
                                 >
                                     {t("Monthly")}
@@ -100,8 +100,8 @@ export default function Pricing(props: PricingProps) {
                                     onClick={() => setPriceType('yearly')}
                                     className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                                         priceType === 'yearly'
-                                            ? 'bg-white text-gray-900 shadow-sm'
-                                            : 'text-gray-600 hover:text-gray-900'
+                                            ? 'bg-white dark:bg-card text-gray-900 dark:text-slate-100 shadow-sm'
+                                            : 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100'
                                     }`}
                                 >
                                     {t("Yearly")}
@@ -116,9 +116,9 @@ export default function Pricing(props: PricingProps) {
                             {/* Plans Header Cards */}
                             <div className="grid gap-6" style={{ gridTemplateColumns: `300px repeat(${plans.length}, 280px)`, minWidth: `${300 + (plans.length * 280) + ((plans.length - 1) * 24)}px` }}>
                                 {/* Features Header */}
-                                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-6 border border-slate-200 sticky left-0 z-20">
+                                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-6 border border-slate-200 dark:border-white/10 sticky left-0 z-20">
                                     <div className="flex items-center justify-center space-x-3">
-                                        <h3 className="text-xl font-bold text-gray-900">{t("Features & Add-Ons")}</h3>
+                                        <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100">{t("Features & Add-Ons")}</h3>
                                     </div>
                                 </div>
 
@@ -126,10 +126,10 @@ export default function Pricing(props: PricingProps) {
                                 {plans.map((plan) => (
                                     <div 
                                         key={plan.id} 
-                                        className={`relative rounded-2xl p-6 border-2 bg-white ${
+                                        className={`relative rounded-2xl p-6 border-2 bg-white dark:bg-card ${
                                             plan.id === mostPopularPlanId && plans.length > 1
                                                 ? ''
-                                                : 'border-gray-200'
+                                                : 'border-gray-200 dark:border-white/10'
                                         }`}
                                         style={plan.id === mostPopularPlanId && plans.length > 1 ? {
                                             borderColor: colors.primary,
@@ -149,8 +149,8 @@ export default function Pricing(props: PricingProps) {
                                         
                                         <div className="text-center space-y-4">
                                             <div>
-                                                <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
-                                                <p className="text-sm text-gray-600">{plan.description}</p>
+                                                <h3 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-2">{plan.name}</h3>
+                                                <p className="text-sm text-gray-600 dark:text-slate-300">{plan.description}</p>
                                             </div>
                                             
                                             <div className="space-y-2">
@@ -166,10 +166,10 @@ export default function Pricing(props: PricingProps) {
                                                 ) : (
                                                     <div>
                                                         <div className="flex items-baseline justify-center space-x-1 mb-2">
-                                                            <span className="text-5xl font-black text-gray-900">
+                                                            <span className="text-5xl font-black text-gray-900 dark:text-slate-100">
                                                                 {priceType === 'monthly' ? formatAdminCurrency(plan.package_price_monthly) : formatAdminCurrency(plan.package_price_yearly)}
                                                             </span>
-                                                            <span className="text-xl text-gray-500 font-semibold">
+                                                            <span className="text-xl text-gray-500 dark:text-slate-400 font-semibold">
                                                                 /{priceType === 'monthly' ? 'mo' : 'yr'}
                                                             </span>
                                                         </div>
@@ -180,20 +180,20 @@ export default function Pricing(props: PricingProps) {
                                             <div className="space-y-3 py-4">
                                                 <div className="flex items-center space-x-2">
                                                     <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: colors.primary }}></div>
-                                                    <span className="text-sm font-medium text-gray-700">
+                                                    <span className="text-sm font-medium text-gray-700 dark:text-slate-300">
                                                         {plan.number_of_users === -1 ? t('Unlimited users') : `${plan.number_of_users} ${t('users')}`}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center space-x-2">
                                                     <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: colors.primary }}></div>
-                                                    <span className="text-sm font-medium text-gray-700">
+                                                    <span className="text-sm font-medium text-gray-700 dark:text-slate-300">
                                                         {Math.round(plan.storage_limit / (1024 * 1024))}{t("GB storage")}
                                                     </span>
                                                 </div>
                                                 {plan.trial && (
                                                     <div className="flex items-center space-x-2">
                                                         <div className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0"></div>
-                                                        <span className="text-sm font-medium text-green-600">
+                                                        <span className="text-sm font-medium text-green-600 dark:text-green-300">
                                                             {plan.trial_days}{t("d trial")}
                                                         </span>
                                                     </div>
@@ -208,16 +208,16 @@ export default function Pricing(props: PricingProps) {
                             <div className="space-y-4">
                                 <div className="grid gap-6" style={{ gridTemplateColumns: `300px repeat(${plans.length}, 280px)`, minWidth: `${300 + (plans.length * 280) + ((plans.length - 1) * 24)}px` }}>
                                     {/* All Modules Card */}
-                                    <div className="bg-white rounded-2xl p-6 border border-gray-200 sticky left-0 z-20">
+                                    <div className="bg-white dark:bg-card rounded-2xl p-6 border border-gray-200 dark:border-white/10 sticky left-0 z-20">
                                         <div className="space-y-3">
-                                            <div className="flex items-center justify-center py-2 h-10 border-b border-gray-200 mb-3">
-                                                <span className="text-gray-900 font-semibold text-sm">
+                                            <div className="flex items-center justify-center py-2 h-10 border-b border-gray-200 dark:border-white/10 mb-3">
+                                                <span className="text-gray-900 dark:text-slate-100 font-semibold text-sm">
                                                     {t("Add-Ons")}
                                                 </span>
                                             </div>
                                             {activeModules.map((module) => (
                                                 <div key={module.module} className="flex items-center justify-center py-2 h-10">
-                                                    <span className="text-gray-700 capitalize text-sm">
+                                                    <span className="text-gray-700 dark:text-slate-300 capitalize text-sm">
                                                         {module.alias}
                                                     </span>
                                                 </div>
@@ -231,23 +231,23 @@ export default function Pricing(props: PricingProps) {
                                         const totalAddOns = activeModules.length;
                                         
                                         return (
-                                        <div key={plan.id} className="bg-white rounded-2xl p-6 border border-gray-200">
+                                        <div key={plan.id} className="bg-white dark:bg-card rounded-2xl p-6 border border-gray-200 dark:border-white/10">
                                             <div className="space-y-3">
-                                                <div className="flex items-center justify-center py-2 h-10 border-b border-gray-200 mb-3">
-                                                    <span className="text-gray-900 font-semibold text-sm">
+                                                <div className="flex items-center justify-center py-2 h-10 border-b border-gray-200 dark:border-white/10 mb-3">
+                                                    <span className="text-gray-900 dark:text-slate-100 font-semibold text-sm">
                                                         {enabledAddOns.length}/{totalAddOns} {t("Enabled")}
                                                     </span>
                                                 </div>
                                                 {activeModules.map((module) => (
                                                     <div key={module.module} className="flex items-center justify-center py-2 h-10">
                                                         {plan.modules?.includes(module.module) ? (
-                                                            <div className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-100">
-                                                                <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                                            <div className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-100 dark:bg-green-950/40">
+                                                                <svg className="w-4 h-4 text-green-600 dark:text-green-300" fill="currentColor" viewBox="0 0 20 20">
                                                                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                                                 </svg>
                                                             </div>
                                                         ) : (
-                                                            <div className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-100">
+                                                            <div className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 dark:bg-white/5">
                                                                 <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                                                                     <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                                                                 </svg>
@@ -265,13 +265,13 @@ export default function Pricing(props: PricingProps) {
                         </div>
                     ) : (
                         <div className="text-center py-16">
-                            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center">
                                 <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
                             </div>
-                            <h3 className="text-xl font-semibold text-gray-900 mb-2">{t("No Plans Available")}</h3>
-                            <p className="text-gray-600">{pricingSettings.empty_message || t('Check back later for new pricing plans.')}</p>
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{t("No Plans Available")}</h3>
+                            <p className="text-gray-600 dark:text-slate-300">{pricingSettings.empty_message || t('Check back later for new pricing plans.')}</p>
                         </div>
                     )}
                 </div>

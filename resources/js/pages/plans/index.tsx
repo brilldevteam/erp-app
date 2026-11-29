@@ -479,7 +479,7 @@ export default function PlansIndex({ plans, canCreate, activeModules, bankTransf
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         onClick={() => handleDelete(plan)}
-                                                        className="text-red-600 focus:text-red-600"
+                                                        className="text-red-600 dark:text-red-300 focus:text-red-600 dark:hover:text-red-300"
                                                     >
                                                         <Trash2 className="w-4 h-4 mr-2" />
                                                         {t('Delete')}

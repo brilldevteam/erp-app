@@ -34,40 +34,40 @@ export default function ClientDashboard({ message, stats, recentDeals, calendarE
             <div className="neumorphic-dashboard space-y-6">
                 {/* Summary Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-blue-700">{t('Total Deals')}</CardTitle>
-                            <Rocket className="h-5 w-5 text-blue-600" />
+                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Total Deals')}</CardTitle>
+                            <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-blue-800">{stats?.total_deals || 0}</div>
+                            <div className="text-2xl font-bold text-blue-800 dark:text-blue-300">{stats?.total_deals || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 dark:border-green-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-green-700">{t('Active Deals')}</CardTitle>
-                            <Target className="h-5 w-5 text-green-600" />
+                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Active Deals')}</CardTitle>
+                            <Target className="h-5 w-5 text-green-600 dark:text-green-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-green-800">{stats?.active_deals || 0}</div>
+                            <div className="text-2xl font-bold text-green-800 dark:text-green-300">{stats?.active_deals || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-purple-700">{t('Won Deals')}</CardTitle>
-                            <TrendingUp className="h-5 w-5 text-purple-600" />
+                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Won Deals')}</CardTitle>
+                            <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-purple-800">{stats?.won_deals || 0}</div>
+                            <div className="text-2xl font-bold text-purple-800 dark:text-purple-300">{stats?.won_deals || 0}</div>
                         </CardContent>
                     </Card>
-                    <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:shadow-md transition-shadow">
+                    <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60 hover:shadow-md transition-shadow">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-orange-700">{t('Total Value')}</CardTitle>
-                            <DollarSign className="h-5 w-5 text-orange-600" />
+                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Total Value')}</CardTitle>
+                            <DollarSign className="h-5 w-5 text-orange-600 dark:text-orange-300" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-orange-800">{formatCurrency(stats?.total_value || 0)}</div>
+                            <div className="text-2xl font-bold text-orange-800 dark:text-orange-300">{formatCurrency(stats?.total_value || 0)}</div>
                         </CardContent>
                     </Card>
                 </div>
@@ -130,7 +130,7 @@ export default function ClientDashboard({ message, stats, recentDeals, calendarE
                                         </PieChart>
                                     </ResponsiveContainer>
                                 ) : (
-                                    <div className="h-[200px] flex items-center justify-center text-gray-500">
+                                    <div className="h-[200px] flex items-center justify-center text-gray-500 dark:text-slate-400">
                                         <p className="text-sm">{t('No deal data available')}</p>
                                     </div>
                                 )}
@@ -147,19 +147,19 @@ export default function ClientDashboard({ message, stats, recentDeals, calendarE
                                 {recentDeals && recentDeals.length > 0 ? (
                                     <div className="space-y-3 max-h-80 overflow-y-auto">
                                         {recentDeals.map((deal) => (
-                                            <div key={deal.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <div key={deal.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
                                                 <div className="flex-1">
-                                                    <h4 className="font-medium text-sm text-gray-900">{deal.name}</h4>
-                                                    <p className="text-xs text-gray-600 mt-1">{deal.stage?.name}</p>
+                                                    <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{deal.name}</h4>
+                                                    <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{deal.stage?.name}</p>
                                                 </div>
                                                 <div className="text-right">
-                                                    <p className="text-xs text-gray-500">{formatDate(deal.created_at)}</p>
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(deal.created_at)}</p>
                                                 </div>
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="text-center py-12 text-gray-500">
+                                    <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                                         <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
                                         <p className="text-sm font-medium">{t('No recent deals')}</p>
                                     </div>
