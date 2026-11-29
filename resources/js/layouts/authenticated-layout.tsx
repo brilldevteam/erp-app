@@ -45,7 +45,8 @@ function AuthenticatedLayoutContent({
 }>) {
     const { t } = useTranslation();
     const { auth, companyAllSetting, adminAllSetting } = usePage<PageProps>().props as any;
-    const { settings } = useBrand();
+    const { settings, getLogoSrc, getPreviewUrl } = useBrand();
+    const logoUrl = getLogoSrc() ? getPreviewUrl(getLogoSrc()) : '';
     useFavicon();
     const workspaceOn = useWorkspaceMode().mode === 'workspace';
     // Home of the workspace menu is the place to choose an app, so it has no sidebar at all.
@@ -91,6 +92,14 @@ function AuthenticatedLayoutContent({
                     <div className={`flex min-w-0 flex-1 items-center gap-1 sm:gap-2 ${ settings.layoutDirection === "rtl" ? "order-2 flex-row-reverse" : "order-1" }`} >
                         {/* SidebarTrigger */}
                         {!homeOnly && <SidebarTrigger className={`-ml-1 ${ settings.layoutDirection === "rtl" ? "order-3" : "order-1" }`} />}
+
+                        {homeOnly && (
+                            <Link href={homeHref()} className={`me-2 flex shrink-0 items-center ${ settings.layoutDirection === "rtl" ? "order-3" : "order-1" }`} aria-label={t('Home')}>
+                                {logoUrl
+                                    ? <img src={logoUrl} alt={settings.titleText || 'Logo'} className="h-8 w-auto max-w-32" />
+                                    : <span className="text-lg font-bold tracking-[-0.045em] text-slate-950 dark:text-white">{settings.titleText || 'Wazely ERP'}</span>}
+                            </Link>
+                        )}
 
                         {workspaceOn && <div className="order-2"><AppSwitcher /></div>}
 
