@@ -7,7 +7,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\StockMovement;
@@ -27,29 +26,58 @@ class StockMovementController extends Controller
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',
             'warehouse_id' => 'nullable|integer',
-            'type' => 'nullable|string|in:pos_sale,pos_void,adjustment',
+            'type' => 'nullable|string|in:all,pos_sale,pos_void,adjustment',
             'search' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:newest,cost,quantity',
+            'direction' => 'nullable|in:asc,desc',
             'per_page' => 'nullable|integer|min:5|max:100',
         ]);
 
         $dateTo = Carbon::parse($validated['date_to'] ?? now())->toDateString();
         $dateFrom = Carbon::parse($validated['date_from'] ?? now()->subDays(6))->toDateString();
+        $type = $validated['type'] ?? 'all';
+        $sort = $validated['sort'] ?? 'newest';
+        $direction = $validated['direction'] ?? 'desc';
 
-        $movements = StockMovement::query()
+        // Everything the filters allow, before the type tab narrows it down (the summary and tab counts use this).
+        $filtered = fn () => StockMovement::query()
             ->join('product_service_items as items', 'items.id', '=', 'stock_movements.product_id')
-            ->leftJoin('product_service_units as units', 'units.id', '=', 'items.unit')
-            ->leftJoin('warehouses', 'warehouses.id', '=', 'stock_movements.warehouse_id')
             ->leftJoin('pos', function ($join) {
                 $join->on('pos.id', '=', 'stock_movements.reference_id')->where('stock_movements.reference_type', '=', 'pos');
             })
-            ->leftJoin('product_service_items as menu', 'menu.id', '=', 'stock_movements.source_product_id')
             ->where('stock_movements.created_by', $creatorId)
             ->whereBetween('stock_movements.movement_date', [$dateFrom, $dateTo])
             ->when($validated['warehouse_id'] ?? null, fn ($q, $w) => $q->where('stock_movements.warehouse_id', $w))
-            ->when($validated['type'] ?? null, fn ($q, $t) => $q->where('stock_movements.movement_type', $t))
             ->when($validated['search'] ?? null, fn ($q, $s) => $q->where(function ($x) use ($s) {
                 $x->where('items.name', 'like', "%{$s}%")->orWhere('items.sku', 'like', "%{$s}%")->orWhere('pos.sale_number', 'like', "%{$s}%");
-            }))
+            }));
+
+        $counts = $filtered()
+            ->selectRaw('stock_movements.movement_type as type, COUNT(*) as n, SUM(stock_movements.total_cost) as cost')
+            ->groupBy('stock_movements.movement_type')
+            ->get()
+            ->keyBy('type');
+        $summary = [
+            'total' => (int) $counts->sum('n'),
+            'sold' => (int) ($counts['pos_sale']->n ?? 0),
+            // Net of voided sales, so it agrees with the COGS report.
+            'sold_cost' => round((float) ($counts['pos_sale']->cost ?? 0) - (float) ($counts['pos_void']->cost ?? 0), 2),
+            'voided' => (int) ($counts['pos_void']->n ?? 0),
+            'adjustments' => (int) ($counts['adjustment']->n ?? 0),
+        ];
+
+        $orderColumn = match ($sort) {
+            'cost' => 'stock_movements.total_cost',
+            'quantity' => 'stock_movements.quantity',
+            default => 'stock_movements.id',
+        };
+
+        $movements = $filtered()
+            ->leftJoin('product_service_units as units', 'units.id', '=', 'items.unit')
+            ->leftJoin('warehouses', 'warehouses.id', '=', 'stock_movements.warehouse_id')
+            ->leftJoin('product_service_items as menu', 'menu.id', '=', 'stock_movements.source_product_id')
+            ->when($type !== 'all', fn ($q) => $q->where('stock_movements.movement_type', $type))
+            ->orderBy($orderColumn, $direction)
             ->orderByDesc('stock_movements.id')
             ->select([
                 'stock_movements.id', 'stock_movements.movement_date', 'stock_movements.created_at', 'stock_movements.movement_type',
@@ -59,17 +87,20 @@ class StockMovementController extends Controller
                 'warehouses.name as warehouse', 'pos.sale_number', 'pos.id as sale_id', 'menu.name as menu_item',
                 'stock_movements.source_quantity',
             ])
-            ->paginate($validated['per_page'] ?? 25)
+            ->paginate($validated['per_page'] ?? 15)
             ->withQueryString();
 
         return Inertia::render('ProductService/Stock/Movements', [
             'movements' => $movements,
+            'summary' => $summary,
             'filters' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
-                'warehouse_id' => $validated['warehouse_id'] ?? null,
-                'type' => $validated['type'] ?? null,
+                'warehouse_id' => $validated['warehouse_id'] ?? '',
+                'type' => $type,
                 'search' => $validated['search'] ?? '',
+                'sort' => $sort,
+                'direction' => $direction,
             ],
             'warehouses' => Warehouse::where('created_by', $creatorId)->orderBy('name')->get(['id', 'name']),
         ]);

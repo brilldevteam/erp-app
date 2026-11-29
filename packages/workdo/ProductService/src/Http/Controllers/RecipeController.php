@@ -20,40 +20,80 @@ class RecipeController extends Controller
     }
 
     /** Menu items with the cost and margin of their recipe. */
-    public function index()
+    public function index(Request $request)
     {
         if (!Auth::user()->can('manage-products')) {
             return back()->with('error', __('Permission denied'));
         }
 
-        $items = ProductServiceItem::where('created_by', creatorId())
+        $validated = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:name,sale_price,updated_at',
+            'direction' => 'nullable|in:asc,desc',
+            'view' => 'nullable|in:all,with,without',
+            'category_id' => 'nullable|integer',
+        ]);
+
+        $sort = $validated['sort'] ?? 'name';
+        $direction = $validated['direction'] ?? ($sort === 'updated_at' ? 'desc' : 'asc');
+        $view = $validated['view'] ?? 'all';
+
+        $menuItems = fn () => ProductServiceItem::where('created_by', creatorId())
             ->where('is_active', true)
             ->where('type', '!=', 'service')
-            ->where('sale_price', '>', 0)
+            ->where('sale_price', '>', 0);
+        $hasRecipe = fn ($q) => $q->whereHas('recipe', fn ($r) => $r->has('items'));
+
+        $summary = [
+            'total' => $menuItems()->count(),
+            'with_recipe' => $hasRecipe($menuItems())->count(),
+        ];
+        $summary['without_recipe'] = $summary['total'] - $summary['with_recipe'];
+
+        $items = $menuItems()
+            ->when($validated['search'] ?? null, fn ($q, $term) => $q->where(fn ($x) => $x->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%")))
+            ->when($validated['category_id'] ?? null, fn ($q, $category) => $q->where('category_id', $category))
+            ->when($view === 'with', fn ($q) => $hasRecipe($q))
+            ->when($view === 'without', fn ($q) => $q->whereDoesntHave('recipe', fn ($r) => $r->has('items')))
             ->with(['category:id,name', 'recipe.items.ingredient.unitRelation'])
-            ->orderBy('name')
-            ->get()
-            ->map(function ($item) {
-                $recipe = $item->recipe;
-                $hasRecipe = $recipe && $recipe->items->isNotEmpty();
-                $cost = $hasRecipe ? $this->recipes->costPerPortion($recipe) : null;
+            ->orderBy($sort, $direction)
+            ->orderBy('id')
+            ->paginate(15)
+            ->withQueryString();
 
-                return [
-                    'id' => $item->id,
-                    'name' => $item->name,
-                    'sku' => $item->sku,
-                    'category' => $item->category?->name,
-                    'sale_price' => (float) $item->sale_price,
-                    'has_recipe' => $hasRecipe,
-                    'ingredients' => $hasRecipe ? $recipe->items->count() : 0,
-                    'cost' => $cost,
-                    'margin' => $cost !== null ? round((float) $item->sale_price - $cost, 2) : null,
-                    'margin_percent' => $cost !== null && $item->sale_price > 0
-                        ? round(((float) $item->sale_price - $cost) / (float) $item->sale_price * 100, 1) : null,
-                ];
-            });
+        $items->getCollection()->transform(function ($item) {
+            $recipe = $item->recipe;
+            $hasRecipe = $recipe && $recipe->items->isNotEmpty();
+            $cost = $hasRecipe ? $this->recipes->costPerPortion($recipe) : null;
 
-        return Inertia::render('ProductService/Recipes/Index', ['items' => $items]);
+            return [
+                'id' => $item->id,
+                'name' => $item->name,
+                'sku' => $item->sku,
+                'category' => $item->category?->name,
+                'sale_price' => (float) $item->sale_price,
+                'has_recipe' => $hasRecipe,
+                'recipe_active' => $hasRecipe ? (bool) $recipe->is_active : null,
+                'ingredients' => $hasRecipe ? $recipe->items->count() : 0,
+                'cost' => $cost,
+                'margin' => $cost !== null ? round((float) $item->sale_price - $cost, 2) : null,
+                'margin_percent' => $cost !== null && $item->sale_price > 0
+                    ? round(((float) $item->sale_price - $cost) / (float) $item->sale_price * 100, 1) : null,
+            ];
+        });
+
+        return Inertia::render('ProductService/Recipes/Index', [
+            'items' => $items,
+            'summary' => $summary,
+            'filters' => [
+                'search' => $validated['search'] ?? '',
+                'sort' => $sort,
+                'direction' => $direction,
+                'view' => $view,
+                'category_id' => $validated['category_id'] ?? '',
+            ],
+            'categories' => \Workdo\ProductService\Models\ProductServiceCategory::where('created_by', creatorId())->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     public function edit(ProductServiceItem $item)

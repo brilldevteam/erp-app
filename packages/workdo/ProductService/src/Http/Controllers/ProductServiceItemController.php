@@ -378,22 +378,50 @@ class ProductServiceItemController extends Controller
         return 'product-service.'.($catalogType === 'service' ? 'services' : 'products').'.'.$action;
     }
 
-    public function stockIndex()
+    public function stockIndex(Request $request)
     {
         if(Auth::user()->can('manage-stock')){
-            $stocks = ProductServiceItem::select('id', 'name', 'sku')
-                ->with(['warehouseStocks:product_id,warehouse_id,quantity'])
-                ->where('created_by', creatorId())
-                ->where('type', '!=', 'service')
-                ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
-                ->when(request('sku'), fn($q) => $q->where('sku', 'like', '%' . request('sku') . '%'))
-                ->latest()
-                ->paginate(request('per_page', 10))
+            $validated = $request->validate([
+                'search' => 'nullable|string|max:100',
+                'name' => 'nullable|string|max:100',
+                'sku' => 'nullable|string|max:100',
+                'view' => 'nullable|in:all,in,out',
+                'sort' => 'nullable|in:name,quantity',
+                'direction' => 'nullable|in:asc,desc',
+                'per_page' => 'nullable|integer|min:5|max:100',
+            ]);
+
+            $term = $validated['search'] ?? $validated['name'] ?? '';
+            $view = $validated['view'] ?? 'all';
+            $sort = $validated['sort'] ?? 'name';
+            $direction = $validated['direction'] ?? 'asc';
+
+            // Quantity on hand across all warehouses.
+            $onHand = '(SELECT COALESCE(SUM(warehouse_stocks.quantity), 0) FROM warehouse_stocks WHERE warehouse_stocks.product_id = product_service_items.id)';
+            $items = fn () => ProductServiceItem::where('created_by', creatorId())->where('type', '!=', 'service');
+
+            $summary = [
+                'total' => $items()->count(),
+                'in_stock' => $items()->whereRaw("{$onHand} > 0")->count(),
+            ];
+            $summary['out_of_stock'] = $summary['total'] - $summary['in_stock'];
+
+            $stocks = $items()
+                ->select('id', 'name', 'sku', 'unit')
+                ->with(['warehouseStocks:product_id,warehouse_id,quantity', 'unitRelation:id,unit_name'])
+                ->when($term !== '', fn ($q) => $q->where(fn ($x) => $x->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%")))
+                ->when($validated['sku'] ?? null, fn ($q, $sku) => $q->where('sku', 'like', "%{$sku}%"))
+                ->when($view === 'in', fn ($q) => $q->whereRaw("{$onHand} > 0"))
+                ->when($view === 'out', fn ($q) => $q->whereRaw("{$onHand} <= 0"))
+                ->when($sort === 'quantity', fn ($q) => $q->orderByRaw("{$onHand} {$direction}"), fn ($q) => $q->orderBy('name', $direction))
+                ->orderBy('id')
+                ->paginate($validated['per_page'] ?? 15)
                 ->withQueryString();
 
             // Add total quantity for each item
             $stocks->getCollection()->transform(function ($item) {
                 $item->total_quantity = $item->warehouseStocks->sum('quantity');
+                $item->unit_name = $item->unitRelation?->unit_name;
                 return $item;
             });
 
@@ -402,6 +430,8 @@ class ProductServiceItemController extends Controller
             return Inertia::render('ProductService/Stock/Index', [
                 'stocks' => $stocks,
                 'warehouses' => $warehouses,
+                'summary' => $summary,
+                'filters' => ['search' => $term, 'view' => $view, 'sort' => $sort, 'direction' => $direction],
             ]);
         }
         return back()->with('error', __('Permission denied'));

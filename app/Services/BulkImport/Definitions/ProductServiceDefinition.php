@@ -13,6 +13,8 @@ use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceTax;
 use Workdo\ProductService\Models\ProductServiceUnit;
 use Workdo\ProductService\Models\WarehouseStock;
+use Workdo\ProductService\Services\StockAdjustmentService;
+use Workdo\ProductService\Services\UnitConverter;
 
 class ProductServiceDefinition implements EntityDefinition
 {
@@ -39,17 +41,17 @@ class ProductServiceDefinition implements EntityDefinition
     {
         return [
             'name' => ['item name', 'product name', 'service name'],
-            'sku' => ['item sku', 'item code', 'product code', 'code'],
+            'sku' => ['item sku', 'item code', 'product code', 'code', 'default_code', 'internal reference'],
             'type' => ['item type', 'product type'],
-            'category' => ['category name'],
-            'unit' => ['unit name', 'unit of measurement', 'uom'],
+            'category' => ['category name', 'categ_id', 'product category'],
+            'unit' => ['unit name', 'unit of measurement', 'uom', 'uom_id', 'unit of measure'],
             'taxes' => ['tax', 'tax name'],
-            'sale_price' => ['selling price', 'sales price', 'rate', 'price'],
-            'purchase_price' => ['cost price', 'purchase rate', 'cost'],
+            'sale_price' => ['selling price', 'sales price', 'rate', 'price', 'list_price'],
+            'purchase_price' => ['cost price', 'purchase rate', 'cost', 'standard_price'],
             'description' => ['short description'],
             'long_description' => ['detailed description'],
             'warehouse' => ['warehouse name'],
-            'quantity' => ['opening stock', 'opening quantity', 'stock', 'initial stock'],
+            'quantity' => ['opening stock', 'opening quantity', 'stock', 'initial stock', 'on hand quantity', 'quantity on hand', 'qty_available'],
         ];
     }
 
@@ -67,7 +69,8 @@ class ProductServiceDefinition implements EntityDefinition
             'type accepts product, service, or part.',
             'category, unit, taxes, and warehouse are optional; supplied names must match existing setup.',
             'Separate multiple tax names with commas, semicolons, or pipes.',
-            'warehouse and quantity are optional; service stock values are ignored.',
+            'warehouse and quantity are optional; quantity may have decimals (for example 2.5 for kg or litres); service stock values are ignored.',
+            'A unit written differently but meaning the same (L for ltr, Units for pcs) is matched to your unit.',
             'SKU is the duplicate key and is matched without case sensitivity.',
             'Services may leave SKU empty; a service without SKU is matched by its name.',
         ];
@@ -138,8 +141,8 @@ class ProductServiceDefinition implements EntityDefinition
         }
 
         if ($type !== 'service' && $this->nullableText($row['quantity'] ?? null) !== null
-            && (!is_numeric($row['quantity']) || (int) $row['quantity'] < 0)) {
-            $errors[] = 'Quantity must be a non-negative integer.';
+            && (!is_numeric($row['quantity']) || (float) $row['quantity'] < 0)) {
+            $errors[] = 'Quantity must be zero or a positive number.';
         }
 
         return array_values(array_unique($errors));
@@ -221,10 +224,14 @@ class ProductServiceDefinition implements EntityDefinition
             $warehouse = Warehouse::where('created_by', $tenantId)
                 ->whereRaw('LOWER(name) = ?', [strtolower($warehouseName)])
                 ->firstOrFail();
-            WarehouseStock::updateOrCreate(
-                ['product_id' => $item->id, 'warehouse_id' => $warehouse->id],
-                ['quantity' => (int) ($row['quantity'] ?? 0)]
-            );
+            // Opening stock keeps its decimals and is recorded as a stock movement, like any other stock change.
+            $quantity = round((float) ($row['quantity'] ?? 0), 4);
+            $stock = WarehouseStock::where('product_id', $item->id)->where('warehouse_id', $warehouse->id)->first();
+            if (!$stock && $quantity == 0.0) {
+                WarehouseStock::create(['product_id' => $item->id, 'warehouse_id' => $warehouse->id, 'quantity' => 0]);
+            } elseif (!$stock || abs((float) $stock->quantity - $quantity) > 0.00005) {
+                app(StockAdjustmentService::class)->adjust($item, $warehouse->id, 'set', $quantity, 'Opening stock (import)');
+            }
         }
 
         return $result;
@@ -271,8 +278,25 @@ class ProductServiceDefinition implements EntityDefinition
 
     private function unit(array $row, int $tenantId): ?ProductServiceUnit
     {
-        return ProductServiceUnit::where('created_by', $tenantId)
-            ->whereRaw('LOWER(unit_name) = ?', [strtolower($this->text($row['unit'] ?? ''))])
-            ->first();
+        $name = strtolower($this->text($row['unit'] ?? ''));
+        $exact = ProductServiceUnit::where('created_by', $tenantId)->whereRaw('LOWER(unit_name) = ?', [$name])->first();
+        if ($exact || $name === '' || !UnitConverter::known($name)) {
+            return $exact;
+        }
+
+        // The same unit written differently (L / ltr / litre, Units / pcs). Different sizes never match: g is not kg.
+        foreach (ProductServiceUnit::where('created_by', $tenantId)->get() as $unit) {
+            if (UnitConverter::known($unit->unit_name)) {
+                try {
+                    if (abs(UnitConverter::factor($name, $unit->unit_name) - 1) < 1e-9) {
+                        return $unit;
+                    }
+                } catch (\InvalidArgumentException) {
+                    // a different kind of unit
+                }
+            }
+        }
+
+        return null;
     }
 }

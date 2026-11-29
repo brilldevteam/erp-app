@@ -1,19 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
+import { ArrowLeft, ArrowLeftRight, CalendarDays, History, Package, ShoppingBag, SlidersHorizontal, Undo2 } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DataTable } from '@/components/ui/data-table';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Pagination } from '@/components/ui/pagination';
-import NoRecordsFound from '@/components/no-records-found';
+import { EmptyList, FilterSelect, IconTile, ListToolbar, Metric, Pill, RowTitle, TableCard, TableRow } from '@/components/list-kit';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { formatCurrency } from '@/utils/helpers';
-import { ArrowLeft, History } from 'lucide-react';
 
 interface Movement {
     id: number;
@@ -23,7 +19,6 @@ interface Movement {
     reason: string | null;
     notes: string | null;
     quantity: string;
-    unit_cost: string;
     total_cost: string;
     item: string;
     sku: string | null;
@@ -36,68 +31,51 @@ interface Movement {
 }
 
 interface Props {
-    movements: {
-        data: Movement[];
-        current_page: number; last_page: number; per_page: number; total: number; from: number; to: number;
-    };
-    filters: { date_from: string; date_to: string; warehouse_id: number | null; type: string | null; search: string };
-    warehouses: { id: number; name: string }[];
+    movements: { data: Movement[]; current_page: number; last_page: number; per_page: number; total: number; from: number; to: number };
+    summary: { total: number; sold: number; sold_cost: number; voided: number; adjustments: number };
+    filters: { date_from: string; date_to: string; warehouse_id: string | number; type: string; search: string; sort: string; direction: 'asc' | 'desc' };
+    warehouses: Array<{ id: number; name: string }>;
     [key: string]: unknown;
 }
 
-const qty = (v: string | number) => Number(Number(v).toFixed(4));
+const GRID = 'xl:grid-cols-[130px_minmax(0,1.5fr)_140px_130px_100px_minmax(0,.9fr)_minmax(0,1.2fr)]';
+const sorts: Array<[string, string]> = [['newest', 'Newest'], ['cost', 'Cost'], ['quantity', 'Quantity']];
+const qty = (value: string | number) => Number(Number(value).toFixed(4));
 
 export default function Movements() {
     const { t } = useTranslation();
-    const { movements, filters, warehouses } = usePage<Props>().props;
+    const { movements, summary, filters, warehouses } = usePage<Props>().props;
     useFlashMessages();
 
-    const [from, setFrom] = useState(filters.date_from);
-    const [to, setTo] = useState(filters.date_to);
-    const [warehouse, setWarehouse] = useState(filters.warehouse_id ? String(filters.warehouse_id) : 'all');
-    const [type, setType] = useState(filters.type ?? 'all');
-    const [search, setSearch] = useState(filters.search ?? '');
+    const [search, setSearch] = useState(filters.search || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const filterCount = [filters.warehouse_id].filter(Boolean).length;
+    const [showFilters, setShowFilters] = useState(filterCount > 0);
 
-    const apply = () =>
-        router.get(route('product-service.stock.movements'), {
-            date_from: from, date_to: to,
-            ...(warehouse !== 'all' ? { warehouse_id: warehouse } : {}),
-            ...(type !== 'all' ? { type } : {}),
-            ...(search ? { search } : {}),
-        }, { preserveState: true, replace: true });
+    const navigate = (extra: Record<string, string | number>) =>
+        router.get(route('product-service.stock.movements'), { ...filters, ...extra }, { preserveState: true, replace: true });
 
-    const typeBadge = (m: Movement) => {
-        if (m.movement_type === 'pos_sale') return <Badge variant="secondary">{t('Sold')}</Badge>;
-        if (m.movement_type === 'pos_void') return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{t('Sale voided')}</Badge>;
-        return <Badge variant="outline">{t('Adjustment')}</Badge>;
+    useEffect(() => {
+        const term = search.trim();
+        if (term === (filters.search || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('product-service.stock.movements'), { ...filters, search: term, page: 1 }, {
+                preserveState: true, preserveScroll: true, replace: true, only: ['movements', 'summary', 'filters'], onFinish: () => setIsSearching(false),
+            });
+        }, term ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
+
+    const typePill = (m: Movement) => {
+        if (m.movement_type === 'pos_sale') return <Pill tone="blue">{t('Sold')}</Pill>;
+        if (m.movement_type === 'pos_void') return <Pill tone="amber">{t('Sale voided')}</Pill>;
+        return <Pill tone="slate">{t('Adjustment')}</Pill>;
     };
+    const typeIcon = (m: Movement) => (m.movement_type === 'pos_sale' ? ShoppingBag : m.movement_type === 'pos_void' ? Undo2 : SlidersHorizontal);
+    const typeTone = (m: Movement) => (m.movement_type === 'pos_sale' ? 'blue' : m.movement_type === 'pos_void' ? 'amber' : 'slate') as 'blue' | 'amber' | 'slate';
 
-    const columns = [
-        { key: 'movement_date', header: t('Date'), render: (_: unknown, m: Movement) => (
-            <div><div>{m.movement_date?.substring(0, 10)}</div>
-                <div className="text-xs text-muted-foreground">{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
-        ) },
-        { key: 'item', header: t('Item'), render: (_: unknown, m: Movement) => (
-            <div><div className="font-medium">{m.item}</div><div className="text-xs text-muted-foreground">{m.sku}</div></div>
-        ) },
-        { key: 'movement_type', header: t('Type'), render: (_: unknown, m: Movement) => typeBadge(m) },
-        { key: 'quantity', header: t('Quantity'), render: (_: unknown, m: Movement) => (
-            <span className={Number(m.quantity) < 0 ? 'text-red-600 font-medium' : 'text-green-700 font-medium'}>
-                {Number(m.quantity) > 0 ? '+' : ''}{qty(m.quantity)} {m.unit ?? ''}
-            </span>
-        ) },
-        { key: 'total_cost', header: t('Cost'), render: (_: unknown, m: Movement) => formatCurrency(Number(m.total_cost)) },
-        { key: 'warehouse', header: t('Warehouse') },
-        { key: 'sale_number', header: t('Reference'), render: (_: unknown, m: Movement) =>
-            m.sale_number ? (
-                <div>
-                    <Link href={route('pos.show', m.sale_id as number)} className="text-blue-600 hover:underline">{m.sale_number}</Link>
-                    {m.menu_item && <div className="text-xs text-muted-foreground">{qty(m.source_quantity ?? 0)} × {m.menu_item}</div>}
-                </div>
-            ) : (
-                <div><div className="text-sm">{m.reason ?? '-'}</div>{m.notes && <div className="text-xs text-muted-foreground">{m.notes}</div>}</div>
-            ) },
-    ];
+    const dateRange = `${filters.date_from} - ${filters.date_to}`;
 
     return (
         <AuthenticatedLayout
@@ -107,68 +85,102 @@ export default function Movements() {
                 { label: t('Stock Movements') },
             ]}
             pageTitle={t('Stock Movements')}
+            pageActions={<Button asChild size="sm" variant="outline"><Link href={route('product-service.stock.index')}><ArrowLeft className="mr-2 h-4 w-4" />{t('Back to stock')}</Link></Button>}
         >
             <Head title={t('Stock Movements')} />
+            <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+                <SummaryCards label={t('Stock movement summary')} cards={[
+                    { label: t('Movements'), value: summary.total, icon: ArrowLeftRight, tone: 'blue', show: summary.total > 0 },
+                    { label: t('Cost of items sold (net)'), value: formatCurrency(summary.sold_cost), icon: ShoppingBag, tone: 'emerald', show: summary.sold > 0 },
+                    { label: t('Adjustments'), value: summary.adjustments, icon: SlidersHorizontal, tone: 'violet', show: summary.adjustments > 0 },
+                    { label: t('From voided sales'), value: summary.voided, icon: Undo2, tone: 'amber', highlight: true, show: summary.voided > 0 },
+                ]} />
 
-            <div className="space-y-4">
-                <Card>
-                    <CardContent className="pt-6 flex flex-wrap items-end gap-4">
-                        <div><Label>{t('From')}</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-                        <div><Label>{t('To')}</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-                        <div className="w-48">
-                            <Label>{t('Warehouse')}</Label>
-                            <Select value={warehouse} onValueChange={setWarehouse}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">{t('All warehouses')}</SelectItem>
-                                    {warehouses.map((w) => <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="w-44">
-                            <Label>{t('Type')}</Label>
-                            <Select value={type} onValueChange={setType}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">{t('All types')}</SelectItem>
-                                    <SelectItem value="pos_sale">{t('Sold')}</SelectItem>
-                                    <SelectItem value="pos_void">{t('Sale voided')}</SelectItem>
-                                    <SelectItem value="adjustment">{t('Adjustment')}</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="w-56">
-                            <Label>{t('Item or sale no.')}</Label>
-                            <Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && apply()} placeholder={t('Search...')} />
-                        </div>
-                        <Button onClick={apply}>{t('Apply')}</Button>
-                        <Button asChild variant="outline"><Link href={route('product-service.stock.index')}><ArrowLeft className="h-4 w-4 mr-2" />{t('Back to stock')}</Link></Button>
-                    </CardContent>
-                </Card>
+                <ListToolbar
+                    searchValue={search}
+                    onSearchChange={setSearch}
+                    onSubmit={() => navigate({ search: search.trim(), page: 1 })}
+                    searching={isSearching}
+                    searchPlaceholder={t('Search by item, code or sale number')}
+                    sorts={sorts}
+                    sort={filters.sort}
+                    direction={filters.direction}
+                    sortLabel={t('Sort movements')}
+                    onSort={value => navigate({ sort: value, page: 1 })}
+                    onDirection={() => navigate({ direction: filters.direction === 'desc' ? 'asc' : 'desc' })}
+                    filterCount={filterCount}
+                    showFilters={showFilters}
+                    onToggleFilters={() => setShowFilters(value => !value)}
+                    tabs={[
+                        { value: 'all', label: t('All movements') },
+                        { value: 'pos_sale', label: t('Sold') },
+                        { value: 'pos_void', label: t('Sale voided') },
+                        { value: 'adjustment', label: t('Adjustments') },
+                    ]}
+                    activeTab={filters.type}
+                    onTab={value => navigate({ type: value, page: 1 })}
+                    tabsLabel={t('Movement types')}
+                    filtersClassName="sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"
+                    filters={<>
+                        <label className="space-y-1.5">
+                            <span className="text-xs font-medium text-muted-foreground">{t('Date range')}</span>
+                            <DateRangePicker value={dateRange} placeholder={t('Select date range')} onChange={(value: string) => {
+                                const [from = '', to = ''] = (value || '').split(' - ');
+                                if (from && to) navigate({ date_from: from, date_to: to, page: 1 });
+                            }} />
+                        </label>
+                        <FilterSelect label={t('Warehouse')} value={String(filters.warehouse_id || '')} anyLabel={t('All warehouses')}
+                            options={warehouses.map(w => [String(w.id), w.name] as [string, string])} onChange={value => navigate({ warehouse_id: value, page: 1 })} />
+                        <Button variant="ghost" className="self-end text-muted-foreground" disabled={!filterCount} onClick={() => navigate({ warehouse_id: '', page: 1 })}>{t('Clear filters')}</Button>
+                    </>}
+                />
 
-                <Card>
-                    <CardContent className="p-6">
-                        <p className="text-sm text-muted-foreground mb-4">
-                            {t('Every stock change made by a sale, a voided sale or a manual adjustment, newest first. Click a sale number to open the sale.')}
-                        </p>
-                        <div className="overflow-x-auto">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={movements.data}
-                                    columns={columns}
-                                    emptyState={<NoRecordsFound icon={History} title={t('No stock movements in this period')} description={t('Change the dates or filters.')} className="h-auto" />}
-                                />
+                <TableCard
+                    gridClass={GRID}
+                    headers={[
+                        { label: t('Date') }, { label: t('Item') }, { label: t('Type') }, { label: t('Quantity'), right: true },
+                        { label: t('Cost'), right: true }, { label: t('Warehouse') }, { label: t('Reference') },
+                    ]}
+                    isEmpty={!movements.data.length}
+                    empty={<EmptyList icon={History} title={t('No stock movements in this period')} description={t('Change the dates or filters.')} />}
+                    footer={movements.total > 0 ? <Pagination data={movements} onPageChange={page => navigate({ page })} /> : undefined}
+                >
+                    {movements.data.map(m => (
+                        <TableRow key={m.id} gridClass={GRID}>
+                            <div className="flex items-center gap-2 text-sm text-slate-700">
+                                <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <div><div className="whitespace-nowrap">{m.movement_date?.substring(0, 10)}</div>
+                                    <div className="text-xs text-slate-500">{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
                             </div>
-                        </div>
-                        <div className="mt-4">
-                            <Pagination
-                                data={movements}
-                                routeName="product-service.stock.movements"
-                                filters={{ date_from: filters.date_from, date_to: filters.date_to, warehouse_id: filters.warehouse_id ?? '', type: filters.type ?? '', search: filters.search }}
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
+                            <div className="flex min-w-0 items-center gap-3.5">
+                                <IconTile icon={m.movement_type === 'adjustment' ? typeIcon(m) : Package} tone={typeTone(m)} />
+                                <RowTitle title={m.item} subtitle={m.sku} />
+                            </div>
+                            <div>{typePill(m)}</div>
+                            <div className="flex justify-between text-sm xl:block xl:text-right">
+                                <span className="text-slate-500 xl:hidden">{t('Quantity')}</span>
+                                <span className={`whitespace-nowrap font-semibold tabular-nums ${Number(m.quantity) < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                                    {Number(m.quantity) > 0 ? '+' : ''}{qty(m.quantity)} {m.unit ?? ''}
+                                </span>
+                            </div>
+                            <Metric label={t('Cost')}>{formatCurrency(Number(m.total_cost))}</Metric>
+                            <div className="min-w-0 truncate text-sm text-slate-700">{m.warehouse ?? '-'}</div>
+                            <div className="min-w-0 text-sm">
+                                {m.sale_number ? (
+                                    <>
+                                        <Link href={route('pos.show', m.sale_id as number)} className="font-medium text-blue-600 hover:underline">{m.sale_number}</Link>
+                                        {m.menu_item && <p className="mt-0.5 truncate text-xs text-slate-500">{qty(m.source_quantity ?? 0)} × {m.menu_item}</p>}
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className="truncate font-medium text-slate-700">{m.reason ?? '-'}</p>
+                                        {m.notes && <p className="mt-0.5 truncate text-xs text-slate-500" title={m.notes}>{m.notes}</p>}
+                                    </>
+                                )}
+                            </div>
+                        </TableRow>
+                    ))}
+                </TableCard>
             </div>
         </AuthenticatedLayout>
     );
