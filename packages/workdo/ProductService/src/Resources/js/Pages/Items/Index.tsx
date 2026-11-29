@@ -163,7 +163,7 @@ export default function Index() {
             key: 'total_quantity',
             header: t('Quantity'),
             sortable: false,
-            render: (value: number, item: Item) => item.type === 'service' ? '_' : (Math.floor(value) || 0)
+            render: (value: number, item: Item) => item.type === 'service' ? '_' : (Number(Number(value).toFixed(4)) || 0)
         },
         ...(auth.user?.permissions?.some((p: string) => [`view-${permissionSuffix}`, `edit-${permissionSuffix}`, `delete-${permissionSuffix}`].includes(p)) ? [{
             key: 'actions',
@@ -424,7 +424,7 @@ export default function Index() {
                                                     )}
                                                     <div className="flex justify-between">
                                                         <span className="text-sm text-gray-600">{t('Quantity')}</span>
-                                                        <span className="text-sm font-medium">{item.type === 'service' ? '_' : (Math.floor(item.total_quantity) || 0)}</span>
+                                                        <span className="text-sm font-medium">{item.type === 'service' ? '_' : (Number(Number(item.total_quantity).toFixed(4)) || 0)}</span>
                                                     </div>
                                                     {item.category && (
                                                         <div className="flex justify-between">

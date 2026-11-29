@@ -15,6 +15,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(fun
     Route::get('/pos/pos-number', [PosController::class, 'getNextPosNumber'])->name('pos.pos-number');
     Route::post('/pos/store', [PosController::class, 'store'])->name('pos.store');
     Route::get('/pos/orders/{sale}', [PosController::class, 'show'])->name('pos.show');
+    Route::post('/pos/orders/{sale}/void', [PosController::class, 'void'])->name('pos.void');
     Route::get('/pos/barcode', [PosController::class, 'barcode'])->name('pos.barcode');
     Route::get('/pos/barcode/{sale}', [PosController::class, 'printBarcode'])->name('pos.barcode.print');
     Route::get('/pos/orders/{sale}/print', [PosController::class, 'print'])->name('pos-orders.print');
@@ -25,6 +26,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(fun
         Route::get('/sales', [PosReportController::class, 'sales'])->name('sales');
         Route::get('/products', [PosReportController::class, 'products'])->name('products');
         Route::get('/customers', [PosReportController::class, 'customers'])->name('customers');
+        Route::get('/cogs', [PosReportController::class, 'cogs'])->name('cogs');
     });
 
     

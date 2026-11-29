@@ -318,7 +318,7 @@ export default function Edit() {
                                                     id="quantity"
                                                     type="number"
                                                     min="0"
-                                                    step="1"
+                                                    step="any"
                                                     value={data.quantity || '0'}
                                                     onChange={(e) => {
                                                         setData('quantity', e.target.value);

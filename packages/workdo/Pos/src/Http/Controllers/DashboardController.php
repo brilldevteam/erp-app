@@ -44,6 +44,7 @@ class DashboardController extends Controller
         $salesBetween = fn (Carbon $from, Carbon $to) => DB::table('pos_payments')
             ->join('pos', 'pos_payments.pos_id', '=', 'pos.id')
             ->where('pos.created_by', $creatorId)
+            ->where('pos.status', 'completed')
             ->whereBetween('pos.pos_date', [$from->toDateString(), $to->toDateString()])
             ->sum('pos_payments.discount_amount');
 
@@ -51,8 +52,10 @@ class DashboardController extends Controller
         $weekSales = $salesBetween($thisWeek, $today);
         $monthSales = $salesBetween($thisMonth, $today);
 
-        $totalSales = PosPayment::where('created_by', $creatorId)->count();
-        $totalRevenue = PosPayment::where('created_by', $creatorId)->sum('discount_amount');
+        $completedSales = fn () => PosPayment::where('created_by', $creatorId)
+            ->whereHas('sale', fn ($q) => $q->where('status', 'completed'));
+        $totalSales = $completedSales()->count();
+        $totalRevenue = $completedSales()->sum('discount_amount');
         $avgTransaction = $totalSales > 0 ? $totalRevenue / $totalSales : 0;
 
         // Product Stats
@@ -65,6 +68,7 @@ class DashboardController extends Controller
             ->join('pos', 'pos_items.pos_id', '=', 'pos.id')
             ->join('product_service_items', 'pos_items.product_id', '=', 'product_service_items.id')
             ->where('pos.created_by', $creatorId)
+            ->where('pos.status', 'completed')
             ->select(
                 'product_service_items.name',
                 DB::raw('SUM(pos_items.quantity) as total_quantity'),

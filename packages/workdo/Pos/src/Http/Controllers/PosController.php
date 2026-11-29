@@ -127,8 +127,11 @@ class PosController extends Controller
             ->with(['category:id,name', 'warehouseStocks' => function($q) use ($warehouseId) {
                 $q->where('warehouse_id', $warehouseId)->where('quantity', '>', 0);
             }])
-            ->whereHas('warehouseStocks', function($q) use ($warehouseId) {
-                $q->where('warehouse_id', $warehouseId)->where('quantity', '>', 0);
+            ->where(function($q) use ($warehouseId) {
+                // Sold from its own stock, or made from raw materials by its recipe.
+                $q->whereHas('warehouseStocks', function($s) use ($warehouseId) {
+                    $s->where('warehouse_id', $warehouseId)->where('quantity', '>', 0);
+                })->orWhereHas('recipe', fn($r) => $r->where('is_active', true)->has('items'));
             })
             ->where('created_by', creatorId())
             ->where('is_active', true)
@@ -140,9 +143,15 @@ class PosController extends Controller
             $query->where('category_id', $categoryId);
         }
 
+        $recipes = app(\Workdo\ProductService\Services\RecipeStockService::class);
+
         $products = $query->get()
-            ->map(function($product) {
+            ->map(function($product) use ($recipes, $warehouseId) {
                 $warehouseStock = $product->warehouseStocks->first();
+                $recipe = $recipes->recipeFor($product->id);
+                $available = $recipe
+                    ? $recipes->availablePortions($recipe, (int) $warehouseId)
+                    : ($warehouseStock ? $warehouseStock->quantity : 0);
                 $taxes = [];
                 if ($product->tax_ids && is_array($product->tax_ids) && !empty($product->tax_ids)) {
                     $taxes = \Workdo\ProductService\Models\ProductServiceTax::whereIn('id', $product->tax_ids)
@@ -163,13 +172,15 @@ class PosController extends Controller
                     'name' => $product->name,
                     'sku' => $product->sku,
                     'price' => $product->sale_price,
-                    'stock' => $warehouseStock ? $warehouseStock->quantity : 0,
+                    'stock' => $available,
                     'category' => $product->category ? $product->category->name : null,
                     'image' => $product->image,
                     'tax_ids_debug' => $product->tax_ids,
                     'taxes' => $taxes
                 ];
-            });
+            })
+            ->filter(fn($product) => $product['stock'] > 0)
+            ->values();
 
         return response()->json($products);
     }
@@ -321,6 +332,25 @@ class PosController extends Controller
         }else{
            return redirect()->route('pos.index')->with('error', __('Permission denied'));
         }
+    }
+
+    /** Cancels a completed sale: stock, money and accounting all go back. */
+    public function void(Request $request, Pos $sale, \Workdo\Pos\Services\PosVoidService $voider)
+    {
+        if (!Auth::user()->can('void-pos-orders')) {
+            return redirect()->route('pos.orders')->with('error', __('Permission denied'));
+        }
+
+        $validated = $request->validate(['reason' => 'required|string|min:3|max:255']);
+
+        try {
+            $voider->void($sale, $validated['reason']);
+        } catch (\Throwable $th) {
+            report($th);
+            return back()->with('error', __('The sale could not be voided: :reason', ['reason' => $th->getMessage()]));
+        }
+
+        return back()->with('success', __('The sale has been voided and its stock and accounting entries reversed.'));
     }
 
     public function barcode()

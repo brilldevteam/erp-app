@@ -118,7 +118,7 @@ export default function Show() {
                                     )}
                                     {catalogType === 'product' && <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
                                         <label className="text-sm font-medium text-orange-700">{t('Total Quantity')}</label>
-                                        <p className="text-xl font-bold text-orange-800 mt-1">{Math.floor(item.total_quantity) || 0}</p>
+                                        <p className="text-xl font-bold text-orange-800 mt-1">{Number(Number(item.total_quantity).toFixed(4)) || 0}</p>
                                     </div>}
                                 </div>
                             </div>
@@ -131,7 +131,7 @@ export default function Show() {
                                             {item.warehouse_stocks.map((stock, index) => (
                                                 <div key={index} className="flex justify-between items-center py-2 border-b border-gray-200 last:border-b-0">
                                                     <span className="font-medium text-gray-700">{stock.warehouse_name}</span>
-                                                    <span className="text-lg font-semibold text-gray-900">{Math.floor(stock.quantity)}</span>
+                                                    <span className="text-lg font-semibold text-gray-900">{Number(Number(stock.quantity).toFixed(4))}</span>
                                                 </div>
                                             ))}
                                         </div>

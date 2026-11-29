@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -7,7 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, getCompanySetting } from '@/utils/helpers';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
-import { Download, ArrowLeft, User, Building2, Calendar, Package } from 'lucide-react';
+import { Download, ArrowLeft, User, Building2, Calendar, Package, Ban } from 'lucide-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface PosItem {
     id: number;
@@ -53,12 +56,26 @@ interface PosSale {
 }
 
 interface ShowProps {
-    sale: PosSale;
+    sale: PosSale & { void_reason?: string | null; voided_at?: string | null };
+    auth: { user: { permissions: string[] } };
+    [key: string]: unknown;
 }
 
 export default function Show() {
     const { t } = useTranslation();
-    const { sale } = usePage<ShowProps>().props;
+    const { sale, auth } = usePage<ShowProps>().props;
+    const [voidOpen, setVoidOpen] = useState(false);
+    const [voidReason, setVoidReason] = useState('');
+    const [voiding, setVoiding] = useState(false);
+    const canVoid = auth.user?.permissions?.includes('void-pos-orders') && (sale.status || 'completed') === 'completed';
+
+    const submitVoid = () => {
+        setVoiding(true);
+        router.post(route('pos.void', sale.id), { reason: voidReason }, {
+            preserveScroll: true,
+            onFinish: () => { setVoiding(false); setVoidOpen(false); setVoidReason(''); },
+        });
+    };
 
     useFlashMessages();
 
@@ -97,6 +114,9 @@ export default function Show() {
                         <div className="flex justify-between items-center mb-6">
                             <div>
                                 <p className="text-lg font-bold">{sale.sale_number}</p>
+                                {sale.void_reason && (
+                                    <p className="text-sm text-red-600">{t('Voided')}: {sale.void_reason}</p>
+                                )}
                             </div>
                             <div className="flex items-center gap-4">
                                 
@@ -165,6 +185,12 @@ export default function Show() {
                                                 <Download className="h-4 w-4 mr-2" />
                                                 {t('Download PDF')}
                                             </Button>
+                                            {canVoid && (
+                                                <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setVoidOpen(true)}>
+                                                    <Ban className="h-4 w-4 mr-2" />
+                                                    {t('Void sale')}
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -267,6 +293,22 @@ export default function Show() {
                     </CardContent>
                 </Card>
             </div>
-        </AuthenticatedLayout>
+            <Dialog open={voidOpen} onOpenChange={setVoidOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>{t('Void sale')} {sale.sale_number}</DialogTitle></DialogHeader>
+                    <p className="text-sm text-muted-foreground">
+                        {t('The stock goes back, the money is taken back out of the bank or cash account and the accounting entries are reversed. The sale stays on record as cancelled.')}
+                    </p>
+                    <div>
+                        <Label>{t('Reason')}</Label>
+                        <Input value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder={t('For example: wrong order, customer cancelled')} />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setVoidOpen(false)}>{t('Cancel')}</Button>
+                        <Button variant="destructive" disabled={voiding || voidReason.trim().length < 3} onClick={submitVoid}>{t('Void sale')}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            </AuthenticatedLayout>
     );
 }

@@ -477,6 +477,22 @@ class ProductServiceItemController extends Controller
                 ]);
             }
 
+            // Keep the stock history complete: record the stock that was added.
+            if ((float) $request->quantity > 0) {
+                \Workdo\ProductService\Models\StockMovement::create([
+                    'product_id' => $product->id,
+                    'warehouse_id' => $warehouse->id,
+                    'quantity' => $request->quantity,
+                    'unit_cost' => $product->purchase_price ?? 0,
+                    'total_cost' => round((float) $request->quantity * (float) $product->purchase_price, 4),
+                    'movement_type' => 'adjustment',
+                    'reason' => 'Stock received',
+                    'movement_date' => now()->toDateString(),
+                    'creator_id' => Auth::id(),
+                    'created_by' => creatorId(),
+                ]);
+            }
+
             return back()->with('success', __('Stock entry created successfully.'));
         }
         return back()->with('error', __('Permission denied'));

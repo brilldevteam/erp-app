@@ -8,6 +8,8 @@ use Workdo\ProductService\Http\Controllers\CategoryController;
 use Workdo\ProductService\Http\Controllers\TaxController;
 use Workdo\ProductService\Http\Controllers\UnitController;
 use Workdo\ProductService\Http\Controllers\WarehouseStockController;
+use Workdo\ProductService\Http\Controllers\RecipeController;
+use Workdo\ProductService\Http\Controllers\StockMovementController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])->group(function () {
 
@@ -33,9 +35,18 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])
         Route::delete('/{item}', [ProductServiceItemController::class, 'destroy'])->name('destroy');
     });
 
+    Route::prefix('product-service/recipes')->name('product-service.recipes.')->group(function () {
+        Route::get('/', [RecipeController::class, 'index'])->name('index');
+        Route::post('/import', [RecipeController::class, 'import'])->name('import');
+        Route::get('/{item}', [RecipeController::class, 'edit'])->name('edit');
+        Route::put('/{item}', [RecipeController::class, 'update'])->name('update');
+    });
+
     Route::prefix('product-service/stock')->name('product-service.stock.')->group(function () {
         Route::get('/', [ProductServiceItemController::class, 'stockIndex'])->name('index');
         Route::post('/', [ProductServiceItemController::class, 'stockStore'])->name('store');
+        Route::get('/movements', [StockMovementController::class, 'index'])->name('movements');
+        Route::post('/adjust', [StockMovementController::class, 'adjust'])->name('adjust');
     });
 
     Route::prefix('product-service/item-categories')->name('product-service.item-categories.')->group(function () {

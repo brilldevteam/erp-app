@@ -63,6 +63,11 @@ class ProductServiceItem extends Model
         return \Workdo\ProductService\Models\ProductServiceTax::whereIn('id', $taxIds)->get();
     }
 
+    public function recipe()
+    {
+        return $this->hasOne(\Workdo\ProductService\Models\Recipe::class, 'product_id');
+    }
+
     public function warehouseStocks()
     {
         return $this->hasMany(\Workdo\ProductService\Models\WarehouseStock::class, 'product_id');

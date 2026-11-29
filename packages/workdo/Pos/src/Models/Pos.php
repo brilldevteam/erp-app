@@ -17,6 +17,9 @@ class Pos extends Model
         'warehouse_id',
         'pos_date',
         'status',
+        'void_reason',
+        'voided_at',
+        'voided_by',
         'creator_id',
         'created_by'
     ];
@@ -25,7 +28,8 @@ class Pos extends Model
     {
         return [
             'tax_amount' => 'decimal:2',
-            'pos_date' => 'date'
+            'pos_date' => 'date',
+            'voided_at' => 'datetime',
         ];
     }
 

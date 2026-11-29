@@ -40,6 +40,7 @@ class PosReportController extends Controller
             $netSales = fn () => Pos::query()
                 ->join('pos_payments', 'pos_payments.pos_id', '=', 'pos.id')
                 ->where('pos.created_by', $creatorId)
+                ->where('pos.status', 'completed')
                 ->when($warehouseId, fn ($q) => $q->where('pos.warehouse_id', $warehouseId));
 
             $inPeriod = fn () => $netSales()->whereBetween('pos.pos_date', [$dateFrom->toDateString(), $dateTo->toDateString()]);
@@ -56,6 +57,7 @@ class PosReportController extends Controller
             ];
 
             $salesData = Pos::where('pos.created_by', $creatorId)
+                ->where('pos.status', 'completed')
                 ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
                 ->whereBetween('pos_date', [$dateFrom->toDateString(), $dateTo->toDateString()])
                 ->with(['customer:id,name', 'warehouse:id,name', 'payment:pos_id,amount,discount,discount_amount'])
@@ -141,6 +143,7 @@ class PosReportController extends Controller
             
             // Product performance data
             $productData = PosItem::where('created_by', $creatorId)
+                ->whereHas('sale', fn ($q) => $q->where('status', 'completed'))
                 ->with('product')
                 ->get()
                 ->groupBy('product_id')
@@ -165,6 +168,140 @@ class PosReportController extends Controller
         }
     }
 
+    /**
+     * Cost of goods sold: what was sold, what raw materials that used, and what it cost, for a period.
+     */
+    public function cogs(Request $request)
+    {
+        if (!Auth::user()->can('manage-pos-reports')) {
+            return redirect()->route('pos.index')->with('error', __('Permission denied'));
+        }
+
+        $creatorId = creatorId();
+        $validated = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+            'warehouse_id' => 'nullable|integer',
+        ]);
+
+        $dateTo = Carbon::parse($validated['date_to'] ?? now())->endOfDay();
+        // Default period: today.
+        $dateFrom = Carbon::parse($validated['date_from'] ?? $dateTo->copy())->startOfDay();
+
+        $warehouses = Warehouse::where('created_by', $creatorId)->select('id', 'name')->orderBy('name')->get();
+        $warehouseId = $validated['warehouse_id'] ?? null;
+        if ($warehouseId && !$warehouses->contains('id', $warehouseId)) {
+            $warehouseId = null;
+        }
+
+        $range = [$dateFrom->toDateString(), $dateTo->toDateString()];
+
+        // Raw material consumption, from the stock movements the sales created.
+        $consumption = \Workdo\ProductService\Models\StockMovement::query()
+            ->join('product_service_items as items', 'items.id', '=', 'stock_movements.product_id')
+            ->leftJoin('product_service_units as units', 'units.id', '=', 'items.unit')
+            ->join('pos', 'pos.id', '=', 'stock_movements.reference_id')
+            ->where('pos.status', 'completed')
+            ->where('stock_movements.reference_type', 'pos')
+            ->where('stock_movements.created_by', $creatorId)
+            ->where('stock_movements.movement_type', 'pos_sale')
+            ->whereBetween('stock_movements.movement_date', $range)
+            ->when($warehouseId, fn ($q) => $q->where('stock_movements.warehouse_id', $warehouseId))
+            ->groupBy('items.id', 'items.name', 'items.sku', 'units.unit_name')
+            ->selectRaw('items.id, items.name, items.sku, units.unit_name as unit, SUM(-stock_movements.quantity) as quantity, SUM(stock_movements.total_cost) as cost')
+            ->orderByDesc('cost')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'name' => $row->name,
+                'sku' => $row->sku,
+                'unit' => $row->unit,
+                'quantity' => round((float) $row->quantity, 4),
+                'average_cost' => (float) $row->quantity > 0 ? round((float) $row->cost / (float) $row->quantity, 4) : 0,
+                'cost' => round((float) $row->cost, 2),
+            ]);
+
+        // Cost of each sale line. Sales made after the recipe existed have exact movements; older sales
+        // are costed with today's recipe (or the item's purchase price when it has none).
+        $lineMovementCost = \Workdo\ProductService\Models\StockMovement::query()
+            ->where('created_by', $creatorId)
+            ->where('movement_type', 'pos_sale')
+            ->where('reference_type', 'pos')
+            ->whereBetween('movement_date', $range)
+            ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
+            ->groupBy('reference_id', 'source_product_id')
+            ->selectRaw('reference_id, source_product_id, SUM(total_cost) as cost')
+            ->get()
+            ->mapWithKeys(fn ($m) => [$m->reference_id . ':' . $m->source_product_id => (float) $m->cost]);
+
+        $recipes = app(\Workdo\ProductService\Services\RecipeStockService::class);
+        $fallbackUnitCost = [];
+
+        $lines = PosItem::query()
+            ->join('pos', 'pos.id', '=', 'pos_items.pos_id')
+            ->join('product_service_items as items', 'items.id', '=', 'pos_items.product_id')
+            ->where('pos.created_by', $creatorId)
+            ->where('pos.status', 'completed')
+            ->whereBetween('pos.pos_date', $range)
+            ->when($warehouseId, fn ($q) => $q->where('pos.warehouse_id', $warehouseId))
+            ->get(['pos.id as pos_id', 'pos.pos_date', 'items.id', 'items.name', 'items.sku', 'items.purchase_price', 'pos_items.quantity', 'pos_items.subtotal']);
+
+        $sold = $lines->groupBy('id')->map(function ($rows) use ($lineMovementCost, $recipes, &$fallbackUnitCost) {
+            $first = $rows->first();
+            $usesRecipe = false;
+            $cost = 0.0;
+
+            foreach ($rows as $row) {
+                $key = $row->pos_id . ':' . $row->id;
+                if ($lineMovementCost->has($key)) {
+                    $cost += $lineMovementCost[$key];
+                    $usesRecipe = true;
+                    continue;
+                }
+                if (!array_key_exists($row->id, $fallbackUnitCost)) {
+                    $recipe = $recipes->recipeFor($row->id);
+                    $fallbackUnitCost[$row->id] = $recipe ? $recipes->costPerPortion($recipe) : (float) $row->purchase_price;
+                }
+                $cost += (float) $row->quantity * $fallbackUnitCost[$row->id];
+            }
+
+            $revenue = round((float) $rows->sum('subtotal'), 2);
+            $cost = round($cost, 2); // profit and margin use the cost as it is shown, so the row always adds up
+
+            return [
+                'id' => $first->id,
+                'name' => $first->name,
+                'sku' => $first->sku,
+                'orders' => $rows->pluck('pos_id')->unique()->count(),
+                'last_sold' => Carbon::parse($rows->max('pos_date'))->toDateString(),
+                'last_pos_id' => (int) $rows->max('pos_id'),
+                'quantity' => (float) $rows->sum('quantity'),
+                'revenue' => round($revenue, 2),
+                'cost' => round($cost, 2),
+                'profit' => round($revenue - $cost, 2),
+                'margin_percent' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : 0,
+                'uses_recipe' => $usesRecipe || isset($fallbackUnitCost[$first->id]) && $recipes->recipeFor($first->id) !== null,
+            ];
+        })->sortByDesc('last_pos_id')->values(); // most recently sold first
+
+        $revenue = round($sold->sum('revenue'), 2);
+        $cogs = round($sold->sum('cost'), 2);
+
+        return Inertia::render('Pos/Reports/Cogs', [
+            'filters' => ['date_from' => $dateFrom->toDateString(), 'date_to' => $dateTo->toDateString(), 'warehouse_id' => $warehouseId],
+            'warehouses' => $warehouses,
+            'summary' => [
+                'items_sold' => $sold->sum('quantity'),
+                'revenue' => $revenue,
+                'cogs' => $cogs,
+                'gross_profit' => round($revenue - $cogs, 2),
+                'margin_percent' => $revenue > 0 ? round(($revenue - $cogs) / $revenue * 100, 1) : 0,
+            ],
+            'sold' => $sold,
+            'consumption' => $consumption,
+        ]);
+    }
+
     public function customers(Request $request)
     {
         if(Auth::user()->can('manage-pos-reports')){
@@ -172,6 +309,7 @@ class PosReportController extends Controller
             
             // Customer analysis data
             $customerData = PosItem::where('created_by', $creatorId)
+                ->whereHas('sale', fn ($q) => $q->where('status', 'completed'))
                 ->with('sale.customer')
                 ->get()
                 ->groupBy('sale.customer_id')

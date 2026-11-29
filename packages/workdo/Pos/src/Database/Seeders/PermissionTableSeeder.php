@@ -23,6 +23,7 @@ class PermissionTableSeeder extends Seeder
 
             ['name' => 'manage-pos-orders', 'module' => 'pos-orders', 'label' => 'Manage Pos Orders'],
             ['name' => 'view-pos-orders', 'module' => 'pos-orders', 'label' => 'View Pos Orders'],
+            ['name' => 'void-pos-orders', 'module' => 'pos-orders', 'label' => 'Void Pos Orders'],
 
             ['name' => 'manage-pos-barcodes', 'module' => 'pos-barcodes', 'label' => 'Manage Pos Barcodes'],
             ['name' => 'print-pos-barcodes', 'module' => 'pos-barcodes', 'label' => 'Print Pos Barcodes'],

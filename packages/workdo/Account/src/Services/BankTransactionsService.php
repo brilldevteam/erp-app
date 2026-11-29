@@ -358,6 +358,33 @@ class BankTransactionsService
         $this->updateBankBalance($bankAccountId, $amount);
     }
 
+    /** Takes a POS sale's money back out of the bank or cash account it was paid into. */
+    public function reversePosPayment($posSale, $bankAccountId, string $reason = '')
+    {
+        $posSale->loadMissing('payment');
+        $amount = $posSale->payment->discount_amount ?? 0;
+
+        $lastTransaction = BankTransaction::where('bank_account_id', $bankAccountId)
+            ->orderBy('id', 'desc')
+            ->first();
+        $runningBalance = ($lastTransaction ? $lastTransaction->running_balance : 0) - $amount;
+
+        $bankTransaction = new BankTransaction();
+        $bankTransaction->bank_account_id = $bankAccountId;
+        $bankTransaction->transaction_date = now();
+        $bankTransaction->transaction_type = 'debit';
+        $bankTransaction->reference_number = $posSale->sale_number;
+        $bankTransaction->description = 'POS Sale ' . $posSale->sale_number . ' voided' . ($reason !== '' ? ': ' . $reason : '');
+        $bankTransaction->amount = $amount;
+        $bankTransaction->running_balance = $runningBalance;
+        $bankTransaction->transaction_status = 'cleared';
+        $bankTransaction->reconciliation_status = 'unreconciled';
+        $bankTransaction->created_by = creatorId();
+        $bankTransaction->save();
+
+        $this->updateBankBalance($bankAccountId, -$amount);
+    }
+
     public function createMobileServicePayment($payment)
     {
         if (!$payment->bank_account_id) {

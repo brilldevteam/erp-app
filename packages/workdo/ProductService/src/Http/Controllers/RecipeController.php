@@ -1,0 +1,179 @@
+<?php
+
+namespace Workdo\ProductService\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Workdo\ProductService\Models\ProductServiceItem;
+use Workdo\ProductService\Models\Recipe;
+use Workdo\ProductService\Services\BomImportService;
+use Workdo\ProductService\Services\RecipeStockService;
+use Workdo\ProductService\Services\UnitConverter;
+
+class RecipeController extends Controller
+{
+    public function __construct(private RecipeStockService $recipes)
+    {
+    }
+
+    /** Menu items with the cost and margin of their recipe. */
+    public function index()
+    {
+        if (!Auth::user()->can('manage-products')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $items = ProductServiceItem::where('created_by', creatorId())
+            ->where('is_active', true)
+            ->where('type', '!=', 'service')
+            ->where('sale_price', '>', 0)
+            ->with(['category:id,name', 'recipe.items.ingredient.unitRelation'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($item) {
+                $recipe = $item->recipe;
+                $hasRecipe = $recipe && $recipe->items->isNotEmpty();
+                $cost = $hasRecipe ? $this->recipes->costPerPortion($recipe) : null;
+
+                return [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'sku' => $item->sku,
+                    'category' => $item->category?->name,
+                    'sale_price' => (float) $item->sale_price,
+                    'has_recipe' => $hasRecipe,
+                    'ingredients' => $hasRecipe ? $recipe->items->count() : 0,
+                    'cost' => $cost,
+                    'margin' => $cost !== null ? round((float) $item->sale_price - $cost, 2) : null,
+                    'margin_percent' => $cost !== null && $item->sale_price > 0
+                        ? round(((float) $item->sale_price - $cost) / (float) $item->sale_price * 100, 1) : null,
+                ];
+            });
+
+        return Inertia::render('ProductService/Recipes/Index', ['items' => $items]);
+    }
+
+    public function edit(ProductServiceItem $item)
+    {
+        if (!Auth::user()->can('manage-products') || $item->created_by != creatorId()) {
+            return redirect()->route('product-service.recipes.index')->with('error', __('Permission denied'));
+        }
+
+        $recipe = Recipe::with('items.ingredient.unitRelation')->where('product_id', $item->id)->first();
+
+        $lines = $recipe ? $recipe->items->map(fn ($line) => [
+            'ingredient_id' => $line->ingredient_id,
+            'quantity' => (float) $line->quantity,
+            'unit' => $line->unit,
+            'waste_percent' => (float) $line->waste_percent,
+        ])->values() : [];
+
+        $ingredients = ProductServiceItem::where('created_by', creatorId())
+            ->where('is_active', true)
+            ->where('id', '!=', $item->id)
+            ->with('unitRelation:id,unit_name')
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku', 'unit', 'purchase_price'])
+            ->map(fn ($i) => [
+                'id' => $i->id,
+                'name' => $i->name,
+                'sku' => $i->sku,
+                'unit_name' => $i->unitRelation?->unit_name,
+                'cost' => (float) $i->purchase_price,
+            ]);
+
+        return Inertia::render('ProductService/Recipes/Edit', [
+            'item' => ['id' => $item->id, 'name' => $item->name, 'sale_price' => (float) $item->sale_price],
+            'recipe' => ['lines' => $lines, 'notes' => $recipe?->notes, 'is_active' => $recipe?->is_active ?? true],
+            'ingredients' => $ingredients,
+            'units' => UnitConverter::recipeUnits(),
+        ]);
+    }
+
+    public function update(Request $request, ProductServiceItem $item)
+    {
+        if (!Auth::user()->can('edit-products') || $item->created_by != creatorId()) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $validated = $request->validate([
+            'is_active' => 'boolean',
+            'notes' => 'nullable|string|max:2000',
+            'lines' => 'array',
+            'lines.*.ingredient_id' => 'required|integer|distinct',
+            'lines.*.quantity' => 'required|numeric|gt:0',
+            'lines.*.unit' => 'required|string|max:20',
+            'lines.*.waste_percent' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        $lines = $validated['lines'] ?? [];
+        $ids = collect($lines)->pluck('ingredient_id');
+
+        if ($ids->contains($item->id)) {
+            return back()->withErrors(['lines' => __('A menu item cannot be an ingredient of itself.')]);
+        }
+        if ($ids->isNotEmpty() && ProductServiceItem::where('created_by', creatorId())->whereIn('id', $ids)->count() !== $ids->count()) {
+            return back()->withErrors(['lines' => __('Choose ingredients from your own items.')]);
+        }
+
+        // Every line must be convertible to the unit its ingredient is stocked in.
+        $stockUnits = ProductServiceItem::with('unitRelation')->whereIn('id', $ids)->get()->keyBy('id');
+        foreach ($lines as $i => $line) {
+            try {
+                UnitConverter::factor($line['unit'], $stockUnits[$line['ingredient_id']]->unitRelation?->unit_name);
+            } catch (\InvalidArgumentException $e) {
+                return back()->withErrors(["lines.$i.unit" => $e->getMessage()]);
+            }
+        }
+
+        DB::transaction(function () use ($item, $validated, $lines) {
+            if (!$lines) {
+                Recipe::where('product_id', $item->id)->delete();
+                return;
+            }
+
+            $recipe = Recipe::firstOrNew(['product_id' => $item->id, 'created_by' => creatorId()]);
+            $recipe->fill([
+                'is_active' => $validated['is_active'] ?? true,
+                'notes' => $validated['notes'] ?? null,
+                'creator_id' => $recipe->creator_id ?? Auth::id(),
+            ])->save();
+
+            $recipe->items()->delete();
+            foreach ($lines as $line) {
+                $recipe->items()->create([
+                    'ingredient_id' => $line['ingredient_id'],
+                    'quantity' => $line['quantity'],
+                    'unit' => $line['unit'],
+                    'waste_percent' => $line['waste_percent'] ?? 0,
+                ]);
+            }
+        });
+
+        return redirect()->route('product-service.recipes.index')->with('success', __('The recipe has been saved.'));
+    }
+
+    /** Import the product master and recipes from the client's Excel workbook. */
+    public function import(Request $request, BomImportService $importer)
+    {
+        if (!Auth::user()->can('create-products')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $request->validate(['file' => 'required|file|mimes:xlsx,xls|max:10240']);
+
+        $result = $importer->import($request->file('file')->getRealPath(), creatorId(), Auth::id());
+
+        if ($result['errors']) {
+            return back()->with('error', __('Nothing was imported: ') . implode(' ', array_slice($result['errors'], 0, 5)));
+        }
+
+        return back()->with('success', __('Imported :items items and :recipes recipes.', [
+            'items' => $result['items_created'] + $result['items_updated'],
+            'recipes' => $result['recipes'],
+        ]));
+    }
+}

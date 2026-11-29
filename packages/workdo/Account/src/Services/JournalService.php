@@ -966,6 +966,7 @@ class JournalService
         $referenceTypes = match ($documentType) {
             'sales_invoice' => ['sales_invoice', 'service_invoice', 'sales_invoice_cogs'],
             'purchase_invoice' => ['purchase_invoice'],
+            'pos_sale' => ['pos_sale', 'pos_sale_cogs'],
             default => throw new \InvalidArgumentException('Unsupported invoice type.'),
         };
 
@@ -1587,15 +1588,8 @@ class JournalService
     {
         try {
             $posSale->load('items.product');
-            $totalCost = 0;
-
-            foreach ($posSale->items as $item) {
-                if (!$item->product) {
-                    continue;
-                }
-                $costPrice = $item->product->purchase_price ?? 0;
-                $totalCost += $item->quantity * $costPrice;
-            }
+            // Menu items with a recipe cost what their raw materials cost; other items cost their purchase price.
+            $totalCost = app(\Workdo\ProductService\Services\RecipeStockService::class)->saleCost($posSale);
 
             if ($totalCost <= 0.01) {
                 return null;

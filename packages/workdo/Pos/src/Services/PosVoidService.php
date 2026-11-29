@@ -1,0 +1,73 @@
+<?php
+
+namespace Workdo\Pos\Services;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Workdo\Account\Services\BankTransactionsService;
+use Workdo\Account\Services\JournalService;
+use Workdo\Pos\Models\Pos;
+use Workdo\ProductService\Models\WarehouseStock;
+use Workdo\ProductService\Services\RecipeStockService;
+
+/**
+ * Cancels a POS sale: the stock goes back, the money goes back out of the bank or cash account
+ * and the sale's accounting entries are reversed. The sale stays on record as "cancelled".
+ */
+class PosVoidService
+{
+    public function __construct(
+        private readonly RecipeStockService $recipes,
+        private readonly JournalService $journals,
+        private readonly BankTransactionsService $bank,
+    ) {
+    }
+
+    public function void(Pos $sale, string $reason): Pos
+    {
+        return DB::transaction(function () use ($sale, $reason) {
+            $sale = Pos::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $sale->created_by !== (int) creatorId()) {
+                throw new \RuntimeException(__('Permission denied'));
+            }
+            if ($sale->status !== 'completed') {
+                throw new \RuntimeException(__('Only a completed sale can be voided.'));
+            }
+
+            // 1. Stock. Recipe items return their raw materials; every other item returns itself.
+            $restoredByRecipe = $this->recipes->restoreForPosSale($sale, $reason);
+
+            foreach ($sale->items()->get() as $item) {
+                if (in_array((int) $item->product_id, $restoredByRecipe, true)) {
+                    continue;
+                }
+
+                $stock = WarehouseStock::where('warehouse_id', $sale->warehouse_id)
+                    ->where('product_id', $item->product_id)
+                    ->lockForUpdate()
+                    ->first();
+                if ($stock) {
+                    $stock->increment('quantity', $item->quantity);
+                }
+            }
+
+            // 2. Money and accounting.
+            if (Module_is_active('Account')) {
+                if ($sale->bank_account_id) {
+                    $this->bank->reversePosPayment($sale, $sale->bank_account_id, $reason);
+                }
+                $this->journals->reverseInvoiceJournals('pos_sale', $sale->id, $sale->sale_number, $reason);
+            }
+
+            $sale->update([
+                'status' => 'cancelled',
+                'void_reason' => $reason,
+                'voided_at' => now(),
+                'voided_by' => Auth::id(),
+            ]);
+
+            return $sale;
+        });
+    }
+}
