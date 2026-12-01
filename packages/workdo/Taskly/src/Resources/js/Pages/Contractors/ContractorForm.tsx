@@ -114,7 +114,7 @@ export default function ContractorForm({ contract, defaultType, projects, vendor
                                     <SelectItem value="none">{t('Direct Subcontractor')}</SelectItem>
                                     {availableParents.map((parent) => (
                                         <SelectItem key={parent.id} value={parent.id.toString()}>
-                                            {parent.vendor.company_name} — {parent.scope_of_work}
+                                            {parent.vendor?.company_name ?? t('Vendor removed')} — {parent.scope_of_work}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

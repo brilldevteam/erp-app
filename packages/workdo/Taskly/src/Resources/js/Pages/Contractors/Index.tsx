@@ -122,7 +122,7 @@ export default function Index() {
                                             <tr key={contract.id} className="border-b last:border-0">
                                                 <td className="px-4 py-3">{contract.project.name}</td>
                                                 <td className="px-4 py-3">
-                                                    <p className="font-medium">{contract.vendor.company_name}</p>
+                                                    <p className="font-medium">{contract.vendor?.company_name ?? t('Vendor removed')}</p>
                                                     {contract.parent_contract?.vendor && <p className="text-xs text-muted-foreground">{t('Under')} {contract.parent_contract.vendor.company_name}</p>}
                                                 </td>
                                                 <td className="max-w-56 px-4 py-3"><span className="line-clamp-2">{contract.scope_of_work}</span></td>
@@ -142,7 +142,7 @@ export default function Index() {
                                     <Card key={contract.id} className="overflow-hidden">
                                         <CardContent className="space-y-3 p-4">
                                             <div className="flex items-start justify-between gap-3">
-                                                <div><p className="font-semibold">{contract.vendor.company_name}</p><p className="text-sm text-muted-foreground">{contract.project.name}</p>{contract.parent_contract?.vendor && <p className="text-xs text-muted-foreground">{t('Under')} {contract.parent_contract.vendor.company_name}</p>}</div>
+                                                <div><p className="font-semibold">{contract.vendor?.company_name ?? t('Vendor removed')}</p><p className="text-sm text-muted-foreground">{contract.project.name}</p>{contract.parent_contract?.vendor && <p className="text-xs text-muted-foreground">{t('Under')} {contract.parent_contract.vendor.company_name}</p>}</div>
                                                 <Actions contract={contract} />
                                             </div>
                                             <p className="text-sm">{contract.scope_of_work}</p>

@@ -164,7 +164,7 @@ class ProjectContractController extends Controller
         }
 
         $projectId = $projectContract->project_id;
-        $name = $projectContract->vendor->company_name;
+        $name = $projectContract->vendor?->company_name ?? __('Vendor removed');
         $projectContract->delete();
 
         ActivityLog::create([

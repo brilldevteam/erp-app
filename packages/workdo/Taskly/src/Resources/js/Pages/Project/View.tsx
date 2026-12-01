@@ -754,7 +754,7 @@ export default function Show() {
                                         <tbody>
                                             {projectContracts.filter((contract) => contract.type === contractorType).map((contract) => (
                                                 <tr key={contract.id} className="border-b last:border-0">
-                                                    <td className="px-4 py-3 font-medium">{contract.vendor.company_name}</td>
+                                                    <td className="px-4 py-3 font-medium">{contract.vendor?.company_name ?? t('Vendor removed')}</td>
                                                     <td className="px-4 py-3">{contract.scope_of_work}</td>
                                                     <td className="whitespace-nowrap px-4 py-3">{formatCurrency(contract.contract_value)}</td>
                                                     <td className="whitespace-nowrap px-4 py-3">{formatCurrency(contract.amount_paid)}</td>
@@ -769,7 +769,7 @@ export default function Show() {
                                 <div className="grid gap-3 p-3 md:hidden">
                                     {projectContracts.filter((contract) => contract.type === contractorType).map((contract) => (
                                         <div key={contract.id} className="space-y-3 rounded-lg border p-4">
-                                            <div><p className="font-semibold">{contract.vendor.company_name}</p><p className="text-sm text-muted-foreground">{contract.scope_of_work}</p></div>
+                                            <div><p className="font-semibold">{contract.vendor?.company_name ?? t('Vendor removed')}</p><p className="text-sm text-muted-foreground">{contract.scope_of_work}</p></div>
                                             <div className="grid grid-cols-2 gap-3 text-sm">
                                                 <div><p className="text-muted-foreground">{t('Contract Value')}</p><p>{formatCurrency(contract.contract_value)}</p></div>
                                                 <div><p className="text-muted-foreground">{t('Amount Paid')}</p><p>{formatCurrency(contract.amount_paid)}</p></div>
