@@ -17,6 +17,10 @@ class UpdatePettyCashRequest extends FormRequest
             'date'         => 'required|date',
             'added_amount' => 'required|numeric',
             'remarks'      => 'nullable|string|max:1000',
+            // An approved fund cannot be edited at all (the controller says so), so only drafts need the bank check.
+            'bank_account_id' => (int) $this->route('pettycash')?->status === 1
+                ? ['nullable']
+                : \Workdo\PettyCashManagement\Services\PettyCashLedger::bankAccountRule(),
         ];
     }
 
@@ -28,6 +32,6 @@ class UpdatePettyCashRequest extends FormRequest
             'added_amount.required' => __('Added amount is required.'),
             'added_amount.numeric' => __('Added amount must be a number.'),
             'added_amount.min' => __('Added amount cannot be negative.'),
-        ];
+        ] + \Workdo\PettyCashManagement\Services\PettyCashLedger::bankAccountMessages();
     }
 }

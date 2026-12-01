@@ -5,6 +5,7 @@ import html2pdf from 'html2pdf.js';
 import { formatCurrency, formatDate, getCompanySetting } from '@/utils/helpers';
 import { formatTransactionMoney } from '@/utils/transaction-money';
 import { lineDiscountLabel } from '@/utils/line-discount';
+import { displayEmail } from '@/utils/display-email';
 
 // Local Purchase Order (LPO) sent to the vendor. Opened with ?download=pdf it saves itself as a PDF, like the bill print.
 export default function Print() {
@@ -93,7 +94,7 @@ export default function Print() {
                         <div className="space-y-1 text-sm">
                             <p className="font-semibold">{vendor?.company_name || order.vendor?.name || '-'}</p>
                             {(vendor?.contact_person_name || order.vendor?.name) && <p>{t('Contact Person')}: {vendor?.contact_person_name || order.vendor?.name}</p>}
-                            {order.vendor?.email && <p>{order.vendor.email}</p>}
+                            {displayEmail(vendor?.contact_person_email, order.vendor?.email) && <p>{displayEmail(vendor?.contact_person_email, order.vendor?.email)}</p>}
                             {billing?.address_line_1 && <p>{billing.address_line_1}</p>}
                             {(billing?.city || billing?.state || billing?.zip_code) && <p>{[billing?.city, billing?.state].filter(Boolean).join(', ')} {billing?.zip_code}</p>}
                         </div>

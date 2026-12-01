@@ -18,6 +18,8 @@ import { useFormFields } from '@/hooks/useFormFields';
 import DualCurrencyAmount from '@/components/dual-currency-amount';
 import RevertInvoiceDialog from '@/components/revert-invoice-dialog';
 import InvoiceStatusHistory from '@/components/invoice-status-history';
+import { displayEmail } from '@/utils/display-email';
+import { addressLines } from '@/utils/address-lines';
 
 interface ViewProps {
     invoice: PurchaseInvoice;
@@ -28,6 +30,10 @@ interface ViewProps {
 export default function View() {
     const { t } = useTranslation();
     const { invoice, auth } = usePage<ViewProps>().props;
+    // Vendors without portal access have a hidden login email; show the contact email instead.
+    const vendorEmail = displayEmail(invoice.vendor_details?.contact_person_email, invoice.vendor?.email);
+    const billingLines = addressLines(invoice.vendor_details?.billing_address);
+    const shippingLines = addressLines(invoice.vendor_details?.shipping_address);
 
     // Multi-currency: line and summary amounts are in the invoice currency (e.g. USD);
     // Balance Due is shown in the company's base currency at the invoice's exchange rate.
@@ -84,7 +90,7 @@ export default function View() {
                             </div>
                         </div>
 
-                        <div className={`grid grid-cols-1 gap-6 ${invoice.vendor_details?.billing_address || invoice.vendor_details?.shipping_address ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+                        <div className={`grid grid-cols-1 gap-6 ${shippingLines.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
                             <div>
                                 <h3 className="font-semibold mb-2">{t('VENDOR')}</h3>
                                 <div className="text-sm space-y-1">
@@ -96,27 +102,23 @@ export default function View() {
                                             {t('Contact Person')}: {invoice.vendor_details?.contact_person_name || invoice.vendor?.name}
                                         </div>
                                     )}
-                                    <div className="text-muted-foreground">{invoice.vendor?.email}</div>
+                                    {vendorEmail && <div className="text-muted-foreground">{vendorEmail}</div>}
                                 </div>
-                                {invoice.vendor_details?.billing_address && (
+                                {billingLines.length > 0 && (
                                     <div className="mt-3">
                                         <div className="font-medium text-sm mb-1">{t('Billing Address')}</div>
                                         <div className="text-sm text-muted-foreground space-y-1">
-                                            <div>{invoice.vendor_details.billing_address.name}</div>
-                                            <div>{invoice.vendor_details.billing_address.address_line_1}</div>
-                                            <div>{invoice.vendor_details.billing_address.city}, {invoice.vendor_details.billing_address.state} {invoice.vendor_details.billing_address.zip_code}</div>
+                                            {billingLines.map((line, index) => <div key={index}>{line}</div>)}
                                         </div>
                                     </div>
                                 )}
                             </div>
 
-                            {invoice.vendor_details?.shipping_address && (
+                            {shippingLines.length > 0 && (
                                 <div>
                                     <h3 className="font-semibold mb-2">{t('SHIPPING ADDRESS')}</h3>
                                     <div className="text-sm text-muted-foreground space-y-1">
-                                        <div>{invoice.vendor_details.shipping_address.name}</div>
-                                        <div>{invoice.vendor_details.shipping_address.address_line_1}</div>
-                                        <div>{invoice.vendor_details.shipping_address.city}, {invoice.vendor_details.shipping_address.state} {invoice.vendor_details.shipping_address.zip_code}</div>
+                                        {shippingLines.map((line, index) => <div key={index}>{line}</div>)}
                                     </div>
                                 </div>
                             )}

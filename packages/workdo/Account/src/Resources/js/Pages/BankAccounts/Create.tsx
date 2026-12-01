@@ -32,7 +32,8 @@ export default function Create({ onSuccess }: CreateBankAccountProps) {
         iban: '',
         swift_code: '',
         routing_number: '',
-        is_active: false,
+        // A new bank account is normally in use straight away; it can still be switched off here.
+        is_active: true,
         gl_account_id: '',
     });
 

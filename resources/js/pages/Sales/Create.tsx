@@ -24,6 +24,7 @@ import { CalendarDays, Building2, User, FileText, Package } from 'lucide-react';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
 import { Dialog } from '@/components/ui/dialog';
 import CreateCustomer from '../../../../packages/workdo/Account/src/Resources/js/Pages/Customers/Create';
+import { displayEmail } from '@/utils/display-email';
 
 interface CreateProps {
     customers: InvoiceCustomerOption[];
@@ -311,7 +312,7 @@ export default function Create() {
                                                 <SelectItem key={customer.id} value={customer.id.toString()}>
                                                     {customer.company_name || customer.name}
                                                     {customer.contact_person_name && customer.contact_person_name !== customer.company_name ? ` — ${customer.contact_person_name}` : ''}
-                                                    {customer.email ? ` — ${customer.email}` : ''}
+                                                    {displayEmail(customer.email) ? ` — ${displayEmail(customer.email)}` : ''}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>

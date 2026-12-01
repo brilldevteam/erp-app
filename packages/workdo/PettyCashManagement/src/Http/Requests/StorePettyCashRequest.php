@@ -17,6 +17,7 @@ class StorePettyCashRequest extends FormRequest
             'date'         => 'required|date|unique:petty_cashes,date,NULL,id,created_by,' . creatorId(),
             'added_amount' => 'required|numeric',
             'remarks'      => 'nullable|string|max:1000',
+            'bank_account_id' => \Workdo\PettyCashManagement\Services\PettyCashLedger::bankAccountRule(),
         ] + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::rules();
     }
 
@@ -29,6 +30,7 @@ class StorePettyCashRequest extends FormRequest
             'added_amount.required' => __('Added amount is required.'),
             'added_amount.numeric' => __('Added amount must be a number.'),
             'added_amount.min' => __('Added amount cannot be negative.'),
-        ] + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::messages();
+        ] + \Workdo\PettyCashManagement\Services\PettyCashLedger::bankAccountMessages()
+          + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::messages();
     }
 }

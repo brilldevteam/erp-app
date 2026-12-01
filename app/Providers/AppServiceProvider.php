@@ -14,7 +14,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Same wiring as Laravel's own session middleware (see SessionServiceProvider), for our subclass.
+        $this->app->singleton(\App\Http\Middleware\StartSession::class, function ($app) {
+            return new \App\Http\Middleware\StartSession(
+                $app->make(\Illuminate\Session\SessionManager::class),
+                fn () => $app->make(\Illuminate\Contracts\Cache\Factory::class)
+            );
+        });
     }
 
     /**

@@ -266,7 +266,7 @@ class DebitNoteController extends Controller
                 return redirect()->route('account.debit-notes.index')->with('error', __('Permission denied'));
             }
 
-            $debitNote->load(['vendor', 'items.product', 'items.taxes', 'purchaseReturn', 'applications.payment']);
+            $debitNote->load(['vendor', 'vendorDetails:id,user_id,company_name,contact_person_email', 'items.product', 'items.taxes', 'purchaseReturn', 'applications.payment']);
 
             return Inertia::render('Account/DebitNotes/View', [
                 'debitNote' => $debitNote

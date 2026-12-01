@@ -97,6 +97,7 @@ class PettyCashController extends Controller
                     $pettycash->total_expense   = 0;
                     $pettycash->closing_balance = $closingBalance;
                     $pettycash->remarks         = $validated['remarks'];
+                    $pettycash->bank_account_id = $validated['bank_account_id'] ?? null;
                     $pettycash->status          = 0;
                     $pettycash->creator_id      = Auth::id();
                     $pettycash->created_by      = creatorId();
@@ -151,6 +152,9 @@ class PettyCashController extends Controller
             $pettycash->total_balance   = $totalBalance;
             $pettycash->closing_balance = $closingBalance;
             $pettycash->remarks         = $validated['remarks'];
+            if (array_key_exists('bank_account_id', $validated)) {
+                $pettycash->bank_account_id = $validated['bank_account_id'];
+            }
             $pettycash->save();
 
             UpdatePettyCash::dispatch($request, $pettycash);
@@ -189,13 +193,43 @@ class PettyCashController extends Controller
     public function approve(PettyCash $pettycash)
     {
         if(Auth::user()->can('approve-petty-cashes')){
-            try {
-                ApprovePettyCash::dispatch($pettycash);
-            } catch (\Throwable $th) {
-                return back()->with('error', $th->getMessage());
+            if ((int) $pettycash->created_by !== (int) creatorId()) {
+                return redirect()->back()->with('error', __('Permission denied'));
             }
-            $pettycash->status = 1;
-            $pettycash->save();
+
+            try {
+                // Bank debit, journal and status change are saved together or not at all.
+                // The row lock stops a double click or a retry from approving (and debiting the bank) twice.
+                DB::transaction(function () use ($pettycash) {
+                    $fund = PettyCash::whereKey($pettycash->id)->lockForUpdate()->first();
+
+                    if (!$fund || (int) $fund->status !== 0) {
+                        throw new \RuntimeException(__('This petty cash fund is already approved.'));
+                    }
+
+                    if (\Workdo\PettyCashManagement\Services\PettyCashLedger::accountingActive()) {
+                        $ownBank = $fund->bank_account_id
+                            && \Workdo\Account\Models\BankAccount::whereKey($fund->bank_account_id)->where('created_by', creatorId())->exists();
+                        if (!$ownBank) {
+                            throw new \RuntimeException(__('Choose the bank account the petty cash money comes from (Edit this fund), then approve it.'));
+                        }
+                    }
+
+                    ApprovePettyCash::dispatch($fund);
+
+                    $fund->status = 1;
+                    $fund->save();
+                });
+            } catch (\Throwable $th) {
+                // Plain RuntimeExceptions above are expected messages for the person; log everything else.
+                if (get_class($th) !== \RuntimeException::class) {
+                    report($th);
+                }
+
+                return redirect()->back()->with('error', $th instanceof \Illuminate\Database\QueryException
+                    ? __('The petty cash fund could not be approved. Please try again.')
+                    : $th->getMessage());
+            }
 
             return redirect()->back()->with('success', __('Petty cash approved successfully.'));
         }

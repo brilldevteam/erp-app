@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import { formatDate, formatDateTime } from '@/utils/helpers';
+import { displayEmail } from '@/utils/display-email';
 
 const tones: Record<string, [string, string]> = {
     draft: ['border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300', 'bg-slate-400'],
@@ -233,7 +234,7 @@ export default function Show({ order }: any) {
                         <Card><CardHeader><CardTitle>{t('Vendor')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
                             <div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-semibold text-primary">{String(vendorName).charAt(0).toUpperCase()}</span><div className="min-w-0"><p className="truncate font-semibold" title={vendorName}>{vendorName}</p>{vendor?.vendor_code && <p className="text-xs text-muted-foreground">{vendor.vendor_code}</p>}</div></div>
                             {vendor?.contact_person_name && <div className="flex gap-3"><UserRound className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-words">{vendor.contact_person_name}</span></div>}
-                            <div className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-all">{vendor?.contact_person_email || order.vendor?.email || t('No email')}</span></div>
+                            <div className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="break-all">{displayEmail(vendor?.contact_person_email, order.vendor?.email) || t('No email')}</span></div>
                             {vendor?.contact_person_mobile && <div className="flex gap-3"><Phone className="h-4 w-4 shrink-0 text-muted-foreground" /><span>{vendor.contact_person_mobile}</span></div>}
                             {vendor?.payment_terms && <div className="border-t pt-3"><Row label={t('Payment terms')} value={vendor.payment_terms} /></div>}
                         </CardContent></Card>

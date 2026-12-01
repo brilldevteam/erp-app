@@ -150,9 +150,11 @@ class PettyCashDocumentsTest extends TestCase
     public function test_fund_created_with_documents_and_draft_fund_can_be_edited_and_deleted_even_if_not_newest(): void
     {
         $this->fund(['date' => '2026-10-06', 'closing_balance' => 300]);
+        // The form always sends the company's bank account the top-up comes from.
+        $bankId = \Illuminate\Support\Facades\DB::table('bank_accounts')->where('created_by', 950)->value('id');
 
         $this->from(route('petty-cash-management.petty-cashes.index'))->post(route('petty-cash-management.petty-cashes.store'), [
-            'date' => '2026-09-30', 'added_amount' => 120, 'remarks' => 'Top up',
+            'date' => '2026-09-30', 'added_amount' => 120, 'remarks' => 'Top up', 'bank_account_id' => $bankId,
             'attachments' => [UploadedFile::fake()->image('bank-slip.png')],
         ])->assertSessionHasNoErrors();
 
@@ -162,7 +164,7 @@ class PettyCashDocumentsTest extends TestCase
 
         // Older date than the approved fund, so it is not the newest entry; it is still a draft and can be changed.
         $this->from(route('petty-cash-management.petty-cashes.index'))->put(route('petty-cash-management.petty-cashes.update', $draft->id), [
-            'date' => '2026-09-30', 'added_amount' => 150, 'remarks' => 'Top up corrected',
+            'date' => '2026-09-30', 'added_amount' => 150, 'remarks' => 'Top up corrected', 'bank_account_id' => $bankId,
         ])->assertSessionHas('success');
         $this->assertEqualsWithDelta(150, (float) $draft->fresh()->added_amount, 0.001);
 

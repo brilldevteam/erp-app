@@ -9,6 +9,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { FileText, Printer } from 'lucide-react';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
+import { displayEmail } from '@/utils/display-email';
 
 interface VendorDetailProps {
     vendorData: {
@@ -61,7 +62,7 @@ export default function VendorDetail() {
                 <CardContent className="p-6">
                     <div className="mb-4">
                         <h2 className="text-1xl font-bold">{vendorData.vendor.name}</h2>
-                        <p className="text-sm text-gray-600 dark:text-slate-300">{vendorData.vendor.email}</p>
+                        {displayEmail(vendorData.vendor.email) && <p className="text-sm text-gray-600 dark:text-slate-300">{displayEmail(vendorData.vendor.email)}</p>}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

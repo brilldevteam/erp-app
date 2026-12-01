@@ -144,11 +144,18 @@ class PettyCashRequestController extends Controller
     public function updateStatus(PettyCashRequest $pettycashrequest)
     {
         if(Auth::user()->can('approve-petty-cash-requests')){
+            if ((int) $pettycashrequest->created_by !== (int) creatorId()) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
+            if ((int) $pettycashrequest->status !== 0) {
+                return redirect()->back()->with('error', __('This petty cash request has already been decided.'));
+            }
+
+            // approved_by is never taken from the browser: the approver is the signed-in person.
             $validated = request()->validate([
                 'status'           => 'required|in:1,2',
                 'approved_at'      => 'nullable|date',
-                'approved_by'      => 'nullable|integer',
-                'approved_amount'  => 'nullable|numeric|min:0',
+                'approved_amount'  => 'required_if:status,1|nullable|numeric|gt:0',
                 'rejection_reason' => 'nullable|string|max:1000'
             ]);
 
@@ -175,13 +182,29 @@ class PettyCashRequestController extends Controller
             try {
                 // The fund, the expense and its journal are saved together or not at all.
                 DB::transaction(function () use ($validated, $pettycashrequest) {
+                    // Lock the request so a double click or retry cannot approve it twice.
+                    $locked = PettyCashRequest::whereKey($pettycashrequest->id)->lockForUpdate()->first();
+                    if (!$locked || (int) $locked->status !== 0) {
+                        throw new \RuntimeException(__('This petty cash request has already been decided.'));
+                    }
+
                     $pettycashrequest->status = $validated['status'];
 
                     if ($validated['status'] == '1') {
-                        $pattyCash = PettyCashLedger::currentFund();
+                        $current   = PettyCashLedger::currentFund();
+                        $pattyCash = $current ? PettyCash::whereKey($current->id)->lockForUpdate()->first() : null;
+                        if (!$pattyCash || (int) $pattyCash->status !== 1) {
+                            throw new \RuntimeException(__('Please approve petty cash first before processing request.'));
+                        }
+                        if ($pattyCash->closing_balance - $validated['approved_amount'] < 0) {
+                            throw new \RuntimeException(__('Insufficient petty cash balance! Available balance: :balance, Requested amount: :amount', [
+                                'balance' => number_format($pattyCash->closing_balance, 2),
+                                'amount'  => number_format($validated['approved_amount'], 2),
+                            ]));
+                        }
 
                         $pettycashrequest->approved_at      = $validated['approved_at'] ?? now();
-                        $pettycashrequest->approved_by      = $validated['approved_by'];
+                        $pettycashrequest->approved_by      = Auth::id();
                         $pettycashrequest->approved_amount  = $validated['approved_amount'];
                         $pettycashrequest->rejection_reason = null;
                         $pettycashrequest->save();

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Download } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { displayEmail } from '@/utils/display-email';
 
 interface DebitNote {
     id: number;
@@ -112,7 +113,7 @@ function View() {
                                 <h3 className="font-semibold mb-2">{t('VENDOR')}</h3>
                                 <div className="text-sm space-y-1">
                                     <div className="font-medium">{debitNote.vendor?.name}</div>
-                                    <div className="text-muted-foreground">{debitNote.vendor?.email}</div>
+                                    {displayEmail(debitNote.vendor_details?.contact_person_email, debitNote.vendor?.email) && <div className="text-muted-foreground">{displayEmail(debitNote.vendor_details?.contact_person_email, debitNote.vendor?.email)}</div>}
                                 </div>
                             </div>
 

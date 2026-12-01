@@ -26,6 +26,32 @@ class PettyCashLedger
         return class_exists(\Workdo\Account\Services\JournalService::class) && Module_is_active('Account');
     }
 
+    /**
+     * The bank account a fund top-up is paid from. Approval debits it, so with
+     * accounting on it is required and must be one of this company's accounts.
+     */
+    public static function bankAccountRule(): array
+    {
+        if (!static::accountingActive()) {
+            return ['nullable'];
+        }
+
+        return [
+            'required',
+            'integer',
+            \Illuminate\Validation\Rule::exists('bank_accounts', 'id')->where(fn ($query) => $query->where('created_by', creatorId())),
+        ];
+    }
+
+    public static function bankAccountMessages(): array
+    {
+        return [
+            'bank_account_id.required' => __('Choose the bank account the petty cash money comes from.'),
+            'bank_account_id.integer'  => __('Choose one of your bank accounts.'),
+            'bank_account_id.exists'   => __('Choose one of your bank accounts.'),
+        ];
+    }
+
     /** An approval cannot post without an expense account on its category. */
     public static function missingAccountMessage(?PettyCashCategory $category): ?string
     {

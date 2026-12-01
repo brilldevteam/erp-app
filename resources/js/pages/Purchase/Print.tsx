@@ -9,6 +9,8 @@ import { PurchaseInvoice } from './types';
 import { usePageButtons } from '@/hooks/usePageButtons';
 import { useFormFields } from '@/hooks/useFormFields';
 import DualCurrencyAmount from '@/components/dual-currency-amount';
+import { displayEmail } from '@/utils/display-email';
+import { addressLines } from '@/utils/address-lines';
 
 interface PrintProps {
     invoice: PurchaseInvoice;
@@ -18,6 +20,10 @@ interface PrintProps {
 export default function Print() {
     const { t } = useTranslation();
     const { invoice } = usePage<PrintProps>().props;
+    // Vendors without portal access have a hidden login email; show the contact email instead.
+    const vendorEmail = displayEmail(invoice.vendor_details?.contact_person_email, invoice.vendor?.email);
+    const billingLines = addressLines(invoice.vendor_details?.billing_address);
+    const shippingLines = addressLines(invoice.vendor_details?.shipping_address);
     const isForeignInvoice = Boolean(invoice.base_currency_code) && invoice.currency_code !== invoice.base_currency_code;
     const money = (value: number | string) => isForeignInvoice ? formatTransactionMoney(value, invoice.currency_code) : formatCurrency(value);
     const [isDownloading, setIsDownloading] = useState(false);
@@ -125,25 +131,17 @@ export default function Print() {
                                     {t('Contact Person')}: {invoice.vendor_details?.contact_person_name || invoice.vendor?.name}
                                 </p>
                             )}
-                            <p>{invoice.vendor?.email}</p>
-                            {invoice.vendor_details?.billing_address && (
-                                <>
-                                    <p>{invoice.vendor_details.billing_address.name}</p>
-                                    <p>{invoice.vendor_details.billing_address.address_line_1}</p>
-                                    <p>{invoice.vendor_details.billing_address.city}, {invoice.vendor_details.billing_address.state} {invoice.vendor_details.billing_address.zip_code}</p>
-                                </>
-                            )}
+                            {vendorEmail && <p>{vendorEmail}</p>}
+                            {billingLines.map((line, index) => <p key={index}>{line}</p>)}
                         </div>
                     </div>
                     <div className="text-right w-1/2">
                         <h3 className="font-bold mb-3">{t('SHIP TO')}</h3>
                         <div className="text-sm space-y-1">
-                            {invoice.vendor_details?.shipping_address ? (
-                                <>
-                                    <p className="font-semibold">{invoice.vendor_details.shipping_address.name}</p>
-                                    <p>{invoice.vendor_details.shipping_address.address_line_1}</p>
-                                    <p>{invoice.vendor_details.shipping_address.city}, {invoice.vendor_details.shipping_address.state} {invoice.vendor_details.shipping_address.zip_code}</p>
-                                </>
+                            {shippingLines.length > 0 ? (
+                                shippingLines.map((line, index) => (
+                                    <p key={index} className={index === 0 && invoice.vendor_details?.shipping_address?.name?.trim() ? 'font-semibold' : undefined}>{line}</p>
+                                ))
                             ) : (
                                 <p className="text-gray-500 dark:text-slate-400">{t('Same as vendor address')}</p>
                             )}

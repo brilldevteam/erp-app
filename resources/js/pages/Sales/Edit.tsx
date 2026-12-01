@@ -22,6 +22,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
 import { CalendarDays, Package } from 'lucide-react';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
+import { displayEmail } from '@/utils/display-email';
 
 interface EditProps {
     invoice: SalesInvoice;
@@ -244,7 +245,7 @@ export default function Edit() {
                                                 <SelectItem key={customer.id} value={customer.id.toString()}>
                                                     {customer.company_name || customer.name}
                                                     {customer.contact_person_name && customer.contact_person_name !== customer.company_name ? ` — ${customer.contact_person_name}` : ''}
-                                                    {customer.email ? ` — ${customer.email}` : ''}
+                                                    {displayEmail(customer.email) ? ` — ${displayEmail(customer.email)}` : ''}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>

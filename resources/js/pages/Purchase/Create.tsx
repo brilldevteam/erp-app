@@ -21,6 +21,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
 import { CalendarDays, Building2, User, FileText, Package } from 'lucide-react';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
+import { displayEmail } from '@/utils/display-email';
 
 interface CreateProps {
     vendors: InvoiceVendorOption[];
@@ -181,7 +182,7 @@ export default function Create() {
                                                 <SelectItem key={vendor.id} value={vendor.id.toString()}>
                                                     {vendor.company_name
                                                         ? `${vendor.company_name} — ${vendor.contact_person_name || vendor.name}`
-                                                        : `${vendor.name} — ${vendor.email}`}
+                                                        : `${vendor.name}${displayEmail(vendor.email) ? ` — ${displayEmail(vendor.email)}` : ''}`}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
