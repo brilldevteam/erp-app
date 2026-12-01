@@ -1,581 +1,153 @@
-import { useState } from 'react';
-import { Head, usePage, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownAZ, ArrowUpAZ, Building2, CalendarDays, CheckCircle2, ChevronDown, Eye, FileMinus2, Filter, LoaderCircle, Plus, Search, Trash2, Undo2, Users, Wallet, X } from 'lucide-react';
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import SummaryCards from '@/components/summary-cards';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { usePageButtons } from '@/hooks/usePageButtons';
-import { useDeleteHandler } from '@/hooks/useDeleteHandler';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Eye, XCircle, CheckCircle, Trash2, Plus } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { formatCurrency, formatDate } from '@/utils/helpers';
-import NoRecordsFound from '@/components/no-records-found';
 
-interface DebitNote {
-    id: number;
-    debit_note_number: string;
-    debit_note_date: string;
-    vendor: {
-        name: string;
-    };
-    total_amount: number;
-    applied_amount: number;
-    balance_amount: number;
-    status: string;
-    reason: string;
-    purchase_return?: {
-        return_number: string;
-    };
-    approved_by?: {
-        name: string;
-    };
+// Stored statuses, with the words people use for them.
+const statuses: Array<[string, string]> = [['draft', 'Draft'], ['approved', 'Approved'], ['partial', 'Partly used'], ['applied', 'Fully used']];
+const tones: Record<string, [string, string]> = {
+    draft: ['border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300', 'bg-slate-400'],
+    approved: ['border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300', 'bg-blue-500'],
+    partial: ['border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'bg-amber-500'],
+    applied: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+};
+const statusLabel = (value: string) => statuses.find(([key]) => key === value)?.[1] || value.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+const sorts = [['created_at', 'Date added'], ['debit_note_date', 'Credit date'], ['total_amount', 'Amount'], ['balance_amount', 'Balance'], ['debit_note_number', 'Credit number']];
+const filterKeys = ['vendor_id', 'purchase_return_id', 'date_range'];
+// Amount in the credit's own currency when it has one, otherwise in the company currency.
+const amountText = (value: any, currency?: string | null) => currency
+    ? `${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+    : formatCurrency(value);
+// Reasons made from a purchase return read "Purchase return - wrong_item"; show them as words.
+const reasonText = (value?: string) => String(value || '').replace(/\b(defective|wrong_item|damaged|excess_quantity|other)\b/, match => match.replaceAll('_', ' '));
+
+function Pill({ value, t }: { value: string; t: (key: string) => string }) {
+    const tone = tones[value] || tones.draft;
+    return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone[0]}`}><span className={`h-1.5 w-1.5 rounded-full ${tone[1]}`} />{t(statusLabel(value))}</span>;
 }
 
-interface DebitNoteFilters {
-    search: string;
-    vendor_id: string;
-    status: string;
-    purchase_return_id: string;
-}
-
-interface DebitNoteIndexProps {
-    debitNotes: {
-        data: DebitNote[];
-        links: any[];
-        meta: any;
-    };
-    vendors: Array<{id: number; name: string}>;
-    purchaseReturns: Array<{id: number; return_number: string}>;
-    filters: DebitNoteFilters;
-    auth: any;
-    [key: string]: any;
+// Extra per-row buttons other modules add (for example accounting sync).
+function RowButtons({ note, auth }: { note: any; auth: any }) {
+    const buttons = usePageButtons('xeroSyncDebitNoteBtn', { debit_note_id: note.id, auth, status: note.status });
+    return <>{buttons.map((button: any) => <div key={button.id}>{button.component}</div>)}</>;
 }
 
 export default function Index() {
     const { t } = useTranslation();
-    const { debitNotes, vendors, purchaseReturns, filters: initialFilters, auth } = usePage<DebitNoteIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
-
-    const [filters, setFilters] = useState<DebitNoteFilters>({
-        search: initialFilters?.search || urlParams.get('search') || '',
-        vendor_id: initialFilters?.vendor_id || urlParams.get('vendor_id') || '',
-        status: initialFilters?.status || urlParams.get('status') || '',
-        purchase_return_id: initialFilters?.purchase_return_id || urlParams.get('purchase_return_id') || ''
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [showFilters, setShowFilters] = useState(false);
-
+    const { debitNotes, vendors = [], purchaseReturns = [], summary, auth }: any = usePage().props;
+    const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
+    const [search, setSearch] = useState(filters.search || '');
+    const [isSearching, setIsSearching] = useState(false);
+    const activeFilterCount = filterKeys.filter(key => filters[key]).length;
+    const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
+    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'account.debit-notes.destroy', defaultMessage: t('Are you sure you want to delete this vendor credit?') });
+    const pageButtons = usePageButtons('debitNoteBtn', 'Debit Note data');
     useFlashMessages();
 
-    // Component for debit note action buttons
-    const DebitNoteActionButtons = ({ debitNote }: { debitNote: DebitNote }) => {
-        const actionButtons = usePageButtons('xeroSyncDebitNoteBtn', { debit_note_id: debitNote.id, auth, status: debitNote.status });
+    const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
+    const rows = (debitNotes?.data || []) as any[];
+    const total = Number(summary?.total ?? debitNotes?.total ?? 0);
+    const activeView = filters.status || '';
+    const sortValue = filters.sort || 'created_at';
+    const direction = filters.direction || 'desc';
+    const navigate = (extra: Record<string, string | number>) => router.get(route('account.debit-notes.index'), { ...filters, search: search.trim(), ...extra }, { preserveState: true, replace: true });
+    const clearAdvanced = () => navigate({ vendor_id: '', purchase_return_id: '', date_range: '', page: 1 });
+    const views: Array<[string, string]> = [['', 'All credits'], ...statuses];
+    const open = (note: any) => { if (can('view-debit-notes')) router.get(route('account.debit-notes.show', note.id)); };
 
-        return (
-            <>
-                {actionButtons.map((button) => (
-                    <div key={button.id}>{button.component}</div>
-                ))}
-            </>
-        );
-    };
+    useEffect(() => {
+        const normalizedSearch = search.trim();
+        if (normalizedSearch === (filters.search || '')) return;
+        setIsSearching(true);
+        const timeout = window.setTimeout(() => {
+            router.get(route('account.debit-notes.index'), { ...filters, search: normalizedSearch, page: 1 }, { preserveState: true, preserveScroll: true, replace: true, only: ['debitNotes'], onFinish: () => setIsSearching(false) });
+        }, normalizedSearch ? 300 : 0);
+        return () => window.clearTimeout(timeout);
+    }, [search]);
 
-    const pageButtons = usePageButtons('debitNoteBtn', 'Debit Note data');
-
-    const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
-        routeName: 'account.debit-notes.destroy',
-        defaultMessage: t('Are you sure you want to delete this debit note?')
-    });
-
-    const getStatusBadgeClasses = (status: string) => {
-        switch (status) {
-            case 'draft': return 'px-2 py-1 rounded-full text-sm bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
-            case 'partial': return 'px-2 py-1 rounded-full text-sm bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
-            case 'approved': return 'px-2 py-1 rounded-full text-sm bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
-            case 'applied': return 'px-2 py-1 rounded-full text-sm bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
-            default: return 'px-2 py-1 rounded-full text-sm bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
-        }
-    };
-
-    const handleFilter = () => {
-        router.get(route('account.debit-notes.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('account.debit-notes.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({ search: '', vendor_id: '', status: '', purchase_return_id: '' });
-        router.get(route('account.debit-notes.index'), {per_page: perPage, view: viewMode});
-    };
-
-    const tableColumns = [
-        {
-            key: 'debit_note_number',
-            header: t('Debit Note Number'),
-            sortable: true,
-            render: (value: string, debitNote: DebitNote) =>
-                auth.user?.permissions?.includes('view-debit-notes') ? (
-                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{value}</span>
-                ) : (
-                    value
-                )
-        },
-        {
-            key: 'purchase_return',
-            header: t('Purchase Return'),
-            render: (value: any, debitNote: DebitNote) =>
-                value?.return_number ? (
-                    auth.user?.permissions?.includes('view-purchase-return-invoices') ? (
-                        <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return?.id))}>
-                            {value.return_number}
-                        </span>
-                    ) : (
-                        value.return_number
-                    )
-                ) : '-'
-        },
-        {
-            key: 'vendor',
-            header: t('Vendor'),
-            render: (value: any) => value?.name || '-'
-        },
-        {
-            key: 'debit_note_date',
-            header: t('Date'),
-            sortable: false,
-            render: (value: string) => formatDate(value)
-        },
-        {
-            key: 'total_amount',
-            header: t('Total Amount'),
-            sortable: false,
-            render: (value: number) => formatCurrency(parseFloat(value.toString()))
-        },
-        {
-            key: 'balance_amount',
-            header: t('Balance'),
-            sortable: false,
-        render: (value: number) => formatCurrency(parseFloat(value.toString()))
-        },
-
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => (
-                <span className={getStatusBadgeClasses(value)}>
-                    {t(value.charAt(0).toUpperCase() + value.slice(1))}
-                </span>
-            )
-        },
-        {
-            key: 'approved_by',
-            header: t('Approved By'),
-            render: (value: any) => value?.name || '-'
-        },
-        ...(auth.user?.permissions?.some((p: string) => ['view-debit-notes', 'approve-debit-notes', 'delete-debit-notes'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, debitNote: DebitNote) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-<DebitNoteActionButtons debitNote={debitNote} />
-                        {debitNote.status === 'draft' && auth.user?.permissions?.includes('approve-debit-notes') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => router.post(route('account.debit-notes.approve', debitNote.id))}
-                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
-                                    >
-                                        <CheckCircle className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Approve')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('view-debit-notes') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}
-                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
-                                    >
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {debitNote.status === 'draft' && auth.user?.permissions?.includes('delete-debit-notes') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(debitNote.id)}
-                                        className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
-
-    return (
-        <AuthenticatedLayout
-            breadcrumbs={[
-                {label: t('Accounting'), url: route('account.index')},
-                {label: t('Vendor Credits')}
-            ]}
-            pageTitle={t('Manage Vendor Credits')}
-            pageActions={
-                <div className="flex gap-2">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('create-debit-notes') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('account.debit-notes.create'))}>
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Create')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {pageButtons.map((button) => (
-                            <div key={button.id}>{button.component}</div>
-                        ))}
-                    </TooltipProvider>
-                </div>
-            }
-        >
-            <Head title={t('Vendor Credits')} />
-
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search || ''}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by debit note number or vendor...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="account.debit-notes.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="account.debit-notes.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.vendor_id, filters.status, filters.purchase_return_id].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            {auth.user?.permissions?.includes('manage-users') && (
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Vendor')}</label>
-                                    <Select value={filters.vendor_id} onValueChange={(value) => setFilters({...filters, vendor_id: value})}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('Filter by vendor')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {vendors.map((vendor) => (
-                                                <SelectItem key={vendor.id} value={vendor.id.toString()}>
-                                                    {vendor.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="draft">{t('Draft')}</SelectItem>
-                                        <SelectItem value="partial">{t('Partial')}</SelectItem>
-                                        <SelectItem value="approved">{t('Approved')}</SelectItem>
-                                        <SelectItem value="applied">{t('Applied')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Purchase Return')}</label>
-                                <Select value={filters.purchase_return_id} onValueChange={(value) => setFilters({...filters, purchase_return_id: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by purchase return')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {purchaseReturns.map((purchaseReturn) => (
-                                            <SelectItem key={purchaseReturn.id} value={purchaseReturn.id.toString()}>
-                                                {purchaseReturn.return_number}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={debitNotes.data}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={XCircle}
-                                            title={t('No debit notes found')}
-                                            description={t('Create one manually, or they are automatically created from purchase returns.')}
-                                            hasFilters={!!(filters.search || filters.vendor_id || filters.status || filters.purchase_return_id)}
-                                            onClearFilters={clearFilters}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {debitNotes.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {debitNotes.data.map((debitNote) => (
-                                        <Card key={debitNote.id} className="border border-gray-200 dark:border-white/10 flex flex-col">
-                                            <div className="p-4 flex-1">
-                                                <div className="mb-3">
-                                                    {auth.user?.permissions?.includes('view-debit-notes') ? (
-                                                        <h3 className="font-semibold text-base text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}>{debitNote.debit_note_number}</h3>
-                                                    ) : (
-                                                        <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100">{debitNote.debit_note_number}</h3>
-                                                    )}
-                                                </div>
-
-                                                <div className="space-y-3 mb-3">
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Vendor')}</p>
-                                                        <p className="text-sm text-gray-900 dark:text-slate-100 truncate font-medium">{debitNote.vendor?.name}</p>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Date')}</p>
-                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{formatDate(debitNote.debit_note_date)}</p>
-                                                        </div>
-                                                        {debitNote.purchase_return && (
-                                                            <div>
-                                                                <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1 text-end">{t('Purchase Return')}</p>
-                                                                {auth.user?.permissions?.includes('view-purchase-return-invoices') ? (
-                                                                    <p className="text-xs text-blue-600 dark:text-blue-300 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300 text-end" onClick={() => router.get(route('purchase-returns.show', debitNote.purchase_return.id))}>{debitNote.purchase_return.return_number}</p>
-                                                                ) : (
-                                                                    <p className="text-xs text-gray-900 dark:text-slate-100 text-end">{debitNote.purchase_return.return_number}</p>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
-                                                        <div className="grid grid-cols-2 gap-2 text-xs">
-                                                            <div className="flex justify-between">
-                                                                <span className="text-gray-600 dark:text-slate-300">{t('Total')}:</span>
-                                                                <span className="font-medium">{formatCurrency(parseFloat(debitNote.total_amount.toString()))}</span>
-                                                            </div>
-                                                            <div className="flex justify-between">
-                                                                <span className="text-gray-600 dark:text-slate-300">{t('Applied')}:</span>
-                                                                <span className="font-medium">{formatCurrency(parseFloat(debitNote.applied_amount.toString()))}</span>
-                                                            </div>
-                                                        </div>
-                                                        <div className="border-t mt-2 pt-2">
-                                                            <div className="flex justify-between items-center">
-                                                                <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('Balance')}</span>
-                                                                <span className="text-lg font-bold text-green-600 dark:text-green-300">{formatCurrency(parseFloat(debitNote.balance_amount.toString()))}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Reason')}</p>
-                                                        <p className="text-xs text-gray-900 dark:text-slate-100 line-clamp-2">{debitNote.reason}</p>
-                                                    </div>
-                                                    {debitNote.approved_by && (
-                                                        <div>
-                                                            <p className="text-xs font-medium text-gray-600 dark:text-slate-300 mb-1">{t('Approved By')}</p>
-                                                            <p className="text-xs text-gray-900 dark:text-slate-100">{debitNote.approved_by.name}</p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50 dark:bg-white/5">
-                                                <span className={getStatusBadgeClasses(debitNote.status)}>
-                                                    {t(debitNote.status.charAt(0).toUpperCase() + debitNote.status.slice(1))}
-                                                </span>
-                                                <div className="flex gap-1">
-                                                    <TooltipProvider>
-<DebitNoteActionButtons debitNote={debitNote} />
-                                                        {debitNote.status === 'draft' && auth.user?.permissions?.includes('approve-debit-notes') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => router.post(route('account.debit-notes.approve', debitNote.id))}
-                                                                        className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300"
-                                                                    >
-                                                                        <CheckCircle className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Approve')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {auth.user?.permissions?.includes('view-debit-notes') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => router.get(route('account.debit-notes.show', debitNote.id))}
-                                                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
-                                                                    >
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                        {debitNote.status === 'draft' && auth.user?.permissions?.includes('delete-debit-notes') && (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => openDeleteDialog(debitNote.id)}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Delete')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </Card>
-                                    ))}
-                                </div>
-                            ) : (
-                                <NoRecordsFound
-                                    icon={XCircle}
-                                    title={t('No debit notes found')}
-                                    description={t('Debit notes are automatically created from purchase returns.')}
-                                    hasFilters={!!(filters.search || filters.vendor_id || filters.status || filters.purchase_return_id)}
-                                    onClearFilters={clearFilters}
-                                />
-                            )}
-                        </div>
-                    )}
-                </CardContent>
-
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
-                    <Pagination
-                        data={{...debitNotes, ...debitNotes.meta}}
-                        routeName="account.debit-notes.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
-                    />
-                </CardContent>
-            </Card>
-
-            <ConfirmationDialog
-                open={deleteState.isOpen}
-                onOpenChange={closeDeleteDialog}
-                title={t('Delete Debit Note')}
-                message={deleteState.message}
-                confirmText={t('Delete')}
-                onConfirm={confirmDelete}
-                variant="destructive"
-            />
-        </AuthenticatedLayout>
+    const select = (key: string, text: string, options: Array<[string, string]>, anyLabel: string) => (
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{text}</span><select value={filters[key] || ''} onChange={e => navigate({ [key]: e.target.value, page: 1 })} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">{anyLabel}</option>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
     );
+
+    const pageActions = (can('create-debit-notes') || pageButtons.length > 0) ? <div className="flex gap-2">
+        {pageButtons.map((button: any) => <div key={button.id}>{button.component}</div>)}
+        {can('create-debit-notes') && <Button size="sm" onClick={() => router.visit(route('account.debit-notes.create'))}><Plus className="mr-2 h-4 w-4" />{t('New vendor credit')}</Button>}
+    </div> : undefined;
+
+    const grid = 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1.3fr)_104px_124px_124px_minmax(0,.9fr)_100px]';
+
+    return <AuthenticatedLayout breadcrumbs={[{ label: t('Accounting'), url: route('account.index') }, { label: t('Vendor Credits') }]} pageTitle={t('Vendor Credits')} pageActions={pageActions}>
+        <Head title={t('Vendor Credits')} />
+        <div className="mx-auto max-w-[1600px] space-y-5 pb-8">
+            <SummaryCards label={t('Vendor credit summary')} cards={[
+                { label: t('Vendor credits'), value: total, icon: FileMinus2, tone: 'blue', show: total > 0 },
+                { label: t('Waiting for approval'), value: summary?.to_approve ?? 0, icon: CheckCircle2, tone: 'amber', highlight: true, show: (summary?.to_approve ?? 0) > 0 },
+                { label: t('Credit left to use'), value: formatCurrency(summary?.open_credit ?? 0), icon: Wallet, tone: 'emerald', show: Number(summary?.open_credit ?? 0) > 0 },
+                { label: t('Vendors with credit'), value: summary?.vendors_with_credit ?? 0, icon: Users, tone: 'violet', show: (summary?.vendors_with_credit ?? 0) > 0 },
+            ]} />
+
+            <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
+                <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
+                    <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
+                        <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" placeholder={t('Search by credit number, vendor, return number or reason')} className="h-10 border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/5 pl-10 pr-10 focus-visible:bg-background" />
+                        {isSearching ? <LoaderCircle className="absolute right-3.5 top-3 h-4 w-4 animate-spin text-primary" /> : search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-2.5 rounded-md p-1 text-muted-foreground hover:bg-slate-200 dark:hover:bg-white/10 hover:text-foreground" aria-label={t('Clear search')}><X className="h-4 w-4" /></button>}
+                    </form>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label className="relative min-w-[160px] flex-1 sm:flex-none"><span className="sr-only">{t('Sort vendor credits')}</span><select value={sortValue} onChange={e => navigate({ sort: e.target.value, page: 1 })} className="h-10 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/10 bg-background pl-3 pr-9 text-sm sm:w-48">{sorts.map(([value, text]) => <option key={value} value={value}>{t(`Sort: ${text}`)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-muted-foreground" /></label>
+                        <Button variant="outline" size="icon" className="h-10 w-10 rounded-lg" title={direction === 'desc' ? t('Descending') : t('Ascending')} onClick={() => navigate({ sort: sortValue, direction: direction === 'desc' ? 'asc' : 'desc' })}>{direction === 'desc' ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpAZ className="h-4 w-4" />}<span className="sr-only">{direction === 'desc' ? t('Descending') : t('Ascending')}</span></Button>
+                        <Button variant={showAdvanced || activeFilterCount ? 'secondary' : 'outline'} className="h-10 rounded-lg" onClick={() => setShowAdvanced(value => !value)}><Filter className="mr-2 h-4 w-4" />{t('Filters')}{activeFilterCount > 0 && <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}</Button>
+                    </div>
+                </div>
+                <div className="flex gap-1 overflow-x-auto border-t bg-slate-50/50 dark:bg-white/5 px-4 py-2 sm:px-5" role="tablist" aria-label={t('Vendor credit views')}>{views.map(([value, text]) => <button key={text} role="tab" aria-selected={activeView === value} onClick={() => navigate({ status: value, page: 1 })} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeView === value ? 'bg-background text-foreground shadow-sm ring-1 ring-slate-200' : 'text-muted-foreground hover:bg-background/70 hover:text-foreground'}`}>{t(text)}</button>)}</div>
+                {showAdvanced && <div className="grid gap-3 border-t bg-slate-50/30 dark:bg-white/5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
+                    {select('vendor_id', t('Vendor'), vendors.map((vendor: any) => [String(vendor.id), vendor.name]), t('Any vendor'))}
+                    {select('purchase_return_id', t('Purchase return'), purchaseReturns.map((item: any) => [String(item.id), item.return_number]), t('Any purchase return'))}
+                    <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{t('Credit date')}</span><DateRangePicker value={filters.date_range || ''} onChange={(value: string) => navigate({ date_range: value || '', page: 1 })} placeholder={t('Select date range')} /></label>
+                    <Button variant="ghost" className="self-end text-muted-foreground" onClick={clearAdvanced} disabled={!activeFilterCount}>{t('Clear filters')}</Button>
+                </div>}
+            </CardContent></Card>
+
+            <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
+                <div className={`hidden gap-4 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 xl:grid ${grid}`}><span>{t('Credit')}</span><span>{t('Vendor')}</span><span>{t('Date')}</span><span className="text-right">{t('Amount')}</span><span className="text-right">{t('Left to use')}</span><span>{t('Status')}</span><span /></div>
+                <div className="divide-y">
+                    {rows.map(note => {
+                        const isDraft = note.status === 'draft';
+                        const vendorName = note.vendor_details?.company_name || note.vendor?.name || t('Unknown vendor');
+                        const used = Number(note.applied_amount || 0);
+                        return <div key={note.id} role="button" tabIndex={0} onClick={() => open(note)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') open(note); }} className={`group grid cursor-pointer gap-4 bg-background p-5 transition-colors hover:bg-blue-50/30 dark:hover:bg-blue-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary xl:items-center xl:px-6 xl:py-4 ${grid}`}>
+                            <div className="flex min-w-0 items-center gap-3"><span className="flex xl:hidden 2xl:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"><FileMinus2 className="h-4 w-4" /></span><div className="min-w-0"><p className="break-words font-semibold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-primary">{note.debit_note_number}</p>{note.reason && <p className="mt-0.5 line-clamp-2 break-words text-xs text-slate-600 dark:text-slate-300" title={note.reason}>{reasonText(note.reason)}</p>}</div></div>
+                            <div className="min-w-0 space-y-1 text-sm text-slate-700 dark:text-slate-300"><p className="flex min-w-0 items-start gap-2"><Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="min-w-0 break-words font-medium text-slate-800 dark:text-slate-100">{vendorName}</span></p>{note.purchase_return?.return_number && <p className="flex min-w-0 items-start gap-2 text-xs text-slate-500 dark:text-slate-400" onClick={e => { if (can('view-purchase-return-invoices')) { e.stopPropagation(); router.get(route('purchase-returns.show', note.purchase_return.id)); } }}><Undo2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className={`min-w-0 break-words ${can('view-purchase-return-invoices') ? 'hover:text-primary hover:underline' : ''}`}>{t('Return')} {note.purchase_return.return_number}</span></p>}</div>
+                            <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="whitespace-nowrap">{note.debit_note_date ? formatDate(note.debit_note_date) : '-'}</span></div>
+                            <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Amount')}</span><span><strong className="block whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{amountText(note.total_amount, note.currency_code)}</strong>{used > 0 && <span className="block whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">{t('Used')} {amountText(used, note.currency_code)}</span>}</span></div>
+                            <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Left to use')}</span><strong className={`whitespace-nowrap font-semibold tabular-nums ${Number(note.balance_amount) > 0 && !isDraft ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}`}>{amountText(note.balance_amount, note.currency_code)}</strong></div>
+                            <div className="min-w-0"><Pill value={note.status || 'draft'} t={t} />{note.approved_by?.name && <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400" title={note.approved_by.name}>{t('by')} {note.approved_by.name}</p>}</div>
+                            <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
+                                <RowButtons note={note} auth={auth} />
+                                {isDraft && can('approve-debit-notes') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40" title={t('Approve')} aria-label={t('Approve vendor credit')} onClick={() => router.post(route('account.debit-notes.approve', note.id), {}, { preserveScroll: true })}><CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /></Button>}
+                                {isDraft && can('delete-debit-notes') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40" title={t('Delete')} aria-label={t('Delete vendor credit')} onClick={() => openDeleteDialog(note.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                {can('view-debit-notes') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View vendor credit')} onClick={() => open(note)}><Eye className="h-4 w-4" /></Button>}
+                            </div>
+                        </div>;
+                    })}
+                    {!rows.length && <div className="p-14 text-center"><FileMinus2 className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="font-medium">{t('No vendor credits found')}</p><p className="mt-1 text-sm text-muted-foreground">{search || activeView || activeFilterCount ? t('Adjust your search or filters.') : t('Create one here, or approve a purchase return and it is created for you.')}</p>{can('create-debit-notes') && <Button size="sm" className="mt-4" onClick={() => router.visit(route('account.debit-notes.create'))}><Plus className="mr-2 h-4 w-4" />{t('New vendor credit')}</Button>}</div>}
+                </div>
+                {(debitNotes?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3"><Pagination data={debitNotes} onPageChange={page => navigate({ page })} /></div>}
+            </Card>
+        </div>
+
+        <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Vendor Credit')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
+    </AuthenticatedLayout>;
 }

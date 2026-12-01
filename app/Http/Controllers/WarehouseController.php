@@ -16,25 +16,49 @@ class WarehouseController extends Controller
     public function index()
     {
         if(Auth::user()->can('manage-warehouses')){
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-warehouses')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-warehouses')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $search = trim((string) (request('search') ?: request('name')));
+            $sort = in_array(request('sort'), ['name', 'city', 'created_at', 'stock_products_count'], true) ? request('sort') : null;
+            $direction = strtolower((string) request('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+
             $warehouses = Warehouse::query()
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-warehouses')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-warehouses')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
-                ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
-                ->when(request('city'), fn($q) => $q->where('city', 'like', '%' . request('city') . '%'))
-                ->when(request('is_active') !== null, fn($q) => $q->where('is_active', request('is_active')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->where($scope)
+                // Products in stock and total units held, for each warehouse.
+                ->withCount(['stocks as stock_products_count' => fn($q) => $q->where('quantity', '>', 0)])
+                ->withSum(['stocks as stock_units' => fn($q) => $q->where('quantity', '>', 0)], 'quantity')
+                ->when($search !== '', fn($q) => $q->where(fn($q) => $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('address', 'like', '%' . $search . '%')
+                    ->orWhere('city', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')))
+                ->when(request('city'), fn($q) => $q->where('city', request('city')))
+                ->when(in_array((string) request('is_active'), ['0', '1'], true), fn($q) => $q->where('is_active', request('is_active')))
+                ->when($sort, fn($q) => $q->orderBy($sort, $direction)->orderBy('id', $direction), fn($q) => $q->latest()->orderByDesc('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
+            $all = fn () => Warehouse::query()->where($scope);
+            $summary = [
+                'total' => $all()->count(),
+                'active' => $all()->where('is_active', true)->count(),
+                'inactive' => $all()->where('is_active', false)->count(),
+                'with_stock' => $all()->whereHas('stocks', fn($q) => $q->where('quantity', '>', 0))->count(),
+            ];
+            $cities = $all()->whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city');
+
             return Inertia::render('warehouses/index', [
                 'warehouses' => $warehouses,
+                'summary' => $summary,
+                'cities' => $cities,
             ]);
         }
         else{

@@ -27,4 +27,10 @@ class Warehouse extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    /** Stock rows held in this warehouse (one per product). */
+    public function stocks()
+    {
+        return $this->hasMany(\Workdo\ProductService\Models\WarehouseStock::class, 'warehouse_id');
+    }
 }

@@ -10,6 +10,7 @@ use App\Http\Requests\StoreTransferRequest;
 use App\Events\CreateTransfer;
 use App\Events\DestroyTransfer;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class TransferController extends Controller
@@ -17,28 +18,48 @@ class TransferController extends Controller
     public function index()
     {
         if(Auth::user()->can('manage-transfers')){
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-transfers')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-transfers')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $search = trim((string) (request('search') ?: request('product_name')));
+            $sort = in_array(request('sort'), ['date', 'quantity', 'created_at'], true) ? request('sort') : null;
+            $direction = strtolower((string) request('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $dates = request('date_range') ? explode(' - ', request('date_range')) : [];
+
             $transfers = Transfer::query()
-                ->with(['fromWarehouse:id,name', 'toWarehouse:id,name', 'product:id,name,sku'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-transfers')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-transfers')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
-                ->when(request('product_name'), function($q) {
-                    $q->whereHas('product', function($query) {
-                        $query->where('name', 'like', '%' . request('product_name') . '%');
+                ->with(['fromWarehouse:id,name', 'toWarehouse:id,name', 'product:id,name,sku,unit'])
+                ->where($scope)
+                ->when($search !== '', function($q) use ($search) {
+                    $q->whereHas('product', function($query) use ($search) {
+                        $query->where(fn($query) => $query->where('name', 'like', '%' . $search . '%')->orWhere('sku', 'like', '%' . $search . '%'));
                     });
                 })
                 ->when(request('from_warehouse'), function($q) {
                     $q->where('from_warehouse', request('from_warehouse'));
                 })
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(request('to_warehouse'), function($q) {
+                    $q->where('to_warehouse', request('to_warehouse'));
+                })
+                ->when(count($dates) === 2, fn($q) => $q->whereBetween('date', [$dates[0], $dates[1]]))
+                ->when($sort, fn($q) => $q->orderBy($sort, $direction)->orderBy('id', $direction), fn($q) => $q->latest()->orderByDesc('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
+
+            $month = [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()];
+            $thisMonth = fn () => Transfer::query()->where($scope)->whereBetween('date', $month);
+            $summary = [
+                'total' => Transfer::query()->where($scope)->count(),
+                'this_month' => $thisMonth()->count(),
+                'units_this_month' => (float) $thisMonth()->sum('quantity'),
+                'products_this_month' => $thisMonth()->distinct()->count('product_id'),
+            ];
 
             $warehouses = Warehouse::where('created_by', creatorId())->where('is_active', true)->get(['id', 'name']);
             $products = ProductServiceItem::where('created_by', creatorId())->get(['id', 'name', 'sku']);
@@ -54,6 +75,7 @@ class TransferController extends Controller
                 'warehouses' => $warehouses,
                 'products' => $products,
                 'warehouseStocks' => $warehouseStocks,
+                'summary' => $summary,
             ]);
         }
         else{
@@ -72,40 +94,52 @@ class TransferController extends Controller
         if(Auth::user()->can('create-transfers')){
             $validated = $request->validated();
 
-            $transfer = new Transfer();
-            $transfer->from_warehouse = $validated['from_warehouse'];
-            $transfer->to_warehouse = $validated['to_warehouse'];
-            $transfer->product_id = $validated['product_id'];
-            $transfer->quantity = $validated['quantity'];
-            $transfer->date = $validated['date'];
-            $transfer->creator_id = Auth::id();
-            $transfer->created_by = creatorId();
-            $transfer->save();
+            // Save the transfer, move the stock and post the journal together:
+            // if any step fails (for example a missing account), nothing is kept,
+            // so trying again never moves the stock twice.
+            try {
+                DB::transaction(function () use ($request, $validated) {
+                    $transfer = new Transfer();
+                    $transfer->from_warehouse = $validated['from_warehouse'];
+                    $transfer->to_warehouse = $validated['to_warehouse'];
+                    $transfer->product_id = $validated['product_id'];
+                    $transfer->quantity = $validated['quantity'];
+                    $transfer->date = $validated['date'];
+                    $transfer->creator_id = Auth::id();
+                    $transfer->created_by = creatorId();
+                    $transfer->save();
 
-            // Update warehouse stocks
-            // Decrease from source warehouse
-            $fromStock = WarehouseStock::where('product_id', $validated['product_id'])
-                ->where('warehouse_id', $validated['from_warehouse'])
-                ->first();
+                    // Decrease from source warehouse
+                    $fromStock = WarehouseStock::where('product_id', $validated['product_id'])
+                        ->where('warehouse_id', $validated['from_warehouse'])
+                        ->lockForUpdate()
+                        ->first();
 
-            if ($fromStock) {
-                $fromStock->quantity = max(0, $fromStock->quantity - $validated['quantity']);
-                $fromStock->save();
+                    if ($fromStock) {
+                        $fromStock->quantity = max(0, $fromStock->quantity - $validated['quantity']);
+                        $fromStock->save();
+                    }
+
+                    // Increase in destination warehouse
+                    $toStock = WarehouseStock::where('product_id', $validated['product_id'])
+                        ->where('warehouse_id', $validated['to_warehouse'])
+                        ->lockForUpdate()
+                        ->first()
+                        ?? WarehouseStock::create([
+                            'product_id' => $validated['product_id'],
+                            'warehouse_id' => $validated['to_warehouse'],
+                            'quantity' => 0,
+                        ]);
+                    $toStock->quantity += $validated['quantity'];
+                    $toStock->save();
+
+                    // Dispatch event for packages to handle their fields (posts the journal)
+                    CreateTransfer::dispatch($request, $transfer);
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->with('error', $this->failureMessage($e, __('The transfer could not be saved. Nothing was changed.')));
             }
-
-            // Increase in destination warehouse
-            $toStock = WarehouseStock::firstOrCreate(
-                [
-                    'product_id' => $validated['product_id'],
-                    'warehouse_id' => $validated['to_warehouse'],
-                ],
-                ['quantity' => 0]
-            );
-            $toStock->quantity += $validated['quantity'];
-            $toStock->save();
-
-            // Dispatch event for packages to handle their fields
-            CreateTransfer::dispatch($request, $transfer);
 
             return back()->with('success', __('The transfer has been created successfully.'));
         }
@@ -129,35 +163,58 @@ class TransferController extends Controller
     public function destroy(Transfer $transfer)
     {
         if(Auth::user()->can('delete-transfers')){
-        // Add back to source warehouse
-        $fromStock = WarehouseStock::firstOrCreate(
-            [
-                'product_id' => $transfer->product_id,
-                'warehouse_id' => $transfer->from_warehouse,
-            ],
-            ['quantity' => 0]
-        );
-        $fromStock->quantity += $transfer->quantity;
-        $fromStock->save();
+            // Put the stock back, reverse the journal and delete the transfer together.
+            try {
+                DB::transaction(function () use ($transfer) {
+                    // Add back to source warehouse
+                    $fromStock = WarehouseStock::where('product_id', $transfer->product_id)
+                        ->where('warehouse_id', $transfer->from_warehouse)
+                        ->lockForUpdate()
+                        ->first()
+                        ?? WarehouseStock::create([
+                            'product_id' => $transfer->product_id,
+                            'warehouse_id' => $transfer->from_warehouse,
+                            'quantity' => 0,
+                        ]);
+                    $fromStock->quantity += $transfer->quantity;
+                    $fromStock->save();
 
-        // Remove from destination warehouse
-        $toStock = WarehouseStock::where('product_id', $transfer->product_id)
-            ->where('warehouse_id', $transfer->to_warehouse)
-            ->first();
+                    // Remove from destination warehouse
+                    $toStock = WarehouseStock::where('product_id', $transfer->product_id)
+                        ->where('warehouse_id', $transfer->to_warehouse)
+                        ->lockForUpdate()
+                        ->first();
 
-        if ($toStock) {
-            $toStock->quantity = max(0, $toStock->quantity - $transfer->quantity);
-            $toStock->save();
-        }
+                    if ($toStock) {
+                        $toStock->quantity = max(0, $toStock->quantity - $transfer->quantity);
+                        $toStock->save();
+                    }
 
-            DestroyTransfer::dispatch($transfer);
+                    DestroyTransfer::dispatch($transfer);
 
-            $transfer->delete();
+                    $transfer->delete();
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->with('error', $this->failureMessage($e, __('The transfer could not be deleted. Nothing was changed.')));
+            }
 
             return back()->with('success', __('The transfer has been deleted.'));
         }
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    /**
+     * Plain reason for the person (such as a missing account); database errors stay hidden.
+     */
+    private function failureMessage(\Throwable $e, string $fallback): string
+    {
+        if ($e instanceof \Illuminate\Database\QueryException || $e instanceof \PDOException || $e->getMessage() === '') {
+            return $fallback;
+        }
+
+        return $fallback . ' ' . $e->getMessage();
     }
 }

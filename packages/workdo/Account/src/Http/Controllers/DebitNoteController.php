@@ -48,8 +48,8 @@ class DebitNoteController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-debit-notes')){
-            $query = DebitNote::with(['vendor', 'vendorDetails', 'purchaseReturn', 'approvedBy'])
-                ->where(function($q) {
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
                     if(Auth::user()->can('manage-any-debit-notes')) {
                         $q->where('created_by', creatorId());
                     } elseif(Auth::user()->can('manage-own-debit-notes')) {
@@ -60,7 +60,9 @@ class DebitNoteController extends Controller
                     } else {
                         $q->whereRaw('1 = 0');
                     }
-                });
+                };
+            $query = DebitNote::with(['vendor:id,name,email', 'vendorDetails:id,user_id,company_name,vendor_code', 'purchaseReturn:id,return_number', 'approvedBy:id,name'])
+                ->where($scope);
 
             if ($request->vendor_id) {
                 $query->where('vendor_id', $request->vendor_id);
@@ -75,6 +77,7 @@ class DebitNoteController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('debit_note_number', 'like', "%{$search}%")
                         ->orWhere('reason', 'like', "%{$search}%")
+                        ->orWhereHas('purchaseReturn', fn ($return) => $return->where('return_number', 'like', "%{$search}%"))
                         ->orWhereHas('vendor', fn ($vendor) => $vendor->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('vendorDetails', function ($vendor) use ($search) {
                             $vendor->where('company_name', 'like', "%{$search}%")
@@ -87,11 +90,27 @@ class DebitNoteController extends Controller
                 $query->where('return_id', $request->purchase_return_id);
             }
 
-            $sortField = $request->get('sort', 'created_at');
-            $sortDirection = $request->get('direction', 'desc');
-            $query->orderBy($sortField, $sortDirection);
+            if ($request->date_range) {
+                $dates = explode(' - ', $request->date_range);
+                if (count($dates) === 2) {
+                    $query->whereBetween('debit_note_date', [$dates[0], $dates[1]]);
+                }
+            }
+
+            // Only known columns; anything else falls back to newest first.
+            $sortField = in_array($request->get('sort'), ['debit_note_number', 'debit_note_date', 'total_amount', 'balance_amount', 'created_at'], true) ? $request->get('sort') : 'created_at';
+            $sortDirection = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $query->orderBy($sortField, $sortDirection)->orderBy('id', $sortDirection);
 
             $debitNotes = $query->paginate($request->per_page ?? 10)->withQueryString();
+
+            $open = fn () => DebitNote::query()->where($scope)->whereIn('status', ['approved', 'partial'])->where('balance_amount', '>', 0);
+            $summary = [
+                'total' => DebitNote::query()->where($scope)->count(),
+                'to_approve' => DebitNote::query()->where($scope)->where('status', 'draft')->count(),
+                'open_credit' => round((float) $open()->sum(\Illuminate\Support\Facades\DB::raw('balance_amount * COALESCE(NULLIF(exchange_rate, 0), 1)')), 2),
+                'vendors_with_credit' => $open()->distinct()->count('vendor_id'),
+            ];
 
             $vendors = User::where('type', 'vendor')->where('created_by', creatorId())->get(['id', 'name', 'preferred_currency_code']);
             $purchaseReturns = PurchaseReturn::where('created_by', creatorId())->get(['id', 'return_number']);
@@ -100,7 +119,8 @@ class DebitNoteController extends Controller
                 'debitNotes' => $debitNotes,
                 'vendors' => $vendors,
                 'purchaseReturns' => $purchaseReturns,
-                'filters' => $request->only(['vendor_id', 'status', 'purchase_return_id', 'search'])
+                'summary' => $summary,
+                'filters' => $request->only(['vendor_id', 'status', 'purchase_return_id', 'search', 'date_range'])
             ]);
         }
         else{
