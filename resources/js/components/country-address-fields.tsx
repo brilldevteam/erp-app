@@ -27,6 +27,13 @@ const switchCountry = (address: CountryAddress, countryCode: string, name: strin
     return next;
 };
 
+/** Normal address lines still holding text on a Qatar / Saudi address that the country layout does not show. */
+export const legacyAddressFields = (address: Partial<CountryAddress>, code: string): Array<keyof CountryAddress> => {
+    if (code !== 'QA' && code !== 'SA') return [];
+    const hidden = LAYOUT_FIELDS.OTHER.filter((key) => !LAYOUT_FIELDS[code].includes(key));
+    return hidden.some((key) => String(address[key] ?? '').trim() !== '') ? hidden : [];
+};
+
 interface CountryAddressFieldsProps {
     prefix: string;
     address: CountryAddress;
@@ -52,6 +59,9 @@ export function CountryAddressFields({
     const code = addressCountryCode(address);
     const idPrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '_');
     const update = (field: keyof CountryAddress, value: string) => onChange({ ...address, [field]: value });
+    // Qatar / Saudi records saved as plain address lines (before the country fields existed):
+    // keep those lines visible so they are not hidden or lost.
+    const legacyFields = legacyAddressFields(address, code);
     const field = (
         key: keyof CountryAddress,
         label: string,
@@ -116,6 +126,19 @@ export function CountryAddressFields({
                     </div>
                 </>
             ) : null}
+
+            {legacyFields.length > 0 && (
+                <div className="space-y-4 rounded-md border border-dashed p-3">
+                    <p className="text-xs text-muted-foreground">{t('Address saved before the country fields were added. Keep, edit or clear it.')}</p>
+                    {legacyFields.includes('address_line_1') && field('address_line_1', addressLineOneLabel || t('Address Line 1'), addressLineOnePlaceholder || t('Enter address'))}
+                    {legacyFields.includes('address_line_2') && field('address_line_2', t('Address Line 2'), t('Apartment, suite, etc. (optional)'))}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {legacyFields.includes('city') && field('city', t('City'), t('Enter city'))}
+                        {legacyFields.includes('state') && field('state', t('State / Province'), t('Enter state or province'))}
+                        {legacyFields.includes('zip_code') && field('zip_code', t('ZIP / Postal Code'), t('Enter ZIP or postal code'))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

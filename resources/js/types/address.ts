@@ -63,6 +63,11 @@ export const formatCountryAddressLines = (
             address.zone_number ? `${translate('Zone Number')}: ${address.zone_number}` : undefined,
             address.street_number ? `${translate('Street Number')}: ${address.street_number}` : undefined,
             address.building_number ? `${translate('Building Number')}: ${address.building_number}` : undefined,
+            // Lines saved before the Qatar fields existed.
+            address.address_line_1,
+            address.address_line_2,
+            [address.city, address.state].filter(Boolean).join(', '),
+            address.zip_code,
         );
     } else if (code === 'SA' && (address.building_number || address.street_name || address.district || address.secondary_number)) {
         lines.push(
@@ -71,6 +76,10 @@ export const formatCountryAddressLines = (
             address.city,
             address.zip_code ? `${translate('Postal Code')}: ${address.zip_code}` : undefined,
             address.secondary_number ? `${translate('Secondary Number')}: ${address.secondary_number}` : undefined,
+            // Lines saved before the Saudi fields existed.
+            address.address_line_1,
+            address.address_line_2,
+            address.state,
         );
     } else {
         lines.push(
