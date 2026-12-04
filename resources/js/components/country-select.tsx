@@ -31,9 +31,10 @@ interface CountrySelectProps {
     countryName?: string;
     onChange: (country: CountrySelection) => void;
     invalid?: boolean;
+    disabled?: boolean;
 }
 
-export function CountrySelect({ id, value, countryName, onChange, invalid }: CountrySelectProps) {
+export function CountrySelect({ id, value, countryName, onChange, invalid, disabled }: CountrySelectProps) {
     const { t, i18n } = useTranslation();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -44,7 +45,10 @@ export function CountrySelect({ id, value, countryName, onChange, invalid }: Cou
         canonicalName: regionName(code, 'en'),
         flag: flagFor(code),
     })).sort((a, b) => a.name.localeCompare(b.name, locale)), [locale]);
-    const selected = countries.find((country) => country.code === value?.toUpperCase());
+    // Older records only have the country typed as text: match it by English name.
+    const typedName = countryName?.trim().toLowerCase();
+    const selected = countries.find((country) => country.code === value?.toUpperCase())
+        ?? (!value && typedName ? countries.find((country) => country.canonicalName.toLowerCase() === typedName) : undefined);
     const normalizedQuery = query.trim().toLocaleLowerCase(locale);
     const filteredCountries = normalizedQuery
         ? countries.filter((country) => `${country.code} ${country.name} ${country.canonicalName}`.toLocaleLowerCase(locale).includes(normalizedQuery))
@@ -60,6 +64,7 @@ export function CountrySelect({ id, value, countryName, onChange, invalid }: Cou
                     role="combobox"
                     aria-expanded={open}
                     aria-invalid={invalid}
+                    disabled={disabled}
                     className="w-full justify-between font-normal"
                 >
                     <span className={cn('truncate', !selected && !countryName && 'text-muted-foreground')}>
@@ -82,7 +87,7 @@ export function CountrySelect({ id, value, countryName, onChange, invalid }: Cou
                                     }}
                                     className="gap-2"
                                 >
-                                    <Check className={cn('h-4 w-4', country.code === value?.toUpperCase() ? 'opacity-100' : 'opacity-0')} />
+                                    <Check className={cn('h-4 w-4', country.code === selected?.code ? 'opacity-100' : 'opacity-0')} />
                                     <span aria-hidden="true">{country.flag}</span>
                                     <span className="flex-1 truncate">{country.name}</span>
                                     <span className="text-xs font-medium text-muted-foreground">{country.code}</span>

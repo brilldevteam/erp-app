@@ -125,6 +125,9 @@ class EmployeeController extends Controller
             $employee->state = $validated['state'];
             $employee->country = $validated['country'];
             $employee->postal_code = $validated['postal_code'];
+            foreach (\Workdo\Hrm\Http\Requests\StoreEmployeeRequest::EMPLOYEE_ADDRESS_EXTRA_FIELDS as $field) {
+                $employee->{$field} = $validated[$field] ?? null;
+            }
             $employee->emergency_contact_name = $validated['emergency_contact_name'];
             $employee->emergency_contact_relationship = $validated['emergency_contact_relationship'];
             $employee->emergency_contact_number = $validated['emergency_contact_number'];
@@ -231,6 +234,9 @@ class EmployeeController extends Controller
             $employee->state = $validated['state'];
             $employee->country = $validated['country'];
             $employee->postal_code = $validated['postal_code'];
+            foreach (\Workdo\Hrm\Http\Requests\StoreEmployeeRequest::EMPLOYEE_ADDRESS_EXTRA_FIELDS as $field) {
+                $employee->{$field} = $validated[$field] ?? null;
+            }
             $employee->emergency_contact_name = $validated['emergency_contact_name'];
             $employee->emergency_contact_relationship = $validated['emergency_contact_relationship'];
             $employee->emergency_contact_number = $validated['emergency_contact_number'];

@@ -12,6 +12,7 @@ import { CreateVendorProps, CreateVendorFormData } from './types';
 import { useFormFields } from '@/hooks/useFormFields';
 import PartyDocuments from '../Parties/PartyDocuments';
 import PreferredCurrencyField from '@/components/preferred-currency-field';
+import { CountryAddressFields } from '@/components/country-address-fields';
 
 export default function Create({ onSuccess, returnTo }: CreateVendorProps) {
     const { t } = useTranslation();
@@ -161,70 +162,15 @@ export default function Create({ onSuccess, returnTo }: CreateVendorProps) {
                     />
                     <InputError message={errors['billing_address.name']} />
                 </div>
-                <div>
-                    <Label htmlFor="billing_address">{t('Billing Address')}</Label>
-                    <Input
-                        id="billing_address"
-                        value={data.billing_address.address_line_1}
-                        onChange={(e) => setData('billing_address', {...data.billing_address, address_line_1: e.target.value})}
-                        placeholder={t('Enter address')}
-                    />
-                    <InputError message={errors['billing_address.address_line_1']} />
-                </div>
-                <div>
-                    <Label htmlFor="billing_address_2">{t('Address Line 2')}</Label>
-                    <Input
-                        id="billing_address_2"
-                        value={data.billing_address.address_line_2}
-                        onChange={(e) => setData('billing_address', {...data.billing_address, address_line_2: e.target.value})}
-                        placeholder={t('Apartment, suite, etc. (optional)')}
-                    />
-                    <InputError message={errors['billing_address.address_line_2']} />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label htmlFor="billing_city">{t('City')}</Label>
-                        <Input
-                            id="billing_city"
-                            value={data.billing_address.city}
-                            onChange={(e) => setData('billing_address', {...data.billing_address, city: e.target.value})}
-                            placeholder={t('Enter city')}
-                        />
-                        <InputError message={errors['billing_address.city']} />
-                    </div>
-                    <div>
-                        <Label htmlFor="billing_state">{t('State')}</Label>
-                        <Input
-                            id="billing_state"
-                            value={data.billing_address.state}
-                            onChange={(e) => setData('billing_address', {...data.billing_address, state: e.target.value})}
-                            placeholder={t('Enter state')}
-                        />
-                        <InputError message={errors['billing_address.state']} />
-                    </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label htmlFor="billing_country">{t('Country')}</Label>
-                        <Input
-                            id="billing_country"
-                            value={data.billing_address.country}
-                            onChange={(e) => setData('billing_address', {...data.billing_address, country: e.target.value})}
-                            placeholder={t('Enter country')}
-                        />
-                        <InputError message={errors['billing_address.country']} />
-                    </div>
-                    <div>
-                        <Label htmlFor="billing_zip">{t('Zip Code')}</Label>
-                        <Input
-                            id="billing_zip"
-                            value={data.billing_address.zip_code}
-                            onChange={(e) => setData('billing_address', {...data.billing_address, zip_code: e.target.value})}
-                            placeholder={t('Enter zip code')}
-                        />
-                        <InputError message={errors['billing_address.zip_code']} />
-                    </div>
-                </div>
+                <CountryAddressFields
+                    prefix="billing_address"
+                    address={data.billing_address}
+                    onChange={(address) => setData('billing_address', { ...data.billing_address, ...address })}
+                    errors={errors as Record<string, string | undefined>}
+                    addressLineOneLabel={t('Billing Address')}
+                    addressLineOnePlaceholder={t('Enter address')}
+                    requireAddressDetails={false}
+                />
                 <div className="flex items-center space-x-2">
                     <Checkbox
                         id="same_as_billing"
@@ -252,70 +198,15 @@ export default function Create({ onSuccess, returnTo }: CreateVendorProps) {
                             />
                             <InputError message={errors['shipping_address.name']} />
                         </div>
-                        <div>
-                            <Label htmlFor="shipping_address">{t('Shipping Address')}</Label>
-                            <Input
-                                id="shipping_address"
-                                value={data.shipping_address.address_line_1}
-                                onChange={(e) => setData('shipping_address', {...data.shipping_address, address_line_1: e.target.value})}
-                                placeholder={t('Enter shipping address')}
-                            />
-                            <InputError message={errors['shipping_address.address_line_1']} />
-                        </div>
-                        <div>
-                            <Label htmlFor="shipping_address_2">{t('Address Line 2')}</Label>
-                            <Input
-                                id="shipping_address_2"
-                                value={data.shipping_address.address_line_2}
-                                onChange={(e) => setData('shipping_address', {...data.shipping_address, address_line_2: e.target.value})}
-                                placeholder={t('Apartment, suite, etc. (optional)')}
-                            />
-                            <InputError message={errors['shipping_address.address_line_2']} />
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label htmlFor="shipping_city">{t('City')}</Label>
-                                <Input
-                                    id="shipping_city"
-                                    value={data.shipping_address.city}
-                                    onChange={(e) => setData('shipping_address', {...data.shipping_address, city: e.target.value})}
-                                    placeholder={t('Enter city')}
-                                />
-                                <InputError message={errors['shipping_address.city']} />
-                            </div>
-                            <div>
-                                <Label htmlFor="shipping_state">{t('State')}</Label>
-                                <Input
-                                    id="shipping_state"
-                                    value={data.shipping_address.state}
-                                    onChange={(e) => setData('shipping_address', {...data.shipping_address, state: e.target.value})}
-                                    placeholder={t('Enter state')}
-                                />
-                                <InputError message={errors['shipping_address.state']} />
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <Label htmlFor="shipping_country">{t('Country')}</Label>
-                                <Input
-                                    id="shipping_country"
-                                    value={data.shipping_address.country}
-                                    onChange={(e) => setData('shipping_address', {...data.shipping_address, country: e.target.value})}
-                                    placeholder={t('Enter country')}
-                                />
-                                <InputError message={errors['shipping_address.country']} />
-                            </div>
-                            <div>
-                                <Label htmlFor="shipping_zip">{t('Zip Code')}</Label>
-                                <Input
-                                    id="shipping_zip"
-                                    value={data.shipping_address.zip_code}
-                                    onChange={(e) => setData('shipping_address', {...data.shipping_address, zip_code: e.target.value})}
-                                    placeholder={t('Enter zip code')}
-                                />
-                                <InputError message={errors['shipping_address.zip_code']} />
-                            </div>
-                        </div>
+                        <CountryAddressFields
+                            prefix="shipping_address"
+                            address={data.shipping_address}
+                            onChange={(address) => setData('shipping_address', { ...data.shipping_address, ...address })}
+                            errors={errors as Record<string, string | undefined>}
+                            addressLineOneLabel={t('Shipping Address')}
+                            addressLineOnePlaceholder={t('Enter shipping address')}
+                            requireAddressDetails={false}
+                        />
                     </div>
                 )}
                 <div>

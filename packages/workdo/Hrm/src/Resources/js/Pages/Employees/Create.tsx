@@ -17,6 +17,7 @@ import { CreateEmployeeFormData } from './types';
 import { useEffect, useState } from 'react';
 import { useFormFields } from '@/hooks/useFormFields';
 import { Repeater } from "@/components/ui/repeater";
+import { EmployeeAddressFields, employeeAddressComplete } from './EmployeeAddressFields';
 
 export default function Create() {
     const { users, branches, departments, designations, shifts, documentTypes, generatedEmployeeId ,auth } = usePage<any>().props;
@@ -112,11 +113,7 @@ export default function Create() {
     };
 
     const validateContactTab = () => {
-        return data.address_line_1.trim() !== '' &&
-            data.city.trim() !== '' &&
-            data.state.trim() !== '' &&
-            data.country.trim() !== '' &&
-            data.postal_code.trim() !== '' &&
+        return employeeAddressComplete(data) &&
             data.emergency_contact_name.trim() !== '' &&
             data.emergency_contact_relationship.trim() !== '' &&
             data.emergency_contact_number.trim() !== '';
@@ -440,81 +437,8 @@ export default function Create() {
 
                             <TabsContent value="contact" className="space-y-6 mt-6">
                                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div>
-                                        <Label htmlFor="address_line_1">{t('Address Line 1')}</Label>
-                                        <Input
-                                            id="address_line_1"
-                                            type="text"
-                                            value={data.address_line_1}
-                                            onChange={(e) => setData('address_line_1', e.target.value)}
-                                            placeholder={t('Enter Address Line 1')}
-                                            required
-                                        />
-                                        <InputError message={errors.address_line_1} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="address_line_2">{t('Address Line 2')}</Label>
-                                        <Input
-                                            id="address_line_2"
-                                            type="text"
-                                            value={data.address_line_2}
-                                            onChange={(e) => setData('address_line_2', e.target.value)}
-                                            placeholder={t('Enter Address Line 2')}
-                                        />
-                                        <InputError message={errors.address_line_2} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="city">{t('City')}</Label>
-                                        <Input
-                                            id="city"
-                                            type="text"
-                                            value={data.city}
-                                            onChange={(e) => setData('city', e.target.value)}
-                                            placeholder={t('Enter City')}
-                                            required
-                                        />
-                                        <InputError message={errors.city} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="state">{t('State')}</Label>
-                                        <Input
-                                            id="state"
-                                            type="text"
-                                            value={data.state}
-                                            onChange={(e) => setData('state', e.target.value)}
-                                            placeholder={t('Enter State')}
-                                            required
-                                        />
-                                        <InputError message={errors.state} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="country">{t('Country')}</Label>
-                                        <Input
-                                            id="country"
-                                            type="text"
-                                            value={data.country}
-                                            onChange={(e) => setData('country', e.target.value)}
-                                            placeholder={t('Enter Country')}
-                                            required
-                                        />
-                                        <InputError message={errors.country} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="postal_code">{t('Postal Code')}</Label>
-                                        <Input
-                                            id="postal_code"
-                                            type="text"
-                                            value={data.postal_code}
-                                            onChange={(e) => setData('postal_code', e.target.value)}
-                                            placeholder={t('Enter Postal Code')}
-                                            required
-                                        />
-                                        <InputError message={errors.postal_code} />
+                                    <div className="md:col-span-2">
+                                        <EmployeeAddressFields data={data} setData={setData} errors={errors} />
                                     </div>
 
                                     <div>

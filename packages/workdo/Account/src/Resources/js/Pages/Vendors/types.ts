@@ -1,14 +1,9 @@
 import { PaginatedData, ModalState, AuthContext } from '@/types/common';
 import { PartyAttachment } from '../Parties/SavedPartyDocuments';
+import { CountryAddress } from '@/types/address';
 
-export interface Address {
+export interface Address extends CountryAddress {
     name: string;
-    address_line_1: string;
-    address_line_2?: string;
-    city: string;
-    state: string;
-    country: string;
-    zip_code: string;
 }
 
 export interface Vendor {

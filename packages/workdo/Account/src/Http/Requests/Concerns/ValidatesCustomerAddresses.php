@@ -59,6 +59,8 @@ trait ValidatesCustomerAddresses
         }
 
         if ($code === 'SA') {
+            // Saudi building / secondary number (4 digits) and postal code (5 digits).
+            CountryAddressValidation::validate($validator, $prefix, false);
             $identityNumber = trim((string) ($address['saudi_identity_number'] ?? ''));
             if ($identityNumber !== '' && !preg_match('/^[12]\d{9}$/', $identityNumber)) {
                 $validator->errors()->add("{$prefix}.saudi_identity_number", __("National ID / Iqama No. must be 10 digits and start with 1 or 2."));

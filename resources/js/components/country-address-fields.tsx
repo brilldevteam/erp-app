@@ -6,6 +6,27 @@ import InputError from '@/components/ui/input-error';
 import { Label } from '@/components/ui/label';
 import { CountryAddress, addressCountryCode } from '@/types/address';
 
+// Fields each address layout uses. When the country moves to another layout,
+// values typed for the old layout are cleared so they are not saved by mistake.
+const LAYOUT_FIELDS: Record<'QA' | 'SA' | 'OTHER', Array<keyof CountryAddress>> = {
+    QA: ['zone_number', 'street_number', 'building_number'],
+    SA: ['building_number', 'street_name', 'district', 'city', 'zip_code', 'secondary_number'],
+    OTHER: ['address_line_1', 'address_line_2', 'city', 'state', 'zip_code'],
+};
+const ALL_LAYOUT_FIELDS = Array.from(new Set(Object.values(LAYOUT_FIELDS).flat()));
+const layoutOf = (code: string): 'QA' | 'SA' | 'OTHER' => (code === 'QA' || code === 'SA' ? code : 'OTHER');
+
+const switchCountry = (address: CountryAddress, countryCode: string, name: string): CountryAddress => {
+    const next: CountryAddress = { ...address, country_code: countryCode, country: name };
+    const from = layoutOf(addressCountryCode(address));
+    const to = layoutOf(countryCode);
+    if (from === to || (!address.country && !address.country_code)) return next;
+    ALL_LAYOUT_FIELDS.filter((field) => !LAYOUT_FIELDS[to].includes(field)).forEach((field) => {
+        (next as unknown as Record<string, string>)[field] = '';
+    });
+    return next;
+};
+
 interface CountryAddressFieldsProps {
     prefix: string;
     address: CountryAddress;
@@ -62,7 +83,7 @@ export function CountryAddressFields({
                     value={code}
                     countryName={address.country}
                     invalid={Boolean(errors[`${prefix}.country`] || errors[`${prefix}.country_code`])}
-                    onChange={({ code: countryCode, name }) => onChange({ ...address, country_code: countryCode, country: name })}
+                    onChange={({ code: countryCode, name }) => onChange(switchCountry(address, countryCode, name))}
                 />
                 <InputError message={errors[`${prefix}.country`] || errors[`${prefix}.country_code`]} />
             </div>

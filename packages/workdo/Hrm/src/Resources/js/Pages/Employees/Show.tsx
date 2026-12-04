@@ -10,6 +10,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { formatDate, getImagePath, formatCurrency } from '@/utils/helpers';
 import { useFormFields } from '@/hooks/useFormFields';
 import AttendanceHistoryPanel from '../../Components/AttendanceHistoryPanel';
+import { employeeAddressText, employeeCountryAddress } from './EmployeeAddressFields';
+import { addressCountryCode } from '@/types/address';
 
 const tabs = [['overview', 'Overview'], ['employment', 'Employment'], ['contact', 'Contact'], ['banking', 'Bank details'], ['hours', 'Hours & rates'], ['documents', 'Documents'], ['attendance', 'Attendance']];
 const typeNames: Record<string, string> = { '0': 'Full Time', '1': 'Part Time', '2': 'Temporary', '3': 'Contract' };
@@ -50,7 +52,8 @@ export default function Show() {
     const hasPhoto = employee.user?.avatar && !String(employee.user.avatar).endsWith('avatar.png');
     const summary = attendanceSummary || {};
     const total = Math.max(1, Number(summary.total_records || 0));
-    const address = [employee.address_line_1, employee.address_line_2, employee.city, employee.state, employee.postal_code, employee.country].filter(Boolean).join(', ');
+    const address = employeeAddressText(employee);
+    const countryCode = addressCountryCode(employeeCountryAddress(employee));
     const missing = [
         !employee.shift && t('No shift assigned'),
         !employee.bank_name && !employee.account_number && t('Bank details are missing'),
@@ -145,7 +148,7 @@ export default function Show() {
                 </CardContent></Card>}
 
                 {tab === 'contact' && <section className="grid gap-5 xl:grid-cols-2">
-                    <Card><CardHeader><CardTitle>{t('Address')}</CardTitle></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Detail label={t('Email')} value={employee.user?.email} wide /><Detail label={t('Address line 1')} value={employee.address_line_1} /><Detail label={t('Address line 2')} value={employee.address_line_2} /><Detail label={t('City')} value={employee.city} /><Detail label={t('State')} value={employee.state} /><Detail label={t('Country')} value={employee.country} /><Detail label={t('Postal code')} value={employee.postal_code} /></CardContent></Card>
+                    <Card><CardHeader><CardTitle>{t('Address')}</CardTitle></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Detail label={t('Email')} value={employee.user?.email} wide /><Detail label={t('Country')} value={employee.country} />{countryCode === 'QA' ? <><Detail label={t('QID No.')} value={employee.qid_number} /><Detail label={t('Zone Number')} value={employee.zone_number} /><Detail label={t('Street Number')} value={employee.street_number} /><Detail label={t('Building Number')} value={employee.building_number} /></> : countryCode === 'SA' ? <><Detail label={t('National ID / Iqama No.')} value={employee.saudi_identity_number} /><Detail label={t('Building Number')} value={employee.building_number} /><Detail label={t('Street Name')} value={employee.street_name} /><Detail label={t('District')} value={employee.district} /><Detail label={t('City')} value={employee.city} /><Detail label={t('Postal Code')} value={employee.postal_code} /><Detail label={t('Secondary Number')} value={employee.secondary_number} /></> : <><Detail label={t('Address line 1')} value={employee.address_line_1} /><Detail label={t('Address line 2')} value={employee.address_line_2} /><Detail label={t('City')} value={employee.city} /><Detail label={t('State')} value={employee.state} /><Detail label={t('Postal code')} value={employee.postal_code} /></>}</CardContent></Card>
                     <Card><CardHeader><CardTitle>{t('Emergency contact')}</CardTitle></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Detail label={t('Name')} value={employee.emergency_contact_name} /><Detail label={t('Relationship')} value={employee.emergency_contact_relationship} /><Detail label={t('Phone number')} value={employee.emergency_contact_number} wide /></CardContent></Card>
                 </section>}
 

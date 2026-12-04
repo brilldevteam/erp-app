@@ -3,9 +3,12 @@
 namespace Workdo\Hrm\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Workdo\Hrm\Http\Requests\Concerns\ValidatesEmployeeAddress;
 
 class UpdateEmployeeRequest extends FormRequest
 {
+    use ValidatesEmployeeAddress;
+
     public function authorize(): bool
     {
         return true;
@@ -19,12 +22,6 @@ class UpdateEmployeeRequest extends FormRequest
             'shift_id' => 'required|exists:shifts,id',
             'date_of_joining' => 'required|date',
             'employment_type' => 'required',
-            'address_line_1' => 'required|max:255',
-            'address_line_2' => 'nullable|max:255',
-            'city' => 'required|max:100',
-            'state' => 'required|max:100',
-            'country' => 'required|max:100',
-            'postal_code' => 'required|max:20',
             'emergency_contact_name' => 'required|max:100',
             'emergency_contact_relationship' => 'required|string    |max:100',
             'emergency_contact_number' => 'required|string|regex:/^\+\d{1,3}\d{9,13}$/',
@@ -44,7 +41,7 @@ class UpdateEmployeeRequest extends FormRequest
             'documents' => 'nullable|array',
             'documents.*.document_type_id' => 'nullable|exists:employee_document_types,id',
             'documents.*.file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:2048',
-        ];
+        ] + $this->employeeAddressRules();
     }
     public function messages(): array
     {
@@ -54,6 +51,6 @@ class UpdateEmployeeRequest extends FormRequest
             'documents.*.file.required' => __('Please upload a document file.'),
             'documents.*.file.mimes' => __('Document must be a PDF, DOC, DOCX, JPG, JPEG, or PNG file.'),
             'documents.*.file.max' => __('Document file size must not exceed 2MB.')
-        ];
+        ] + $this->employeeAddressMessages();
     }
 }

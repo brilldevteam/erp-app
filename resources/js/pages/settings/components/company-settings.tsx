@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Building, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { router } from '@inertiajs/react';
+import { CountrySelect } from '@/components/country-select';
 
 interface CompanySettings {
   company_name: string;
@@ -196,13 +197,11 @@ export default function CompanySettings({ userSettings, auth }: CompanySettingsP
 
           <div className="space-y-3">
             <Label htmlFor="company_country">{t('Country')}</Label>
-            <Input
+            <CountrySelect
               id="company_country"
-              name="company_country"
-              value={settings.company_country}
-              onChange={handleInputChange}
-              placeholder={t('Enter country')}
+              countryName={settings.company_country}
               disabled={!canEdit}
+              onChange={({ name }) => setSettings(prev => ({ ...prev, company_country: name }))}
             />
           </div>
 

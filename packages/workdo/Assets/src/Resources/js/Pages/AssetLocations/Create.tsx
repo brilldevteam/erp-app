@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { PhoneInputComponent } from '@/components/ui/phone-input';
 
 import { CreateAssetLocationProps, AssetLocationFormData } from './types';
+import { CountrySelect } from '@/components/country-select';
 
 export default function Create({ onSuccess }: CreateAssetLocationProps) {
     const { t } = useTranslation();
@@ -155,11 +156,11 @@ export default function Create({ onSuccess }: CreateAssetLocationProps) {
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="country">{t('Country')}</Label>
-                        <Input
+                        <CountrySelect
                             id="country"
-                            value={data.country}
-                            onChange={(e) => setData('country', e.target.value)}
-                            placeholder={t('Enter country')}
+                            countryName={data.country}
+                            invalid={Boolean(errors.country)}
+                            onChange={({ name }) => setData('country', name)}
                         />
                         <InputError message={errors.country} />
                     </div>

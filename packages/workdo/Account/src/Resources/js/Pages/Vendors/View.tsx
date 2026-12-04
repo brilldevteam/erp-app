@@ -5,6 +5,7 @@ import { Vendor } from './types';
 import { useFormFields } from '@/hooks/useFormFields';
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import SavedPartyDocuments from '../Parties/SavedPartyDocuments';
+import { AddressDisplay } from '@/components/address-display';
 
 interface ViewProps {
     vendor: Vendor;
@@ -88,22 +89,14 @@ export default function View({ vendor }: ViewProps) {
                 {vendor.billing_address && (
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Billing Address')}</label>
-                        <div className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">
-                            {vendor.billing_address.address && <p>{vendor.billing_address.address}</p>}
-                            {vendor.billing_address.city && <p>{vendor.billing_address.city}, {vendor.billing_address.state} {vendor.billing_address.zip_code}</p>}
-                            {vendor.billing_address.country && <p>{vendor.billing_address.country}</p>}
-                        </div>
+                        <AddressDisplay address={vendor.billing_address} className="rounded bg-gray-50 dark:bg-white/5 p-2 text-sm text-gray-900 dark:text-slate-100" />
                     </div>
                 )}
 
                 {vendor.shipping_address && !vendor.same_as_billing && (
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Shipping Address')}</label>
-                        <div className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">
-                            {vendor.shipping_address.address && <p>{vendor.shipping_address.address}</p>}
-                            {vendor.shipping_address.city && <p>{vendor.shipping_address.city}, {vendor.shipping_address.state} {vendor.shipping_address.zip_code}</p>}
-                            {vendor.shipping_address.country && <p>{vendor.shipping_address.country}</p>}
-                        </div>
+                        <AddressDisplay address={vendor.shipping_address} className="rounded bg-gray-50 dark:bg-white/5 p-2 text-sm text-gray-900 dark:text-slate-100" />
                     </div>
                 )}
 

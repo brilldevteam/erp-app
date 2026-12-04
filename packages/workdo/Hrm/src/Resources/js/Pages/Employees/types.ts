@@ -1,3 +1,4 @@
+import type { EmployeeAddressData } from './EmployeeAddressFields';
 import { PaginatedData, ModalState, AuthContext } from '@/types/common';
 
 export interface Branch {
@@ -20,7 +21,7 @@ export interface Designation {
     name: string;
 }
 
-export interface Employee {
+export interface Employee extends EmployeeAddressData {
     id: number;
     employee_id: string;
     date_of_birth?: string;
@@ -59,7 +60,7 @@ export interface Employee {
     created_at: string;
 }
 
-export interface EmployeeFormData {
+export interface EmployeeFormData extends EmployeeAddressData {
     employee_id?: string;
     date_of_birth?: string;
     gender?: string;
@@ -92,7 +93,7 @@ export interface EmployeeFormData {
     documents?: any[];
 }
 
-export interface CreateEmployeeFormData {
+export interface CreateEmployeeFormData extends EmployeeAddressData {
     employee_id: string;
     date_of_birth: string;
     gender: string;
@@ -124,7 +125,7 @@ export interface CreateEmployeeFormData {
     designation_id: string;
 }
 
-export interface EditEmployeeFormData {
+export interface EditEmployeeFormData extends EmployeeAddressData {
     employee_id: string;
     date_of_birth: string;
     gender: string;
