@@ -653,7 +653,12 @@ class ProjectController extends Controller
             $milestone->end_date    = $validated['end_date'];
             $milestone->summary     = $validated['summary'];
             $milestone->status      = $validated['status'];
-            $milestone->progress    = $validated['progress'];
+            // Progress is only set by hand while a milestone is Ongoing; Incomplete is 0% and Complete is 100%.
+            $milestone->progress    = match ($validated['status']) {
+                'Incomplete' => 0,
+                'Complete' => 100,
+                default => $validated['progress'],
+            };
             $milestone->save();
 
             UpdateProjectMilestone::dispatch($request, $milestone);

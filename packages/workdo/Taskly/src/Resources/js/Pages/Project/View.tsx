@@ -1316,13 +1316,14 @@ export default function Show() {
                         </div>
 
                         <div>
-                            <Label>{t('Status')}</Label>
-                            <Select value={editMilestoneData.status} onValueChange={(value) => setEditMilestoneData('status', value)}>
+                            <Label required>{t('Status')}</Label>
+                            <Select value={editMilestoneData.status} onValueChange={(value) => setEditMilestoneData({ ...editMilestoneData, status: value, progress: value === 'Incomplete' ? 0 : value === 'Complete' ? 100 : editMilestoneData.progress })}>
                                 <SelectTrigger className={editMilestoneErrors.status ? 'border-red-500' : ''}>
                                     <SelectValue placeholder={t('Select status')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="Incomplete">{t('Incomplete')}</SelectItem>
+                                    <SelectItem value="Ongoing">{t('Ongoing')}</SelectItem>
                                     <SelectItem value="Complete">{t('Complete')}</SelectItem>
                                 </SelectContent>
                             </Select>
@@ -1330,10 +1331,11 @@ export default function Show() {
                         </div>
 
                         <div>
-                            <Label htmlFor="edit-progress">{t('Progress')} ({editMilestoneData.progress}%)</Label>
+                            <Label htmlFor="edit-progress" required={editMilestoneData.status === 'Ongoing'}>{t('Progress')} ({editMilestoneData.progress}%)</Label>
                             <Slider
                                 value={[editMilestoneData.progress]}
                                 onValueChange={(value) => setEditMilestoneData('progress', value[0])}
+                                disabled={editMilestoneData.status !== 'Ongoing'}
                                 max={100}
                                 step={1}
                                 className="mt-2"
