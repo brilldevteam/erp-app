@@ -38,7 +38,7 @@ class StorePurchaseOrderRequest extends FormRequest
             'items.*.item_name' => 'required|string|max:255',
             'items.*.description' => 'nullable|string',
             'items.*.unit' => 'nullable|string|max:50',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.discount_type' => 'required|in:percentage,fixed',
             'items.*.discount_value' => 'nullable|numeric|min:0',

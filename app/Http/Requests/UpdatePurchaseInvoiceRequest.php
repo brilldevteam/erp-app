@@ -37,7 +37,7 @@ class UpdatePurchaseInvoiceRequest extends FormRequest
             'items.*.description' => 'nullable|string|max:20000',
             'items.*.unit' => 'nullable|string|max:50',
             'items.*.account_id' => $this->lineAccountRule(),
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.discount_type' => 'nullable|in:percentage,fixed',
             'items.*.discount_value' => 'nullable|numeric|min:0',

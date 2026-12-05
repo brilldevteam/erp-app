@@ -261,10 +261,10 @@ export default function InvoiceItemsTable({ items, onChange, errors, products = 
                                     <Input
                                         type="number"
                                         value={item.quantity}
-                                        onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 0)}
+                                        onChange={(e) => updateItem(index, 'quantity', parseFloat(e.target.value) || 0)}
                                         className="w-20 text-sm"
-                                        min="1"
-                                        step="1"
+                                        min="0.0001"
+                                        step="any"
                                         required
                                     />
                                     <InputError message={errors[`items.${index}.quantity`]} />
