@@ -157,7 +157,7 @@ export default function Index() {
                                 <span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Margin')}</span>
                                 {row.margin === null
                                     ? <span className="text-slate-400">-</span>
-                                    : <span className={`font-semibold tabular-nums ${row.margin < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>{formatCurrency(row.margin)} <span className="text-xs font-medium">({row.margin_percent}%)</span></span>}
+                                    : <span className={`font-semibold tabular-nums ${row.margin < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}><bdi>{formatCurrency(row.margin)}</bdi> <span dir="ltr" className="text-xs font-medium">({row.margin_percent}%)</span></span>}
                             </div>
                             <RowActions>
                                 {can('edit-products') && (

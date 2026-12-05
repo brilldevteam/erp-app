@@ -26,7 +26,7 @@ export const downloadReceiptPDF = async (completedSale: any, globalSettings: any
                 </div>
                 <div class="info-row">
                     <span>Time:</span>
-                    <span>${formatTime(new Date().toLocaleTimeString(), { companyAllSetting: globalSettings })}</span>
+                    <span>${formatTime(new Date().toTimeString().slice(0, 5), { companyAllSetting: globalSettings })}</span>
                 </div>
                 <div class="info-row">
                     <span>Customer:</span>

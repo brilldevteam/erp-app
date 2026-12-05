@@ -109,7 +109,7 @@ export default function Edit() {
                         <CardContent className="text-2xl font-bold">{formatCurrency(total)}</CardContent></Card>
                     <Card><CardHeader className="pb-1"><CardTitle className="text-sm text-muted-foreground">{t('Margin')}</CardTitle></CardHeader>
                         <CardContent className={`text-2xl font-bold ${margin < 0 ? 'text-red-600 dark:text-red-300' : 'text-green-700 dark:text-green-300'}`}>
-                            {formatCurrency(margin)}{item.sale_price > 0 && ` (${((margin / item.sale_price) * 100).toFixed(1)}%)`}
+                            <bdi>{formatCurrency(margin)}</bdi>{item.sale_price > 0 && <span dir="ltr"> ({((margin / item.sale_price) * 100).toFixed(1)}%)</span>}
                         </CardContent></Card>
                 </div>
 

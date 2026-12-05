@@ -157,7 +157,7 @@ export default function ReceiptModal({ isOpen, onClose, completedSale, globalSet
                                 {/* Footer */}
                                 <div className="text-center">
                                     <div className="text-xs font-medium">{t('★ Thank you for your business! ★')}</div>
-                                    <div className="text-xs mt-1 opacity-75">{formatTime(new Date().toLocaleTimeString())}</div>
+                                    <div className="text-xs mt-1 opacity-75">{formatTime(new Date().toTimeString().slice(0, 5))}</div>
                                 </div>
                             </div>
                         </div>

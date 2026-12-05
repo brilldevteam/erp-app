@@ -198,7 +198,7 @@ export default function Index() {
                             {errors.warehouse_id && <p className="text-sm text-red-600 dark:text-red-300">{errors.warehouse_id}</p>}
                         </div>
                         <div>
-                            <Label htmlFor="quantity">{t('Quantity')}</Label>
+                            <Label htmlFor="quantity">{t('Quantity')}{selectedItem?.unit_name ? ` (${selectedItem.unit_name})` : ''}</Label>
                             <Input id="quantity" type="number" min="0" step="any" value={data.quantity} onChange={e => setData('quantity', e.target.value)} placeholder={t('Enter quantity')} />
                             {errors.quantity && <p className="text-sm text-red-600 dark:text-red-300">{errors.quantity}</p>}
                         </div>
