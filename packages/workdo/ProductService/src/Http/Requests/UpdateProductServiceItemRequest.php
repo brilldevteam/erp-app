@@ -32,7 +32,7 @@ class UpdateProductServiceItemRequest extends FormRequest
             'sale_price' => 'required|numeric|min:0',
             'purchase_price' => 'required|numeric|min:0',
             'unit' => ['nullable', 'required_unless:type,service', Rule::exists('product_service_units', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
-            'quantity' => 'nullable|integer|min:0',
+            'quantity' => 'nullable|numeric|min:0|max:9999999999',
             'image' => 'nullable|string',
             'images' => 'nullable|array',
             'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],

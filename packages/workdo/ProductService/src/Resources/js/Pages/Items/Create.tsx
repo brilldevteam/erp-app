@@ -295,6 +295,8 @@ export default function Create() {
                                                 <Input
                                                     id="quantity"
                                                     type="number"
+                                                    min="0"
+                                                    step="any"
                                                     value={data.quantity}
                                                     onChange={(e) => setData('quantity', e.target.value)}
                                                     placeholder={t('Enter Quantity')}

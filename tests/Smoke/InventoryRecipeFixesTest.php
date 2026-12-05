@@ -77,6 +77,15 @@ class InventoryRecipeFixesTest extends TestCase
         $this->put(route('product-service.items.update', $item), ['quantity' => 3] + $payload + ['description' => null])->assertSessionHasNoErrors();
         $this->assertSame(['5.0000', '-2.0000'], $moves()->pluck('quantity')->all());
         $this->assertSame('Stock count correction', $moves()->last()->reason);
+
+        // The edit form sends the stock as loaded ("3.0000"), and decimal stock (litres, kilos) must save too.
+        $this->put(route('product-service.items.update', $item), ['quantity' => '3.0000', 'name' => 'FixTest Milk 2'] + $payload + ['description' => null])
+            ->assertSessionHasNoErrors();
+        $this->assertCount(2, $moves());
+        $this->put(route('product-service.items.update', $item), ['quantity' => '21.6'] + $payload + ['description' => null])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('18.6000', $moves()->last()->quantity);
+        $this->assertSame(21.6, (float) $item->warehouseStocks()->sum('quantity'));
     }
 
     public function test_services_are_not_recipe_ingredients(): void
