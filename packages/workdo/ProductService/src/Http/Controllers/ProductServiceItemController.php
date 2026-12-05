@@ -126,6 +126,8 @@ class ProductServiceItemController extends Controller
                     'warehouse_id' => $warehouseId,
                     'quantity' => $validated['quantity'] ?? 0,
                 ]);
+                // Keep the stock history complete: record the opening stock.
+                $this->recordStockChange($item, $warehouseId, (float) ($validated['quantity'] ?? 0), 'Stock received');
             }
 
             // Dispatch event for packages to handle their fields
@@ -267,6 +269,9 @@ class ProductServiceItemController extends Controller
             $warehouseId = $this->resolveStockWarehouseId($validated['warehouse_id'] ?? null, $item->type);
 
             if ($item->type !== 'service' && $warehouseId && isset($validated['quantity'])) {
+                $previousQuantity = (float) (WarehouseStock::where('product_id', $item->id)
+                    ->where('warehouse_id', $warehouseId)
+                    ->value('quantity') ?? 0);
                 WarehouseStock::updateOrCreate(
                     [
                         'product_id' => $item->id,
@@ -276,6 +281,8 @@ class ProductServiceItemController extends Controller
                         'quantity' => $validated['quantity'],
                     ]
                 );
+                // Record the change made from the edit form so the stock history matches the quantity.
+                $this->recordStockChange($item, $warehouseId, (float) $validated['quantity'] - $previousQuantity, 'Stock count correction');
             }
 
             // Dispatch event for packages to handle their fields
@@ -284,6 +291,27 @@ class ProductServiceItemController extends Controller
             return redirect()->route($this->catalogRoute('index', $catalogType))->with('success', __('The item details are updated successfully.'));
         }
         return redirect()->route('product-service.items.index')->with('error', __('Permission denied'));
+    }
+
+    /** Writes a stock movement for a quantity change made outside the stock screens (product create / edit). */
+    private function recordStockChange(ProductServiceItem $item, int $warehouseId, float $change, string $reason): void
+    {
+        if (abs($change) < 0.0000001) {
+            return;
+        }
+
+        \Workdo\ProductService\Models\StockMovement::create([
+            'product_id' => $item->id,
+            'warehouse_id' => $warehouseId,
+            'quantity' => round($change, 4),
+            'unit_cost' => $item->purchase_price ?? 0,
+            'total_cost' => round($change * (float) $item->purchase_price, 4),
+            'movement_type' => 'adjustment',
+            'reason' => $reason,
+            'movement_date' => now()->toDateString(),
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId(),
+        ]);
     }
 
     private function resolveStockWarehouseId(mixed $warehouseId, ?string $itemType): ?int

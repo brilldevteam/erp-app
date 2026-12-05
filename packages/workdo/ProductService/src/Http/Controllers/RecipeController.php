@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\Recipe;
+use Workdo\ProductService\Models\RecipeItem;
 use Workdo\ProductService\Services\BomImportService;
 use Workdo\ProductService\Services\RecipeStockService;
 use Workdo\ProductService\Services\UnitConverter;
@@ -41,7 +42,10 @@ class RecipeController extends Controller
         $menuItems = fn () => ProductServiceItem::where('created_by', creatorId())
             ->where('is_active', true)
             ->where('type', '!=', 'service')
-            ->where('sale_price', '>', 0);
+            ->where('sale_price', '>', 0)
+            // Raw materials used in another item's recipe are not menu items, unless they have a recipe of their own.
+            ->where(fn ($q) => $q->whereNotIn('id', RecipeItem::select('ingredient_id'))
+                ->orWhereHas('recipe', fn ($r) => $r->has('items')));
         $hasRecipe = fn ($q) => $q->whereHas('recipe', fn ($r) => $r->has('items'));
 
         $summary = [
@@ -111,9 +115,12 @@ class RecipeController extends Controller
             'waste_percent' => (float) $line->waste_percent,
         ])->values() : [];
 
+        // Ingredients are stocked items; services cannot be used up. Lines already saved stay selectable.
+        $usedIds = $recipe ? $recipe->items->pluck('ingredient_id')->all() : [];
         $ingredients = ProductServiceItem::where('created_by', creatorId())
             ->where('is_active', true)
             ->where('id', '!=', $item->id)
+            ->where(fn ($q) => $q->where('type', '!=', 'service')->orWhereIn('id', $usedIds))
             ->with('unitRelation:id,unit_name')
             ->orderBy('name')
             ->get(['id', 'name', 'sku', 'unit', 'purchase_price'])
@@ -147,6 +154,8 @@ class RecipeController extends Controller
             'lines.*.quantity' => 'required|numeric|gt:0',
             'lines.*.unit' => 'required|string|max:20',
             'lines.*.waste_percent' => 'nullable|numeric|min:0|max:100',
+            'costs' => 'nullable|array',
+            'costs.*' => 'nullable|numeric|min:0|max:99999999',
         ]);
 
         $lines = $validated['lines'] ?? [];
@@ -157,6 +166,10 @@ class RecipeController extends Controller
         }
         if ($ids->isNotEmpty() && ProductServiceItem::where('created_by', creatorId())->whereIn('id', $ids)->count() !== $ids->count()) {
             return back()->withErrors(['lines' => __('Choose ingredients from your own items.')]);
+        }
+        $savedIds = RecipeItem::whereHas('recipe', fn ($q) => $q->where('product_id', $item->id))->pluck('ingredient_id');
+        if (ProductServiceItem::whereIn('id', $ids->diff($savedIds))->where('type', 'service')->exists()) {
+            return back()->withErrors(['lines' => __('Services cannot be used as ingredients.')]);
         }
 
         // Every line must be convertible to the unit its ingredient is stocked in.
@@ -181,6 +194,15 @@ class RecipeController extends Controller
                 'notes' => $validated['notes'] ?? null,
                 'creator_id' => $recipe->creator_id ?? Auth::id(),
             ])->save();
+
+            // Ingredient costs typed on the recipe page are the ingredients' purchase price (per stock unit).
+            foreach ($lines as $line) {
+                $cost = $validated['costs'][$line['ingredient_id']] ?? null;
+                if ($cost !== null && $cost !== '') {
+                    ProductServiceItem::where('created_by', creatorId())->whereKey($line['ingredient_id'])
+                        ->update(['purchase_price' => round((float) $cost, 2)]);
+                }
+            }
 
             $recipe->items()->delete();
             foreach ($lines as $line) {

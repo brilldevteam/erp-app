@@ -56,10 +56,12 @@ export default function Edit() {
     const { item, recipe, ingredients, units } = usePage<Props>().props;
     useFlashMessages();
 
-    const { data, setData, put, processing, errors } = useForm<{ lines: Line[]; notes: string; is_active: boolean }>({
+    // Cost of one stock unit (kg / L / pc) of each ingredient. Saved to the ingredient as its purchase price.
+    const { data, setData, put, processing, errors } = useForm<{ lines: Line[]; notes: string; is_active: boolean; costs: Record<string, number | ''> }>({
         lines: recipe.lines.length ? recipe.lines : [],
         notes: recipe.notes ?? '',
         is_active: recipe.is_active,
+        costs: Object.fromEntries(ingredients.map((i) => [String(i.id), i.cost])),
     });
 
     const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -69,7 +71,7 @@ export default function Edit() {
         if (!ing || line.quantity === '') return 0;
         const f = factor(line.unit, ing.unit_name);
         if (f === null) return null;
-        return Number(line.quantity) * (1 + Number(line.waste_percent || 0) / 100) * f * ing.cost;
+        return Number(line.quantity) * (1 + Number(line.waste_percent || 0) / 100) * f * Number(data.costs[String(ing.id)] || 0);
     };
 
     const total = data.lines.reduce((sum, l) => sum + (lineCost(l) ?? 0), 0);
@@ -125,7 +127,7 @@ export default function Edit() {
                             const ing = line.ingredient_id === '' ? null : byId.get(Number(line.ingredient_id));
                             const cost = lineCost(line);
                             return (
-                                <div key={i} className="grid gap-3 md:grid-cols-[minmax(0,3fr)_1fr_1fr_1fr_1fr_auto] items-end border-b pb-3">
+                                <div key={i} className="grid gap-3 md:grid-cols-[minmax(0,3fr)_1fr_1fr_1fr_1fr_1fr_auto] items-end border-b pb-3">
                                     <div>
                                         <Label>{t('Ingredient')}</Label>
                                         <Select value={line.ingredient_id === '' ? '' : String(line.ingredient_id)} onValueChange={(v) => setLine(i, { ingredient_id: Number(v) })}>
@@ -154,6 +156,18 @@ export default function Edit() {
                                     <div>
                                         <Label>{t('Waste %')}</Label>
                                         <Input type="number" step="any" min="0" max="100" value={line.waste_percent} onChange={(e) => setLine(i, { waste_percent: e.target.value === '' ? '' : Number(e.target.value) })} />
+                                    </div>
+                                    <div>
+                                        <Label>{ing?.unit_name ? t('Cost per {{unit}}', { unit: ing.unit_name }) : t('Cost per unit')}</Label>
+                                        <Input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            disabled={!ing}
+                                            value={ing ? data.costs[String(ing.id)] ?? '' : ''}
+                                            onChange={(e) => ing && setData('costs', { ...data.costs, [String(ing.id)]: e.target.value === '' ? '' : Number(e.target.value) })}
+                                        />
+                                        <InputError message={ing ? (errors as Record<string, string>)[`costs.${ing.id}`] : undefined} />
                                     </div>
                                     <div>
                                         <Label>{t('Cost')}</Label>
