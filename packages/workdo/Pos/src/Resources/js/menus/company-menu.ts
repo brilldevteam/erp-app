@@ -53,6 +53,11 @@ export const posCompanyMenu = (t: (key: string) => string) => [
                         permission: 'view-pos-reports',
                     },
                     {
+                        title: t('Raw Material Report'),
+                        href: route('pos.reports.raw-materials'),
+                        permission: 'view-pos-reports',
+                    },
+                    {
                         title: t('Customer Report'),
                         href: route('pos.reports.customers'),
                         permission: 'view-pos-reports',

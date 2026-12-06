@@ -302,6 +302,85 @@ class PosReportController extends Controller
         ]);
     }
 
+    /** Raw materials used by POS sales (through recipes) in a period, one row per material. */
+    public function rawMaterials(Request $request)
+    {
+        if (!Auth::user()->can('manage-pos-reports')) {
+            return redirect()->route('pos.index')->with('error', __('Permission denied'));
+        }
+
+        $creatorId = creatorId();
+        $validated = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+            'warehouse_id' => 'nullable|integer',
+        ]);
+
+        $dateTo = Carbon::parse($validated['date_to'] ?? now())->endOfDay();
+        $dateFrom = Carbon::parse($validated['date_from'] ?? $dateTo->copy())->startOfDay(); // default period: today
+
+        $warehouses = Warehouse::where('created_by', $creatorId)->select('id', 'name')->orderBy('name')->get();
+        $warehouseId = $validated['warehouse_id'] ?? null;
+        if ($warehouseId && !$warehouses->contains('id', $warehouseId)) {
+            $warehouseId = null;
+        }
+
+        // Stock movements the completed POS sales created for raw materials.
+        $movements = fn () => \Workdo\ProductService\Models\StockMovement::query()
+            ->join('pos', 'pos.id', '=', 'stock_movements.reference_id')
+            ->where('pos.status', 'completed')
+            ->where('stock_movements.reference_type', 'pos')
+            ->where('stock_movements.created_by', $creatorId)
+            ->where('stock_movements.movement_type', 'pos_sale')
+            ->whereBetween('stock_movements.movement_date', [$dateFrom->toDateString(), $dateTo->toDateString()])
+            ->when($warehouseId, fn ($q) => $q->where('stock_movements.warehouse_id', $warehouseId));
+
+        // Menu items each raw material went into.
+        $usedIn = $movements()
+            ->join('product_service_items as menu', 'menu.id', '=', 'stock_movements.source_product_id')
+            ->select('stock_movements.product_id', 'menu.name')
+            ->distinct()
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn ($rows) => $rows->pluck('name')->sort()->values());
+
+        $materials = $movements()
+            ->join('product_service_items as items', 'items.id', '=', 'stock_movements.product_id')
+            ->leftJoin('product_service_units as units', 'units.id', '=', 'items.unit')
+            ->groupBy('items.id', 'items.name', 'items.sku', 'units.unit_name')
+            ->selectRaw('items.id, items.name, items.sku, units.unit_name as unit, COUNT(DISTINCT stock_movements.reference_id) as orders, MAX(stock_movements.movement_date) as last_used, SUM(-stock_movements.quantity) as quantity, SUM(stock_movements.total_cost) as cost')
+            ->orderByDesc('cost')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'name' => $row->name,
+                'sku' => $row->sku,
+                'unit' => $row->unit,
+                'orders' => (int) $row->orders,
+                'last_used' => Carbon::parse($row->last_used)->toDateString(),
+                'used_in' => $usedIn[$row->id] ?? [],
+                'quantity' => round((float) $row->quantity, 4),
+                'average_cost' => (float) $row->quantity > 0 ? round((float) $row->cost / (float) $row->quantity, 4) : 0,
+                'cost' => round((float) $row->cost, 2),
+            ]);
+
+        $totalCost = round($materials->sum('cost'), 2);
+        $top = $materials->first();
+
+        return Inertia::render('Pos/Reports/RawMaterials', [
+            'filters' => ['date_from' => $dateFrom->toDateString(), 'date_to' => $dateTo->toDateString(), 'warehouse_id' => $warehouseId],
+            'warehouses' => $warehouses,
+            'summary' => [
+                'materials' => $materials->count(),
+                'orders' => (int) $movements()->distinct()->count('stock_movements.reference_id'),
+                'total_cost' => $totalCost,
+                'top_name' => $top['name'] ?? null,
+                'top_share' => $top && $totalCost > 0 ? round($top['cost'] / $totalCost * 100, 1) : 0,
+            ],
+            'materials' => $materials,
+        ]);
+    }
+
     public function customers(Request $request)
     {
         if(Auth::user()->can('manage-pos-reports')){

@@ -27,6 +27,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(fun
         Route::get('/products', [PosReportController::class, 'products'])->name('products');
         Route::get('/customers', [PosReportController::class, 'customers'])->name('customers');
         Route::get('/cogs', [PosReportController::class, 'cogs'])->name('cogs');
+        Route::get('/raw-materials', [PosReportController::class, 'rawMaterials'])->name('raw-materials');
     });
 
     
