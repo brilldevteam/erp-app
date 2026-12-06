@@ -196,31 +196,6 @@ class PosReportController extends Controller
 
         $range = [$dateFrom->toDateString(), $dateTo->toDateString()];
 
-        // Raw material consumption, from the stock movements the sales created.
-        $consumption = \Workdo\ProductService\Models\StockMovement::query()
-            ->join('product_service_items as items', 'items.id', '=', 'stock_movements.product_id')
-            ->leftJoin('product_service_units as units', 'units.id', '=', 'items.unit')
-            ->join('pos', 'pos.id', '=', 'stock_movements.reference_id')
-            ->where('pos.status', 'completed')
-            ->where('stock_movements.reference_type', 'pos')
-            ->where('stock_movements.created_by', $creatorId)
-            ->where('stock_movements.movement_type', 'pos_sale')
-            ->whereBetween('stock_movements.movement_date', $range)
-            ->when($warehouseId, fn ($q) => $q->where('stock_movements.warehouse_id', $warehouseId))
-            ->groupBy('items.id', 'items.name', 'items.sku', 'units.unit_name')
-            ->selectRaw('items.id, items.name, items.sku, units.unit_name as unit, SUM(-stock_movements.quantity) as quantity, SUM(stock_movements.total_cost) as cost')
-            ->orderByDesc('cost')
-            ->get()
-            ->map(fn ($row) => [
-                'id' => $row->id,
-                'name' => $row->name,
-                'sku' => $row->sku,
-                'unit' => $row->unit,
-                'quantity' => round((float) $row->quantity, 4),
-                'average_cost' => (float) $row->quantity > 0 ? round((float) $row->cost / (float) $row->quantity, 4) : 0,
-                'cost' => round((float) $row->cost, 2),
-            ]);
-
         // Cost of each sale line. Sales made after the recipe existed have exact movements; older sales
         // are costed with today's recipe (or the item's purchase price when it has none).
         $lineMovementCost = \Workdo\ProductService\Models\StockMovement::query()
@@ -298,7 +273,6 @@ class PosReportController extends Controller
                 'margin_percent' => $revenue > 0 ? round(($revenue - $cogs) / $revenue * 100, 1) : 0,
             ],
             'sold' => $sold,
-            'consumption' => $consumption,
         ]);
     }
 

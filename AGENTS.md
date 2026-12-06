@@ -1853,4 +1853,5 @@ Copy this block, place the new entry above older entries, and complete every fie
 - Exact next step:
 ```
 - 2026-12-06 Claude: LIVE data only (no code) — chargercafe@test.com company: imported 21 raw ingredients (RM-007..RM-027, category Raw Materials), saved recipes for all 14 menu items, added ingredient stock to Charger Cafe (11) + Paws Cafe (12) so POS recipe deduction does not block sales.
-- 2026-12-06 Claude (local, uncommitted): POS > Reports > new 'Raw Material Report' after COGS Report (route pos.reports.raw-materials, PosReportController::rawMaterials, Pages/Reports/RawMaterials.tsx). Local DB has TEMP rows pos TMP-RM-1/2 + 5 stock_movements (ids in scratchpad tmp_rm_ids.json) for visual check — delete after.
+- 2026-12-06 Claude (local, uncommitted): POS > Reports > new 'Raw Material Report' after COGS Report (route pos.reports.raw-materials, PosReportController::rawMaterials, Pages/Reports/RawMaterials.tsx). Local DB has TEMP rows pos TMP-RM-1/2 + 5 stock_movements (ids in scratchpad tmp_rm_ids.json) for visual check — deleted after live check.
+- 2026-12-06 Claude: COGS Report — removed Raw material consumption table (+ its CSV rows and controller query); it lives in POS > Reports > Raw Material Report now.

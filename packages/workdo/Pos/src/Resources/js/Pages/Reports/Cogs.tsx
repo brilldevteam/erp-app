@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Coffee, Download, Layers, Package, Percent, TrendingUp, Wallet } from 'lucide-react';
+import { ChevronDown, Coffee, Download, Layers, Percent, TrendingUp, Wallet } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
@@ -12,21 +12,15 @@ interface SoldRow {
     id: number; name: string; sku: string | null; orders: number; last_sold: string; quantity: number;
     revenue: number; cost: number; profit: number; margin_percent: number; uses_recipe: boolean;
 }
-interface ConsumptionRow {
-    id: number; name: string; sku: string | null; unit: string | null;
-    quantity: number; average_cost: number; cost: number;
-}
 interface Props {
     filters: { date_from: string; date_to: string; warehouse_id: number | null };
     warehouses: { id: number; name: string }[];
     summary: { items_sold: number; revenue: number; cogs: number; gross_profit: number; margin_percent: number };
     sold: SoldRow[];
-    consumption: ConsumptionRow[];
     [key: string]: unknown;
 }
 
 const SOLD_GRID = 'xl:grid-cols-[minmax(0,1.7fr)_120px_80px_96px_130px_130px_130px_100px]';
-const USED_GRID = 'xl:grid-cols-[minmax(0,1.8fr)_170px_160px_140px_minmax(0,1fr)]';
 const qty = (n: number) => Number(n.toFixed(4)).toLocaleString(undefined, { maximumFractionDigits: 4 });
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -43,7 +37,7 @@ const presets = ['today', 'yesterday', 'week', 'month'];
 
 export default function Cogs() {
     const { t } = useTranslation();
-    const { filters, warehouses, summary, sold, consumption } = usePage<Props>().props;
+    const { filters, warehouses, summary, sold } = usePage<Props>().props;
 
     const warehouse = filters.warehouse_id ? String(filters.warehouse_id) : '';
     const go = (from: string, to: string, w: string = warehouse) =>
@@ -56,19 +50,14 @@ export default function Cogs() {
 
     const fmtDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const periodLabel = filters.date_from === filters.date_to ? fmtDate(filters.date_from) : `${fmtDate(filters.date_from)} – ${fmtDate(filters.date_to)}`;
-    const totalCost = consumption.reduce((sum, r) => sum + r.cost, 0);
 
-    // Excel-friendly CSV of both tables for the selected period.
+    // Excel-friendly CSV of the table for the selected period.
     const exportCsv = () => {
         const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const lines = [
             [t('Items sold')],
             [t('Item'), t('SKU'), t('Last sale date'), t('Orders'), t('Quantity'), t('Sales'), t('COGS'), t('Profit'), t('Margin %')],
             ...sold.map(r => [r.name, r.sku, r.last_sold, r.orders, r.quantity, r.revenue, r.cost, r.profit, r.margin_percent]),
-            [],
-            [t('Raw material consumption')],
-            [t('Raw material'), t('SKU'), t('Unit'), t('Quantity used'), t('Average cost'), t('Total cost')],
-            ...consumption.map(r => [r.name, r.sku, r.unit, r.quantity, r.average_cost, r.cost]),
         ];
         const blob = new Blob(['﻿' + lines.map(l => l.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
@@ -176,35 +165,6 @@ export default function Cogs() {
                     ))}
                 </TableCard>
 
-                <TableCard
-                    title={titleRow(t('Raw material consumption'))}
-                    gridClass={USED_GRID}
-                    headers={[
-                        { label: t('Raw material') }, { label: t('Quantity used'), right: true }, { label: t('Average cost'), right: true },
-                        { label: t('Total cost'), right: true }, { label: t('Share of COGS') },
-                    ]}
-                    isEmpty={!consumption.length}
-                    empty={<EmptyList icon={Layers} title={t('No raw materials used in this period')} description={t('Sales of items with a recipe will show here.')} />}
-                >
-                    {consumption.map(row => {
-                        const share = totalCost > 0 ? (row.cost / totalCost) * 100 : 0;
-                        return (
-                            <TableRow key={row.id} gridClass={USED_GRID}>
-                                <div className="flex min-w-0 items-center gap-3.5">
-                                    <IconTile icon={Package} tone="blue" />
-                                    <RowTitle title={row.name} subtitle={row.sku} />
-                                </div>
-                                <Metric label={t('Quantity used')}>{qty(row.quantity)} <span className="font-medium text-slate-500 dark:text-slate-400">{row.unit ?? ''}</span></Metric>
-                                <Metric label={t('Average cost')}>{formatCurrency(row.average_cost)}<span className="font-medium text-slate-500 dark:text-slate-400">{row.unit ? ` / ${row.unit}` : ''}</span></Metric>
-                                <Metric label={t('Total cost')}>{formatCurrency(row.cost)}</Metric>
-                                <div className="flex items-center gap-3">
-                                    <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5"><div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.max(share, 1)}%` }} /></div>
-                                    <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600 dark:text-slate-300">{share.toFixed(1)}%</span>
-                                </div>
-                            </TableRow>
-                        );
-                    })}
-                </TableCard>
             </div>
         </AuthenticatedLayout>
     );
