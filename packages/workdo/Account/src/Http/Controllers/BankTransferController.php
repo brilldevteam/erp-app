@@ -21,8 +21,8 @@ class BankTransferController extends Controller
     public function index()
     {
         if(Auth::user()->can('manage-bank-transfers')){
-            $banktransfers = BankTransfer::query()
-                ->with(['fromAccount', 'toAccount'])
+            // Same any/own scope for the list and the summary cards.
+            $scope = fn () => BankTransfer::query()
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-bank-transfers')) {
                         $q->where('created_by', creatorId());
@@ -31,17 +31,27 @@ class BankTransferController extends Controller
                     } else {
                         $q->whereRaw('1 = 0');
                     }
-                })
-                ->when(request('transfer_number'), function($q) {
-                    $q->where(function($query) {
-                        $query->where('transfer_number', 'like', '%' . request('transfer_number') . '%')
-                              ->orWhere('reference_number', 'like', '%' . request('transfer_number') . '%');
+                });
+            $search = request('search', request('transfer_number'));
+            $sortable = ['transfer_number', 'transfer_date', 'transfer_amount', 'status', 'created_at'];
+            $sort = in_array(request('sort'), $sortable, true) ? request('sort') : null;
+            $direction = request('direction') === 'asc' ? 'asc' : 'desc';
+
+            $banktransfers = $scope()
+                ->with(['fromAccount', 'toAccount'])
+                ->when($search, function($q) use ($search) {
+                    $q->where(function($query) use ($search) {
+                        $query->where('transfer_number', 'like', '%' . $search . '%')
+                              ->orWhere('reference_number', 'like', '%' . $search . '%')
+                              ->orWhere('description', 'like', '%' . $search . '%');
                     });
                 })
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('from_account_id'), fn($q) => $q->where('from_account_id', request('from_account_id')))
                 ->when(request('to_account_id'), fn($q) => $q->where('to_account_id', request('to_account_id')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(request('date_from'), fn($q) => $q->whereDate('transfer_date', '>=', request('date_from')))
+                ->when(request('date_to'), fn($q) => $q->whereDate('transfer_date', '<=', request('date_to')))
+                ->when($sort, fn($q) => $q->orderBy($sort, $direction)->orderBy('id', $direction), fn($q) => $q->latest()->latest('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -50,6 +60,14 @@ class BankTransferController extends Controller
             return Inertia::render('Account/BankTransfers/Index', [
                 'banktransfers' => $banktransfers,
                 'bankaccounts' => $bankaccounts,
+                'summary' => [
+                    'total' => $scope()->count(),
+                    'pending' => $scope()->where('status', 'pending')->count(),
+                    'completed_this_month' => (float) $scope()->where('status', 'completed')
+                        ->whereBetween('transfer_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                        ->sum('transfer_amount'),
+                    'failed' => $scope()->where('status', 'failed')->count(),
+                ],
             ]);
         }
         else{

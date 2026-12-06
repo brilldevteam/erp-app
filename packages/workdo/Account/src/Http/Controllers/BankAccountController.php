@@ -18,8 +18,8 @@ class BankAccountController extends Controller
     public function index()
     {
         if(Auth::user()->can('manage-bank-accounts')){
-            $bankaccounts = BankAccount::query()
-                ->with(['gl_account'])
+            // Same any/own scope for the list and the summary cards.
+            $scope = fn () => BankAccount::query()
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-bank-accounts')) {
                         $q->where('created_by', creatorId());
@@ -28,23 +28,44 @@ class BankAccountController extends Controller
                     } else {
                         $q->whereRaw('1 = 0');
                     }
-                })
-                ->when(request('account_number'), function($q) {
-                    $q->where(function($query) {
-                    $query->where('account_number', 'like', '%' . request('account_number') . '%');
-                    $query->orWhere('account_name', 'like', '%' . request('account_number') . '%');
-                    $query->orWhere('bank_name', 'like', '%' . request('account_number') . '%');
+                });
+            // Older accounts store the type as a number (0-3), newer ones as text.
+            $typeValues = [
+                'checking' => ['0', 'checking'],
+                'savings' => ['1', 'savings'],
+                'credit' => ['2', 'credit'],
+                'loan' => ['3', 'loan'],
+                'cash' => ['cash'],
+            ];
+            $search = request('search', request('account_number'));
+            $sortable = ['account_number', 'account_name', 'bank_name', 'current_balance', 'created_at'];
+            $sort = in_array(request('sort'), $sortable, true) ? request('sort') : null;
+            $direction = request('direction') === 'asc' ? 'asc' : 'desc';
+
+            $bankaccounts = $scope()
+                ->with(['gl_account'])
+                ->when($search, function($q) use ($search) {
+                    $q->where(function($query) use ($search) {
+                    $query->where('account_number', 'like', '%' . $search . '%');
+                    $query->orWhere('account_name', 'like', '%' . $search . '%');
+                    $query->orWhere('bank_name', 'like', '%' . $search . '%');
                     });
                 })
                 ->when(request('bank_name'), fn($q) => $q->where('bank_name', 'like', '%' . request('bank_name') . '%'))
-                ->when(request('account_type') !== null && request('account_type') !== '', fn($q) => $q->where('account_type', request('account_type')))
+                ->when(request('account_type') !== null && request('account_type') !== '', fn($q) => $q->whereIn('account_type', $typeValues[request('account_type')] ?? [request('account_type')]))
                 ->when(request('is_active') !== null && request('is_active') !== '', fn($q) => $q->where('is_active', request('is_active') === '1'))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when($sort, fn($q) => $q->orderBy($sort, $direction)->orderBy('id', $direction), fn($q) => $q->latest()->latest('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
             return Inertia::render('Account/BankAccounts/Index', [
                 'bankaccounts' => $bankaccounts,
+                'summary' => [
+                    'total' => $scope()->count(),
+                    'active' => $scope()->where('is_active', true)->count(),
+                    'balance' => (float) $scope()->where('is_active', true)->sum('current_balance'),
+                    'no_gl_link' => $scope()->where('is_active', true)->whereNull('gl_account_id')->count(),
+                ],
                 'chartofaccounts' => ChartOfAccount::where('created_by', creatorId())
                     ->where('is_active', true)
                     ->whereBetween('account_code', ['1000', '1099'])

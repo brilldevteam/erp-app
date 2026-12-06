@@ -19,10 +19,13 @@ class JournalEntryController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
-        $query = JournalEntry::query()
-            ->with(['items.account'])
+        // Same company + manual-entry scope for the list and the summary cards.
+        $scope = fn () => JournalEntry::query()
             ->where('created_by', creatorId())
-            ->where('entry_type', 'manual')
+            ->where('entry_type', 'manual');
+
+        $query = $scope()
+            ->with(['items.account'])
             ->when(request('search'), function ($q) {
                 $search = request('search');
                 $q->where(function ($query) use ($search) {
@@ -40,18 +43,31 @@ class JournalEntryController extends Controller
                 });
             })
             ->when(request('status') && request('status') !== 'all', fn ($q) => $q->where('status', request('status')))
+            ->when(request('date_from'), fn ($q) => $q->whereDate('journal_date', '>=', request('date_from')))
+            ->when(request('date_to'), fn ($q) => $q->whereDate('journal_date', '<=', request('date_to')))
             ->when(request('sort'), function ($q) {
                 $allowed = ['journal_number', 'journal_date', 'total_debit', 'total_credit', 'status', 'created_at'];
                 $sort = in_array(request('sort'), $allowed, true) ? request('sort') : 'created_at';
-                $q->orderBy($sort, request('direction', 'desc'));
-            }, fn ($q) => $q->latest());
+                $direction = request('direction') === 'asc' ? 'asc' : 'desc';
+                $q->orderBy($sort, $direction)->orderBy('id', $direction);
+            }, fn ($q) => $q->latest()->latest('id'));
 
         $journalEntries = $query->paginate(request('per_page', 10))->withQueryString();
         JournalEntryItem::attachContactNames($journalEntries->getCollection()->flatMap->items, creatorId());
 
         return Inertia::render('Account/JournalEntries/Index', [
             'journalEntries' => $journalEntries,
-            'filters' => request()->only(['search', 'status', 'sort', 'direction', 'per_page']),
+            'summary' => [
+                'total' => $scope()->count(),
+                'draft' => $scope()->where('status', 'draft')->count(),
+                'this_month' => $scope()->where('status', 'posted')
+                    ->whereBetween('journal_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                    ->count(),
+                'this_month_amount' => (float) $scope()->where('status', 'posted')
+                    ->whereBetween('journal_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                    ->sum('total_debit'),
+            ],
+            'filters' => request()->only(['search', 'status', 'date_from', 'date_to', 'sort', 'direction', 'per_page']),
         ]);
     }
 

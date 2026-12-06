@@ -47,19 +47,21 @@ class CreditNoteController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-credit-notes')){
-            $query = CreditNote::with(['customer', 'salesReturn', 'approvedBy'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-credit-notes')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-credit-notes')) {
-                        $q->where('creator_id', Auth::id())->orWhere('customer_id', Auth::id());
-                        if(Auth::user()->type == 'client') {
-                            $q->where('status','!=', 'draft');
-                        }
-                    } else {
-                        $q->whereRaw('1 = 0');
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-credit-notes')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-credit-notes')) {
+                    $q->where('creator_id', Auth::id())->orWhere('customer_id', Auth::id());
+                    if(Auth::user()->type == 'client') {
+                        $q->where('status','!=', 'draft');
                     }
-                });
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $query = CreditNote::with(['customer', 'customerDetails:id,user_id,company_name', 'salesReturn', 'approvedBy'])
+                ->where($scope);
 
             if ($request->customer_id) {
                 $query->where('customer_id', $request->customer_id);
@@ -74,6 +76,7 @@ class CreditNoteController extends Controller
                 $query->where(function ($q) use ($search) {
                     $q->where('credit_note_number', 'like', "%{$search}%")
                         ->orWhere('reason', 'like', "%{$search}%")
+                        ->orWhereHas('salesReturn', fn ($return) => $return->where('return_number', 'like', "%{$search}%"))
                         ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('customerDetails', function ($customer) use ($search) {
                             $customer->where('company_name', 'like', "%{$search}%")
@@ -86,11 +89,27 @@ class CreditNoteController extends Controller
                 $query->where('return_id', $request->sales_return_id);
             }
 
-            $sortField = $request->get('sort', 'created_at');
-            $sortDirection = $request->get('direction', 'desc');
-            $query->orderBy($sortField, $sortDirection);
+            if ($request->date_range) {
+                $dates = explode(' - ', $request->date_range);
+                if (count($dates) === 2) {
+                    $query->whereBetween('credit_note_date', [$dates[0], $dates[1]]);
+                }
+            }
+
+            // Only known columns; anything else falls back to newest first.
+            $sortField = in_array($request->get('sort'), ['credit_note_number', 'credit_note_date', 'total_amount', 'balance_amount', 'created_at'], true) ? $request->get('sort') : 'created_at';
+            $sortDirection = strtolower((string) $request->get('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $query->orderBy($sortField, $sortDirection)->orderBy('id', $sortDirection);
 
             $creditNotes = $query->paginate($request->per_page ?? 10)->withQueryString();
+
+            $open = fn () => CreditNote::query()->where($scope)->whereIn('status', ['approved', 'partial'])->where('balance_amount', '>', 0);
+            $summary = [
+                'total' => CreditNote::query()->where($scope)->count(),
+                'to_approve' => CreditNote::query()->where($scope)->where('status', 'draft')->count(),
+                'open_credit' => round((float) $open()->sum(\Illuminate\Support\Facades\DB::raw('balance_amount * COALESCE(NULLIF(exchange_rate, 0), 1)')), 2),
+                'customers_with_credit' => $open()->distinct()->count('customer_id'),
+            ];
 
             $customers = User::query()->accountingCustomers(creatorId())->get(['id', 'name', 'preferred_currency_code']);
             $salesReturns = SalesInvoiceReturn::where('created_by', creatorId())->get(['id', 'return_number']);
@@ -99,7 +118,8 @@ class CreditNoteController extends Controller
                 'creditNotes' => $creditNotes,
                 'customers' => $customers,
                 'salesReturns' => $salesReturns,
-                'filters' => $request->only(['customer_id', 'status', 'sales_return_id', 'search'])
+                'summary' => $summary,
+                'filters' => $request->only(['customer_id', 'status', 'sales_return_id', 'search', 'date_range'])
             ]);
         }
         else{

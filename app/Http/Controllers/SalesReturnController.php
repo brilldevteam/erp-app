@@ -39,19 +39,21 @@ class SalesReturnController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-sales-return-invoices')){
-            $query = SalesInvoiceReturn::with(['customer', 'originalInvoice', 'items.product', 'warehouse'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-sales-return-invoices')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-sales-return-invoices')) {
-                        $q->where('creator_id', Auth::id())->orWhere('customer_id',Auth::id());
-                        if(Auth::user()->type == 'client') {
-                            $q->where('status','!=', 'draft');
-                        }
-                    } else {
-                        $q->whereRaw('1 = 0');
+            // Same visibility for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-sales-return-invoices')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-sales-return-invoices')) {
+                    $q->where('creator_id', Auth::id())->orWhere('customer_id',Auth::id());
+                    if(Auth::user()->type == 'client') {
+                        $q->where('status','!=', 'draft');
                     }
-                });
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $query = SalesInvoiceReturn::with(['customer', 'customerDetails:id,user_id,company_name', 'originalInvoice', 'items.product', 'warehouse'])
+                ->where($scope);
 
         // Apply filters
         if ($request->customer_id) {
@@ -63,10 +65,14 @@ class SalesReturnController extends Controller
         if ($request->status) {
             $query->where('status', $request->status);
         }
+        if (in_array($request->reason, ['defective', 'wrong_item', 'damaged', 'excess_quantity', 'other'], true)) {
+            $query->where('reason', $request->reason);
+        }
         if ($request->search) {
             $search = trim($request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('return_number', 'like', "%{$search}%")
+                    ->orWhereHas('originalInvoice', fn ($invoice) => $invoice->where('invoice_number', 'like', "%{$search}%"))
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"))
                     ->orWhereHas('customerDetails', function ($customer) use ($search) {
                         $customer->where('company_name', 'like', "%{$search}%")
@@ -83,7 +89,7 @@ class SalesReturnController extends Controller
 
         // Apply sorting
         $sortField = $request->get('sort', 'created_at');
-        $sortDirection = $request->get('direction', 'desc');
+        $sortDirection = $request->get('direction') === 'asc' ? 'asc' : 'desc';
 
         // Validate sort field to prevent SQL injection
         $allowedSortFields = ['return_number', 'return_date', 'total_amount', 'status', 'created_at'];
@@ -94,7 +100,17 @@ class SalesReturnController extends Controller
         $query->orderBy($sortField, $sortDirection);
 
         $perPage = $request->get('per_page', 10);
-        $returns = $query->paginate($perPage);
+        $returns = $query->paginate($perPage)->withQueryString();
+
+        $summaryQuery = fn () => SalesInvoiceReturn::query()->where($scope);
+        $summary = [
+            'total' => $summaryQuery()->count(),
+            'to_approve' => $summaryQuery()->where('status', 'draft')->count(),
+            'to_complete' => $summaryQuery()->where('status', 'approved')->count(),
+            'returned_this_month' => round((float) $summaryQuery()->whereIn('status', ['approved', 'completed'])
+                ->whereBetween('return_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(base_amount, total_amount)')), 2),
+        ];
 
         $customers = User::query()->accountingCustomers(creatorId())->get(['id', 'name', 'email']);
         $warehouses = Warehouse::where('is_active', true)->select('id', 'name')->where('created_by', creatorId())->get();
@@ -103,7 +119,8 @@ class SalesReturnController extends Controller
                 'returns' => $returns,
                 'customers' => $customers,
                 'warehouses' => $warehouses,
-                'filters' => $request->only(['customer_id', 'warehouse_id', 'status', 'search', 'date_range'])
+                'summary' => $summary,
+                'filters' => $request->only(['customer_id', 'warehouse_id', 'status', 'search', 'date_range', 'reason'])
             ]);
         }
         else{

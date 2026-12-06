@@ -46,19 +46,20 @@ class SalesProposalController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-sales-proposals')){
-            $query = SalesProposal::with(['customer', 'items'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-sales-proposals')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-sales-proposals')) {
-                        $q->where('creator_id', Auth::id())->orWhere('customer_id',Auth::id());
-                        if(Auth::user()->type == 'client') {
-                            $q->where('status','!=', 'draft');
-                        }
-                    } else {
-                        $q->whereRaw('1 = 0');
+            // Same any/own scope for the list and the summary boxes.
+            $scope = function($q) {
+                if(Auth::user()->can('manage-any-sales-proposals')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-sales-proposals')) {
+                    $q->where('creator_id', Auth::id())->orWhere('customer_id',Auth::id());
+                    if(Auth::user()->type == 'client') {
+                        $q->where('status','!=', 'draft');
                     }
-                });
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            };
+            $query = SalesProposal::with(['customer', 'items'])->where($scope);
             // Apply filters
             if ($request->customer_id) {
                 $query->where('customer_id', $request->customer_id);
@@ -90,7 +91,7 @@ class SalesProposalController extends Controller
             }
 
             $sortField = $request->get('sort', 'created_at');
-            $sortDirection = $request->get('direction', 'desc');
+            $sortDirection = $request->get('direction') === 'asc' ? 'asc' : 'desc';
             $allowedSortFields = ['proposal_number', 'proposal_date', 'due_date', 'subtotal', 'tax_amount', 'total_amount', 'status', 'created_at'];
             if (!in_array($sortField, $allowedSortFields)) {
                 $sortField = 'created_at';
@@ -99,13 +100,21 @@ class SalesProposalController extends Controller
             $query->orderBy($sortField, $sortDirection);
 
             $perPage = $request->get('per_page', 10);
-            $proposals = $query->paginate($perPage);
+            $proposals = $query->paginate($perPage)->withQueryString();
             $customers = User::query()->accountingCustomers(creatorId())->get(['id', 'name', 'email']);
+
+            $summary = [
+                'total' => SalesProposal::where($scope)->count(),
+                'awaiting' => SalesProposal::where($scope)->where('status', 'sent')->where('due_date', '>=', now())->count(),
+                'to_convert' => SalesProposal::where($scope)->where('status', 'accepted')->where('converted_to_invoice', false)->count(),
+                'expired' => SalesProposal::where($scope)->where('due_date', '<', now())->whereNotIn('status', ['accepted', 'rejected'])->count(),
+            ];
 
             return Inertia::render('SalesProposals/Index', [
                 'proposals' => $proposals,
                 'customers' => $customers,
-                'filters' => $request->only(['customer_id', 'status', 'search', 'date_range'])
+                'summary' => $summary,
+                'filters' => $request->only(['customer_id', 'status', 'search', 'date_range', 'sort', 'direction'])
             ]);
         } else {
             return back()->with('error', __('Permission denied'));

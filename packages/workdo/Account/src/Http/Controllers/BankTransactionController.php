@@ -19,13 +19,23 @@ class BankTransactionController extends Controller
             [$sortField, $sortDirection] = $this->sortOptions($request);
             $query->orderBy($sortField, $sortDirection);
 
-            $transactions = $query->paginate($request->get('per_page', 10));
+            $query->orderBy('id', $sortDirection);
+
+            $transactions = $query->paginate($request->get('per_page', 10))->withQueryString();
             $bankAccounts = BankAccount::where('is_active', true)->where('created_by', creatorId())->get();
+            $base = fn () => BankTransaction::where('created_by', creatorId());
+            $month = [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()];
 
             return Inertia::render('Account/BankTransactions/Index', [
                 'transactions' => $transactions,
                 'bankAccounts' => $bankAccounts,
-                'filters' => $request->only(['bank_account_id', 'transaction_type', 'search', 'date_from', 'date_to'])
+                'summary' => [
+                    'total' => $base()->count(),
+                    'unreconciled' => $base()->where('reconciliation_status', 'unreconciled')->count(),
+                    'in_this_month' => (float) $base()->where('transaction_type', 'credit')->whereBetween('transaction_date', $month)->sum('amount'),
+                    'out_this_month' => (float) $base()->where('transaction_type', 'debit')->whereBetween('transaction_date', $month)->sum('amount'),
+                ],
+                'filters' => $request->only(['bank_account_id', 'transaction_type', 'reconciliation_status', 'search', 'date_from', 'date_to'])
             ]);
         }
         else{
@@ -127,6 +137,8 @@ class BankTransactionController extends Controller
             $query->where('bank_account_id', $request->bank_account_id));
         $query->when($request->filled('transaction_type'), fn ($query) =>
             $query->where('transaction_type', $request->transaction_type));
+        $query->when(in_array($request->reconciliation_status, ['reconciled', 'unreconciled'], true), fn ($query) =>
+            $query->where('reconciliation_status', $request->reconciliation_status));
         $query->when($request->filled('date_from'), fn ($query) =>
             $query->whereDate('transaction_date', '>=', $request->date_from));
         $query->when($request->filled('date_to'), fn ($query) =>
