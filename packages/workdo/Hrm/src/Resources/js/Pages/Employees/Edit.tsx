@@ -16,19 +16,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { EditEmployeeFormData, EmployeeFormData } from './types';
 import { useEffect, useState } from 'react';
-import { Eye, Trash2 } from 'lucide-react';
+import { Eye, Trash2, User, Briefcase, MapPin, Heart, Banknote, Clock, FileText, ArrowLeft } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { getImagePath } from '@/utils/helpers';
 import { useFormFields } from '@/hooks/useFormFields';
 import { Repeater } from "@/components/ui/repeater";
+import { NewUserFields } from '@/components/new-user-fields';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function Edit() {
     const { employee, users, branches, departments, designations, shifts, existingDocuments, documentTypes } = usePage<any>().props;
-    const [activeTab, setActiveTab] = useState('personal');
+    const [activeTab, setActiveTab] = useState('basic');
     const [filteredBranches, setFilteredBranches] = useState(branches || []);
     const [filteredDepartments, setFilteredDepartments] = useState(departments || []);
     const [filteredDesignations, setFilteredDesignations] = useState(designations || []);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const { t } = useTranslation();
 
     useFlashMessages();
@@ -50,6 +52,10 @@ export default function Edit() {
         days_per_week: employee.days_per_week?.toString() || '',
         rate_per_hour: employee.rate_per_hour?.toString() || '',
         documents: [],
+        // Linked user, saving also updates the user
+        name: employee.user?.name || '',
+        email: employee.user?.email || '',
+        mobile_no: employee.user?.mobile_no || '',
     });
 
     useEffect(() => {
@@ -87,14 +93,13 @@ export default function Edit() {
         }
     }, [data.department_id]);
 
-    const validatePersonalTab = () => {
+    const validateBasicTab = () => {
         return data.employee_id.trim() !== '' &&
             data.date_of_birth !== '' &&
-            data.gender !== '';
-    };
-
-    const validateEmploymentTab = () => {
-        return data.employment_type !== '' &&
+            data.gender !== '' &&
+            data.name?.trim() !== '' &&
+            data.email?.trim() !== '' &&
+            data.employment_type !== '' &&
             data.shift_id !== '' &&
             data.branch_id !== '' &&
             data.department_id !== '' &&
@@ -109,47 +114,35 @@ export default function Edit() {
             data.postal_code.trim() !== '' &&
             data.emergency_contact_name.trim() !== '' &&
             data.emergency_contact_relationship.trim() !== '' &&
-            data.emergency_contact_number.trim() !== '';
-    };
-
-    const validateBankingTab = () => {
-        return data.bank_name.trim() !== '' &&
+            data.emergency_contact_number.trim() !== '' &&
+            data.bank_name.trim() !== '' &&
             data.account_holder_name.trim() !== '' &&
             data.account_number.trim() !== '' &&
             data.bank_identifier_code.trim() !== '' &&
             data.bank_branch.trim() !== '';
     };
 
-    const validateHoursTab = () => {
-        return data.basic_salary?.trim() !== '' &&
-            data.hours_per_day?.trim() !== '' &&
-            data.days_per_week?.trim() !== '' &&
-            data.rate_per_hour?.trim() !== '';
-    };
-
-
-
-    const biometricFields = useFormFields('biometricEmployeeIdFields', data, setData, errors, 'edit');
-    const customFields = useFormFields('getCustomFields', { ...data, module: 'Hrm', sub_module: 'Employee', id: employee.id }, setData, errors, 'edit', t);
+    const biometricFields = useFormFields('biometricEmployeeIdFields', data, setData, errors, 'edit') ?? [];
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Hrm', sub_module: 'Employee', id: employee.id }, setData, errors, 'edit', t) ?? [];
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
 
+        if (isSubmitting || processing) return;
+
+        setIsSubmitting(true);
+
         const { documents, ...employeeData } = data;
 
-        // Check if there are documents with actual files
         const documentsWithFiles = documents.filter(doc => doc.file && doc.document_type_id);
 
         if (documentsWithFiles.length > 0) {
-            // If there are documents with files, use FormData
             const formData = new FormData();
 
-            // Add employee fields
             Object.keys(employeeData).forEach(key => {
                 formData.append(key, employeeData[key]);
             });
 
-            // Add only documents with files
             documentsWithFiles.forEach((document, index) => {
                 formData.append(`documents[${index}][document_type_id]`, document.document_type_id);
                 formData.append(`documents[${index}][file]`, document.file);
@@ -160,11 +153,18 @@ export default function Edit() {
             router.post(route('hrm.employees.update', employee.id), formData, {
                 forceFormData: true,
                 preserveState: false,
+                onFinish: () => {
+                    setIsSubmitting(false);
+                    setData('documents', []);
+                },
             });
         } else {
-            // If no documents with files, send regular form data
             put(route('hrm.employees.update', employee.id), {
-                data: employeeData
+                data: employeeData,
+                onFinish: () => {
+                    setIsSubmitting(false);
+                    setData('documents', []);
+                },
             });
         }
     };
@@ -177,6 +177,16 @@ export default function Edit() {
                 { label: t('Edit') }
             ]}
             pageTitle={t('Edit Employee')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('hrm.employees.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Edit Employee')} />
 
@@ -184,651 +194,467 @@ export default function Edit() {
                 <CardContent>
                     <form onSubmit={submit} className="pt-5">
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                            <TabsList className="grid w-full grid-cols-6">
-                                <TabsTrigger value="personal">{t('Personal')}</TabsTrigger>
-                                <TabsTrigger value="employment">{t('Employment')}</TabsTrigger>
-                                <TabsTrigger value="contact">{t('Contact')}</TabsTrigger>
-                                <TabsTrigger value="banking">{t('Banking')}</TabsTrigger>
-                                <TabsTrigger value="hours">{t('Hours & Rates')}</TabsTrigger>
-                                <TabsTrigger value="documents">{t('Documents')}</TabsTrigger>
+                            <TabsList className="grid w-full grid-cols-3">
+                                <TabsTrigger value="basic">{t('Basic Info')}</TabsTrigger>
+                                <TabsTrigger value="contact">{t('Contact & Banking')}</TabsTrigger>
+                                <TabsTrigger value="hours">{t('Hours & Docs')}</TabsTrigger>
                             </TabsList>
 
-                            <TabsContent value="personal" className="space-y-6 mt-6">
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div>
-                                        <Label htmlFor="employee_id">{t('Employee Id')}</Label>
-                                        <Input
-                                            id="employee_id"
-                                            type="text"
-                                            value={data.employee_id}
-                                            onChange={(e) => setData('employee_id', e.target.value)}
-                                            placeholder={t('Enter Employee Id')}
-                                            disabled
-                                        />
-                                        <InputError message={errors.employee_id} />
-                                    </div>
+                            {/* ── TAB 1: Basic Info (Personal + Employment) ── */}
+                            <TabsContent value="basic" className="space-y-8 mt-6">
 
-                                    <div>
-                                        <Label required>{t('Date Of Birth')}</Label>
-                                        <DatePicker
-                                            value={data.date_of_birth}
-                                            onChange={(date) => setData('date_of_birth', date)}
-                                            placeholder={t('Select Date Of Birth')}
-                                            required
-                                        />
-                                        <InputError message={errors.date_of_birth} />
+                                {/* Personal */}
+                                <div>
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <User size={18} className="text-gray-600 dark:text-gray-400" />{t('Personal Information')}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                                        <div>
+                                            <Label htmlFor="employee_id">{t('Employee Id')}</Label>
+                                            <Input
+                                                id="employee_id"
+                                                type="text"
+                                                value={data.employee_id}
+                                                onChange={(e) => setData('employee_id', e.target.value)}
+                                                placeholder={t('Enter Employee Id')}
+                                                disabled
+                                                className="bg-gray-50"
+                                            />
+                                            <InputError message={errors.employee_id} />
+                                        </div>
+
+                                        <div>
+                                            <Label required>{t('Date Of Birth')}</Label>
+                                            <DatePicker
+                                                value={data.date_of_birth}
+                                                onChange={(date) => setData('date_of_birth', date)}
+                                                placeholder={t('Select Date Of Birth')}
+                                                required
+                                            />
+                                            <InputError message={errors.date_of_birth} />
+                                        </div>
+
+                                        <div>
+                                            <Label>{t('Gender')}</Label>
+                                            <RadioGroup value={data.gender || 'Male'} onValueChange={(value) => setData('gender', value)} className="flex gap-4 mt-2">
+                                                <div className="flex items-center gap-1">
+                                                    <RadioGroupItem value="Male" id="gender_male" />
+                                                    <Label htmlFor="gender_male" className="cursor-pointer text-sm">{t('Male')}</Label>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <RadioGroupItem value="Female" id="gender_female" />
+                                                    <Label htmlFor="gender_female" className="cursor-pointer text-sm">{t('Female')}</Label>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <RadioGroupItem value="Other" id="gender_other" />
+                                                    <Label htmlFor="gender_other" className="cursor-pointer text-sm">{t('Other')}</Label>
+                                                </div>
+                                            </RadioGroup>
+                                            <InputError message={errors.gender} />
+                                        </div>
+
+                                        {biometricFields.map((field) => (
+                                            <div key={field.id}>
+                                                {field.component}
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div>
-                                        <Label>{t('Gender')}</Label>
-                                        <RadioGroup value={data.gender || 'Male'} onValueChange={(value) => setData('gender', value)} className="flex gap-6 mt-2">
-                                            <div className="flex items-center space-x-2">
-                                                <RadioGroupItem value="Male" id="gender_male" />
-                                                <Label htmlFor="gender_male" className="cursor-pointer">{t('Male')}</Label>
-                                            </div>
-                                            <div className="flex items-center space-x-2">
-                                                <RadioGroupItem value="Female" id="gender_female" />
-                                                <Label htmlFor="gender_female" className="cursor-pointer">{t('Female')}</Label>
-                                            </div>
-                                            <div className="flex items-center space-x-2">
-                                                <RadioGroupItem value="Other" id="gender_other" />
-                                                <Label htmlFor="gender_other" className="cursor-pointer">{t('Other')}</Label>
-                                            </div>
-                                        </RadioGroup>
-                                        <InputError message={errors.gender} />
-                                    </div>
-                                    {biometricFields.map((field) => (
-                                        <div key={field.id}>
-                                            {field.component}
+                                {/* Employment */}
+                                <div>
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <Briefcase size={18} className="text-gray-600 dark:text-gray-400" />{t('Employment Information')}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                        <NewUserFields data={data} setData={setData} errors={errors} withPassword={false} className="md:col-span-2 space-y-4" />
+                                        <div>
+                                            <Label htmlFor="shift_id" required>{t('Shift')}</Label>
+                                            <Select value={data.shift_id?.toString() || ''} onValueChange={(value) => setData('shift_id', value)} required>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder={t('Select Shift')} />
+                                                </SelectTrigger>
+                                                <SelectContent searchable={true}>
+                                                    {shifts?.map((item: any) => (
+                                                        <SelectItem key={item.id} value={item.id.toString()}>{item.shift_name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.shift_id} />
                                         </div>
-                                    ))}
+
+                                        <div>
+                                            <Label required>{t('Date Of Joining')}</Label>
+                                            <DatePicker
+                                                value={data.date_of_joining}
+                                                onChange={(date) => setData('date_of_joining', date)}
+                                                placeholder={t('Select Date Of Joining')}
+                                                required
+                                            />
+                                            <InputError message={errors.date_of_joining} />
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="employment_type" required>{t('Employment Type')}</Label>
+                                            <Select value={data.employment_type || 'Full Time'} onValueChange={(value) => setData('employment_type', value)} required>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder={t('Select Employment Type')} />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="Full Time">{t('Full Time')}</SelectItem>
+                                                    <SelectItem value="Part Time">{t('Part Time')}</SelectItem>
+                                                    <SelectItem value="Temporary">{t('Temporary')}</SelectItem>
+                                                    <SelectItem value="Contract">{t('Contract')}</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.employment_type} />
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="branch_id" required>{t('Branch')}</Label>
+                                            <Select
+                                                value={data.branch_id?.toString() || ''}
+                                                onValueChange={(value) => setData('branch_id', value)}
+                                                required
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder={t('Select Branch')} />
+                                                </SelectTrigger>
+                                                <SelectContent searchable={true}>
+                                                    {filteredBranches?.map((item: any) => (
+                                                        <SelectItem key={item.id} value={item.id.toString()}>{item.branch_name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.branch_id} />
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="department_id" required>{t('Department')}</Label>
+                                            <Select
+                                                value={data.department_id?.toString() || ''}
+                                                onValueChange={(value) => setData('department_id', value)}
+                                                disabled={!data.branch_id}
+                                                required
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder={data.branch_id ? t('Select Department') : t('Select Branch first')} />
+                                                </SelectTrigger>
+                                                <SelectContent searchable={true}>
+                                                    {filteredDepartments?.map((item: any) => (
+                                                        <SelectItem key={item.id} value={item.id.toString()}>{item.department_name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.department_id} />
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="designation_id" required>{t('Designation')}</Label>
+                                            <Select
+                                                value={data.designation_id?.toString() || ''}
+                                                onValueChange={(value) => setData('designation_id', value)}
+                                                disabled={!data.department_id}
+                                                required
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder={data.department_id ? t('Select Designation') : t('Select Department first')} />
+                                                </SelectTrigger>
+                                                <SelectContent searchable={true}>
+                                                    {filteredDesignations?.map((item: any) => (
+                                                        <SelectItem key={item.id} value={item.id.toString()}>{item.designation_name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.designation_id} />
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="flex justify-end">
-                                    <Button
-                                        type="button"
-                                        onClick={() => setActiveTab('employment')}
-                                        disabled={!validatePersonalTab()}
-                                    >
+                                    <Button type="button" onClick={() => setActiveTab('contact')} disabled={!validateBasicTab()}>
                                         {t('Next')}
                                     </Button>
                                 </div>
                             </TabsContent>
 
-                            <TabsContent value="employment" className="space-y-6 mt-6">
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            {/* ── TAB 2: Contact & Banking ── */}
+                            <TabsContent value="contact" className="space-y-8 mt-6">
 
-                                    <div>
-                                        <Label htmlFor="shift_id" required>{t('Shift')}</Label>
-                                        <Select value={data.shift_id?.toString() || ''} onValueChange={(value) => setData('shift_id', value)} required>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder={t('Select Shift')} />
-                                            </SelectTrigger>
-                                            <SelectContent searchable={true}>
-                                                {shifts?.map((item: any) => (
-                                                    <SelectItem key={item.id} value={item.id.toString()}>
-                                                        {item.shift_name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError message={errors.shift_id} />
-                                    </div>
-
-
-
-                                    <div>
-                                        <Label required>{t('Date Of Joining')}</Label>
-                                        <DatePicker
-                                            value={data.date_of_joining}
-                                            onChange={(date) => setData('date_of_joining', date)}
-                                            placeholder={t('Select Date Of Joining')}
-                                            required
-                                        />
-                                        <InputError message={errors.date_of_joining} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="employment_type" required>{t('Employment Type')}</Label>
-                                        <Select value={data.employment_type || 'Full Time'} onValueChange={(value) => setData('employment_type', value)} required>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder={t('Select Employment Type')} />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Full Time">{t('Full Time')}</SelectItem>
-                                                <SelectItem value="Part Time">{t('Part Time')}</SelectItem>
-                                                <SelectItem value="Temporary">{t('Temporary')}</SelectItem>
-                                                <SelectItem value="Contract">{t('Contract')}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError message={errors.employment_type} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="branch_id" required>{t('Branch')}</Label>
-                                        <Select
-                                            value={data.branch_id?.toString() || ''}
-                                            onValueChange={(value) => setData('branch_id', value)}
-
-                                            required
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder={t('Select Branch')} />
-                                            </SelectTrigger>
-                                            <SelectContent searchable={true}>
-                                                {filteredBranches?.map((item: any) => (
-                                                    <SelectItem key={item.id} value={item.id.toString()}>
-                                                        {item.branch_name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError message={errors.branch_id} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="department_id" required>{t('Department')}</Label>
-                                        <Select
-                                            value={data.department_id?.toString() || ''}
-                                            onValueChange={(value) => setData('department_id', value)}
-                                            disabled={!data.branch_id}
-                                            required
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder={data.branch_id ? t('Select Department') : t('Select Branch first')} />
-                                            </SelectTrigger>
-                                            <SelectContent searchable={true}>
-                                                {filteredDepartments?.map((item: any) => (
-                                                    <SelectItem key={item.id} value={item.id.toString()}>
-                                                        {item.department_name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError message={errors.department_id} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="designation_id" required>{t('Designation')}</Label>
-                                        <Select
-                                            value={data.designation_id?.toString() || ''}
-                                            onValueChange={(value) => setData('designation_id', value)}
-                                            disabled={!data.department_id}
-                                            required
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder={data.department_id ? t('Select Designation') : t('Select Department first')} />
-                                            </SelectTrigger>
-                                            <SelectContent searchable={true}>
-                                                {filteredDesignations?.map((item: any) => (
-                                                    <SelectItem key={item.id} value={item.id.toString()}>
-                                                        {item.designation_name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError message={errors.designation_id} />
-                                    </div>
-                                </div>
-
-                                <div className="flex justify-between">
-                                    <Button type="button" variant="outline" onClick={() => setActiveTab('personal')}>
-                                        {t('Previous')}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setActiveTab('contact')}
-                                        disabled={!validateEmploymentTab()}
-                                    >
-                                        {t('Next')}
-                                    </Button>
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value="contact" className="space-y-6 mt-6">
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div>
-                                        <Label htmlFor="address_line_1">{t('Address Line 1')}</Label>
-                                        <Input
-                                            id="address_line_1"
-                                            type="text"
-                                            value={data.address_line_1}
-                                            onChange={(e) => setData('address_line_1', e.target.value)}
-                                            placeholder={t('Enter Address Line 1')}
-                                            required
-                                        />
-                                        <InputError message={errors.address_line_1} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="address_line_2">{t('Address Line 2')}</Label>
-                                        <Input
-                                            id="address_line_2"
-                                            type="text"
-                                            value={data.address_line_2}
-                                            onChange={(e) => setData('address_line_2', e.target.value)}
-                                            placeholder={t('Enter Address Line 2')}
-                                        />
-                                        <InputError message={errors.address_line_2} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="city">{t('City')}</Label>
-                                        <Input
-                                            id="city"
-                                            type="text"
-                                            value={data.city}
-                                            onChange={(e) => setData('city', e.target.value)}
-                                            placeholder={t('Enter City')}
-                                            required
-                                        />
-                                        <InputError message={errors.city} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="state">{t('State')}</Label>
-                                        <Input
-                                            id="state"
-                                            type="text"
-                                            value={data.state}
-                                            onChange={(e) => setData('state', e.target.value)}
-                                            placeholder={t('Enter State')}
-                                            required
-                                        />
-                                        <InputError message={errors.state} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="country">{t('Country')}</Label>
-                                        <Input
-                                            id="country"
-                                            type="text"
-                                            value={data.country}
-                                            onChange={(e) => setData('country', e.target.value)}
-                                            placeholder={t('Enter Country')}
-                                            required
-                                        />
-                                        <InputError message={errors.country} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="postal_code">{t('Postal Code')}</Label>
-                                        <Input
-                                            id="postal_code"
-                                            type="text"
-                                            value={data.postal_code}
-                                            onChange={(e) => setData('postal_code', e.target.value)}
-                                            placeholder={t('Enter Postal Code')}
-                                            required
-                                        />
-                                        <InputError message={errors.postal_code} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="emergency_contact_name">{t('Emergency Contact Name')}</Label>
-                                        <Input
-                                            id="emergency_contact_name"
-                                            type="text"
-                                            value={data.emergency_contact_name}
-                                            onChange={(e) => setData('emergency_contact_name', e.target.value)}
-                                            placeholder={t('Enter Emergency Contact Name')}
-                                            required
-                                        />
-                                        <InputError message={errors.emergency_contact_name} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="emergency_contact_relationship">{t('Emergency Contact Relationship')}</Label>
-                                        <Input
-                                            id="emergency_contact_relationship"
-                                            type="text"
-                                            value={data.emergency_contact_relationship}
-                                            onChange={(e) => setData('emergency_contact_relationship', e.target.value)}
-                                            placeholder={t('Enter Emergency Contact Relationship')}
-                                            required
-                                        />
-                                        <InputError message={errors.emergency_contact_relationship} />
-                                    </div>
-                                </div>
-
+                                {/* Contact */}
                                 <div>
-                                    <PhoneInputComponent
-                                        label={t('Emergency Contact Number')}
-                                        value={data.emergency_contact_number}
-                                        onChange={(value) => setData('emergency_contact_number', value || '')}
-                                        error={errors.emergency_contact_number}
-                                        required
-                                    />
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <MapPin size={18} className="text-gray-600 dark:text-gray-400" />{t('Contact Information')}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                        <div>
+                                            <Label htmlFor="address_line_1">{t('Address Line 1')}</Label>
+                                            <Input id="address_line_1" type="text" value={data.address_line_1} onChange={(e) => setData('address_line_1', e.target.value)} placeholder={t('Enter Address Line 1')} required />
+                                            <InputError message={errors.address_line_1} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="address_line_2">{t('Address Line 2')}</Label>
+                                            <Input id="address_line_2" type="text" value={data.address_line_2} onChange={(e) => setData('address_line_2', e.target.value)} placeholder={t('Enter Address Line 2')} />
+                                            <InputError message={errors.address_line_2} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="city">{t('City')}</Label>
+                                            <Input id="city" type="text" value={data.city} onChange={(e) => setData('city', e.target.value)} placeholder={t('Enter City')} required />
+                                            <InputError message={errors.city} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="state">{t('State')}</Label>
+                                            <Input id="state" type="text" value={data.state} onChange={(e) => setData('state', e.target.value)} placeholder={t('Enter State')} required />
+                                            <InputError message={errors.state} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="country">{t('Country')}</Label>
+                                            <Input id="country" type="text" value={data.country} onChange={(e) => setData('country', e.target.value)} placeholder={t('Enter Country')} required />
+                                            <InputError message={errors.country} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="postal_code">{t('Postal Code')}</Label>
+                                            <Input id="postal_code" type="text" value={data.postal_code} onChange={(e) => setData('postal_code', e.target.value)} placeholder={t('Enter Postal Code')} required />
+                                            <InputError message={errors.postal_code} />
+                                        </div>
+                                    </div>
+
+                                    {/* Emergency Contact */}
+                                    <div className="mt-6 pt-6 border-t dark:border-zinc-700">
+                                        <h4 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                            <Heart size={18} className="text-gray-600 dark:text-gray-400" />{t('Emergency Contact')}
+                                        </h4>
+                                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                                            <div>
+                                                <Label htmlFor="emergency_contact_name">{t('Name')}</Label>
+                                                <Input id="emergency_contact_name" type="text" value={data.emergency_contact_name} onChange={(e) => setData('emergency_contact_name', e.target.value)} placeholder={t('Enter Name')} required />
+                                                <InputError message={errors.emergency_contact_name} />
+                                            </div>
+                                            <div>
+                                                <Label htmlFor="emergency_contact_relationship">{t('Relationship')}</Label>
+                                                <Input id="emergency_contact_relationship" type="text" value={data.emergency_contact_relationship} onChange={(e) => setData('emergency_contact_relationship', e.target.value)} placeholder={t('Enter Relationship')} required />
+                                                <InputError message={errors.emergency_contact_relationship} />
+                                            </div>
+                                            <div>
+                                                <PhoneInputComponent
+                                                    label={t('Phone Number')}
+                                                    value={data.emergency_contact_number}
+                                                    onChange={(value) => setData('emergency_contact_number', value || '')}
+                                                    error={errors.emergency_contact_number}
+                                                    required
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Banking */}
+                                <div>
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <Banknote size={18} className="text-gray-600 dark:text-gray-400" />{t('Banking Information')}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                        <div>
+                                            <Label htmlFor="bank_name">{t('Bank Name')}</Label>
+                                            <Input id="bank_name" type="text" value={data.bank_name} onChange={(e) => setData('bank_name', e.target.value)} placeholder={t('Enter Bank Name')} required />
+                                            <InputError message={errors.bank_name} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="account_holder_name">{t('Account Holder Name')}</Label>
+                                            <Input id="account_holder_name" type="text" value={data.account_holder_name} onChange={(e) => setData('account_holder_name', e.target.value)} placeholder={t('Enter Account Holder Name')} required />
+                                            <InputError message={errors.account_holder_name} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="account_number">{t('Account Number')}</Label>
+                                            <Input id="account_number" type="text" value={data.account_number} onChange={(e) => setData('account_number', e.target.value)} placeholder={t('Enter Account Number')} required />
+                                            <InputError message={errors.account_number} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="bank_identifier_code">{t('Bank Identifier Code')}</Label>
+                                            <Input id="bank_identifier_code" type="text" value={data.bank_identifier_code} onChange={(e) => setData('bank_identifier_code', e.target.value)} placeholder={t('Enter Bank Identifier Code')} required />
+                                            <InputError message={errors.bank_identifier_code} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="bank_branch">{t('Bank Branch')}</Label>
+                                            <Input id="bank_branch" type="text" value={data.bank_branch} onChange={(e) => setData('bank_branch', e.target.value)} placeholder={t('Enter Bank Branch')} required />
+                                            <InputError message={errors.bank_branch} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="tax_payer_id">{t('Tax Payer Id')}</Label>
+                                            <Input id="tax_payer_id" type="text" value={data.tax_payer_id} onChange={(e) => setData('tax_payer_id', e.target.value)} placeholder={t('Enter Tax Payer Id')} />
+                                            <InputError message={errors.tax_payer_id} />
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="flex justify-between">
-                                    <Button type="button" variant="outline" onClick={() => setActiveTab('employment')}>
+                                    <Button type="button" variant="outline" onClick={() => setActiveTab('basic')}>
                                         {t('Previous')}
                                     </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setActiveTab('banking')}
-                                        disabled={!validateContactTab()}
-                                    >
+                                    <Button type="button" onClick={() => setActiveTab('hours')} disabled={!validateContactTab()}>
                                         {t('Next')}
                                     </Button>
                                 </div>
                             </TabsContent>
 
-                            <TabsContent value="banking" className="space-y-6 mt-6">
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                    <div>
-                                        <Label htmlFor="bank_name">{t('Bank Name')}</Label>
-                                        <Input
-                                            id="bank_name"
-                                            type="text"
-                                            value={data.bank_name}
-                                            onChange={(e) => setData('bank_name', e.target.value)}
-                                            placeholder={t('Enter Bank Name')}
-                                            required
-                                        />
-                                        <InputError message={errors.bank_name} />
-                                    </div>
+                            {/* ── TAB 3: Hours & Docs ── */}
+                            <TabsContent value="hours" className="space-y-8 mt-6">
 
-                                    <div>
-                                        <Label htmlFor="account_holder_name">{t('Account Holder Name')}</Label>
-                                        <Input
-                                            id="account_holder_name"
-                                            type="text"
-                                            value={data.account_holder_name}
-                                            onChange={(e) => setData('account_holder_name', e.target.value)}
-                                            placeholder={t('Enter Account Holder Name')}
-                                            required
-                                        />
-                                        <InputError message={errors.account_holder_name} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="account_number">{t('Account Number')}</Label>
-                                        <Input
-                                            id="account_number"
-                                            type="text"
-                                            value={data.account_number}
-                                            onChange={(e) => setData('account_number', e.target.value)}
-                                            placeholder={t('Enter Account Number')}
-                                            required
-                                        />
-                                        <InputError message={errors.account_number} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="bank_identifier_code">{t('Bank Identifier Code')}</Label>
-                                        <Input
-                                            id="bank_identifier_code"
-                                            type="text"
-                                            value={data.bank_identifier_code}
-                                            onChange={(e) => setData('bank_identifier_code', e.target.value)}
-                                            placeholder={t('Enter Bank Identifier Code')}
-                                            required
-                                        />
-                                        <InputError message={errors.bank_identifier_code} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="bank_branch">{t('Bank Branch')}</Label>
-                                        <Input
-                                            id="bank_branch"
-                                            type="text"
-                                            value={data.bank_branch}
-                                            onChange={(e) => setData('bank_branch', e.target.value)}
-                                            placeholder={t('Enter Bank Branch')}
-                                            required
-                                        />
-                                        <InputError message={errors.bank_branch} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="tax_payer_id">{t('Tax Payer Id')}</Label>
-                                        <Input
-                                            id="tax_payer_id"
-                                            type="text"
-                                            value={data.tax_payer_id}
-                                            onChange={(e) => setData('tax_payer_id', e.target.value)}
-                                            placeholder={t('Enter Tax Payer Id')}
-                                        />
-                                        <InputError message={errors.tax_payer_id} />
+                                {/* Hours & Rates */}
+                                <div>
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <Clock size={18} className="text-gray-600 dark:text-gray-400" />{t('Hours & Rates')}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                                        <div>
+                                            <Label htmlFor="basic_salary" required>{t('Basic Salary')}</Label>
+                                            <Input id="basic_salary" type="number" step="0.01" min="0" value={data.basic_salary} onChange={(e) => setData('basic_salary', e.target.value)} placeholder={t('Enter Basic Salary')} required />
+                                            <InputError message={errors.basic_salary} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="hours_per_day" required>{t('Hours Per Day')}</Label>
+                                            <Input id="hours_per_day" type="number" step="0.01" min="0" max="24" value={data.hours_per_day} onChange={(e) => setData('hours_per_day', e.target.value)} placeholder={t('Enter Hours Per Day')} required />
+                                            <InputError message={errors.hours_per_day} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="days_per_week" required>{t('Days Per Week')}</Label>
+                                            <Input id="days_per_week" type="number" step="0.01" min="0" max="7" value={data.days_per_week} onChange={(e) => setData('days_per_week', e.target.value)} placeholder={t('Enter Days Per Week')} required />
+                                            <InputError message={errors.days_per_week} />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="rate_per_hour" required>{t('Rate Per Hour')}</Label>
+                                            <Input id="rate_per_hour" type="number" step="0.01" min="0" value={data.rate_per_hour} onChange={(e) => setData('rate_per_hour', e.target.value)} placeholder={t('Enter Rate Per Hour')} required />
+                                            <InputError message={errors.rate_per_hour} />
+                                        </div>
                                     </div>
                                 </div>
+
+                                {/* Existing Documents */}
+                                <div>
+                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <FileText size={18} className="text-gray-600 dark:text-gray-400" />{t('Employee Documents')}
+                                    </h3>
+
+                                    {existingDocuments?.length > 0 ? (
+                                        <div className="space-y-3 mb-6">
+                                            <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">{t('Existing Documents')}</h4>
+                                            {existingDocuments.map((doc: any) => (
+                                                <Card key={doc.id} className="p-4">
+                                                    <div className="flex justify-between items-center">
+                                                        <div>
+                                                            <p className="font-medium">{doc.document_name}</p>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                {doc.file_path.split('/').pop()}
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex gap-1">
+                                                            <TooltipProvider>
+                                                                <Tooltip delayDuration={0}>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            asChild
+                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                                                                        >
+                                                                            <a href={getImagePath(doc.file_path)} target="_blank" rel="noopener noreferrer">
+                                                                                <Eye className="h-4 w-4" />
+                                                                            </a>
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent><p>{t('View')}</p></TooltipContent>
+                                                                </Tooltip>
+                                                                <Tooltip delayDuration={0}>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => openDeleteDialog([employee.id, doc.id])}
+                                                                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                                                        >
+                                                                            <Trash2 className="h-4 w-4" />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent><p>{t('Delete')}</p></TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+                                                        </div>
+                                                    </div>
+                                                </Card>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-4 text-muted-foreground mb-4">
+                                            {t('No existing documents.')}
+                                        </div>
+                                    )}
+
+                                    {/* Add New Documents */}
+                                    <div className="pt-4 border-t dark:border-zinc-700">
+                                        <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide mb-4">{t('Add New Documents')}</h4>
+                                        <Repeater
+                                            fields={[
+                                                {
+                                                    name: "document_type_id",
+                                                    label: t("Document Type"),
+                                                    type: "select",
+                                                    placeholder: t("Select Document Type"),
+                                                    required: true,
+                                                    layout: { colSpan: 6 },
+                                                    options: documentTypes?.map((type: any) => ({
+                                                        value: type.id.toString(),
+                                                        label: type.is_required ? (
+                                                            <span>{type.document_name} <span className="text-red-500">*</span></span>
+                                                        ) : type.document_name
+                                                    })) || []
+                                                },
+                                                {
+                                                    name: "file",
+                                                    label: t("Document File"),
+                                                    type: "file",
+                                                    required: true,
+                                                    layout: { colSpan: 6 },
+                                                    accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+                                                }
+                                            ]}
+                                            value={data.documents.map((document, index) => ({
+                                                id: `document-${index}`,
+                                                document_type_id: document.document_type_id || "",
+                                                file: document.file || null
+                                            }))}
+                                            onChange={(items) => {
+                                                const documents = items.map(({ id, ...item }) => item);
+                                                setData("documents", documents);
+                                            }}
+                                            layout={{ type: "grid", columns: 12 }}
+                                            addButtonText={t("Add Document")}
+                                            deleteTooltipText={t("Remove")}
+                                            minItems={0}
+                                            showDefault={false}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Custom Fields */}
+                                {customFields.length > 0 && (
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        {customFields.map((field) => (
+                                            <div key={field.id}>{field.component}</div>
+                                        ))}
+                                    </div>
+                                )}
 
                                 <div className="flex justify-between">
                                     <Button type="button" variant="outline" onClick={() => setActiveTab('contact')}>
-                                        {t('Previous')}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setActiveTab('hours')}
-                                        disabled={!validateBankingTab()}
-                                    >
-                                        {t('Next')}
-                                    </Button>
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value="hours" className="space-y-6 mt-6">
-                                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-                                    <div>
-                                        <Label htmlFor="basic_salary" required>{t('Basic Salary')}</Label>
-                                        <Input
-                                            id="basic_salary"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            value={data.basic_salary}
-                                            onChange={(e) => setData('basic_salary', e.target.value)}
-                                            placeholder={t('Enter Basic Salary')}
-                                            required
-                                        />
-                                        <InputError message={errors.basic_salary} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="hours_per_day" required>{t('Hours Per Day')}</Label>
-                                        <Input
-                                            id="hours_per_day"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max="24"
-                                            value={data.hours_per_day}
-                                            onChange={(e) => setData('hours_per_day', e.target.value)}
-                                            placeholder={t('Enter Hours Per Day')}
-                                            required
-                                        />
-                                        <InputError message={errors.hours_per_day} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="days_per_week" required>{t('Days Per Week')}</Label>
-                                        <Input
-                                            id="days_per_week"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max="7"
-                                            value={data.days_per_week}
-                                            onChange={(e) => setData('days_per_week', e.target.value)}
-                                            placeholder={t('Enter Days Per Week')}
-                                            required
-                                        />
-                                        <InputError message={errors.days_per_week} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="rate_per_hour" required>{t('Rate Per Hour')}</Label>
-                                        <Input
-                                            id="rate_per_hour"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            value={data.rate_per_hour}
-                                            onChange={(e) => setData('rate_per_hour', e.target.value)}
-                                            placeholder={t('Enter Rate Per Hour')}
-                                            required
-                                        />
-                                        <InputError message={errors.rate_per_hour} />
-                                    </div>
-                                </div>
-
-                                <div className="flex justify-between">
-                                    <Button type="button" variant="outline" onClick={() => setActiveTab('banking')}>
-                                        {t('Previous')}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setActiveTab('documents')}
-                                        disabled={!validateHoursTab()}
-                                    >
-                                        {t('Next')}
-                                    </Button>
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value="documents" className="space-y-6 mt-6">
-                                <div className="flex justify-between items-center mb-6">
-                                    <h3 className="text-lg font-medium">{t('Employee Documents')}</h3>
-                                </div>
-
-                                {existingDocuments?.length > 0 ? (
-                                    <div className="space-y-4">
-                                        <h4 className="text-md font-medium">{t('Existing Documents')}</h4>
-                                        {existingDocuments.map((doc: any) => (
-                                            <Card key={doc.id} className="p-4">
-                                                <div className="flex justify-between items-center">
-                                                    <div>
-                                                        <p className="font-medium">{doc.document_name}</p>
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {doc.file_path.split('/').pop()}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex gap-1">
-                                                        <TooltipProvider>
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        asChild
-                                                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
-                                                                    >
-                                                                        <a
-                                                                            href={getImagePath(doc.file_path)}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                        >
-                                                                            <Eye className="h-4 w-4" />
-                                                                        </a>
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => openDeleteDialog([employee.id, doc.id])}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Delete')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                    </div>
-                                                </div>
-                                            </Card>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-4 text-muted-foreground">
-                                        {t('No existing documents.')}
-                                    </div>
-                                )}
-
-                                <div className="space-y-6">
-                                    <h4 className="text-md font-medium">{t('Add New Documents')}</h4>
-                                    <Repeater
-                                        fields={[
-                                            {
-                                                name: "document_type_id",
-                                                label: t("Document Type"),
-                                                type: "select",
-                                                placeholder: t("Select Document Type"),
-                                                required: true,
-                                                layout: { colSpan: 6 },
-                                                options: documentTypes?.map((type: any) => ({
-                                                    value: type.id.toString(),
-                                                    label: type.is_required ? (
-                                                        <span>
-                                                            {type.document_name} <span className="text-red-500">*</span>
-                                                        </span>
-                                                    ) : type.document_name
-                                                })) || []
-                                            },
-                                            {
-                                                name: "file",
-                                                label: t("Document File"),
-                                                type: "file",
-                                                required: true,
-                                                layout: { colSpan: 6 },
-                                                accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
-                                            }
-                                        ]}
-                                        value={data.documents.map((document, index) => ({
-                                            id: `document-${index}`,
-                                            document_type_id: document.document_type_id || "",
-                                            file: document.file || null
-                                        }))}
-                                        onChange={(items) => {
-                                            const documents = items.map(({ id, ...item }) => item);
-                                            setData("documents", documents);
-                                        }}
-                                        layout={{
-                                            type: "grid",
-                                            columns: 12,
-                                        }}
-                                        addButtonText={t("Add Document")}
-                                        deleteTooltipText={t("Remove")}
-                                        minItems={0}
-                                        showDefault={false}
-                                    />
-                                </div>
-
-                                {customFields.length > 0 && (
-                                    <div className="space-y-4">
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                            {customFields.map((field) => (
-                                                <div key={field.id}>
-                                                    {field.component}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="flex justify-between">
-                                    <Button type="button" variant="outline" onClick={() => setActiveTab('hours')}>
                                         {t('Previous')}
                                     </Button>
                                     <div className="flex gap-2">
                                         <Button type="button" variant="outline" onClick={() => window.history.back()}>
                                             {t('Cancel')}
                                         </Button>
-                                        <Button type="submit" disabled={processing}>
-                                            {processing ? t('Updating...') : t('Update')}
+                                        <Button type="submit" disabled={processing || isSubmitting}>
+                                            {processing || isSubmitting ? t('Updating...') : t('Update')}
                                         </Button>
                                     </div>
                                 </div>

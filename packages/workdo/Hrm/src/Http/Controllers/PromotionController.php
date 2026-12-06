@@ -24,7 +24,7 @@ class PromotionController extends Controller
     {
         if (Auth::user()->can('manage-promotions')) {
             $promotions = Promotion::with([
-                'employee:id,name',
+                'employee:id,name,avatar',
                 'previousBranch:id,branch_name',
                 'previousDepartment:id,department_name',
                 'previousDesignation:id,designation_name',
@@ -52,7 +52,7 @@ class PromotionController extends Controller
                 ->when(request('status'), fn($q) => $q->where('status', request('status')))
 
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->paginate(in_array((int) request('per_page'), [12, 16, 32, 64]) ? (int) request('per_page') : 8)
                 ->withQueryString();
 
             return Inertia::render('Hrm/Promotions/Index', [
@@ -85,7 +85,23 @@ class PromotionController extends Controller
             $promotion->current_designation_id = $validated['current_designation_id'];
             $promotion->effective_date = $validated['effective_date'];
             $promotion->reason = $validated['reason'];
-            $promotion->document = basename($validated['document']);
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'promotions');
+                if($upload['flag'] == 1)
+                {
+                    $promotion->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $promotion->creator_id = Auth::id();
             $promotion->created_by = creatorId();
@@ -123,10 +139,29 @@ class PromotionController extends Controller
             $promotion->current_designation_id = $validated['current_designation_id'];
             $promotion->effective_date = $validated['effective_date'];
             $promotion->reason = $validated['reason'];
-            $promotion->document = basename($validated['document']); 
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'promotions');
+                if($upload['flag'] == 1)
+                {
+                    if($promotion->document){
+                        delete_file($promotion->document);
+                    }
+                    
+                    $promotion->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $promotion->save();
-
 
             // Update employee table with new position
             if ($employee) {
@@ -146,6 +181,11 @@ class PromotionController extends Controller
     {
         if (Auth::user()->can('delete-promotions')) {
             DestroyPromotion::dispatch($promotion);
+            
+            if($promotion->document){
+                delete_file($promotion->document);
+            }
+            
             $promotion->delete();
 
             return redirect()->back()->with('success', __('The promotion has been deleted.'));
@@ -185,11 +225,7 @@ class PromotionController extends Controller
                         ->with('error', $message['error']);
                 }
             }
-
-            if ($validated['status'] === 'approved') {
-                $promotion->approved_by = Auth::id();
-            }
-
+            $promotion->approved_by = Auth::id();  
             $promotion->save();
 
             return redirect()->back()->with('success', __('The promotion status has been updated successfully.'));
@@ -198,7 +234,7 @@ class PromotionController extends Controller
         }
     }
 
-    private function getFilteredEmployees()
+   private function getFilteredEmployees()
     {
         $employeeQuery = Employee::where('created_by', creatorId());
 

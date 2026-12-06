@@ -96,7 +96,7 @@ export default function Create({ onSuccess }: { onSuccess: () => void }) {
                                 ))}
                             </SelectContent>
                         </Select>
-                        {categories.length === 0 && auth.user?.permissions?.includes('create-helpdesk-categories') && (
+                        {auth.user?.permissions?.includes('create-helpdesk-categories') && (
                             <p className="text-xs text-gray-500 mb-1">
                                 {t('Create category here.')} <button onClick={() => router.get(route('helpdesk-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
                             </p>

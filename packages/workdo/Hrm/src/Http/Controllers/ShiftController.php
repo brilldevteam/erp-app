@@ -18,7 +18,9 @@ class ShiftController extends Controller
     public function index()
     {
         if (Auth::user()->can('manage-shifts')) {
-            $shifts = Shift::query()    
+            $shifts = Shift::query()
+                ->with(['employees.user:id,name,email,avatar', 'employees.designation:id,designation_name', 'employees.department:id,department_name'])
+                ->withCount('employees')
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-shifts')) {
                         $q->where('created_by', creatorId());

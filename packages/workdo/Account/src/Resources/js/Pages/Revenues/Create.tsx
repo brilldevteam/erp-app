@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -57,6 +57,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
         reference_number: '',
     });
 
+    // Calendar sync fields
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Revenue');
+
     // AI hooks for description field
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'account', 'revenue');
 
@@ -106,6 +109,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.category_id} />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {t('Create category here.')} <button type="button" onClick={() => router.get(route('account.revenue-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                                </p>
                             </div>
 
                             <div>
@@ -140,6 +146,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.chart_of_account_id} />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {t('Create chart of account here.')} <button type="button" onClick={() => router.get(route('account.chart-of-accounts.index'))} className="text-blue-600 hover:underline">{t('Create chart of account')}</button>
+                                </p>
                             </div>
 
                             <div>
@@ -183,6 +192,13 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                             />
                             <InputError message={errors.description} />
                         </div>
+
+                        {/* Calendar Sync Fields */}
+                        {calendarFields.map((field) => (
+                            <div key={field.id}>
+                                {field.component}
+                            </div>
+                        ))}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

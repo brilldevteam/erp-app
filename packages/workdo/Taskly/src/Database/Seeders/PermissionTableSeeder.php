@@ -38,6 +38,7 @@ class PermissionTableSeeder extends Seeder
 
             ['name' => 'manage-project-milestone', 'module' => 'project-milestone', 'label' => 'Manage Project Milestone'],
             ['name' => 'create-project-milestone', 'module' => 'project-milestone', 'label' => 'Create Project Milestone'],
+            ['name' => 'view-project-milestone', 'module' => 'project-milestone', 'label' => 'View Project Milestone'],
             ['name' => 'edit-project-milestone', 'module' => 'project-milestone', 'label' => 'Edit Project Milestone'],
             ['name' => 'delete-project-milestone', 'module' => 'project-milestone', 'label' => 'Delete Project Milestone'],
 
@@ -81,6 +82,16 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'create-bug-stages', 'module' => 'bug-stages', 'label' => 'Create Bug Stages'],
             ['name' => 'edit-bug-stages', 'module' => 'bug-stages', 'label' => 'Edit Bug Stages'],
             ['name' => 'delete-bug-stages', 'module' => 'bug-stages', 'label' => 'Delete Bug Stages'],
+
+            ['name' => 'manage-project-payments', 'module' => 'project-payment', 'label' => 'Manage Project Payment'],
+            ['name' => 'manage-any-project-payments', 'module' => 'project-payment', 'label' => 'Manage All Project Payment'],
+            ['name' => 'manage-own-project-payments', 'module' => 'project-payment', 'label' => 'Manage Own Project Payment'],
+            ['name' => 'create-project-payments', 'module' => 'project-payment', 'label' => 'Create Project Payment'],
+            ['name' => 'view-project-payments', 'module' => 'project-payment', 'label' => 'View Project Payment'],
+            ['name' => 'edit-project-payments', 'module' => 'project-payment', 'label' => 'Edit Project Payment'],
+            ['name' => 'delete-project-payments', 'module' => 'project-payment', 'label' => 'Delete Project Payment'],
+            ['name' => 'post-project-payments', 'module' => 'project-payment', 'label' => 'Post Project Payment'],
+            ['name' => 'print-project-payments', 'module' => 'project-payment', 'label' => 'Print Project Payment'],
 
         ];
 

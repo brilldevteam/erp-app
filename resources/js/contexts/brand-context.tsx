@@ -2,6 +2,8 @@ import React, { createContext, useContext, ReactNode, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import { getImagePath } from '@/utils/helpers';
 
+export const brandFontFamilies = ['System', 'Figtree', 'Inter', 'Roboto', 'Poppins', 'Nunito', 'Arial'] as const;
+
 interface BrandSettings {
   logo_dark?: string;
   logo_light?: string;
@@ -10,10 +12,11 @@ interface BrandSettings {
   footerText?: string;
   sidebarVariant?: string;
   sidebarStyle?: string;
-  layoutDirection?: string;
   themeMode?: string;
   themeColor?: string;
   customColor?: string;
+  layoutDirection?: string;
+  fontFamily?: string;
 }
 
 interface BrandContextType {
@@ -39,6 +42,19 @@ export function BrandProvider({ children }: { children: ReactNode }) {
         globalSettings = adminAllSetting ;
     }
 
+  // Use user-level layout direction from auth, or detect from HTML lang attribute for guest users
+  const layoutDirection = React.useMemo(() => {
+    // If user is logged in, use their preference
+    if (auth?.layout_direction) {
+      return auth.layout_direction;
+    }
+    
+    // For guest users (login page), detect from HTML lang attribute
+    const htmlLang = document.documentElement.lang || 'en';
+    const rtlLanguages = ['ar', 'he', 'ur', 'fa', 'ps', 'yi'];
+    return rtlLanguages.includes(htmlLang) ? 'rtl' : 'ltr';
+  }, [auth?.layout_direction]);
+
   const settings: BrandSettings = {
     logo_dark: globalSettings?.logo_dark || '',
     logo_light: globalSettings?.logo_light || '',
@@ -47,11 +63,37 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     footerText: globalSettings?.footerText || '© WorkDo. All rights reserved.',
     sidebarVariant: globalSettings?.sidebarVariant || 'inset',
     sidebarStyle: globalSettings?.sidebarStyle || 'plain',
-    layoutDirection: globalSettings?.layoutDirection || 'ltr',
     themeMode: globalSettings?.themeMode || 'light',
     themeColor: globalSettings?.themeColor || 'green',
     customColor: globalSettings?.customColor || '#10b981',
+    layoutDirection: layoutDirection,
+    fontFamily: brandFontFamilies.includes(globalSettings?.fontFamily)
+      ? globalSettings.fontFamily : 'System',
   };
+
+  useEffect(() => {
+    if (!auth?.user?.id) return;
+
+    const root = document.documentElement;
+    const font = settings.fontFamily || 'System';
+    const fallback = 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    root.style.setProperty('--brand-font-family', font === 'System' ? fallback : `"${font}", ${fallback}`);
+    root.setAttribute('data-brand-font', font);
+
+    let stylesheet: HTMLLinkElement | undefined;
+    if (font !== 'System' && font !== 'Arial') {
+      stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = `https://fonts.bunny.net/css?family=${font.toLowerCase()}:400,500,600,700&display=swap`;
+      document.head.appendChild(stylesheet);
+    }
+
+    return () => {
+      stylesheet?.remove();
+      root.removeAttribute('data-brand-font');
+      root.style.removeProperty('--brand-font-family');
+    };
+  }, [auth?.user?.id, settings.fontFamily]);
 
   const getPreviewUrl = (path: string) => {
     return getImagePath(path);
@@ -104,7 +146,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--primary-foreground', '0 0% 98%');
 
     // Set global RTL direction
-    const isRTL = settings.layoutDirection === 'rtl';
+    const isRTL = layoutDirection === 'rtl';
 
     root.dir = isRTL ? 'rtl' : 'ltr';
     root.style.direction = isRTL ? 'rtl' : 'ltr';
@@ -127,49 +169,31 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     if (themeMode === 'light') {
       document.body.classList.remove('dark');
       document.body.classList.add('light');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
     } else if (themeMode === 'dark') {
       document.body.classList.remove('light');
       document.body.classList.add('dark');
+      document.documentElement.classList.remove('light');
+      document.documentElement.classList.add('dark');
     } else if (themeMode === 'system') {
       if (prefersDark) {
         document.body.classList.remove('light');
         document.body.classList.add('dark');
+        document.documentElement.classList.remove('light');
+        document.documentElement.classList.add('dark');
       } else {
         document.body.classList.remove('dark');
         document.body.classList.add('light');
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
       }
     }
 
-    // Override sidebar default styles with brand colors
-    let existingStyle = document.getElementById('brand-sidebar-styles');
-    if (!existingStyle) {
-      existingStyle = document.createElement('style');
-      existingStyle.id = 'brand-sidebar-styles';
-      document.head.appendChild(existingStyle);
-    }
+    // Sidebar colors for every style (plain / colored / gradient) live in
+    // resources/css/app.css under "App sidebar", keyed off data-style.
 
-    if (settings.sidebarStyle === 'colored' || settings.sidebarStyle === 'gradient') {
-      const sidebarBg = settings.sidebarStyle === 'colored'
-        ? primaryColor
-        : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}80 100%)`;
-
-      existingStyle.textContent = `
-
-        [data-sidebar] .bg-sidebar-primary {
-          background: rgba(255,255,255,0.2);
-        }
-        [data-sidebar] [data-sidebar="menu-button"]:hover {
-          background: rgba(255,255,255,0.1);
-        }
-        [data-sidebar] [data-sidebar="menu-button"][data-active="true"] {
-          background: rgba(255,255,255,0.2);
-        }
-      `;
-    } else {
-      existingStyle.textContent = '';
-    }
-
-  }, [settings.themeColor, settings.customColor, settings.layoutDirection, settings.themeMode]);
+  }, [settings.themeColor, settings.customColor, layoutDirection, settings.themeMode]);
 
   const getSidebarStyles = (): React.CSSProperties => {
     const primaryColor = getPrimaryColor();

@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Pagination } from "@/components/ui/pagination";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import NoRecordsFound from '@/components/no-records-found';
-import { CreditCard as CreditCardIcon, CheckCircle, Circle } from "lucide-react";
+import { CreditCard as CreditCardIcon, CheckCircle, Circle, TrendingUp, TrendingDown } from "lucide-react";
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 interface BankTransaction {
@@ -43,6 +43,12 @@ interface BankAccount {
     account_number: string;
 }
 
+interface AccountStat {
+    account_name: string;
+    credit: number;
+    debit: number;
+}
+
 interface BankTransactionsIndexProps {
     transactions: {
         data: BankTransaction[];
@@ -50,6 +56,7 @@ interface BankTransactionsIndexProps {
         meta: any;
     };
     bankAccounts: BankAccount[];
+    accountStats: AccountStat[];
     filters: {
         bank_account_id?: string;
         transaction_type?: string;
@@ -60,7 +67,7 @@ interface BankTransactionsIndexProps {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { transactions, bankAccounts, auth } = usePage<BankTransactionsIndexProps>().props;
+    const { transactions, bankAccounts, auth, accountStats } = usePage<BankTransactionsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState({
@@ -247,48 +254,102 @@ export default function Index() {
             }
         >
             <Head title={t('Bank Transactions')} />
+
+            {accountStats && accountStats.length > 0 && (() => {
+                const maxVal = Math.max(...accountStats.map(a => Math.max(a.credit, a.debit)), 1);
+                return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <Card className="shadow-sm border-l-4 border-l-green-500">
+                            <CardContent className="p-4">
+                                <p className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                    <TrendingUp className="h-4 w-4 text-green-600" />{t('Credit by Account')}
+                                </p>
+                                <div className="space-y-3">
+                                    {accountStats.map((stat, i) => (
+                                        <div key={i}>
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-xs font-medium text-gray-600 truncate max-w-[200px]">{stat.account_name}</span>
+                                                <span className="text-xs font-semibold text-green-600">{formatCurrency(stat.credit)}</span>
+                                            </div>
+                                            <div className="h-2 bg-gray-100 rounded">
+                                                <div className="bg-green-400 h-2 rounded" style={{ width: `${(stat.credit / maxVal) * 100}%`, minWidth: stat.credit > 0 ? '4px' : '0' }} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="shadow-sm border-l-4 border-l-red-500">
+                            <CardContent className="p-4">
+                                <p className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                    <TrendingDown className="h-4 w-4 text-red-500" />{t('Debit by Account')}
+                                </p>
+                                <div className="space-y-3">
+                                    {accountStats.map((stat, i) => (
+                                        <div key={i}>
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-xs font-medium text-gray-600 truncate max-w-[200px]">{stat.account_name}</span>
+                                                <span className="text-xs font-semibold text-red-500">{formatCurrency(stat.debit)}</span>
+                                            </div>
+                                            <div className="h-2 bg-gray-100 rounded">
+                                                <div className="bg-red-400 h-2 rounded" style={{ width: `${(stat.debit / maxVal) * 100}%`, minWidth: stat.debit > 0 ? '4px' : '0' }} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                );
+            })()}
+
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search transactions...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="account.bank-transactions.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="account.bank-transactions.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.search}
+                                    onChange={(value) => setFilters({...filters, search: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search transactions...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.bank_account_id, filters.transaction_type].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="account.bank-transactions.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="account.bank-transactions.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.bank_account_id, filters.transaction_type].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Bank Account')}</label>
                                 <Select value={filters.bank_account_id} onValueChange={(value) => setFilters({...filters, bank_account_id: value})}>
@@ -316,9 +377,9 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -351,12 +412,12 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {transactions?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {transactions?.data?.map((transaction) => (
-                                        <Card key={transaction.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={transaction.id} className="border border-gray-200 dark:border-gray-700 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="flex items-center gap-3 mb-3">
-                                                    <div className="w-12 h-12 bg-primary rounded-lg border flex items-center justify-center">
+                                                    <div className="w-12 h-12 bg-primary rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center">
                                                         <CreditCardIcon className="w-6 h-6 text-primary-foreground" />
                                                     </div>
                                                     <div className="flex-1">
@@ -398,7 +459,7 @@ export default function Index() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                                                 <span className={`px-2 py-1 rounded-full text-sm ${
                                                     transaction.transaction_status === 'cleared' ? 'bg-green-100 text-green-800' :
                                                     transaction.transaction_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
@@ -459,7 +520,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={transactions || { data: [], links: [], meta: {} }}
                         routeName="account.bank-transactions.index"

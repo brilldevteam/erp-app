@@ -15,14 +15,12 @@ class StoreWarningRequest extends FormRequest
     {
         return [
             'employee_id' => 'required|exists:users,id',
-            'warning_by' => 'required|exists:users,id',
             'warning_type_id' => 'required|exists:warning_types,id',
             'subject' => 'required|max:255',
             'severity' => 'required',
             'warning_date' => 'required|date',
             'description' => 'nullable',
-            'document' => 'nullable|string',
-
+            'document_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ];
     }
 }

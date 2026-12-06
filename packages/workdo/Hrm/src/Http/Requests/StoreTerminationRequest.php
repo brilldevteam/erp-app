@@ -20,8 +20,7 @@ class StoreTerminationRequest extends FormRequest
             'termination_date' => 'required|date',
             'reason' => 'required|max:255',
             'description' => 'nullable',
-            'document' => 'nullable|string',
-
+            'document_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ];
     }
 }

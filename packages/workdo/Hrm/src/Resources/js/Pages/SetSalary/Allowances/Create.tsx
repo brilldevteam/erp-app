@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { usePage, router, useForm } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ interface CreateAllowanceProps {
 
 export default function Create({ employeeId, allowanceTypes, onSuccess }: CreateAllowanceProps) {
     const { t } = useTranslation();
-
+    const { auth } = usePage().props as any;
     const { data, setData, post, processing, errors } = useForm({
         employee_id: employeeId,
         allowance_type_id: '',
@@ -71,6 +71,11 @@ export default function Create({ employeeId, allowanceTypes, onSuccess }: Create
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-allowance-types') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create Allowance Type here.')} <button onClick={() => router.get(route('hrm.allowance-types.index'))} className="text-blue-600 hover:underline">{t('Create Allowance Type')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.allowance_type_id} />
                 </div>
 

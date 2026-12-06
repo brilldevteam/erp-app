@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Requests;
 
+use App\Services\UserCreationService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCustomerRequest extends FormRequest
@@ -13,12 +14,9 @@ class UpdateCustomerRequest extends FormRequest
 
     public function rules()
     {
-        return [
+        $rules = [
             'user_id' => 'required|exists:users,id',
             'company_name' => 'required|string|max:255',
-            'contact_person_name' => 'required|string|max:255',
-            'contact_person_email' => 'required|email|max:255',
-            'contact_person_mobile' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
             'billing_address.name' => 'required|string|max:255',
@@ -38,5 +36,8 @@ class UpdateCustomerRequest extends FormRequest
             'same_as_billing' => 'boolean',
             'notes' => 'nullable|string',
         ];
+
+        // Contact person: the linked user's name, email and mobile
+        return UserCreationService::withUpdateUserRules($rules, $this->route('customer')?->user_id);
     }
 }

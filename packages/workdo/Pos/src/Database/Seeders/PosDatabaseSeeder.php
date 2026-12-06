@@ -21,7 +21,9 @@ class PosDatabaseSeeder extends Seeder
         {
             $userId = User::where('email', 'company@example.com')->first()->id;
             (new DemoPosSeeder())->run($userId);
-
+            (new DemoPosBillingCounterSeeder())->run($userId);
+            (new DemoPosDiscountSeeder())->run($userId);
+            (new DemoPosReturnSeeder())->run($userId);
         }
     }
 }

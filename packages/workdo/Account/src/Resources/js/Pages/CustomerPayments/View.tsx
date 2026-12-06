@@ -66,7 +66,7 @@ export default function View({ payment }: CustomerPaymentViewProps) {
                                         payment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                                         'bg-red-100 text-red-800'
                                     }`}>
-                                        {t(payment.status)}
+                                        {t(payment.status).charAt(0).toUpperCase() + t(payment.status).slice(1)}
                                     </span>
                                 </div>
                             </div>

@@ -112,7 +112,7 @@ export default function Index() {
         <TooltipProvider>
             <AuthenticatedLayout
                 breadcrumbs={[
-                    {label: t('Hrm')},
+                    {label: t('HRM'), url: route('hrm.index') },
                     {label: t('System Setup')},
                     {label: t('Ip Restricts')}
                 ]}
@@ -125,7 +125,7 @@ export default function Index() {
                         <SystemSetupSidebar activeItem="ip-restricts" />
                     </div>
 
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                         <Card className="shadow-sm">
                             <CardContent className="p-6">
                                 <div className="flex justify-between items-center mb-6">

@@ -14,3 +14,9 @@ export interface CreateUserProps {
     onSuccess: () => void;
     availableUsers: { value: string; label: string }[];
 }
+
+export interface UserFormProps {
+    leadId: number;
+    availableUsers: { value: string; label: string }[];
+    onSuccess: () => void;
+}

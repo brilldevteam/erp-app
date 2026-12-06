@@ -1,7 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 
 // Import landing page components
-import Header from './components/Header';
+import Header, { Scope } from './components/Header';
 import Footer from './components/Footer';
 import CTA from './components/CTA';
 import CookieConsent from "@/components/cookie-consent";
@@ -47,10 +47,6 @@ interface MarketplaceProps {
 }
 
 export default function Marketplace({ packages = [], settings, landingPageSettings }: MarketplaceProps) {
-    const getSectionData = (key: string) => {
-        return settings?.config_sections?.sections?.[key] || {};
-    };
-    
     const favicon = getAdminSetting('favicon');
     const faviconUrl = favicon ? getImagePath(favicon) : null;
     const { adminAllSetting, auth } = usePage().props as any;
@@ -65,21 +61,19 @@ export default function Marketplace({ packages = [], settings, landingPageSettin
     const renderSection = (sectionKey: string) => {
         if (!isSectionVisible(sectionKey)) return null;
         
-        const sectionData = getSectionData(sectionKey);
-        
         switch (sectionKey) {
             case 'header':
                 return <Header key={sectionKey} settings={updatedLandingPageSettings} />;
             case 'hero':
-                return <MarketplaceHero key={sectionKey} settings={settings} />;
+                return <Scope key={sectionKey} settings={updatedLandingPageSettings}><MarketplaceHero settings={settings} /></Scope>;
             case 'modules':
-                return <MarketplaceModules key={sectionKey} packages={packages} settings={settings} />;
+                return <Scope key={sectionKey} settings={updatedLandingPageSettings}><MarketplaceModules packages={packages} settings={settings} /></Scope>;
             case 'dedication':
-                return <Dedication key={sectionKey} settings={settings} />;
+                return <Scope key={sectionKey} settings={updatedLandingPageSettings}><Dedication settings={settings} /></Scope>;
             case 'screenshots':
-                return <Screenshots key={sectionKey} settings={settings} />;
+                return <Screenshots key={sectionKey} settings={settings} landing={updatedLandingPageSettings} />;
             case 'why_choose':
-                return <MarketplaceWhyChoose key={sectionKey} settings={settings} />;
+                return <Scope key={sectionKey} settings={updatedLandingPageSettings}><MarketplaceWhyChoose settings={settings} /></Scope>;
             case 'cta':
                 return <CTA key={sectionKey} settings={updatedLandingPageSettings} />;
             case 'footer':
@@ -89,19 +83,8 @@ export default function Marketplace({ packages = [], settings, landingPageSettin
         }
     };
 
-    // Apply color settings from landing page
-    const colorScheme = landingPageSettings?.config_sections?.colors || {
-        primary: '#10b981',
-        secondary: '#059669',
-        accent: '#065f46'
-    };
-
     return (
-        <div className="min-h-screen bg-white" style={{
-            '--color-primary': colorScheme.primary,
-            '--color-secondary': colorScheme.secondary,
-            '--color-accent': colorScheme.accent
-        } as React.CSSProperties}>
+        <div className="min-h-screen bg-[#f7f7fb]">
             <Head title={`${settings?.title || 'WorkDo Dash Marketplace'} - Premium Packages`}>
                 {faviconUrl && <link rel="icon" type="image/x-icon" href={faviconUrl} />}
             </Head>

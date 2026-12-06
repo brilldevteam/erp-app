@@ -65,7 +65,7 @@ export default function View({ deal }: ViewProps) {
     );
 
     return (
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto md:overflow-hidden">
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary/10 rounded-lg">
@@ -78,10 +78,10 @@ export default function View({ deal }: ViewProps) {
                 </div>
             </DialogHeader>
             
-            <div className="flex gap-6 h-full">
+            <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-full">
                 {/* Sidebar */}
-                <div className="w-64 flex-shrink-0">
-                    <ScrollArea className="h-[calc(100vh-12rem)]">
+                <div className="w-full md:w-64 flex-shrink-0">
+                    <ScrollArea className="h-auto max-h-36 md:max-h-[calc(100vh-12rem)]">
                         <div className="space-y-1">
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
@@ -96,7 +96,7 @@ export default function View({ deal }: ViewProps) {
                                         })}
                                         onClick={() => setActiveTab(tab.key)}
                                     >
-                                        <Icon className="h-4 w-4 mr-2" />
+                                        <Icon className="h-4 w-4 me-2" />
                                         {tab.label}
                                     </Button>
                                 );
@@ -108,7 +108,7 @@ export default function View({ deal }: ViewProps) {
                 {/* Content */}
                 <div className="flex-1 overflow-hidden">
                     <ScrollArea className="h-[calc(100vh-12rem)]">
-                        <div className="pr-4">
+                        <div className="pe-4">
                             {activeTab === 'general' && renderGeneral()}
                         </div>
                     </ScrollArea>

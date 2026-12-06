@@ -8,8 +8,12 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    data-slot="card"
     className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
+      "rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow duration-200",
+      // Fades in on page load (cards in a grid one after another); not again inside
+      // another card or a dialog, which already animate themselves
+      "animate-fade-up [[data-slot=card]_&]:animate-none [[role=dialog]_&]:animate-none [[role=alertdialog]_&]:animate-none",
       className
     )}
     {...props}

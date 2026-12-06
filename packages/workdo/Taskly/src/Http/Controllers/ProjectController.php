@@ -39,7 +39,7 @@ class ProjectController extends Controller
         if (Auth::user()->can('manage-project')) {
             $items = Project::query()
                 ->select('id', 'name', 'description', 'budget', 'start_date', 'end_date', 'status', 'created_by')
-                ->with(['teamMembers:id,name,avatar'])
+                ->with(['teamMembers:id,name,avatar', 'milestones:id,project_id,cost,status'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-project')) {
                          $q->where('created_by', creatorId());
@@ -66,9 +66,9 @@ class ProjectController extends Controller
                 })
                 ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
                 ->when(request('status'), fn($q) => $q->where('status', request('status')))
-                ->when(request('date'), fn($q) => $q->where('start_date', '<=', request('date'))->where('end_date', '>=', request('date')))
-
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(request('date_from'), fn($q) => $q->whereDate('start_date', '>=', request('date_from')))
+                ->when(request('date_to'), fn($q) => $q->whereDate('end_date', '<=', request('date_to')))
+                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->orderBy('created_at', 'desc'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -83,7 +83,43 @@ class ProjectController extends Controller
                         'avatar' => $member->avatar
                     ];
                 });
-                $project->task_count = ProjectTask::where('project_id', $project->id)->count();
+                
+                // Calculate task count with permission-based filtering
+                $taskQuery = ProjectTask::where('project_id', $project->id)
+                    ->where(function($q) {
+                        if(Auth::user()->can('manage-any-project-task')) {
+                            $q->where('created_by', creatorId());
+                        } else if (Auth::user()->can('manage-own-project-task')) {
+                            $q->where(function($subQ) {
+                                $subQ->where('creator_id', Auth::id())
+                                     ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                            });
+                        } else {
+                            $q->whereRaw('1 = 0');
+                        }
+                    });
+                $project->task_count = $taskQuery->count();
+                
+                // Calculate bug count with permission-based filtering
+                $bugQuery = ProjectBug::where('project_id', $project->id)
+                    ->where(function($q) {
+                        if(Auth::user()->can('manage-any-project-bug')) {
+                            $q->where('created_by', creatorId());
+                        } else if (Auth::user()->can('manage-own-project-bug')) {
+                            $q->where(function($subQ) {
+                                $subQ->where('creator_id', Auth::id())
+                                     ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                            });
+                        } else {
+                            $q->whereRaw('1 = 0');
+                        }
+                    });
+                $project->bug_count = $bugQuery->count();
+
+                // Milestone summary
+                $project->milestone_count = $project->milestones->count();
+                $project->completed_milestones = $project->milestones->where('status', 'Complete')->count();
+                $project->milestone_cost = (float) $project->milestones->sum('cost');
 
                 // Add user relationship status
                 $project->is_creator = $project->creator_id == Auth::id();
@@ -182,8 +218,35 @@ class ProjectController extends Controller
                 ->get(['id', 'name']);
 
             // Get project statistics
-            $taskCount = ProjectTask::where('project_id', $project->id)->count();
-            $bugCount = ProjectBug::where('project_id', $project->id)->where('created_by', creatorId())->count();
+            $taskQuery = ProjectTask::where('project_id', $project->id)
+                ->where(function($q) {
+                    if(Auth::user()->can('manage-any-project-task')) {
+                        $q->where('created_by', creatorId());
+                    } else if (Auth::user()->can('manage-own-project-task')) {
+                        $q->where(function($subQ) {
+                            $subQ->where('creator_id', Auth::id())
+                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                        });
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
+            $taskCount = $taskQuery->count();
+            $bugQuery = ProjectBug::where('project_id', $project->id)
+                ->where(function($q) {
+                    if(Auth::user()->can('manage-any-project-bug')) {
+                        $q->where('created_by', creatorId());
+                    } else if (Auth::user()->can('manage-own-project-bug')) {
+                        $q->where('created_by', creatorId())
+                          ->where(function($subQ) {
+                            $subQ->where('creator_id', Auth::id())
+                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                        });
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
+            $bugCount = $bugQuery->count();
 
             // Calculate days left
             $daysLeft = $project->end_date ? max(0, now()->diffInDays($project->end_date, false)) : 0;
@@ -245,6 +308,94 @@ class ProjectController extends Controller
                 'chartLines' => $chartLines,
                 'activityLogs' => $activityLogs,
                 'projectFiles' => ProjectFile::where('project_id', $project->id)->get(),
+            ]);
+        } else {
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function gantt(Project $project)
+    {
+        if (Auth::user()->can('view-project') && $project->created_by == creatorId()) {
+            $project->load(['teamMembers:id,name', 'clients:id,name']);
+
+            if(!Auth::user()->can('manage-any-project') && $project->creator_id != Auth::id())
+            {
+                if (Auth::user()->can('manage-own-project'))
+                {
+                    // Check if user is team member or client
+                    $isTeamMember = $project->teamMembers->contains('id', Auth::id());
+                    $isClient = $project->clients->contains('id', Auth::id());
+
+                    if (!$isTeamMember && !$isClient) {
+                        return redirect()->route('project.index')->with('error', __('Access denied'));
+                    }
+                }
+                else {
+                    return redirect()->route('project.index')->with('error', __('Access denied'));
+                }
+            }
+
+            $tasks = ProjectTask::where('project_id', $project->id)
+                ->where(function($q) use ($project) {
+                    if(Auth::user()->can('manage-any-project-task')) {
+                        $q->where('created_by', creatorId());
+                    } else if (Auth::user()->can('manage-own-project-task')) {
+                        $isClient = $project->clients->contains('id', Auth::id());
+                        
+                        if ($isClient) {
+                            $q->whereJsonContains('assigned_to', (string)Auth::id());
+                        } else {
+                            $q->where(function($subQ) {
+                                $subQ->where('creator_id', Auth::id())
+                                     ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                            });
+                        }
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                })
+                ->with(['taskStage:id,name,color', 'milestone:id,title'])
+                ->orderBy('created_at', 'asc')
+                ->get()
+                ->map(function ($task) {
+                    $startDate = null;
+                    $endDate = null;
+                    if ($task->duration && strpos($task->duration, ' - ') !== false) {
+                        $dateRange = explode(' - ', $task->duration);
+                        $startDate = trim($dateRange[0]);
+                        $endDate = trim($dateRange[1]);
+                    }
+
+                    $assignedUsers = [];
+                    if ($task->assigned_to) {
+                        $userIds = is_array($task->assigned_to) ? $task->assigned_to : json_decode($task->assigned_to, true);
+                        $assignedUsers = User::whereIn('id', $userIds)->select('id', 'name', 'avatar')->get();
+                    }
+
+                    return [
+                        'id' => $task->id,
+                        'title' => $task->title,
+                        'start_date' => $startDate,
+                        'end_date' => $endDate,
+                        'duration' => $task->duration,
+                        'priority' => $task->priority,
+                        'stage' => $task->taskStage,
+                        'milestone' => $task->milestone,
+                        'assigned_users' => $assignedUsers,
+                        'description' => $task->description,
+                    ];
+                });
+
+            $milestones = ProjectMilestone::where('project_id', $project->id)
+                ->select('id', 'title', 'start_date', 'end_date', 'status')
+                ->orderBy('start_date', 'asc')
+                ->get();
+
+            return Inertia::render('Taskly/Project/Gantt', [
+                'project' => $project->only(['id', 'name', 'start_date', 'end_date']),
+                'tasks' => $tasks,
+                'milestones' => $milestones,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -577,6 +728,30 @@ class ProjectController extends Controller
         } else {
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function showMilestone(ProjectMilestone $milestone)
+    {
+        if (Auth::user()->can('manage-project-milestone')) {
+            $milestone->load('project:id,name');
+
+            return response()->json([
+                'milestone' => [
+                    'id' => $milestone->id,
+                    'title' => $milestone->title,
+                    'description' => $milestone->summary,
+                    'progress' => $milestone->progress,
+                    'start_date' => $milestone->start_date,
+                    'end_date' => $milestone->end_date,
+                    'status' => $milestone->status,
+                    'cost' => $milestone->cost,
+                    'project' => $milestone->project,
+                    'created_at' => $milestone->created_at,
+                    'updated_at' => $milestone->updated_at,
+                ]
+            ]);
+        }
+        return response()->json(['error' => __('Permission denied')], 403);
     }
 
     public function deleteMilestone(Request $request, Project $project)

@@ -1,4 +1,4 @@
-import { Shield, Image, Settings, Layout, Package, FileText } from 'lucide-react';
+import { Layout } from 'lucide-react';
 
 declare global {
     function route(name: string): string;

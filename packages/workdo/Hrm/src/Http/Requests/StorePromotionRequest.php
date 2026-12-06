@@ -20,7 +20,7 @@ class StorePromotionRequest extends FormRequest
             'current_designation_id' => 'required|exists:designations,id',
             'effective_date' => 'required|date',
             'reason' => 'nullable|string',
-            'document' => 'nullable|string',
+            'document_file' => 'nullable',
         ];
     }
 }

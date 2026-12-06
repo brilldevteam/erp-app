@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useFormFields } from '@/hooks/useFormFields';
@@ -28,6 +28,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
+    const { auth } = usePage().props as any;
     const { vendors, products, warehouses } = usePage<CreateProps>().props;
 
     useFlashMessages();
@@ -130,6 +131,9 @@ export default function Create() {
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.vendor_id} />
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {t('Create vendor here.')} <button type="button" onClick={() => router.get(route('account.vendors.index'))} className="text-blue-600 hover:underline">{t('Create vendor')}</button>
+                                    </p>
                                 </div>
 
                                 <div>
@@ -148,6 +152,11 @@ export default function Create() {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    {auth.user?.permissions?.includes('create-warehouses') && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {t('Create warehouse here.')} <button type="button" onClick={() => router.get(route('warehouses.index'))} className="text-blue-600 hover:underline">{t('Create warehouse')}</button>
+                                        </p>
+                                    )}
                                     <InputError message={errors.warehouse_id} />
                                 </div>
                             </div>
@@ -186,12 +195,13 @@ export default function Create() {
 
                             {/* Calendar Sync Field */}
                             <div className="mt-6">
-                                {/* Calendar Sync Fields */}
-                                {calendarFields.map((field) => (
-                                    <div className='m-3' key={field.id}>
-                                        {field.component}
-                                    </div>
-                                ))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {calendarFields.map((field) => (
+                                        <div className='m-3' key={field.id}>
+                                            {field.component}
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
                             {/* Custom Fields */}

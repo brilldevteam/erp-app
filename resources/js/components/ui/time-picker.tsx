@@ -117,7 +117,7 @@ export function TimePicker({
                   }
                 }}
               >
-                <div className="absolute inset-x-0 top-[80px] h-[40px] bg-accent/50 pointer-events-none z-10" />
+                <div/>
                 {hours.map((h) => (
                   <button
                     key={h}
@@ -148,7 +148,7 @@ export function TimePicker({
                   }
                 }}
               >
-                <div className="absolute inset-x-0 top-[80px] h-[40px] bg-accent/50 pointer-events-none z-10" />
+                <div/>
                 {minutes.map((m) => (
                   <button
                     key={m}

@@ -5,51 +5,49 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, DollarSign as DollarSignIcon, Download, FileImage, Tag, MoreVertical, Calendar, Kanban, List, ShoppingCart, Globe, CheckSquare, Users as UsersIcon } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, DollarSign as DollarSignIcon, Tag, MoreVertical, Kanban, List, ShoppingCart, Globe, CheckSquare, Users as UsersIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 
 import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'; 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import KanbanBoard from '@/components/kanban-board';
 import Create from './Create';
-import EditDeal from './Edit';
-import View from './View';
+import EditDeal from './Edit'; 
 import LabelView from './LabelView';
 import NoRecordsFound from '@/components/no-records-found';
 import { Deal, DealsIndexProps, DealFilters, DealModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { formatCurrency, getImagePath } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
 
 export default function Index() {
     const { t } = useTranslation();
-    const { deals, auth, pipelines, stages, groups, users, sources, products, permissions } = usePage<DealsIndexProps>().props;
+    const { deals, allDeals, auth, pipelines, stages, groups, users, sources, products, labels, permissions, currentPipelineId } = usePage<DealsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<DealFilters>({
         name: urlParams.get('name') || '',
         notes: urlParams.get('notes') || '',
-        pipeline_id: urlParams.get('pipeline_id') || (pipelines?.[0]?.id?.toString() || ''),
+        pipeline_id: urlParams.get('pipeline_id') || (currentPipelineId?.toString() || ''),
         stage_id: urlParams.get('stage_id') || '',
+        label_id: urlParams.get('label_id') || '',
         status: urlParams.get('status') || '',
         is_active: urlParams.get('is_active') || '',
-
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'kanban'>(urlParams.get('view') as 'list' | 'kanban' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'kanban'>(urlParams.get('view') as 'list' | 'kanban' || 'kanban');
     const [modalState, setModalState] = useState<DealModalState>({
         isOpen: false,
         mode: '',
@@ -69,8 +67,11 @@ export default function Index() {
         defaultMessage: t('Are you sure you want to delete this deal?')
     });
 
+    const cleanParams = (params: Record<string, any>) =>
+        Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== '' && v !== null && v !== undefined));
+
     const handleFilter = () => {
-        router.get(route('lead.deals.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
+        router.get(route('lead.deals.index'), cleanParams({...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}), {
             preserveState: true,
             replace: true
         });
@@ -80,7 +81,7 @@ export default function Index() {
         const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortField(field);
         setSortDirection(direction);
-        router.get(route('lead.deals.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
+        router.get(route('lead.deals.index'), cleanParams({...filters, per_page: perPage, sort: field, direction, view: viewMode}), {
             preserveState: true,
             replace: true
         });
@@ -97,9 +98,9 @@ export default function Index() {
             notes: '',
             pipeline_id: '',
             stage_id: '',
+            label_id: '',
             status: '',
             is_active: '',
-
         });
         router.get(route('lead.deals.index'), {per_page: perPage, view: viewMode});
     };
@@ -121,24 +122,20 @@ export default function Index() {
     };
 
     const handleMove = (dealId: number, fromStage: string, toStage: string) => {
-        router.post(route('lead.deals.order'), {
-            deal_id: dealId,
-            stage_id: toStage,
-            order: [dealId]
-        }, {
+        router.post(route('lead.deals.order'), { deal_id: dealId, stage_id: toStage, order: [dealId] }, {
             preserveState: true,
             onSuccess: () => {
-                router.reload({ only: ['deals'] });
+                router.reload({ only: ['allDeals'] });
             }
         });
     };
 
     const getKanbanData = () => {
-        const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#ec4899', '#6366f1'];
-
         const filteredStages = filters.pipeline_id && filters.pipeline_id !== ''
             ? stages?.filter(stage => stage.pipeline_id?.toString() === filters.pipeline_id) || []
             : stages || [];
+
+        const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316', '#84cc16', '#ec4899', '#6366f1'];
 
         const columns = filteredStages.map((stage, index) => ({
             id: stage.id.toString(),
@@ -151,13 +148,18 @@ export default function Index() {
             tasksByStage[col.id] = [];
         });
 
-        const filteredDeals = deals?.data?.filter(deal => {
+        const filteredDeals = (viewMode === 'kanban' ? (allDeals || []) : (deals?.data || [])).filter(deal => {
             let isValid = true;
-
-
 
             if (filters.pipeline_id && filters.pipeline_id !== '') {
                 isValid = isValid && deal.pipeline_id?.toString() === filters.pipeline_id;
+            }
+
+            if (filters.label_id && filters.label_id !== '') {
+                const dealLabelIds: string[] = Array.isArray(deal.labels)
+                    ? deal.labels.map((id: any) => String(id).trim())
+                    : deal.labels ? String(deal.labels).split(',').map((id: string) => id.trim()) : [];
+                isValid = isValid && dealLabelIds.includes(filters.label_id);
             }
 
             return isValid;
@@ -192,13 +194,13 @@ export default function Index() {
 
         return (
             <div
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
+                className="bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 p-3 mb-2 hover:shadow-md transition-all cursor-move select-none group"
                 draggable={true}
                 onDragStart={handleDragStart}
             >
                 <div className="flex items-start justify-between mb-2">
                     <h4
-                        className="font-medium text-sm text-gray-900 leading-tight pr-2 cursor-pointer hover:text-primary hover:underline"
+                        className="font-medium text-sm text-gray-900 dark:text-gray-100 leading-tight pe-2 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
                         onClick={(e) => {
                             e.stopPropagation();
                             router.get(route('lead.deals.show', deal.id));
@@ -213,21 +215,27 @@ export default function Index() {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                            {auth.user?.permissions?.includes('edit-deals') && (
+                                <DropdownMenuItem onClick={() => setLabelingItem(deal)}>
+                                    <Tag className="h-3 w-3 me-2" />
+                                    {t('Label')}
+                                </DropdownMenuItem>
+                            )}
                             {auth.user?.permissions?.includes('view-deals') && (
                                 <DropdownMenuItem onClick={() => router.get(route('lead.deals.show', deal.id))}>
-                                    <Eye className="h-3 w-3 mr-2" />
+                                    <Eye className="h-3 w-3 me-2" />
                                     {t('View')}
                                 </DropdownMenuItem>
                             )}
                             {auth.user?.permissions?.includes('edit-deals') && (
                                 <DropdownMenuItem onClick={() => openModal('edit', deal)}>
-                                    <EditIcon className="h-3 w-3 mr-2" />
+                                    <EditIcon className="h-3 w-3 me-2" />
                                     {t('Edit')}
                                 </DropdownMenuItem>
                             )}
                             {auth.user?.permissions?.includes('delete-deals') && (
                                 <DropdownMenuItem onClick={() => openDeleteDialog(deal.id)} className="text-red-600 hover:!text-red-600 focus:text-red-600">
-                                    <Trash2 className="h-3 w-3 mr-2" />
+                                    <Trash2 className="h-3 w-3 me-2" />
                                     {t('Delete')}
                                 </DropdownMenuItem>
                             )}
@@ -237,11 +245,11 @@ export default function Index() {
 
 
 
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 mb-3">
                     <Tooltip>
                         <TooltipTrigger>
-                            <div className={`flex items-center space-x-1 text-sm font-medium px-2 py-1 rounded ${
-                                deal.tasks_count > 0 && deal.complete_tasks_count === deal.tasks_count ? 'text-green-600 bg-green-50' : 'text-gray-600 bg-gray-50'
+                            <div className={`flex items-center gap-1 text-sm font-medium px-2 py-1 rounded ${
+                                deal.tasks_count > 0 && deal.complete_tasks_count === deal.tasks_count ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950' : 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900'
                             }`}>
                                 <CheckSquare className="h-3 w-3" />
                                 <span>{deal.complete_tasks_count || 0}/{deal.tasks_count || 0}</span>
@@ -252,19 +260,19 @@ export default function Index() {
                         </TooltipContent>
                     </Tooltip>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                         <Tooltip>
                             <TooltipTrigger>
-                                <div className="flex items-center space-x-1 text-xs text-blue-600 font-medium bg-blue-50 px-2 py-1 rounded">
+                                <div className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-950 px-2 py-1 rounded">
                                     <ShoppingCart className="h-3 w-3" />
-                                    <span>{deal.products ? (Array.isArray(deal.products) ? deal.products.length : deal.products.split(',').filter(Boolean).length) : 0}</span>
+                                    <span>{deal.products ? (Array.isArray(deal.products) ? deal.products.length : String(deal.products).split(',').filter(Boolean).length) : 0}</span>
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent>
                                 <div>
                                     <p className="font-medium">{t('Products')}</p>
-                                    {deal.products && (Array.isArray(deal.products) ? deal.products : deal.products.split(',')).filter(Boolean).length > 0 ? (
-                                        (Array.isArray(deal.products) ? deal.products : deal.products.split(',')).filter(Boolean).map((productId: string, index: number) => {
+                                    {deal.products && (Array.isArray(deal.products) ? deal.products : String(deal.products).split(',')).filter(Boolean).length > 0 ? (
+                                        (Array.isArray(deal.products) ? deal.products : String(deal.products).split(',')).filter(Boolean).map((productId: string, index: number) => {
                                             const product = products?.find((p: any) => p.id.toString() === String(productId).trim());
                                             return <p key={index} className="text-sm">{product?.name || `Product ${productId}`}</p>;
                                         })
@@ -275,16 +283,16 @@ export default function Index() {
 
                         <Tooltip>
                             <TooltipTrigger>
-                                <div className="flex items-center space-x-1 text-xs text-purple-600 font-medium bg-purple-50 px-2 py-1 rounded">
+                                <div className="flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 font-medium bg-purple-50 dark:bg-purple-950 px-2 py-1 rounded">
                                     <Globe className="h-3 w-3" />
-                                    <span>{deal.sources ? (Array.isArray(deal.sources) ? deal.sources.length : deal.sources.split(',').filter(Boolean).length) : 0}</span>
+                                    <span>{deal.sources ? (Array.isArray(deal.sources) ? deal.sources.length : String(deal.sources).split(',').filter(Boolean).length) : 0}</span>
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent>
                                 <div>
                                     <p className="font-medium">{t('Sources')}</p>
-                                    {deal.sources && (Array.isArray(deal.sources) ? deal.sources : deal.sources.split(',')).filter(Boolean).length > 0 ? (
-                                        (Array.isArray(deal.sources) ? deal.sources : deal.sources.split(',')).filter(Boolean).map((sourceId: string, index: number) => {
+                                    {deal.sources && (Array.isArray(deal.sources) ? deal.sources : String(deal.sources).split(',')).filter(Boolean).length > 0 ? (
+                                        (Array.isArray(deal.sources) ? deal.sources : String(deal.sources).split(',')).filter(Boolean).map((sourceId: string, index: number) => {
                                             const source = sources?.find((s: any) => s.id.toString() === String(sourceId).trim());
                                             return <p key={index} className="text-sm">{source?.name || `Source ${sourceId}`}</p>;
                                         })
@@ -293,17 +301,39 @@ export default function Index() {
                             </TooltipContent>
                         </Tooltip>
 
-
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="flex items-center gap-1 text-xs text-orange-600 dark:text-orange-400 font-medium bg-orange-50 dark:bg-orange-950 px-2 py-1 rounded">
+                                    <Tag className="h-3 w-3" />
+                                    <span>{Array.isArray(deal.labels) ? deal.labels.filter((id: any) => id && (labels as any[])?.find((l: any) => l.id.toString() === String(id).trim())).length : 0}</span>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <div>
+                                    <p className="font-medium">{t('Labels')}</p>
+                                    {(() => {
+                                        const labelIds: string[] = Array.isArray(deal.labels) ? deal.labels.map((id: any) => String(id).trim()).filter(Boolean) : [];
+                                        const foundLabels = labelIds.map((labelId: string) => (labels as any[])?.find((l: any) => l.id.toString() === labelId)).filter(Boolean);
+                                        return foundLabels.length > 0 ? foundLabels.map((label: any, index: number) => (
+                                            <div key={index} className="flex items-center gap-1.5 text-sm">
+                                                <span className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: label.color }} />
+                                                {label.name}
+                                            </div>
+                                        )) : '';
+                                    })()}
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
                     </div>
                 </div>
 
                 <div className="flex items-center justify-between">
-                    <div className="flex -space-x-2">
+                    <div className="flex -space-x-2 rtl:space-x-reverse">
                         <TooltipProvider>
                             {(() => {
                                 if (!deal.users || deal.users.length === 0) {
                                     return (
-                                        <div className="h-8 w-8 rounded-full bg-gray-200 border-2 border-background flex items-center justify-center text-sm font-medium">
+                                        <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-gray-700 border-2 border-background flex items-center justify-center text-sm font-medium">
                                             -
                                         </div>
                                     );
@@ -335,7 +365,7 @@ export default function Index() {
                             {deal.users?.length > 3 && (
                                 <Tooltip>
                                     <TooltipTrigger>
-                                        <div className="h-8 w-8 rounded-full bg-gray-100 border-2 border-background flex items-center justify-center text-xs font-medium">
+                                        <div className="h-8 w-8 rounded-full bg-gray-100 dark:bg-gray-700 border-2 border-background flex items-center justify-center text-xs font-medium">
                                             +{deal.users.length - 3}
                                         </div>
                                     </TooltipTrigger>
@@ -352,7 +382,7 @@ export default function Index() {
                     </div>
 
                     {deal.price && (
-                        <div className="flex items-center space-x-1 text-xs text-green-600 font-medium">
+                        <div className="flex items-center gap-1 text-xs text-green-600 font-medium">
                             <span>{formatCurrency(deal.price)}</span>
                         </div>
                     )}
@@ -365,7 +395,11 @@ export default function Index() {
         {
             key: 'name',
             header: t('Name'),
-            sortable: true
+            sortable: true,
+            render: (value: string, deal: any) =>
+                auth.user?.permissions?.includes('view-deals') ? (
+                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('lead.deals.show', deal.id))}>{value}</span>
+                ) : value
         },
         {
             key: 'price',
@@ -397,7 +431,7 @@ export default function Index() {
             render: (_: any, row: any) => (
                 <div className="flex items-center">
                     <TooltipProvider>
-                        <div className="flex -space-x-1">
+                        <div className="flex -space-x-1 rtl:space-x-reverse">
                             {row.client_deals?.length > 0 ? row.client_deals.slice(0, 3).map((cd: any) => (
                                 <Tooltip key={cd.client_id} delayDuration={0}>
                                     <TooltipTrigger>
@@ -446,6 +480,32 @@ export default function Index() {
                     </TooltipProvider>
                 </div>
             )
+        },
+        {
+            key: 'labels',
+            header: t('Labels'),
+            sortable: false,
+            render: (_: any, row: any) => {
+                const labelIds: string[] = Array.isArray(row.labels)
+                    ? row.labels.map((id: any) => String(id).trim()).filter(Boolean)
+                    : [];
+                const rowLabels = labelIds.map((id: string) => (labels as any[])?.find((l: any) => l.id.toString() === id)).filter(Boolean);
+                if (rowLabels.length === 0) return <span className="text-gray-400 text-xs">-</span>;
+                return (
+                    <div className="flex flex-wrap gap-1">
+                        {rowLabels.slice(0, 3).map((label: any) => (
+                            <span key={label.id} className="px-2 py-0.5 rounded-full text-white text-xs font-medium whitespace-nowrap" style={{ backgroundColor: label.color }}>
+                                {label.name}
+                            </span>
+                        ))}
+                        {rowLabels.length > 3 && (
+                            <span className="px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-xs font-medium">
+                                +{rowLabels.length - 3}
+                            </span>
+                        )}
+                    </div>
+                );
+            }
         },
         {
             key: 'stage',
@@ -548,13 +608,11 @@ export default function Index() {
             ]}
             pageTitle={t('Manage Deals')}
             pageActions={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 justify-end">
                     <TooltipProvider>
-                                <Select value={filters.pipeline_id || pipelines?.[0]?.id?.toString() || 'all'} onValueChange={(value) => {
+                                <Select value={filters.pipeline_id || currentPipelineId?.toString() || ''} onValueChange={(value) => {
                                     const pipelineId = value === 'all' ? '' : value;
-                                    setFilters({...filters, pipeline_id: pipelineId});
 
-                                    // Save default pipeline to user table
                                     if (pipelineId) {
                                         fetch(route('lead.deals.save-default-pipeline'), {
                                             method: 'POST',
@@ -566,10 +624,11 @@ export default function Index() {
                                         });
                                     }
 
-                                    router.get(route('lead.deals.index'), {...filters, pipeline_id: pipelineId, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-                                        preserveState: true,
-                                        replace: true
-                                    });
+                                    setFilters(prev => ({...prev, pipeline_id: pipelineId, stage_id: ''}));
+                                    const params = viewMode === 'kanban'
+                                        ? cleanParams({ pipeline_id: pipelineId, view: viewMode })
+                                        : cleanParams({ ...filters, pipeline_id: pipelineId, stage_id: '', per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode });
+                                    router.get(route('lead.deals.index'), params, { preserveState: true, replace: true });
                                 }}>
                                     <SelectTrigger className="w-40">
                                         <SelectValue placeholder={t('Select Pipeline')} />
@@ -603,7 +662,14 @@ export default function Index() {
 
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
-                                        <Button size="sm" variant="outline" className="bg-white" onClick={() => setViewMode(viewMode === 'kanban' ? 'list' : 'kanban')}>
+                                        <Button size="sm" variant="outline" onClick={() => {
+                                            const newView = viewMode === 'kanban' ? 'list' : 'kanban';
+                                            setViewMode(newView);
+                                            const params = newView === 'kanban'
+                                                ? cleanParams({ pipeline_id: filters.pipeline_id, view: newView })
+                                                : cleanParams({ ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: newView });
+                                            router.get(route('lead.deals.index'), params, { preserveState: true, replace: true });
+                                        }}>
                                             {viewMode === 'kanban' ? <List className="h-4 w-4" /> : <Kanban className="h-4 w-4" />}
                                         </Button>
                                     </TooltipTrigger>
@@ -647,35 +713,39 @@ export default function Index() {
             ) : (
                 <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Deals...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-
-                            <PerPageSelector
-                                routeName="lead.deals.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({...filters, name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Deals...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.stage_id, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+
+                                <PerPageSelector
+                                    routeName="lead.deals.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.stage_id, filters.label_id, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -683,8 +753,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Stage')}</label>
@@ -698,6 +768,26 @@ export default function Index() {
                                         ).map((item: any) => (
                                             <SelectItem key={item.id} value={item.id.toString()}>
                                                 {item.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Label')}</label>
+                                <Select value={filters.label_id} onValueChange={(value) => setFilters({...filters, label_id: value})}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t('Filter by Label')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {(labels as any[])?.filter((item: any) =>
+                                            !filters.pipeline_id || item.pipeline_id?.toString() === filters.pipeline_id
+                                        ).map((item: any) => (
+                                            <SelectItem key={item.id} value={item.id.toString()}>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="inline-block w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+                                                    {item.name}
+                                                </div>
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -753,8 +843,7 @@ export default function Index() {
                         </div>
                 </CardContent>
 
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={deals || { data: [], links: [], meta: {} }}
                         routeName="lead.deals.index"

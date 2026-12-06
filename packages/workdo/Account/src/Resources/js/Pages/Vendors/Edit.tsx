@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import InputError from "@/components/ui/input-error";
-import { PhoneInputComponent } from "@/components/ui/phone-input";
+import { NewUserFields } from '@/components/new-user-fields';
 import { EditVendorProps, VendorFormData } from './types';
 import { useFormFields } from '@/hooks/useFormFields';
 
@@ -16,6 +16,9 @@ export default function Edit({ vendor, onSuccess }: EditVendorProps) {
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<VendorFormData>({
         ...vendor,
+        name: vendor.contact_person_name || '',
+        email: vendor.contact_person_email || '',
+        mobile_no: vendor.contact_person_mobile || '',
     });
 
     const customFields = useFormFields('getCustomFields', { ...data, module: 'Account', sub_module: 'Vendor', id: vendor.id }, setData, errors, 'edit', t);
@@ -46,38 +49,8 @@ export default function Edit({ vendor, onSuccess }: EditVendorProps) {
                     />
                     <InputError message={errors.company_name} />
                 </div>
-                <div>
-                    <Label htmlFor="contact_person_name">{t('Contact Person')}</Label>
-                    <Input
-                        id="contact_person_name"
-                        value={data.contact_person_name}
-                        onChange={(e) => setData('contact_person_name', e.target.value)}
-                        placeholder={t('Enter contact person name')}
-                        required
-                    />
-                    <InputError message={errors.contact_person_name} />
-                </div>
-                <div>
-                    <Label htmlFor="contact_person_email">{t('Email')}</Label>
-                    <Input
-                        id="contact_person_email"
-                        type="email"
-                        value={data.contact_person_email}
-                        onChange={(e) => setData('contact_person_email', e.target.value)}
-                        placeholder={t('Enter email address')}
-                        required
-                    />
-                    <InputError message={errors.contact_person_email} />
-                </div>
-                <div>
-                    <PhoneInputComponent
-                        label={t('Mobile Number')}
-                        value={data.contact_person_mobile}
-                        onChange={(value) => setData('contact_person_mobile', value)}
-                        placeholder="+1234567890"
-                        error={errors.contact_person_mobile}
-                    />
-                </div>
+                {/* Contact person is the linked user, saving also updates that user */}
+                <NewUserFields data={data} setData={setData} errors={errors} withPassword={false} />
                 <div className="grid grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="tax_number">{t('Tax Number')}</Label>
@@ -181,7 +154,7 @@ export default function Edit({ vendor, onSuccess }: EditVendorProps) {
                         <InputError message={errors['billing_address.zip_code']} />
                     </div>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Checkbox
                         id="same_as_billing"
                         checked={data.same_as_billing}

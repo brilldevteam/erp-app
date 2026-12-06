@@ -5,19 +5,17 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Calendar as CalendarIcon, Download, FileImage } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Calendar as CalendarIcon, Download, FileImage, CalendarDays } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import Create from './Create';
 import EditHoliday from './Edit';
@@ -121,8 +119,6 @@ export default function Index() {
             sortable: false,
             render: (value: string) => value ? formatDate(value) : '-'
         },
-       
-
         {
             key: 'is_paid',
             header: t('Paid'),
@@ -192,24 +188,39 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
+                { label: t('Leave Management') },
                 {label: t('Holidays')}
             ]}
             pageTitle={t('Manage Holidays')}
             pageActions={
                 <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-holidays') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
+                    <div className="flex gap-2">
+                        {auth.user?.permissions?.includes('manage-holidays') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" variant="outline" onClick={() => router.visit(route('hrm.holidays.calendar'))}>
+                                        <CalendarDays className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Calendar')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {auth.user?.permissions?.includes('create-holidays') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={() => openModal('add')}>
+                                        <Plus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Create')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </div>
                 </TooltipProvider>
             }
         >
@@ -218,34 +229,37 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by holiday name or type...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.holidays.index"
-                                filters={{...filters}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 xl:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({...filters, name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Name...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.holiday_type_id, filters.start_date, filters.end_date, filters.is_paid].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="hrm.holidays.index"
+                                    filters={{...filters}}
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.holiday_type_id, filters.start_date, filters.end_date, filters.is_paid].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -253,8 +267,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <CardContent className="p-3 sm:p-4 xl:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Holiday Type')}</label>
                                 <Select value={filters.holiday_type_id} onValueChange={(value) => setFilters({...filters, holiday_type_id: value})}>
@@ -300,9 +314,9 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -338,7 +352,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={holidays || { data: [], links: [], meta: {} }}
                         routeName="hrm.holidays.index"

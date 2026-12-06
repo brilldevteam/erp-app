@@ -233,43 +233,30 @@ if (!function_exists('assignPlan')) {
         $oldplan = $user && $user->active_plan ? \App\Models\Plan::where('id', $user->active_plan)->first() : null;
 
         if ($plan && $user) {
-             if ($oldplan && $oldplan->custom_plan == 1 && $user->plan_expire_date < date('Y-m-d')) {
-                 UserActiveModule::where('user_id', $user->id)->delete();
-                $plan->number_of_users = $counter['user_counter'];
+            // If custom counter is provided, use it to set plan limits
+            if ($counter != null && (isset($counter['user_counter']) || isset($counter['storage_limit']))) {
+                $plan->number_of_users = $counter['user_counter'] ?? $plan->number_of_users;
                 if (isset($counter['storage_limit'])) {
                     $plan->storage_limit = $counter['storage_limit'] == 0 ? 0 : $counter['storage_limit'] * 1024 * 1024;
                 }
             }
-            elseif ($counter != null && $oldplan && !empty($oldplan->custom_plan) == 1 && !empty($plan->custom_plan) == 1 && $user->plan_expire_date >= date('Y-m-d')) {
-                $plan->number_of_users = ($user->total_user == -1) ? $counter['user_counter'] : $user->total_user + $counter['user_counter'];
-                if (isset($counter['storage_limit'])) {
-                    $currentStorageGB = $user->storage_limit / (1024 * 1024);
-                    $newStorageGB = $currentStorageGB + $counter['storage_limit'];
-                    $plan->storage_limit = $newStorageGB == 0 ? 0 : $newStorageGB * 1024 * 1024;
-                }
-            } elseif ($counter != null && $plan->custom_plan == 1) {
-                $plan->number_of_users = $counter['user_counter'];
-                if (isset($counter['storage_limit'])) {
-                    $plan->storage_limit = $counter['storage_limit'] == 0 ? 0 : $counter['storage_limit'] * 1024 * 1024;
-                }
-            }
+            $user->total_user = $plan->number_of_users;
+            $user->storage_limit = $plan->storage_limit;
             $user->active_plan = $plan->id;
             if (!empty($duration)) {
                 if ($duration == 'Month') {
                     $user->plan_expire_date = \Carbon\Carbon::now()->addMonths(1)->isoFormat('YYYY-MM-DD');
-                    // Reset trial status when paid plan is assigned
                     if ($user->is_trial_done == 2) {
                         $user->is_trial_done = 1;
                     }
                 } elseif ($duration == 'Year') {
                     $user->plan_expire_date = \Carbon\Carbon::now()->addYears(1)->isoFormat('YYYY-MM-DD');
-                    // Reset trial status when paid plan is assigned
                     if ($user->is_trial_done == 2) {
                         $user->is_trial_done = 1;
                     }
                 } elseif ($duration == 'Trial') {
                     $user->plan_expire_date = \Carbon\Carbon::now()->addDays((int)$plan->trial_days)->isoFormat('YYYY-MM-DD');
-                    $user->is_trial_done = 2; // Set to 2 for active trial
+                    $user->is_trial_done = 2;
                 } else {
                     $user->plan_expire_date = null;
                 }
@@ -323,23 +310,22 @@ if (!function_exists('assignPlan')) {
                 }
             }
             
-            $user->total_user = $plan->number_of_users;
-            $user->storage_limit = $plan->storage_limit;
             $user->save();
+            
             // User count management logic
             $users = User::where('created_by', $user->id)->where('is_disable', 0)->get();
             $total = $users->count();
 
-            if ($plan->number_of_users == -1) {
+            if ($user->total_user == -1) {
                 $users = User::where('created_by', $user->id)->get();
                 foreach ($users as $item) {
                     $item->is_disable = 0;
                     $item->is_enable_login = 1;
                     $item->save();
                 }
-            } elseif ($plan->number_of_users > 0) {
-                if ($total > $plan->number_of_users) {
-                    $count = $total - $plan->number_of_users;
+            } elseif ($user->total_user > 0) {
+                if ($total > $user->total_user) {
+                    $count = $total - $user->total_user;
                     $usersToDisable = User::orderBy('created_at', 'desc')
                         ->where('created_by', $user->id)
                         ->where('is_disable', 0)
@@ -351,7 +337,7 @@ if (!function_exists('assignPlan')) {
                         $userItem->save();
                     }
                 } else {
-                    $count = $plan->number_of_users - $total;
+                    $count = $user->total_user - $total;
                     $usersToEnable = User::where('created_by', $user->id)
                         ->where('is_disable', 1)
                         ->take($count)
@@ -364,8 +350,7 @@ if (!function_exists('assignPlan')) {
                     }
                 }
             }
-            // Email to superadmin when plan assigned
-
+            
             $superAdmin = User::where('type', 'superadmin')->first();
 
             if(admin_setting('Plan Purchase') == 'on') {

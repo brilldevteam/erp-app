@@ -42,7 +42,7 @@ class PurchaseInvoiceController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-purchase-invoices')){
-            $query = PurchaseInvoice::with(['vendor', 'items'])
+            $baseQuery = PurchaseInvoice::with(['vendor', 'items'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-purchase-invoices')) {
                         $q->where('created_by', creatorId());
@@ -56,53 +56,123 @@ class PurchaseInvoiceController extends Controller
                     }
                 });
 
-            // Apply filters
+            // Filters that apply to both the list and the status/value breakdown
             if ($request->vendor_id) {
-                $query->where('vendor_id', $request->vendor_id);
+                $baseQuery->where('vendor_id', $request->vendor_id);
             }
             if ($request->warehouse_id) {
-                $query->where('warehouse_id', $request->warehouse_id);
+                $baseQuery->where('warehouse_id', $request->warehouse_id);
             }
+            if ($request->search) {
+                $baseQuery->where('invoice_number', 'like', '%' . $request->search . '%');
+            }
+            if ($request->date_range) {
+                $dates = explode(' - ', $request->date_range);
+                if (count($dates) === 2) {
+                    $baseQuery->whereBetween('invoice_date', [$dates[0], $dates[1]]);
+                }
+            }
+
+            // Breakdown by status (ignores the status filter itself so the cards stay usable as quick filters)
+            $statusBreakdown = (clone $baseQuery)
+                ->select('status', DB::raw('COUNT(*) as count'), DB::raw('SUM(total_amount) as total'))
+                ->groupBy('status')
+                ->get()
+                ->keyBy('status');
+
+            $today = now()->startOfDay();
+
+            $stats = [
+                'total_count' => (clone $baseQuery)->count(),
+                'total_value' => (clone $baseQuery)->sum('total_amount'),
+                'outstanding_count' => (clone $baseQuery)->whereIn('status', ['posted', 'partial'])->count(),
+                'outstanding_value' => (clone $baseQuery)->whereIn('status', ['posted', 'partial'])->sum('balance_amount'),
+                'paid_to_date_value' => (clone $baseQuery)->sum('paid_amount'),
+                'overdue_count' => (clone $baseQuery)->where('due_date', '<', $today)->whereIn('status', ['posted', 'partial'])->where('balance_amount', '>', 0)->count(),
+                'overdue_value' => (clone $baseQuery)->where('due_date', '<', $today)->whereIn('status', ['posted', 'partial'])->where('balance_amount', '>', 0)->sum('balance_amount'),
+            ];
+            foreach (['draft', 'posted', 'partial', 'paid'] as $status) {
+                $stats["{$status}_count"] = (int) ($statusBreakdown[$status]->count ?? 0);
+                $stats["{$status}_value"] = $statusBreakdown[$status]->total ?? 0;
+            }
+
+            $query = clone $baseQuery;
             if ($request->status) {
                 if ($request->status === 'overdue') {
-                    $query->where('due_date', '<', now())
+                    $query->where('due_date', '<', $today)
                     ->whereIn('status', ['posted', 'partial'])
                     ->where('balance_amount', '>', 0);
                 } else {
                     $query->where('status', $request->status);
                 }
             }
-            if ($request->search) {
-                $query->where('invoice_number', 'like', '%' . $request->search . '%');
+
+            // Apply sorting
+            $sortField = $request->get('sort', 'created_at');
+            $sortDirection = $request->get('direction', 'desc');
+
+            // Validate sort field to prevent SQL injection
+            $allowedSortFields = ['invoice_number', 'invoice_date', 'due_date', 'subtotal', 'tax_amount', 'total_amount', 'balance_amount', 'status', 'created_at'];
+            if (!in_array($sortField, $allowedSortFields) || empty($sortField)) {
+                $sortField = 'created_at';
             }
-            if ($request->date_range) {
-                $dates = explode(' - ', $request->date_range);
-                if (count($dates) === 2) {
-                    $query->whereBetween('invoice_date', [$dates[0], $dates[1]]);
-                }
+
+            $query->orderBy($sortField, $sortDirection);
+
+            $perPage = $request->get('per_page', 10);
+            $invoices = $query->paginate($perPage);
+            $vendors = User::where('type', 'vendor')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
+            $warehouses = Warehouse::where('is_active', true)->select('id', 'name')->where('created_by', creatorId())->get();
+
+            // Outstanding balance grouped by vendor - we owe by relationship, not by invoice, so this
+            // surfaces which vendor to pay first and how stale their oldest unpaid invoice is.
+            // Restricted to managers (manage-any-purchase-invoices) since it exposes every vendor's
+            // standing at once, not just the invoices a single creator/vendor owns.
+            $vendorSummaries = collect();
+            if (Auth::user()->can('manage-any-purchase-invoices')) {
+                $vendorSummaries = (clone $baseQuery)
+                    ->selectRaw('vendor_id')
+                    ->selectRaw('COUNT(*) as invoice_count')
+                    ->selectRaw("SUM(CASE WHEN status IN ('posted', 'partial') THEN balance_amount ELSE 0 END) as outstanding")
+                    ->selectRaw(
+                        "MAX(CASE WHEN status IN ('posted', 'partial') AND due_date < ? AND balance_amount > 0 THEN DATEDIFF(?, due_date) END) as oldest_overdue_days",
+                        [$today->toDateString(), $today->toDateString()]
+                    )
+                    ->groupBy('vendor_id')
+                    ->havingRaw("SUM(CASE WHEN status IN ('posted', 'partial') THEN balance_amount ELSE 0 END) > 0")
+                    ->orderByDesc('oldest_overdue_days')
+                    ->orderByDesc('outstanding')
+                    ->limit(20)
+                    ->get();
+
+                $vendorModels = User::whereIn('id', $vendorSummaries->pluck('vendor_id'))
+                    ->select('id', 'name', 'email', 'avatar')
+                    ->get()
+                    ->keyBy('id');
+
+                $vendorSummaries = $vendorSummaries->map(function ($row) use ($vendorModels) {
+                    $vendor = $vendorModels->get($row->vendor_id);
+
+                    return [
+                        'vendor' => $vendor ? [
+                            'id' => $vendor->id,
+                            'name' => $vendor->name,
+                            'email' => $vendor->email,
+                            'avatar' => $vendor->avatar,
+                        ] : null,
+                        'invoice_count' => (int) $row->invoice_count,
+                        'outstanding' => $row->outstanding,
+                        'oldest_overdue_days' => $row->oldest_overdue_days !== null ? (int) $row->oldest_overdue_days : null,
+                    ];
+                })->values();
             }
-
-        // Apply sorting
-        $sortField = $request->get('sort', 'created_at');
-        $sortDirection = $request->get('direction', 'desc');
-
-        // Validate sort field to prevent SQL injection
-        $allowedSortFields = ['invoice_number', 'invoice_date', 'due_date', 'subtotal', 'tax_amount', 'total_amount', 'balance_amount', 'status', 'created_at'];
-        if (!in_array($sortField, $allowedSortFields) || empty($sortField)) {
-            $sortField = 'created_at';
-        }
-
-        $query->orderBy($sortField, $sortDirection);
-
-        $perPage = $request->get('per_page', 10);
-        $invoices = $query->paginate($perPage);
-        $vendors = User::where('type', 'vendor')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
-        $warehouses = Warehouse::where('is_active', true)->select('id', 'name')->where('created_by', creatorId())->get();
 
             return Inertia::render('Purchase/Index', [
                 'invoices' => $invoices,
                 'vendors' => $vendors,
                 'warehouses' => $warehouses,
+                'stats' => $stats,
+                'vendorSummaries' => $vendorSummaries,
                 'filters' => $request->only(['vendor_id', 'warehouse_id', 'status', 'search', 'date_range'])
             ]);
         }
@@ -116,7 +186,7 @@ class PurchaseInvoiceController extends Controller
         if(Auth::user()->can('create-purchase-invoices')){
             $vendors = User::where('type', 'vendor')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
             $products = ProductServiceItem::select('id', 'name', 'sku', 'purchase_price', 'tax_ids', 'unit', 'type')
-            ->where('is_active', true)->where('created_by', creatorId())
+            ->where('type','!=', 'service')->where('is_active', true)->where('created_by', creatorId())
             ->get()
             ->map(function ($product) {
                 return [
@@ -239,7 +309,7 @@ class PurchaseInvoiceController extends Controller
 
             $vendors = User::where('type', 'vendor')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
             $products = ProductServiceItem::select('id', 'name', 'sku', 'purchase_price', 'tax_ids', 'unit', 'type')
-                ->where('is_active', true)->where('created_by', creatorId())
+                ->where('type','!=', 'service')->where('is_active', true)->where('created_by', creatorId())
                 ->get()
                 ->map(function ($product) {
                     return [

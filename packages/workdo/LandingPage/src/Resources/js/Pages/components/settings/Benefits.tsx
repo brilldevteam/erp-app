@@ -28,7 +28,7 @@ export default function Benefits({ data, getSectionData, updateSectionData, upda
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Benefits Section')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Expandable benefits accordion')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Expandable benefits accordion')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

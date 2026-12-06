@@ -5,8 +5,8 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { RefreshCw, Download } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { RefreshCw, Download, ArrowLeft } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useFormFields } from '@/hooks/useFormFields';
 
@@ -75,231 +75,229 @@ export default function View() {
         }
     };
 
+    const isOverdue = new Date(proposal.due_date) < new Date();
+
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Sales Proposal'), url: route('sales-proposals.index')},
-                {label: t('Sales Proposal Details')}
+                { label: t('Sales Proposal'), url: route('sales-proposals.index') },
+                { label: t('Sales Proposal Details') }
             ]}
             pageTitle={`${t('Sales Proposal')} #${proposal.proposal_number}`}
+            pageActions={
+                <Button variant="outline" size="sm" onClick={() => router.visit(route('sales-proposals.index'))}>
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={`${t('Sales Proposal')} #${proposal.proposal_number}`} />
 
-            <div className="space-y-6">
+            <div className="space-y-4">
+                {/* Main info card */}
                 <Card>
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <div>
-                                <p className="text-lg text-muted-foreground">#{proposal.proposal_number}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className={getProposalStatusColor(proposal.status)}>
-                                    {proposal.status?.charAt(0).toUpperCase() + proposal.status?.slice(1)}
-                                </span>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold">{formatCurrency(proposal.total_amount)}</div>
-                                    <div className="text-sm text-muted-foreground">{t('Total Amount')}</div>
-                                </div>
-                            </div>
-                        </div>
+                    <CardContent className="p-5">
+                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('CUSTOMER')}</h3>
-                                <div className="text-sm space-y-1">
-                                    <div className="font-medium">{proposal.customer?.name}</div>
-                                    <div className="text-muted-foreground">{proposal.customer?.email}</div>
+                            {/* Left: Proposal & Customer details */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Proposal #')}</span>
+                                        <span className="font-medium">{proposal.proposal_number}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Status')}</span>
+                                        <span className={getProposalStatusColor(proposal.status)}>
+                                            {proposal.status?.charAt(0).toUpperCase() + proposal.status?.slice(1)}
+                                        </span>
+                                    </div>
                                 </div>
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Customer')}</span>
+                                        <span className="font-medium">{proposal.customer?.name}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Email')}</span>
+                                        <span>{proposal.customer?.email}</span>
+                                    </div>
+                                </div>
+                                {(proposal.warehouse?.name || proposal.payment_terms) && (
+                                    <div className="rounded p-2 space-y-1.5">
+                                        {proposal.warehouse?.name && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Warehouse')}</span>
+                                                <span>{proposal.warehouse.name}</span>
+                                            </div>
+                                        )}
+                                        {proposal.payment_terms && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Terms')}</span>
+                                                <span>{proposal.payment_terms}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                                {proposal.notes && (
+                                    <div className="bg-gray-50 rounded p-2 text-sm">
+                                        <span className="font-medium">{t('Notes')}: </span>
+                                        <span className="text-muted-foreground">{proposal.notes}</span>
+                                    </div>
+                                )}
                             </div>
 
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('DETAILS')}</h3>
-                                <div className="space-y-1 text-sm">
+                            {/* Right: Dates, Amounts & Actions */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                <div className="rounded p-2 space-y-1.5">
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Proposal Date')}</span>
-                                        <span>{formatDate(proposal.proposal_date)}</span>
+                                        <span className="font-medium text-gray-700">{formatDate(proposal.proposal_date)}</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(proposal.due_date) < new Date() ? 'text-red-600' : ''}>
-                                            {formatDate(proposal.due_date)}
-                                        </span>
+                                        <span className={isOverdue ? 'text-red-600 font-medium' : 'font-medium text-gray-700'}>{formatDate(proposal.due_date)}</span>
                                     </div>
+                                </div>
+                                <div className="rounded p-2 space-y-1.5">
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Warehouse')}</span>
-                                        <span>{proposal.warehouse?.name || '-'}</span>
+                                        <span className="text-muted-foreground">{t('Subtotal')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(proposal.subtotal)}</span>
                                     </div>
-                                    {proposal.payment_terms && (
+                                    {proposal.discount_amount > 0 && (
                                         <div className="flex justify-between">
-                                            <span className="text-muted-foreground">{t('Terms')}</span>
-                                            <span>{proposal.payment_terms}</span>
+                                            <span className="text-muted-foreground">{t('Discount')}</span>
+                                            <span className="font-medium text-green-600">-{formatCurrency(proposal.discount_amount)}</span>
                                         </div>
                                     )}
-                                </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex gap-2">
-                                            {auth.user?.permissions?.includes('print-sales-proposals') && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => window.open(route('sales-proposals.print', proposal.id) + '?download=pdf', '_blank')}
-                                                >
-                                                    <Download className="h-4 w-4 mr-2" />
-                                                    {t('Download PDF')}
-                                                </Button>
-                                            )}
-                                            {auth.user?.permissions?.includes('convert-sales-proposals') && proposal.status === 'accepted' && !proposal.converted_to_invoice && (
-                                                <TooltipProvider>
-                                                    <Tooltip delayDuration={0}>
-                                                        <TooltipTrigger asChild>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={() => router.post(route('sales-proposals.convert-to-invoice', proposal.id), {}, {
-                                                                    onSuccess: () => {
-                                                                        router.reload();
-                                                                    }
-                                                                })}
-                                                            >
-                                                                <RefreshCw className="h-4 w-4 mr-2" />
-                                                                {t('Convert to Invoice')}
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{t('Convert this proposal to an invoice')}</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            )}
+                                    {proposal.tax_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Tax')}</span>
+                                            <span className="font-medium text-gray-700">{formatCurrency(proposal.tax_amount)}</span>
                                         </div>
-                                        <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(proposal.total_amount)}</div>
-                                            <div className="text-sm text-muted-foreground">{t('Proposal Amount')}</div>
-                                        </div>
+                                    )}
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-gray-900">{t('Total')}</span>
+                                        <span className="font-bold text-lg text-gray-900">{formatCurrency(proposal.total_amount)}</span>
                                     </div>
+                                </div>
+                                <div className="rounded p-2 flex flex-wrap gap-2 justify-end">
+                                    {auth.user?.permissions?.includes('print-sales-proposals') && (
+                                        <Button variant="outline" size="sm" onClick={() => window.open(route('sales-proposals.print', proposal.id) + '?download=pdf', '_blank')}>
+                                            <Download className="h-4 w-4" />
+                                            {t('Download PDF')}
+                                        </Button>
+                                    )}
+                                    {auth.user?.permissions?.includes('convert-sales-proposals') && proposal.status === 'accepted' && !proposal.converted_to_invoice && (
+                                        <TooltipProvider>
+                                            <Tooltip delayDuration={0}>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="sm" onClick={() => router.post(route('sales-proposals.convert-to-invoice', proposal.id), {}, { onSuccess: () => router.reload() })}>
+                                                        <RefreshCw className="h-4 w-4" />
+                                                        {t('Convert to Invoice')}
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>{t('Convert this proposal to an invoice')}</p></TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        {proposal.notes && (
-                            <div className="mt-4 pt-4 border-t">
-                                <span className="font-medium text-sm">{t('Notes')}:</span>
-                                <span className="text-sm text-muted-foreground ml-2">{proposal.notes}</span>
-                            </div>
-                        )}
-
                         {/* Custom Fields */}
                         {customFields.length > 0 && (
-                            <div className="mt-4 pt-4 border-t">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {customFields.map((field, index) => (
-                                        <div key={index} className="space-y-2">
-                                            <label className="font-medium text-sm">{(field as any).name || (field as any).label || 'Custom Field'}</label>
-                                            <div className="text-sm text-muted-foreground ml-2">
-                                                {field.component}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
+                            <div className="mt-4 pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {customFields.map((field, index) => (
+                                    <div key={index}>
+                                        <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{(field as any).name || (field as any).label || 'Custom Field'}</label>
+                                        <div className="text-sm text-muted-foreground mt-0.5">{field.component}</div>
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </CardContent>
                 </Card>
 
+                {/* Items card */}
                 <Card>
-                    <CardHeader>
-                        <h3 className="text-lg font-semibold">
-                            {t('Proposal Items')}
-                        </h3>
-                    </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-0">
+                        <div className="px-5 py-3 border-b">
+                            <h3 className="text-sm font-semibold">{t('Proposal Items')}</h3>
+                        </div>
                         <div className="overflow-x-auto">
-                            <table className="min-w-full">
+                            <table className="min-w-full text-sm">
                                 <thead>
-                                    <tr className="border-b">
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
+                                    <tr className="border-b bg-gray-50/60">
+                                        <th className="px-4 py-2.5 text-left font-semibold text-gray-600">{t('Product')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Qty')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Unit Price')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Discount')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Tax')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Total')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {proposal.items?.map((item, index) => (
-                                        <tr key={index}>
-                                            <td className="px-4 py-4">
+                                        <tr key={index} className="hover:bg-gray-50/50">
+                                            <td className="px-4 py-2.5">
                                                 <div className="font-medium">{item.product?.name}</div>
-                                                {item.product?.sku && (
-                                                    <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
-                                                )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
-                                                )}
+                                                {item.product?.sku && <div className="text-xs text-muted-foreground">SKU: {item.product.sku}</div>}
+                                                {item.product?.description && <div className="text-xs text-muted-foreground mt-0.5">{item.product.description}</div>}
                                             </td>
-                                            <td className="px-4 py-4 text-right">{item.quantity}</td>
-                                            <td className="px-4 py-4 text-right">{formatCurrency(item.unit_price)}</td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">{item.quantity}</td>
+                                            <td className="px-4 py-2.5 text-right">{formatCurrency(item.unit_price)}</td>
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.discount_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.discount_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            -{formatCurrency(item.discount_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">-{formatCurrency(item.discount_amount)}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.taxes && item.taxes.length > 0 ? (
                                                     <div>
                                                         {item.taxes.map((tax, taxIndex) => (
-                                                            <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
+                                                            <div key={taxIndex} className="text-xs">{tax.tax_name} ({tax.tax_rate}%)</div>
                                                         ))}
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : item.tax_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.tax_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-semibold">
-                                                {formatCurrency(item.total_amount)}
-                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(item.total_amount)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        <div className="mt-6 flex justify-end">
-                            <div className="w-80 space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
-                                    <span className="font-medium">{formatCurrency(proposal.subtotal)}</span>
+                        <div className="flex justify-end px-5 py-4 border-t">
+                            <div className="w-64 space-y-1.5 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>{t('Subtotal')}</span>
+                                    <span className="font-medium text-gray-700">{formatCurrency(proposal.subtotal)}</span>
                                 </div>
                                 {proposal.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Discount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Discount')}</span>
                                         <span className="font-medium text-red-600">-{formatCurrency(proposal.discount_amount)}</span>
                                     </div>
                                 )}
                                 {proposal.tax_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Tax')}</span>
-                                        <span className="font-medium">{formatCurrency(proposal.tax_amount)}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Tax')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(proposal.tax_amount)}</span>
                                     </div>
                                 )}
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold">{t('Total Amount')}</span>
-                                        <span className="font-bold text-lg">{formatCurrency(proposal.total_amount)}</span>
-                                    </div>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-gray-900">{t('Total Amount')}</span>
+                                    <span className="font-bold text-base text-gray-900">{formatCurrency(proposal.total_amount)}</span>
                                 </div>
                             </div>
                         </div>

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Save, Package, Settings as SettingsIcon, Search, Edit3, Plus, Trash2, Shield, Zap, Users, Headphones, Award, RefreshCw, Building2, Calculator, CreditCard, UserCheck, FolderOpen, ArrowUpDown, GripVertical, Layout, Image } from 'lucide-react';
+import { Save, Package, Settings as SettingsIcon, Search, Edit3, Shield, Users, ArrowUpDown, GripVertical, Layout, Image } from 'lucide-react';
 import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -34,6 +34,24 @@ interface SettingsProps {
     selectedModule?: string;
 }
 
+const MARKETPLACE_SECTION_ORDER = ['header', 'hero', 'modules', 'dedication', 'screenshots', 'why_choose', 'cta', 'footer'];
+
+const normalizeConfigSections = (config: any) => {
+    const source = config && !Array.isArray(config) ? config : {};
+    const savedOrder = Array.isArray(source.section_order) ? source.section_order : [];
+    const sectionOrder = [
+        ...savedOrder.filter((key: string) => MARKETPLACE_SECTION_ORDER.includes(key)),
+        ...MARKETPLACE_SECTION_ORDER.filter((key) => !savedOrder.includes(key)),
+    ];
+
+    return {
+        ...source,
+        sections: source.sections && !Array.isArray(source.sections) ? source.sections : {},
+        section_visibility: Object.fromEntries(MARKETPLACE_SECTION_ORDER.map((key) => [key, source.section_visibility?.[key] !== false])),
+        section_order: sectionOrder,
+    };
+};
+
 export default function Settings({ settings, activeModules, selectedModule }: SettingsProps) {
     const { t } = useTranslation();
     const { auth } = usePage<{auth: {user: any}}>().props;
@@ -55,7 +73,6 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
     const [activeModule, setActiveModule] = useState('');
     const [activeModuleName, setActiveModuleName] = useState('');
     const [moduleSearchTerm, setModuleSearchTerm] = useState('');
-    const [dataInitialized, setDataInitialized] = useState(false);
     const TAB_SECTIONS: Record<string, { key: string; label: string; icon: any }[]> = {
         setup: [
             { key: 'hero', label: t('Hero'), icon: Layout },
@@ -74,23 +91,10 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
     const [activeTab, setActiveTab] = useState<'setup' | 'layout' | 'content' | 'social' | 'engagement'>('setup');
     const [activeSection, setActiveSection] = useState('hero');
 
-    const { data, setData, post, processing, reset } = useForm({
+    const { data, setData } = useForm({
         module: activeModule,
         title: settings?.title || 'Marketplace',
-        config_sections: settings?.config_sections || {
-            sections: {},
-            section_visibility: {
-                header: true,
-                hero: true,
-                modules: true,
-                dedication: true,
-                screenshots: true,
-                why_choose: true,
-                cta: true,
-                footer: true
-            },
-            section_order: ['header', 'hero', 'modules', 'dedication', 'screenshots', 'why_choose', 'cta', 'footer']
-        }
+        config_sections: normalizeConfigSections(settings?.config_sections)
     });
 
     const getSectionData = (key: string) => {
@@ -125,7 +129,13 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
             const firstModule = activeModules[0];
             setActiveModule(firstModule.module);
             setActiveModuleName(firstModule.name);
-            // Don't make API call here - let the component load with default state
+            // Redirect to include module parameter in URL if not already present
+            if (!window.location.search.includes('module=')) {
+                router.visit(route('marketplace.settings') + '?module=' + firstModule.module, {
+                    preserveScroll: true,
+                    preserveState: true,
+                });
+            }
         } else if (selectedModule) {
             setActiveModule(selectedModule);
             const moduleData = activeModules.find(m => m.module === selectedModule);
@@ -139,22 +149,8 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
             setData({
                 module: activeModule,
                 title: settings.title || 'Marketplace',
-                config_sections: settings.config_sections || {
-                    sections: {},
-                    section_visibility: {
-                        header: true,
-                        hero: true,
-                        modules: true,
-                        dedication: true,
-                        screenshots: true,
-                        why_choose: true,
-                        cta: true,
-                        footer: true
-                    },
-                    section_order: ['header', 'hero', 'modules', 'dedication', 'screenshots', 'why_choose', 'cta', 'footer']
-                }
+                config_sections: normalizeConfigSections(settings.config_sections)
             });
-            setDataInitialized(true);
         }
     }, [settings, activeModule]);
 
@@ -195,7 +191,7 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                         className="text-white"
                         style={{ backgroundColor: 'hsl(var(--primary))' }}
                     >
-                        <Save className="h-4 w-4 mr-2" />
+                        <Save className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2" />
                         {isLoading ? t('Saving...') : t('Save Changes')}
                     </Button>
                 )
@@ -205,26 +201,26 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
 
             <div className="space-y-6">
 
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     {/* Module Sidebar */}
-                    <Card className="lg:col-span-1">
-                        <CardHeader>
+                    <Card className="md:col-span-5 xl:col-span-4 2xl:col-span-3">
+                        <CardHeader className="p-4 sm:p-6">
                             <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Package className="h-4 w-4" />
-                                {t('Active Add-Ons')}
+                                <Package className="h-4 w-4 shrink-0" />
+                                <span className="truncate">{t('Active Add-Ons')}</span>
                             </CardTitle>
-                            <CardDescription>
+                            <CardDescription className="text-xs sm:text-sm">
                                 {t('Select addon to configure marketplace settings')}
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-2 max-h-[calc(100vh-15rem)] overflow-y-auto">
+                        <CardContent className="p-4 sm:p-6 pt-0 space-y-2 max-h-[calc(100vh-15rem)] overflow-y-auto">
                             <div className="relative mb-3">
-                                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground rtl:left-auto rtl:right-2.5" />
                                 <Input
                                     placeholder={t('Search addons...')}
                                     value={moduleSearchTerm}
                                     onChange={(e) => setModuleSearchTerm(e.target.value)}
-                                    className="pl-8"
+                                    className="pl-9 rtl:pl-3 rtl:pr-9 rtl:text-right text-sm"
                                 />
                             </div>
 
@@ -236,12 +232,11 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                 <Button
                                     key={index}
                                     variant={activeModule === module.module ? "default" : "ghost"}
-                                    className="w-full justify-start gap-2"
+                                    className="w-full justify-start gap-2 rtl:text-right h-auto py-2.5 px-3"
                                     onClick={() => {
                                         if (activeModule !== module.module) {
                                             setActiveModule(module.module);
                                             setActiveModuleName(module.name);
-                                            setDataInitialized(false);
                                             router.visit(route('marketplace.settings') + '?module=' + module.module, {
                                                 preserveScroll: true,
                                                 preserveState: true,
@@ -249,11 +244,11 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                         }
                                     }}
                                 >
-                                    <div className="flex flex-col items-start">
-                                        <span className="text-sm">{module.name}</span>
+                                    <div className="flex flex-col items-start min-w-0 flex-1">
+                                        <span className="text-sm rtl:text-right truncate max-w-full">{module.name}</span>
                                     </div>
                                     {activeModule === module.module && (
-                                        <Edit3 className="h-3 w-3 ml-auto" />
+                                        <Edit3 className="h-3.5 w-3.5 ml-auto rtl:ml-0 rtl:mr-auto shrink-0 opacity-80" />
                                     )}
                                 </Button>
                             ))}
@@ -261,7 +256,7 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                     </Card>
 
                     {/* Settings Editor */}
-                    <Card className="lg:col-span-3">
+                    <Card className="md:col-span-7 xl:col-span-8 2xl:col-span-9">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-lg font-semibold">
                                 <SettingsIcon className="h-4 w-4" />
@@ -298,8 +293,8 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                     </Tabs>
 
                                     {/* Section Navigation within Tab */}
-                                    <div className="border-b border-gray-200 mb-6">
-                                        <nav className="flex">
+                                    <div className="border-b border-gray-200 mb-6 overflow-x-auto">
+                                        <nav className="flex flex-wrap sm:flex-nowrap">
                                             {(TAB_SECTIONS[activeTab] || []).map(section => {
                                                 const Icon = section.icon;
                                                 const isActive = activeSection === section.key;
@@ -307,13 +302,13 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                                     <button
                                                         key={section.key}
                                                         onClick={() => setActiveSection(section.key)}
-                                                        className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-all ${
+                                                        className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-all whitespace-nowrap ${
                                                             isActive
                                                                 ? 'border-primary text-primary'
                                                                 : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
                                                         }`}
                                                     >
-                                                        <Icon className="h-4 w-4" />
+                                                        <Icon className="h-4 w-4 shrink-0" />
                                                         {section.label}
                                                     </button>
                                                 );
@@ -453,24 +448,6 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                                 placeholder={t('Discover powerful extensions...')}
                                             />
                                                 </div>
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="modules-card-variant">{t('Card Variant')}</Label>
-                                                <Select
-                                                    value={getSectionData('modules').card_variant || 'card1'}
-                                                    onValueChange={(value) => updateSectionData('modules', 'card_variant', value)}
-                                                >
-                                                    <SelectTrigger>
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="card1">{t('Overlapping')}</SelectItem>
-                                                        <SelectItem value="card2">{t('Modern Gradient')}</SelectItem>
-                                                        <SelectItem value="card3">{t('Premium Glass')}</SelectItem>
-                                                        <SelectItem value="card4">{t('Horizontal')}</SelectItem>
-                                                        <SelectItem value="card5">{t('Colorful Floating')}</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
                                             </div>
                                         </div>
                                     )}
@@ -737,11 +714,11 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                             <Card>
                                                 <CardHeader>
                                                     <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-indigo-100 rounded-lg">
+                                                        <div className="p-2 bg-indigo-100 rounded-lg shrink-0">
                                                             <ArrowUpDown className="h-5 w-5 text-indigo-600" />
                                                         </div>
                                                         <div>
-                                                            <CardTitle>{t('Section Order')}</CardTitle>
+                                                            <CardTitle className="text-base">{t('Section Order')}</CardTitle>
                                                             <CardDescription>{t('Drag and drop to reorder sections on your marketplace page')}</CardDescription>
                                                         </div>
                                                     </div>
@@ -785,23 +762,23 @@ export default function Settings({ settings, activeModules, selectedModule }: Se
                                                                         });
                                                                     }}
                                                                     className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move ${
-                                                                        isEnabled ? 'bg-white border-gray-200 hover:shadow-md' : 'bg-gray-50 border-gray-300 opacity-60'
+                                                                        isEnabled ? 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:shadow-md dark:hover:shadow-lg' : 'bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 opacity-60'
                                                                     }`}
                                                                 >
-                                                                    <GripVertical className="h-5 w-5 text-gray-400" />
-                                                                    <div className="flex-1 flex items-center justify-between">
-                                                                        <div className="flex items-center gap-3">
-                                                                            <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
+                                                                    <GripVertical className="h-5 w-5 text-gray-400 shrink-0" />
+                                                                    <div className="flex-1 flex items-center justify-between gap-2">
+                                                                        <div className="flex items-center gap-3 min-w-0">
+                                                                            <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold shrink-0">
                                                                                 {index + 1}
                                                                             </span>
-                                                                            <div>
-                                                                                <h4 className="font-medium text-gray-900">{sectionNames[sectionKey] || sectionKey}</h4>
+                                                                            <div className="min-w-0">
+                                                                                <h4 className="font-medium text-gray-900 truncate">{sectionNames[sectionKey] || sectionKey}</h4>
                                                                                 <p className="text-sm text-gray-500">
                                                                                     {isEnabled ? t('Enabled') : t('Disabled')}
                                                                                 </p>
                                                                             </div>
                                                                         </div>
-                                                                        <div className="flex items-center gap-2">
+                                                                        <div className="flex items-center gap-2 shrink-0">
                                                                             <Label className="text-sm">{t('Enable')}</Label>
                                                                             <Switch
                                                                                 checked={isEnabled}

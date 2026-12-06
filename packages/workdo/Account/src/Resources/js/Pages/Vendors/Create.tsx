@@ -7,19 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import InputError from "@/components/ui/input-error";
-import { PhoneInputComponent } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NewUserFields, UserModeRadio, UserMode, newUserFormDefaults } from '@/components/new-user-fields';
 import { CreateVendorProps, CreateVendorFormData } from './types';
 import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess, users = [], auth }: CreateVendorProps) {
     const { t } = useTranslation();
+    const canCreateUser = auth?.user?.permissions?.includes('create-users');
     const { data, setData, post, processing, errors } = useForm<CreateVendorFormData>({
         user_id: '0',
         company_name: '',
-        contact_person_name: '',
-        contact_person_email: '',
-        contact_person_mobile: '',
         tax_number: '',
         payment_terms: '',
         billing_address: {
@@ -42,26 +40,31 @@ export default function Create({ onSuccess, users = [], auth }: CreateVendorProp
         },
         same_as_billing: false,
         notes: '',
+        ...newUserFormDefaults,
+        // "New" is the default, without user create permission only "Existing" is possible
+        user_mode: canCreateUser ? 'new' : 'existing',
     });
 
     const customFields = useFormFields('getCustomFields', { ...data, module: 'Account', sub_module: 'Vendor' }, setData, errors, 'create', t);
 
     const handleUserSelect = (userId: string) => {
         const actualUserId = userId === '0' ? '' : userId;
-        setData('user_id', actualUserId);
-        if (userId !== '0') {
-            const selectedUser = users.find(user => user.id.toString() === userId);
-            if (selectedUser) {
-                setData({
-                    ...data,
-                    user_id: actualUserId,
-                    contact_person_name: selectedUser.name,
-                    contact_person_email: selectedUser.email,
-                    contact_person_mobile: selectedUser.mobile_no || '',
-                });
-            }
-        }
+        const selectedUser = users.find(user => user.id.toString() === userId);
+        // The selected user is the contact person
+        setData({
+            ...data,
+            user_id: actualUserId,
+            name: selectedUser?.name || '',
+            email: selectedUser?.email || '',
+            mobile_no: selectedUser?.mobile_no || '',
+        });
     };
+
+    // Switching mode starts the user part fresh, so values of the other mode are never saved
+    const handleModeChange = (mode: UserMode) => {
+        setData({ ...data, ...newUserFormDefaults, user_mode: mode, user_id: '' });
+    };
+
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -78,31 +81,38 @@ export default function Create({ onSuccess, users = [], auth }: CreateVendorProp
                 <DialogTitle>{t('Create Vendor')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="user_id" required>{t('User')}</Label>
-                    <Select value={data.user_id} onValueChange={handleUserSelect}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select a user (optional)')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="0">{t('No User Selected')}</SelectItem>
-                            {users.map((user) => (
-                                <SelectItem key={user.id} value={user.id.toString()}>
-                                    {user.name} ({user.email})
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.user_id} />
-                    {users.length === 0 && auth?.user?.permissions?.includes('create-users') && (
+                {canCreateUser && (
+                    <UserModeRadio value={data.user_mode} onChange={handleModeChange} />
+                )}
+                {data.user_mode === 'new' ? (
+                    <NewUserFields data={data} setData={setData} errors={errors} />
+                ) : (
+                    <div>
+                        <Label htmlFor="user_id" required>{t('User')}</Label>
+                        <Select value={data.user_id} onValueChange={handleUserSelect}>
+                            <SelectTrigger>
+                                <SelectValue placeholder={t('Select a user')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="0">{t('No User Selected')}</SelectItem>
+                                {users.map((user) => (
+                                    <SelectItem key={user.id} value={user.id.toString()}>
+                                        {user.name} ({user.email})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.user_id} />
+                        {auth?.user?.permissions?.includes('create-users') && (
+                            <p className="text-xs text-gray-500 mt-1">
+                                {t('Create user here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create user')}</button>
+                            </p>
+                        )}
                         <p className="text-xs text-gray-500 mt-1">
-                            {t('Create user here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create user')}</button>
+                            {t('Note: Only users with vendor role who are not already assigned to other vendors will appear in this list.')}
                         </p>
-                    )}
-                    <p className="text-xs text-gray-500 mt-1">
-                        {t('Note: Only users with vendor role who are not already assigned to other vendors will appear in this list.')}
-                    </p>
-                </div>
+                    </div>
+                )}
                 <div>
                     <Label htmlFor="company_name">{t('Company Name')}</Label>
                     <Input
@@ -113,38 +123,6 @@ export default function Create({ onSuccess, users = [], auth }: CreateVendorProp
                         required
                     />
                     <InputError message={errors.company_name} />
-                </div>
-                <div>
-                    <Label htmlFor="contact_person_name">{t('Contact Person')}</Label>
-                    <Input
-                        id="contact_person_name"
-                        value={data.contact_person_name}
-                        onChange={(e) => setData('contact_person_name', e.target.value)}
-                        placeholder={t('Enter contact person name')}
-                        required
-                    />
-                    <InputError message={errors.contact_person_name} />
-                </div>
-                <div>
-                    <Label htmlFor="contact_person_email">{t('Email')}</Label>
-                    <Input
-                        id="contact_person_email"
-                        type="email"
-                        value={data.contact_person_email}
-                        onChange={(e) => setData('contact_person_email', e.target.value)}
-                        placeholder={t('Enter email address')}
-                        required
-                    />
-                    <InputError message={errors.contact_person_email} />
-                </div>
-                <div>
-                    <PhoneInputComponent
-                        label={t('Mobile Number')}
-                        value={data.contact_person_mobile}
-                        onChange={(value) => setData('contact_person_mobile', value)}
-                        placeholder="+1234567890"
-                        error={errors.contact_person_mobile}
-                    />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -248,7 +226,7 @@ export default function Create({ onSuccess, users = [], auth }: CreateVendorProp
                         <InputError message={errors['billing_address.zip_code']} />
                     </div>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Checkbox
                         id="same_as_billing"
                         checked={data.same_as_billing}

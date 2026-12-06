@@ -71,30 +71,7 @@ class DealStageController extends Controller
     public function update(UpdateDealStageRequest $request, DealStage $dealstage)
     {
         if(Auth::user()->can('edit-deal-stages')){
-            $validated = $request->validated();
-
-            $oldPipelineId = $dealstage->pipeline_id;
-            $newPipelineId = $validated['pipeline_id'];
-            $oldOrder = $dealstage->order;
-
-            // If pipeline is changing, handle order properly
-            if ($oldPipelineId != $newPipelineId) {
-                // Get max order in new pipeline and set new order
-                $maxOrder = DealStage::where('pipeline_id', $newPipelineId)
-                    ->where('created_by', creatorId())
-                    ->max('order') ?? 0;
-                
-                $dealstage->order = $maxOrder + 1;
-                
-                // Reorder stages in old pipeline
-                DealStage::where('pipeline_id', $oldPipelineId)
-                    ->where('created_by', creatorId())
-                    ->where('order', '>', $oldOrder)
-                    ->decrement('order');
-            }
-
-            $dealstage->name = $validated['name'];
-            $dealstage->pipeline_id = $newPipelineId;
+            $dealstage->name = $request->validated()['name'];
             $dealstage->save();
 
             UpdateDealStage::dispatch($request, $dealstage);

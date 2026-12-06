@@ -16,9 +16,9 @@ class StoreAwardRequest extends FormRequest
         return [
             'employee_id' => 'required|exists:users,id',
             'award_type_id' => 'required|exists:award_types,id',
-            'award_date' => 'required|string|max:255',
-            'description' => 'nullable',
-            'certificate' => 'nullable'
+            'award_date' => 'required|date',
+            'description' => 'nullable|string',
+            'certificate_file' => 'nullable',
         ];
     }
 }

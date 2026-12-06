@@ -70,7 +70,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
 
             <div className="space-y-4">
                 <div className="space-y-3 mt-3">
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="all"
                             checked={options.all}
@@ -98,7 +98,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                     </div>
 
                     {/* Tasks Parent */}
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="tasks"
                             checked={options.tasks}
@@ -111,8 +111,8 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                     </div>
 
                     {/* Tasks Children */}
-                    <div className="ml-8 space-y-2">
-                        <div className="flex items-center space-x-3">
+                    <div className="ms-8 space-y-2">
+                        <div className="flex items-center gap-3">
                             <Checkbox
                                 id="taskSubtasks"
                                 checked={options.taskSubtasks}
@@ -124,7 +124,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                             </Label>
                         </div>
 
-                        <div className="flex items-center space-x-3">
+                        <div className="flex items-center gap-3">
                             <Checkbox
                                 id="taskComments"
                                 checked={options.taskComments}
@@ -138,7 +138,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                     </div>
 
                     {/* Bugs Parent */}
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="bugs"
                             checked={options.bugs}
@@ -151,8 +151,8 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                     </div>
 
                     {/* Bugs Children */}
-                    <div className="ml-8">
-                        <div className="flex items-center space-x-3">
+                    <div className="ms-8">
+                        <div className="flex items-center gap-3">
                             <Checkbox
                                 id="bugComments"
                                 checked={options.bugComments}
@@ -165,7 +165,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                         </div>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="activity"
                             checked={options.activity}
@@ -177,7 +177,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                         </Label>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="teamMembers"
                             checked={options.teamMembers}
@@ -189,7 +189,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                         </Label>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="clients"
                             checked={options.clients}
@@ -201,7 +201,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                         </Label>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="milestones"
                             checked={options.milestones}
@@ -213,7 +213,7 @@ export default function DuplicateModal({ isOpen, project, onClose }: DuplicateMo
                         </Label>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                         <Checkbox
                             id="projectFiles"
                             checked={options.projectFiles}

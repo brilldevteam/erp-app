@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Requests;
 
+use App\Services\UserCreationService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateVendorRequest extends FormRequest
@@ -13,11 +14,8 @@ class UpdateVendorRequest extends FormRequest
 
     public function rules()
     {
-        return [
+        $rules = [
             'company_name' => 'required|string|max:255',
-            'contact_person_name' => 'required|string|max:255',
-            'contact_person_email' => 'nullable|email|max:255',
-            'contact_person_mobile' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
             'billing_address' => 'required|array',
@@ -39,5 +37,8 @@ class UpdateVendorRequest extends FormRequest
             'shipping_address.zip_code' => 'required_if:same_as_billing,false|string|max:20',
             'notes' => 'nullable|string',
         ];
+
+        // Contact person: the linked user's name, email and mobile
+        return UserCreationService::withUpdateUserRules($rules, $this->route('vendor')?->user_id);
     }
 }

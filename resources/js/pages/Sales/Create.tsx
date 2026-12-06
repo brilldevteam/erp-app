@@ -28,6 +28,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
+    const { auth } = usePage().props as any;
     const { customers, warehouses } = usePage<CreateProps>().props;
     const [availableProducts, setAvailableProducts] = useState([]);
 
@@ -209,6 +210,9 @@ export default function Create() {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {t('Create customer here.')} <button type="button" onClick={() => router.get(route('account.customers.index'))} className="text-blue-600 hover:underline">{t('Create customer')}</button>
+                                    </p>
                                     <InputError message={errors.customer_id} />
                                 </div>
 
@@ -229,6 +233,11 @@ export default function Create() {
                                                 ))}
                                             </SelectContent>
                                         </Select>
+                                        {auth.user?.permissions?.includes('create-warehouses') && (
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                {t('Create warehouse here.')} <button type="button" onClick={() => router.get(route('warehouses.index'))} className="text-blue-600 hover:underline">{t('Create warehouse')}</button>
+                                            </p>
+                                        )}
                                         <InputError message={errors.warehouse_id} />
                                     </div>
                                 )}
@@ -278,12 +287,13 @@ export default function Create() {
 
                             {/* Calendar Sync Field */}
                             <div className="mt-6">
-                                {/* Calendar Sync Fields */}
-                                {calendarFields.map((field) => (
-                                    <div className='m-3' key={field.id}>
-                                        {field.component}
-                                    </div>
-                                ))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {calendarFields.map((field) => (
+                                        <div className='m-3' key={field.id}>
+                                            {field.component}
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
                             {/* Sage Fields */}

@@ -12,7 +12,7 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TranslationController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\BankTransferPaymentController;
-
+use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\CouponController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -54,10 +54,11 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     Route::post('users/{user}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
     Route::post('users/leave-impersonation', [UserController::class, 'leaveImpersonation'])->name('users.leave-impersonation');
     Route::get('users/login/history', [UserController::class, 'loginHistory'])->name('users.login-history');
+    Route::get('users/{user}/admin-hub', [UserController::class, 'adminHub'])->name('users.admin-hub');
+    Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    Route::post('users/{user}/assign-plan', [UserController::class, 'assignPlan'])->name('users.assign-plan');
     Route::resource('warehouses', WarehouseController::class);
     Route::resource('transfers', TransferController::class)->except(['edit', 'update']);
-
-
 
     Route::resource('roles', RoleController::class);
 
@@ -102,11 +103,13 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     Route::resource('plans', PlanController::class);
     Route::resource('coupons', CouponController::class);
     Route::resource('orders', OrderController::class)->only(['index', 'show']);
+    Route::get('orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
     Route::get('plans/{plan}/subscribe', [PlanController::class, 'subscribe'])->name('plans.subscribe');
     Route::post('plans/{plan}/start-trial', [PlanController::class, 'startTrial'])->name('plans.start-trial');
     Route::post('plans/add-on/update-price', [PlanController::class, 'updateModulePrice'])->name('plans.add-on.update-price');
     Route::post('plans/apply-coupon', [PlanController::class, 'applyCoupon'])->name('plans.apply-coupon');
     Route::post('plans/{plan}/assign-free', [PlanController::class, 'assignFreePlan'])->name('plans.assign-free');
+    Route::post('plans/package-settings', [PlanController::class, 'updatePackageSettings'])->name('plans.package-settings.update');
     Route::post('subscriptions', [PlanController::class, 'store'])->name('subscriptions.store');
 
     // Add-on management routes
@@ -120,6 +123,7 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     // Settings management routes
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
     Route::post('settings/brand', [SettingController::class, 'updateBrandSettings'])->name('settings.brand.update');
+    Route::post('settings/auth-page', [SettingController::class, 'updateAuthPageSettings'])->name('settings.auth-page.update');
     Route::post('settings/company', [SettingController::class, 'updateCompanySettings'])->name('settings.company.update');
     Route::post('settings/system', [SettingController::class, 'updateSystemSettings'])->name('settings.system.update');
     Route::post('settings/currency', [SettingController::class, 'updateCurrencySettings'])->name('settings.currency.update');
@@ -175,6 +179,7 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     Route::post('sales-proposals/{salesProposal}/reject', [SalesProposalController::class, 'reject'])->name('sales-proposals.reject');
     Route::post('sales-proposals/{salesProposal}/convert-to-invoice', [SalesProposalController::class, 'convertToInvoice'])->name('sales-proposals.convert-to-invoice');
     Route::get('sales-proposals/warehouse/products', [SalesProposalController::class, 'getWarehouseProducts'])->name('sales-proposals.warehouse.products');
+    Route::get('sales-proposals/services/list', [SalesProposalController::class, 'getServices'])->name('sales-proposals.services');
 
     // Messenger routes
     Route::get('messenger', [MessengerController::class, 'index'])->name('messenger.index');
@@ -191,6 +196,7 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     Route::post('/messenger/toggle-pin', [MessengerController::class, 'togglePin'])->name('messenger.toggle-pin');
     Route::get('/messenger/pinned', [MessengerController::class, 'getPinned'])->name('messenger.pinned');
     Route::get('/messenger/check-new-messages', [MessengerController::class, 'checkNewMessages'])->name('messenger.check-new-messages');
+    Route::get('/messenger/unread-count', [MessengerController::class, 'unreadCount'])->name('messenger.unread-count');
 
     // AI Agent routes
     Route::prefix('ai-agent')->name('ai-agent.')->group(function () {
@@ -211,6 +217,12 @@ Route::middleware(['auth', 'verified', 'PlanModuleCheck'])->group(function () {
     Route::put('media/directories/{id}', [MediaController::class, 'updateDirectory'])->name('media.directories.update');
     Route::delete('media/directories/{id}', [MediaController::class, 'destroyDirectory'])->name('media.directories.destroy');
     Route::patch('media/{id}/directory', [MediaController::class, 'updateMediaDirectory'])->name('media.directory.update');
+});
+
+Route::get('/storage-link', function () {
+    Artisan::call('storage:unlink');
+    Artisan::call('storage:link');
+    return 'done';
 });
 
 Route::get('/translations/{locale}', [TranslationController::class, 'getTranslations'])->name('languages.translations');

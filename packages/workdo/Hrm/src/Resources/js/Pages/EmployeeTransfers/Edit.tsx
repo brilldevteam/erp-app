@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EditEmployeeTransferProps, EditEmployeeTransferFormData } from './types';
 import { usePage } from '@inertiajs/react';
@@ -18,6 +18,8 @@ export default function EditEmployeeTransfer({ employeetransfer, onSuccess }: Ed
     const { employees, branches, departments, designations } = usePage<any>().props;
     const [filteredToDepartments, setFilteredToDepartments] = useState<any[]>([]);
     const [filteredToDesignations, setFilteredToDesignations] = useState<any[]>([]);
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
+    const [filteredBranches, setFilteredBranches] = useState<any[]>(branches || []);
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<EditEmployeeTransferFormData>({
         employee_id: employeetransfer.employee_id?.toString() || '',
@@ -26,10 +28,25 @@ export default function EditEmployeeTransfer({ employeetransfer, onSuccess }: Ed
         to_designation_id: employeetransfer.to_designation_id?.toString() || '',
         effective_date: employeetransfer.effective_date || '',
         reason: employeetransfer.reason ?? '',
-        document: employeetransfer.document || '',
+        document_file: null,
     });
 
-    // Handle dependent dropdowns
+    // Filter branches to exclude employee's current branch
+    useEffect(() => {
+        if (employeetransfer.employee_id) {
+            const selectedEmployee = employees?.find((emp: any) => emp.id.toString() === employeetransfer.employee_id.toString() || emp.id === employeetransfer.employee_id);
+            if (selectedEmployee && selectedEmployee.branch_id) {
+                const availableBranches = branches?.filter((branch: any) => branch.id.toString() !== selectedEmployee.branch_id.toString()) || [];
+                setFilteredBranches(availableBranches);
+            } else {
+                setFilteredBranches(branches || []);
+            }
+        } else {
+            setFilteredBranches(branches || []);
+        }
+    }, [employeetransfer.employee_id, employees, branches]);
+
+    // Handle dependent dropdowns for To Branch
     useEffect(() => {
         if (data.to_branch_id) {
             const branchDepartments = departments?.filter((dept: any) => dept.branch_id.toString() === data.to_branch_id) || [];
@@ -103,7 +120,7 @@ export default function EditEmployeeTransfer({ employeetransfer, onSuccess }: Ed
                             <SelectValue placeholder={t('Select To Branch')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
-                            {branches?.map((item: any) => (
+                            {filteredBranches?.map((item: any) => (
                                 <SelectItem key={item.id} value={item.id.toString()}>
                                     {item.branch_name}
                                 </SelectItem>
@@ -161,12 +178,13 @@ export default function EditEmployeeTransfer({ employeetransfer, onSuccess }: Ed
                         value={data.effective_date}
                         onChange={(date) => setData('effective_date', date)}
                         placeholder={t('Select Effective Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.effective_date} />
                 </div>
                 
                 <div>
-                    <Label htmlFor="reason" required>{t('Reason')}</Label>
+                    <Label htmlFor="reason">{t('Reason')}</Label>
                     <Textarea
                         id="reason"
                         value={data.reason}
@@ -179,15 +197,34 @@ export default function EditEmployeeTransfer({ employeetransfer, onSuccess }: Ed
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    {employeetransfer.document && !data.document_file && (
+                        <div className="mt-2 text-sm text-gray-600">
+                            {t('Current document')}: {employeetransfer.document}
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

@@ -191,7 +191,7 @@ const formatCurrency = (amount: number | string, pageProps?: any): string => {
 
     return currencySymbolPosition === 'before'
       ? `${symbol}${space}${formattedNumber}`
-      : `${formattedNumber}${space}${symbol}`;
+      : `${formattedNumber}${space}${symbol}\u200E`;
   } catch {
     return `$${Number(amount).toFixed(2)}`;
   }

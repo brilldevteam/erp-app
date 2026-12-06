@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Workdo\Account\Events\CreateVendorPayment;
 use Workdo\Account\Events\UpdateVendorPaymentStatus;
-use Workdo\Account\Events\DestroyVendorPayment;
+use Workdo\Account\Events\DestroyVendorPayment; 
 use App\Models\EmailTemplate;
 
 class VendorPaymentController extends Controller
@@ -164,7 +164,7 @@ class VendorPaymentController extends Controller
             ->where('created_by', creatorId())
             ->get();
 
-        $debitNotes = \Workdo\Account\Models\DebitNote::where('vendor_id', $vendorId)
+        $debitNotes = DebitNote::where('vendor_id', $vendorId)
             ->where('balance_amount', '>', 0)
             ->whereIn('status', ['approved', 'partial'])
             ->where('created_by', creatorId())

@@ -5,7 +5,7 @@ import { Attendance } from './types';
 import { formatDate, formatTime, formatDateTime, formatCurrency } from '@/utils/helpers';
 
 interface ViewAttendanceProps {
-    attendance: Attendance;
+    attendance: Attendance & { is_early?: boolean; is_late?: boolean; is_pending?: boolean };
     onSuccess: () => void;
 }
 
@@ -83,6 +83,24 @@ export default function View({ attendance, onSuccess }: ViewAttendanceProps) {
                             </span>
                         </div>
                     </div>
+                    {attendance.is_late && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Late Arrival')}</label>
+                            <span className="inline-block px-2 py-1 rounded-full text-xs bg-orange-100 text-orange-800 font-medium">{t('Yes')}</span>
+                        </div>
+                    )}
+                    {attendance.is_early && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Early Exit')}</label>
+                            <span className="inline-block px-2 py-1 rounded-full text-xs bg-orange-100 text-orange-800 font-medium">{t('Yes')}</span>
+                        </div>
+                    )}
+                    {attendance.is_pending && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Pending Clock Out')}</label>
+                            <span className="inline-block px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 font-medium">{t('Yes')}</span>
+                        </div>
+                    )}
                 </div>
 
                 {attendance.notes && (

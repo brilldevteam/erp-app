@@ -115,7 +115,7 @@ export default function Index() {
         },
          {
             key: 'approved_by',
-            header: t('Approved By'),
+            header: t('Reviewed By'),
             sortable: false,
             render: (_: any, resignation: Resignation) => resignation.approved_by?.name || '-'
         },
@@ -131,9 +131,9 @@ export default function Index() {
             sortable: false,
             render: (value: string) => {
                 const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    accepted: 'bg-green-100 text-green-700',
-                    rejected: 'bg-red-100 text-red-700'
+                    pending: 'bg-yellow-100 dark:bg-yellow-700/30 text-yellow-700 dark:text-yellow-300',
+                    accepted: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+                    rejected: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
                 };
 
                 return (
@@ -238,7 +238,8 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm') },
+                { label: t('HRM'), url: route('hrm.index')},
+                { label: t('Career Changes') },
                 { label: t('Resignations') }
             ]}
             pageTitle={t('Manage Resignations')}
@@ -264,26 +265,30 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({ ...filters, name: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Resignations...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.resignations.index"
-                                filters={{ ...filters }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({ ...filters, name: value })}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Resignations...')}
+                                    className="w-full"
                                 />
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="hrm.resignations.index"
+                                    filters={{ ...filters }}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -291,9 +296,9 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
                         {auth.user?.permissions?.includes('manage-employees') && (
-                            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
                                     <Select value={filters.employee_id || 'all'} onValueChange={(value) => setFilters({ ...filters, employee_id: value === 'all' ? '' : value })}>
@@ -324,9 +329,9 @@ export default function Index() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="flex items-end gap-2">
-                                    <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                    <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                    <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                    <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                                 </div>
                             </div>
                         )}
@@ -364,7 +369,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={resignations || { data: [], links: [], meta: {} }}
                         routeName="hrm.resignations.index"

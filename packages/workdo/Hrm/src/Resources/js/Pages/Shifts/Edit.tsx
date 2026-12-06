@@ -24,7 +24,6 @@ export default function EditShift({ shift, onSuccess }: EditShiftProps) {
     });
 
 
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         put(route('hrm.shifts.update', shift.id), {
@@ -102,7 +101,7 @@ export default function EditShift({ shift, onSuccess }: EditShiftProps) {
                     <InputError message={errors.break_end_time} />
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Checkbox
                         id="is_night_shift"
                         checked={data.is_night_shift || false}
@@ -111,8 +110,6 @@ export default function EditShift({ shift, onSuccess }: EditShiftProps) {
                     <Label htmlFor="is_night_shift" className="cursor-pointer">{t('Is Night Shift')}</Label>
                     <InputError message={errors.is_night_shift} />
                 </div>
-                
-
                 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

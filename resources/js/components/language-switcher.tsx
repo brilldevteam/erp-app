@@ -22,7 +22,8 @@ const getCountryFlag = (countryCode: string): string => {
     return String.fromCodePoint(...codePoints);
 };
 
-export function LanguageSwitcher() {
+// compact: below md only the globe and flag show, to fit the mobile header
+export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     const { i18n, t } = useTranslation();
     const { auth, availableLanguages } = usePage().props as any;
     const [currentLanguage, setCurrentLanguage] = useState(auth?.lang || i18n.language || 'en');
@@ -64,7 +65,7 @@ export function LanguageSwitcher() {
         setCurrentLanguage(languageCode);
         i18n.changeLanguage(languageCode);
 
-        if (auth?.user.roles) {
+        if (auth?.user?.roles) {
             router.post(route('languages.change'), { lang: languageCode }, { preserveState: true });
         }
     };
@@ -74,11 +75,11 @@ export function LanguageSwitcher() {
     return (
         <>
             <Select value={currentLanguage} onValueChange={handleLanguageChange}>
-                <SelectTrigger className="w-auto border-none shadow-none bg-transparent hover:bg-muted/50">
-                    <div className="flex items-center gap-2">
-                        <Globe className="h-4 w-4" />
+                <SelectTrigger className={`w-auto border-none shadow-none bg-transparent hover:bg-muted/50 ${compact ? 'gap-1 px-2 md:px-3' : ''}`}>
+                    <div className={`flex items-center ${compact ? 'gap-1.5 md:gap-2' : 'gap-2'}`}>
+                        <Globe className={`h-4 w-4 ${compact ? 'hidden md:block' : ''}`} />
                         <span className="text-sm">{currentLang.flag}</span>
-                        <span className="text-sm">{currentLang.name}</span>
+                        <span className={`text-sm ${compact ? 'hidden md:inline' : ''}`}>{currentLang.name}</span>
                     </div>
                 </SelectTrigger>
                 <SelectContent align="end">
@@ -96,16 +97,16 @@ export function LanguageSwitcher() {
                             {(isSuperAdmin && hasCreatePermission) && (
                                 <SelectItem value="create_language">
                                     <div className="flex items-center gap-2">
-                                        <Plus className="h-4 w-4" />
                                         <span>{t('Create Language')}</span>
+                                        <Plus className="h-4 w-4" />
                                     </div>
                                 </SelectItem>
                             )}
                             {(isSuperAdmin && hasManagePermission) && (
                                 <SelectItem value="manage_languages">
                                     <div className="flex items-center gap-2">
-                                        <Settings className="h-4 w-4" />
                                         <span>{t('Manage Languages')}</span>
+                                        <Settings className="h-4 w-4" />
                                     </div>
                                 </SelectItem>
                             )}

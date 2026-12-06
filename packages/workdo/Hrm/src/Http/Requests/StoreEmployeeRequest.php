@@ -3,6 +3,9 @@
 namespace Workdo\Hrm\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\User;
+use App\Services\UserCreationService;
+use Illuminate\Validation\Rule;
 
 class StoreEmployeeRequest extends FormRequest
 {
@@ -13,7 +16,7 @@ class StoreEmployeeRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'employee_id' => 'required|max:50',
             'date_of_birth' => 'required|date|before:today',
             'gender' => 'required',
@@ -47,6 +50,15 @@ class StoreEmployeeRequest extends FormRequest
             'documents.*.document_type_id' => 'required|exists:employee_document_types,id',
             'documents.*.file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:2048'
         ];
+
+        // "New Employee" option: the user is created from the user fields instead of selecting an existing one
+        $rules = UserCreationService::withNewUserRules($rules, $this);
+        if (UserCreationService::isNewUser($this)) {
+            // Role of the new user, only company roles that are employee roles
+            $rules['role_id'] = ['required', Rule::exists('roles', 'id')->where('created_by', creatorId())->whereNotIn('name', (new User)->not_emp_type)];
+        }
+
+        return $rules;
     }
 
     public function messages(): array

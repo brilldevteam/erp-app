@@ -150,7 +150,7 @@ export default function Today() {
         return (
             <Card 
                 key={ticket.id} 
-                className="relative hover:shadow-md transition-shadow bg-white border border-gray-200"
+                className="relative hover:shadow-md transition-shadow"
             >
                 <CardContent className="p-4">
                     {/* Header Row */}
@@ -160,24 +160,24 @@ export default function Today() {
                             {auth.user?.permissions?.includes('view-helpdesk-tickets') ? (
                                 <button
                                     onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}
-                                    className="text-base font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                                    className="text-base font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                                 >
                                     #{ticket.ticket_id}
                                 </button>
                             ) : (
-                                <span className="text-base font-bold text-gray-900">#{ticket.ticket_id}</span>
+                                <span className="text-base font-bold text-gray-900 dark:text-gray-100">#{ticket.ticket_id}</span>
                             )}
 
                             {/* Old Indicator */}
                             {old && (
-                                <span className="px-1.5 py-0.5 text-xs font-semibold text-red-600 bg-red-100 rounded">
+                                <span className="px-1.5 py-0.5 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 rounded">
                                     !
                                 </span>
                             )}
 
                             {/* Reply Count */}
                             {hasReplies && (
-                                <span className="flex items-center gap-1 text-xs text-gray-500">
+                                <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                                     <MessageSquare className="h-3.5 w-3.5" />
                                     {replyCount}
                                 </span>
@@ -187,20 +187,20 @@ export default function Today() {
                         {/* Status Badge */}
                         <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
                             ticket.status === 'open' 
-                                ? 'bg-blue-100 text-blue-800' 
-                                : 'bg-yellow-100 text-yellow-800'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' 
+                                : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
                         }`}>
                             {ticket.status === 'open' ? t('Open') : t('In Progress')}
                         </span>
                     </div>
 
                     {/* Title */}
-                    <h3 className="text-sm font-medium text-gray-900 mb-3 line-clamp-2" title={ticket.title}>
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3 line-clamp-2" title={ticket.title}>
                         {ticket.title}
                     </h3>
 
                     {/* Meta Info Row */}
-                    <div className="space-y-2 text-xs text-gray-600 mb-3 pb-3 border-b">
+                    <div className="space-y-2 text-xs text-gray-600 dark:text-gray-400 mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
                         {/* First Row: Category, Creator */}
                         <div className="flex items-center gap-2 flex-wrap">
                             {/* Category */}
@@ -216,7 +216,7 @@ export default function Today() {
                                 </div>
                             )}
 
-                            {ticket.category && <span className="text-gray-300">•</span>}
+                            {ticket.category && <span className="text-gray-300 dark:text-gray-600">•</span>}
 
                             {/* Creator */}
                             {ticket.creator && (
@@ -234,7 +234,7 @@ export default function Today() {
                             {/* Created Time */}
                             <div className="flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
-                                <span className={old ? 'text-red-600 font-semibold' : ''}>
+                                <span className={old ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
                                     {t('Created')}: {getTimeAgo(ticket.created_at)}
                                 </span>
                             </div>
@@ -242,10 +242,10 @@ export default function Today() {
                             {/* Last Reply */}
                             {lastReply && (
                                 <>
-                                    <span className="text-gray-300">•</span>
+                                    <span className="text-gray-300 dark:text-gray-600">•</span>
                                     <div className="flex items-center gap-1">
                                         <MessageSquare className="h-3 w-3" />
-                                        <span className={lastReplyByAdmin ? 'text-blue-600 font-medium' : 'text-gray-600'}>
+                                        <span className={lastReplyByAdmin ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-400'}>
                                             {lastReply.creator?.name}: {lastReplyTime}
                                         </span>
                                     </div>
@@ -277,7 +277,7 @@ export default function Today() {
                                         variant="outline" 
                                         size="sm" 
                                         onClick={() => handleQuickStatusChange(ticket, 'in_progress')}
-                                        className="flex-1 h-8 text-xs border-yellow-300 text-yellow-700 hover:bg-yellow-50"
+                                        className="flex-1 h-8 text-xs border-yellow-300 dark:border-yellow-700 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
                                     >
                                         <PlayCircle className="h-3.5 w-3.5 mr-1" />
                                         {t('Start')}
@@ -288,7 +288,7 @@ export default function Today() {
                                         variant="outline" 
                                         size="sm" 
                                         onClick={() => handleQuickStatusChange(ticket, 'resolved')}
-                                        className="flex-1 h-8 text-xs border-green-300 text-green-700 hover:bg-green-50"
+                                        className="flex-1 h-8 text-xs border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-50 dark:hover:bg-green-900/20"
                                     >
                                         <CheckCircle className="h-3.5 w-3.5 mr-1" />
                                         {t('Resolve')}
@@ -306,7 +306,7 @@ export default function Today() {
                                             variant="ghost" 
                                             size="sm" 
                                             onClick={() => openModal('edit', ticket)} 
-                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                            className="h-8 w-8 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
                                         >
                                             <EditIcon className="h-4 w-4" />
                                         </Button>
@@ -347,11 +347,11 @@ export default function Today() {
                     <h2 className={`text-sm font-bold uppercase ${config.textColor}`}>
                         {t(config.label)}
                     </h2>
-                    <span className="text-xs text-gray-500 font-medium">
+                    <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                         ({ticketsList.length})
                     </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
                     {ticketsList.map(renderTicketCard)}
                 </div>
             </div>
@@ -367,18 +367,18 @@ export default function Today() {
 
             {/* Compact Statistics + Search Bar */}
             <Card className="mb-6">
-                <CardContent className="p-4">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <CardContent className="p-3 sm:p-4 lg:p-6">
+                    <div className="flex flex-col gap-3 sm:gap-4">
                         {/* Statistics */}
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 text-sm">
-                            <div className="flex items-center gap-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 lg:gap-6 text-sm overflow-x-auto pb-2 sm:pb-0">
+                            <div className="flex items-center gap-2 flex-shrink-0">
                                 <span className="text-gray-500 font-medium">{t('Total')}:</span>
                                 <span className="text-xl font-bold text-gray-900">{stats.total}</span>
                             </div>
                             
-                            <div className="hidden sm:block h-6 w-px bg-gray-300"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-300 flex-shrink-0"></div>
 
-                            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0">
                                 <div className="flex items-center gap-1.5">
                                     <div className="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-semibold">{t('Urgent')}</div>
                                     <span className="font-semibold text-gray-900">{stats.urgent}</span>
@@ -397,9 +397,9 @@ export default function Today() {
                                 </div>
                             </div>
 
-                            <div className="hidden sm:block h-6 w-px bg-gray-300"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-300 flex-shrink-0"></div>
 
-                            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-gray-600">{t('Open')}:</span>
                                     <span className="font-semibold text-blue-600">{stats.open}</span>
@@ -412,13 +412,13 @@ export default function Today() {
                         </div>
 
                         {/* Search with Filter Dropdown */}
-                        <form onSubmit={handleSearch} className="flex items-center gap-2 w-full lg:w-auto">
+                        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
                             {/* Filter Dropdown */}
                             <Select value={activePriorityFilter} onValueChange={(value) => setActivePriorityFilter(value)}>
-                                <SelectTrigger className="w-[140px]">
+                                <SelectTrigger className="w-full sm:w-auto sm:flex-shrink-0">
                                     <div className="flex items-center">
                                         <Filter className="h-4 w-4 mr-2" />
-                                        <span>
+                                        <span className="truncate">
                                             {activePriorityFilter === 'all' && t('All')}
                                             {activePriorityFilter === 'urgent' && t('Urgent')}
                                             {activePriorityFilter === 'high' && t('High')}
@@ -462,10 +462,10 @@ export default function Today() {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder={t('Search tickets...')}
-                                className="w-full lg:w-64"
+                                className="flex-1 min-w-0"
                             />
                             {searchQuery && (
-                                <Button type="button" variant="ghost" size="sm" onClick={clearSearch}>
+                                <Button type="button" variant="ghost" size="sm" onClick={clearSearch} className="flex-shrink-0">
                                     {t('Clear')}
                                 </Button>
                             )}

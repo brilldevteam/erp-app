@@ -59,6 +59,9 @@ export default function Create({ onSuccess, pipelines, defaultPipelineId }: Crea
                             ))}
                         </SelectContent>
                     </Select>
+                     <p className="text-xs text-amber-600 mt-1">
+                        {t('Choose pipeline carefully as it cannot be changed after creation.')}
+                    </p>
                     <InputError message={errors.pipeline_id} />
                 </div>
 

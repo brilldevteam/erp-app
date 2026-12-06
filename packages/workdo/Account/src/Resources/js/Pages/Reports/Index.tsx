@@ -48,12 +48,12 @@ export default function Index() {
         >
             <Head title={t('Reports')} />
 
-            <Card className="shadow-sm">
+            <Card className="shadow-sm dark:bg-slate-800 dark:border-slate-700">
                 <CardContent className="p-6">
                     <Tabs value={activeTab} onValueChange={setActiveTab}>
-                        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden h-auto p-1">
+                        <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden h-auto p-1 dark:bg-slate-700">
                             {tabs.map(tab => (
-                                <TabsTrigger key={tab.id} value={tab.id} className="whitespace-nowrap flex-shrink-0">
+                                <TabsTrigger key={tab.id} value={tab.id} className="whitespace-nowrap flex-shrink-0 dark:text-gray-300 dark:data-[state=active]:text-white dark:data-[state=active]:bg-slate-600">
                                     {tab.label}
                                 </TabsTrigger>
                             ))}

@@ -21,6 +21,7 @@ class UpdateProjectTaskRequest extends FormRequest
             'duration' => 'required|string|max:255',
             'description' => 'required|string',
             'stage_id' => 'nullable|integer|exists:task_stages,id',
+            'milestone_id' => 'nullable|integer|exists:project_milestones,id',
         ];
     }
 }

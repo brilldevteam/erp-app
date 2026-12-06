@@ -1,3 +1,5 @@
+import { NewUserFormData } from '@/components/new-user-fields';
+
 export interface Address {
   name: string;
   address_line_1: string;
@@ -41,11 +43,12 @@ export interface Customer {
   };
 }
 
-export interface CustomerFormData {
+// Includes the "New User" option fields
+export interface CustomerFormData extends NewUserFormData {
   user_id?: number;
   company_name: string;
-  contact_person_name: string;
-  contact_person_email: string;
+  contact_person_name?: string;
+  contact_person_email?: string;
   contact_person_mobile?: string;
   tax_number?: string;
   payment_terms?: string;

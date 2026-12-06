@@ -98,9 +98,9 @@ export default function Create({ onSuccess, users }: CreateProps) {
                         placeholder={t('Select users')}
                         searchable={true}
                     />
-                    {users.length === 0 && auth.user?.permissions?.includes('create-users') && (
+                    {auth.user?.permissions?.includes('create-users') && (
                         <p className="text-xs text-gray-500 mb-1">
-                            {t('Create user here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create user')}</button>
+                            {t('Create user here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create user')}</button>
                         </p>
                     )}
                     {errors.user_ids && <p className="text-sm text-red-500 mt-1">{errors.user_ids}</p>}

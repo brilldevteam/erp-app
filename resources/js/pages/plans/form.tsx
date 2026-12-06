@@ -102,9 +102,9 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <div className="grid grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Left Sidebar - Quick Settings */}
-                <div className="col-span-3 space-y-4">
+                <div className="lg:col-span-3 space-y-4">
                     {/* Subscription Info */}
                     {userSubscriptionInfo && (
                         <SubscriptionInfo
@@ -164,14 +164,14 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
                 </div>
 
                 {/* Main Content */}
-                <div className="col-span-9 space-y-6">
+                <div className="lg:col-span-9 space-y-6">
                     {/* Plan Information */}
                     <Card>
                         <CardHeader>
                             <CardTitle>{t('Plan Information')}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <div>
                                     <Label required>{t('Plan Name')}</Label>
                                     <Input placeholder={t('Enter plan name')} value={data.name} onChange={(e) => setData('name', e.target.value)} />
@@ -234,7 +234,7 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
                                     </div>
                                 </div>
                             )}
-                            <div className="flex gap-2">
+                            <div className="flex flex-col sm:flex-row gap-2">
                                 <div className="flex-1">
                                     <Input 
                                         value={moduleSearch} 
@@ -246,6 +246,7 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
                                     type="button"
                                     variant="outline"
                                     size="default"
+                                    className="w-full sm:w-auto"
                                     onClick={(e) => {
                                         e.preventDefault();
                                         const allSelected = filteredModules.every(m => data.modules.includes(m.module));
@@ -261,8 +262,8 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <ScrollArea className="h-[300px]">
-                                <div className="grid grid-cols-4 gap-3 pr-4">
+                            <ScrollArea className="h-[250px] sm:h-[300px]">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pr-4">
                                 {filteredModules.map((module) => (
                                     <div key={module.module} className="flex items-center gap-3 p-4 border rounded hover:bg-muted/50">
                                         <img src={getPackageFavicon(module.module)} alt="" className="w-8 h-8 border rounded" />
@@ -281,11 +282,11 @@ function PlanForm({ plan, activeModules, isEdit = false, userSubscriptionInfo }:
                 </div>
             </div>
 
-            <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={() => window.history.back()}>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
+                <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => window.history.back()}>
                     {t('Cancel')}
                 </Button>
-                <Button type="submit" disabled={processing}>
+                <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                     {processing ? (isEdit ? t('Updating...') : t('Creating...')) : (isEdit ? t('Update') : t('Create'))}
                 </Button>
             </div>

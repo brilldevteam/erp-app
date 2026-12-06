@@ -85,28 +85,32 @@ class LeadUtility extends Model
         }
     }
 
-    public static function GivePermissionToRoles($role_id = null, $rolename = null)
+   public static function GivePermissionToRoles($role_id = null, $rolename = null)
     {
         $staff_permission = [
             'manage-crm-dashboard',
             'manage-leads',
-            'manage-own-lead',
-            'create-lead',
+            'manage-own-leads',
+            'view-leads',
+            'create-leads',
+            'edit-leads',
+            'manage-lead-tasks',
+            'create-lead-tasks',
+            'edit-lead-tasks',
         ];
 
         $client_permission = [
             'manage-crm-dashboard',
             'manage-leads',
-            'manage-own-lead',
+            'manage-own-leads',
             'view-leads',
             'manage-deals',
             'manage-own-deals',
             'view-deals',
+            'manage-deal-tasks',
             'create-deal-tasks',
             'edit-deal-tasks',
             'delete-deal-tasks',
-            'manage-deal-tasks',
-            'view-reports',
         ];
 
         if ($rolename == 'staff') {

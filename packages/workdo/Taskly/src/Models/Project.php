@@ -76,8 +76,20 @@ class Project extends Model
             'manage-own-project',
             'manage-project-task',
             'manage-own-project-task',
+            'view-project-task',
+            'create-project-task',
+            'edit-project-task',
+            'manage-project-task-comments',
+            'create-project-task-comments',
+            'manage-project-subtask',
+            'create-project-subtask',
             'manage-project-bug',
-            'manage-own-project-bug'
+            'manage-own-project-bug',
+            'view-project-bug',
+            'manage-project-bug-comments',
+            'create-project-bug-comments',
+            'manage-project-milestone',
+            'view-project-milestone',
         ];
 
         $client_permission = [
@@ -88,7 +100,10 @@ class Project extends Model
             'manage-project-task',
             'manage-own-project-task',
             'manage-project-bug',
-            'manage-own-project-bug'
+            'manage-own-project-bug',
+            'manage-project-payments',
+            'manage-own-project-payments',
+            'view-project-payments',
         ];
         if ($rolename == 'staff') {
             $roles_v = Role::where('name', 'staff')->where('id', $role_id)->first();

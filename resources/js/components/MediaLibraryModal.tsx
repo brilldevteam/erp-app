@@ -323,14 +323,17 @@ export default function MediaLibraryModal({
           {/* Header with Search and Upload */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder={t('Search media files...')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+                <Search className={`absolute ${
+                    document.dir === 'rtl' ? 'right-3' : 'left-3'
+                } top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4`} />
+                <Input
+                    placeholder={t('Search media files...')}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className={document.dir === 'rtl' ? 'pr-10' : 'pl-10'}
+                />
             </div>
+
             
             <div className="flex gap-2">
               <Input

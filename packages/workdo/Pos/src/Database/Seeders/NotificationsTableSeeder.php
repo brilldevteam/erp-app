@@ -13,10 +13,12 @@ class NotificationsTableSeeder extends Seeder
         Model::unguard();
 
         $notifications = [
-            'Create POS'
+            'Create POS',
+            'POS Return'
         ];
         $permissions = [
             'manage-pos',
+            'manage-pos-returns'
         ];
         foreach($notifications as $key=>$n){
             $ntfy = Notification::where('action',$n)->where('type','mail')->where('module','Pos')->count();

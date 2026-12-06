@@ -32,7 +32,9 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
     const [selectedLabels, setSelectedLabels] = useState<{[key: number]: boolean}>(() => {
         const selected: {[key: number]: boolean} = {};
         if (deal.labels) {
-            const labelIds = deal.labels.split(',').map(Number).filter(Boolean);
+            const labelIds = Array.isArray(deal.labels)
+                ? deal.labels.map(Number).filter(Boolean)
+                : String(deal.labels).split(',').map(Number).filter(Boolean);
             labelIds.forEach(id => {
                 selected[id] = true;
             });
@@ -41,7 +43,7 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
     });
     
     const { data, setData, patch, processing } = useForm({
-        labels: deal.labels || ''
+        labels: Array.isArray(deal.labels) ? deal.labels.join(',') : (deal.labels || '')
     });
 
     const handleLabelChange = (labelId: number, checked: boolean) => {
@@ -69,23 +71,15 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
     const selectedCount = Object.keys(selectedLabels).filter(k => selectedLabels[parseInt(k)]).length;
 
     return (
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-100 rounded-lg">
-                            <Tag className="h-5 w-5 text-purple-600" />
-                        </div>
                         <div>
                             <DialogTitle className="text-base font-semibold">{t('Deal Labels')}</DialogTitle>
-                            <p className="text-sm text-muted-foreground">{deal.name}</p>
                         </div>
                     </div>
-                    {selectedCount > 0 && (
-                        <span className="text-xs bg-purple-100 text-purple-700 font-medium px-2 py-1 rounded-full mr-6">
-                            {selectedCount} {t('selected')}
-                        </span>
-                    )}
+                    
                 </div>
             </DialogHeader>
 
@@ -96,7 +90,7 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
                         <p className="text-sm font-medium text-muted-foreground">{t('No labels available for this pipeline')}</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 gap-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {pipelineLabels.map((label) => (
                             <label
                                 key={label.id}
@@ -122,7 +116,7 @@ export default function DealLabelView({ deal, onSuccess }: DealLabelViewProps) {
                 )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" size="sm" onClick={onSuccess}>
                     {t('Cancel')}
                 </Button>

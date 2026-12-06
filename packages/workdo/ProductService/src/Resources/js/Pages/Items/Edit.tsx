@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, useForm, usePage } from "@inertiajs/react";
+import { Head, useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
@@ -15,6 +15,7 @@ import { Dialog } from "@/components/ui/dialog";
 import MediaPicker from "@/components/MediaPicker";
 import InputError from "@/components/ui/input-error";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ArrowLeft } from "lucide-react";
 import { useFormFields } from '@/hooks/useFormFields';
 
 import { EditItemPageProps, ItemFormData } from './types';
@@ -95,6 +96,7 @@ export default function Edit() {
         <Dialog>
             <AuthenticatedLayout
                 breadcrumbs={[
+                    { label: t('Product & Service') },
                     { label: t('Items'), url: route('product-service.items.index') },
                     { label: t('Edit') }
                 ]}
@@ -102,6 +104,16 @@ export default function Edit() {
                     <div className="flex items-center justify-between">
                         <span>{t('Edit Item')}</span>
                     </div>
+                }
+                pageActions={
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.visit(route('product-service.items.index'))}
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        {t('Back')}
+                    </Button>
                 }
             >
                 <Head title={t('Edit Item')} />
@@ -240,8 +252,7 @@ export default function Edit() {
                                         <Button
                                             type="button"
                                             onClick={nextTab}
-                                            // amazonq-ignore-next-line
-                                            disabled={!validatePricingTab()}
+                                            disabled={!validateDetailsTab()}
                                         >
                                             {t('Next')}
                                         </Button>

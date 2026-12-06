@@ -242,47 +242,51 @@ export default function Index() {
             <Head title={t('Coupons')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search coupons...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="coupons.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="coupons.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({...filters, name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search coupons...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.code, filters.type, filters.status].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="coupons.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="coupons.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.code, filters.type, filters.status].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Code')}</label>
                                 <Input
@@ -356,17 +360,17 @@ export default function Index() {
                             {coupons.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {coupons.data.map((coupon) => (
-                                        <Card key={coupon.id} className="border border-gray-200">
+                                        <Card key={coupon.id} className="border border-gray-200 dark:border-gray-700">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="p-1.5 bg-primary/10 rounded-lg">
+                                                        <div className="p-1.5 bg-primary/10 dark:bg-primary/20 rounded-lg">
                                                             <Ticket className="h-4 w-4 text-primary" />
                                                         </div>
-                                                        <h3 className="font-semibold text-sm break-words leading-tight">{coupon.name}</h3>
+                                                        <h3 className="font-semibold text-sm break-words leading-tight text-gray-900 dark:text-gray-100">{coupon.name}</h3>
                                                     </div>
                                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                        coupon.status ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                                                        coupon.status ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
                                                     }`}>
                                                         {coupon.status ? t('Active') : t('Inactive')}
                                                     </span>
@@ -374,20 +378,20 @@ export default function Index() {
                                                 
                                                 <div className="space-y-2 mb-3">
                                                     <div className="text-xs">
-                                                        <p className="text-gray-500 mb-1">{t('Code')}</p>
-                                                        <p className="font-mono bg-gray-100 px-2 py-1 rounded text-xs font-medium text-gray-900">{coupon.code}</p>
+                                                        <p className="text-gray-500 dark:text-gray-400 mb-1">{t('Code')}</p>
+                                                        <p className="font-mono bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs font-medium text-gray-900 dark:text-gray-100">{coupon.code}</p>
                                                     </div>
                                                     
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div className="text-xs">
-                                                            <p className="text-gray-500 mb-1">{t('Discount')}</p>
-                                                            <p className="font-medium text-gray-900">
+                                                            <p className="text-gray-500 dark:text-gray-400 mb-1">{t('Discount')}</p>
+                                                            <p className="font-medium text-gray-900 dark:text-gray-100">
                                                                 {coupon.type === 'percentage' ? `${coupon.discount}%` : `${currencySymbol}${coupon.discount}`}
                                                             </p>
                                                         </div>
                                                         <div className="text-xs">
-                                                            <p className="text-gray-500 mb-1">{t('Type')}</p>
-                                                            <p className="font-medium text-gray-900 capitalize">{coupon.type}</p>
+                                                            <p className="text-gray-500 dark:text-gray-400 mb-1">{t('Type')}</p>
+                                                            <p className="font-medium text-gray-900 dark:text-gray-100 capitalize">{coupon.type}</p>
                                                         </div>
                                                     </div>
                                                     
@@ -395,21 +399,21 @@ export default function Index() {
                                                         <div className="grid grid-cols-2 gap-2">
                                                             {coupon.limit && (
                                                                 <div className="text-xs">
-                                                                    <p className="text-gray-500 mb-1">{t('Limit')}</p>
-                                                                    <p className="font-medium text-gray-900">{coupon.limit}</p>
+                                                                    <p className="text-gray-500 dark:text-gray-400 mb-1">{t('Limit')}</p>
+                                                                    <p className="font-medium text-gray-900 dark:text-gray-100">{coupon.limit}</p>
                                                                 </div>
                                                             )}
                                                             {coupon.expiry_date && (
                                                                 <div className="text-xs">
-                                                                    <p className="text-gray-500 mb-1">{t('Expiry')}</p>
-                                                                    <p className="font-medium text-gray-900">{formatDate(coupon.expiry_date, pageProps)}</p>
+                                                                    <p className="text-gray-500 dark:text-gray-400 mb-1">{t('Expiry')}</p>
+                                                                    <p className="font-medium text-gray-900 dark:text-gray-100">{formatDate(coupon.expiry_date, pageProps)}</p>
                                                                 </div>
                                                             )}
                                                         </div>
                                                     )}
                                                 </div>
                                                 
-                                                <div className="flex justify-end gap-1 pt-2 border-t">
+                                                <div className="flex justify-end gap-1 pt-2 border-t border-gray-200 dark:border-gray-700">
                                                     <TooltipProvider>
                                                         {auth.user?.permissions?.includes('view-coupons') && (
                                                             <Tooltip delayDuration={300}>
@@ -418,7 +422,7 @@ export default function Index() {
                                                                         variant="ghost" 
                                                                         size="sm" 
                                                                         onClick={() => router.visit(route('coupons.show', coupon.id))}
-                                                                        className="h-7 w-7 p-0 text-green-600 hover:text-green-700"
+                                                                        className="h-7 w-7 p-0 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300"
                                                                     >
                                                                         <Eye className="h-3 w-3" />
                                                                     </Button>
@@ -431,7 +435,7 @@ export default function Index() {
                                                         {auth.user?.permissions?.includes('edit-coupons') && (
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', coupon)} className="h-7 w-7 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
                                                                         <Edit className="h-3 w-3" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -447,7 +451,7 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => openDeleteDialog(coupon.id)}
-                                                                        className="h-7 w-7 p-0 text-red-600 hover:text-red-700"
+                                                                        className="h-7 w-7 p-0 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                                                                     >
                                                                         <Trash2 className="h-3 w-3" />
                                                                     </Button>
@@ -479,7 +483,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={coupons}
                         routeName="coupons.index"

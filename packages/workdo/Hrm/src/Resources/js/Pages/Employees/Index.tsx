@@ -5,10 +5,10 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Users as UsersIcon, User as UserIcon, Lock, Download, FileImage } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Users as UsersIcon, User as UserIcon, Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -18,8 +18,7 @@ import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import NoRecordsFound from '@/components/no-records-found';
 import { Employee, EmployeesIndexProps, EmployeeFilters } from './types';
-import { formatDate, getImagePath } from '@/utils/helpers';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { formatDate, getImagePath } from '@/utils/helpers'; 
 import { usePageButtons } from '@/hooks/usePageButtons';
 
 
@@ -40,7 +39,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
 
 
     const [filteredBranches, setFilteredBranches] = useState(branches || []);
@@ -125,9 +124,9 @@ export default function Index() {
             sortable: true,
             render: (value: string, employee: Employee) =>
                 auth.user?.permissions?.includes('view-employees') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('hrm.employees.show', employee.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('hrm.employees.show', employee.id))}>{value}</span>
                 ) : (
-                    <span>{value}</span>
+                    <span className="dark:text-gray-300">{value}</span>
                 )
         },
         {
@@ -135,7 +134,7 @@ export default function Index() {
             header: t('Avtar'),
             sortable: false,
             render: (value: any, row: any) => (
-                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-slate-700 border dark:border-slate-600 flex items-center justify-center">
                     {row.user.avatar ? (
                         <img
                             src={getImagePath(row.user.avatar)}
@@ -143,7 +142,7 @@ export default function Index() {
                             className="w-full h-full object-cover"
                         />
                     ) : (
-                        <UserIcon className="w-5 h-5 text-gray-400" />
+                        <UserIcon className="w-5 h-5 text-gray-400 dark:text-gray-500" />
                     )}
                 </div>
             )
@@ -155,12 +154,6 @@ export default function Index() {
             render: (value: any, row: any) => (
                 row.user?.name || '-'
             )
-        },
-        {
-            key: 'branch.branch_name',
-            header: t('Branch'),
-            sortable: false,
-            render: (value: any, row: any) => row.branch?.branch_name || '-'
         },
         {
             key: 'branch.branch_name',
@@ -262,7 +255,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
                 { label: t('Employees') }
             ]}
             pageTitle={t('Manage Employees')}
@@ -300,19 +293,21 @@ export default function Index() {
             <Head title={t('Employees')} />
 
             {/* Main Content Card */}
-            <Card className="shadow-sm">
+            <Card className="shadow-sm dark:bg-slate-900 dark:border-slate-700">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-slate-800 dark:border-slate-700">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                        <div className="flex-1 min-w-0">
                             <SearchInput
                                 value={filters.employee_id}
                                 onChange={(value) => setFilters({ ...filters, employee_id: value })}
                                 onSearch={handleFilter}
                                 placeholder={t('Search Employees...')}
+                                className="w-full"
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="hrm.employees.index"
@@ -337,15 +332,16 @@ export default function Index() {
                                 })()}
                             </div>
                         </div>
+                        </div>
                     </div>
                 </CardContent>
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-slate-800 border-b dark:border-slate-700">
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Branch')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Branch')}</label>
                                 <Select value={filters.branch_id} onValueChange={(value) => setFilters({ ...filters, branch_id: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Branchs')} />
@@ -361,7 +357,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Department')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Department')}</label>
                                 <Select value={filters.department_id} onValueChange={(value) => setFilters({ ...filters, department_id: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('All Departments')} />
@@ -377,7 +373,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employment Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Employment Type')}</label>
                                 <Select value={filters.employment_type} onValueChange={(value) => setFilters({ ...filters, employment_type: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Employment Type')} />
@@ -391,7 +387,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Gender')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Gender')}</label>
                                 <Select value={filters.gender} onValueChange={(value) => setFilters({ ...filters, gender: value })}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Gender')} />
@@ -403,18 +399,18 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
                 )}
 
                 {/* Table Content */}
-                <CardContent className="p-0">
+                <CardContent className="p-0 dark:bg-slate-900">
                     {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-slate-600 dark:scrollbar-track-slate-800 max-h-[70vh] rounded-none w-full">
                             <div className="min-w-[800px]">
                                 <DataTable
                                     data={employees?.data || []}
@@ -440,14 +436,31 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-4 sm:p-6 dark:bg-slate-900">
                             {employees?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {employees?.data?.map((employee) => (
-                                        <Card key={employee.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex-shrink-0">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                    {employees?.data?.map((employee) => {
+                                        const employmentTypeMap: any = { "0": "Full Time", "1": "Part Time", "2": "Temporary", "3": "Contract" };
+                                        const employmentType = employmentTypeMap[employee.employment_type] || employee.employment_type || '-';
+                                        const employmentTypeColors: any = {
+                                            "Full Time": "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
+                                            "Part Time": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
+                                            "Temporary": "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
+                                            "Contract": "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
+                                        };
+                                        const badgeColor = employmentTypeColors[employmentType] || "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300";
+                                        return (
+                                            <Card key={employee.id} className="overflow-hidden flex flex-col h-full border border-gray-200 dark:border-slate-700 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 dark:bg-slate-800">
+                                                {/* Card Header with Badge and Menu */}
+                                                <div className="px-3 pt-3 pb-0 flex items-start justify-end flex-shrink-0">
+                                                    <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-semibold ${badgeColor}`}>
+                                                        {employmentType}
+                                                    </span>
+                                                </div>
+
+                                                {/* Avatar Section */}
+                                                <div className="px-3 py-3 flex flex-col items-center flex-shrink-0">
+                                                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-gray-100 dark:bg-slate-700 border-2 border-gray-200 dark:border-slate-600 flex items-center justify-center flex-shrink-0">
                                                         {employee.user?.avatar ? (
                                                             <img
                                                                 src={getImagePath(employee.user?.avatar)}
@@ -455,73 +468,68 @@ export default function Index() {
                                                                 className="w-full h-full object-cover"
                                                             />
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center">
-                                                                <UserIcon className="w-5 h-5 text-gray-400" />
+                                                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-200 dark:from-slate-600 to-gray-300 dark:to-slate-700">
+                                                                <UserIcon className="w-6 h-6 sm:w-7 sm:h-7 text-gray-500 dark:text-gray-400" />
                                                             </div>
                                                         )}
                                                     </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <a className="font-semibold text-sm text-gray-900 cursor-pointer transition-colors">
-                                                            {employee.user?.name || employee.employee_id}
-                                                        </a>
-                                                        {auth.user?.permissions?.includes('view-employees') ? (
-                                                            <h3 className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('hrm.employees.show', employee.id))}>
-                                                                {employee.employee_id || '-'}
-                                                            </h3>
-                                                        ) : (
-                                                            <span className="text-xs font-medium text-primary">
-                                                                {employee.employee_id || '-'}
-                                                            </span>
-                                                        )}
-                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4 mb-3">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Email')}</p>
-                                                        <p className="font-medium text-xs break-all">{employee.user?.email || '-'}</p>
-                                                    </div>
+                                                {/* Name and ID */}
+                                                <div className="px-3 pb-2 text-center flex-shrink-0">
+                                                    <h3 className="font-bold text-xs sm:text-sm text-gray-900 dark:text-white truncate">{employee.user?.name || employee.employee_id}</h3>
+                                                    {auth.user?.permissions?.includes('view-employees') ? (
+                                                        <p className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer truncate" onClick={() => router.get(route('hrm.employees.show', employee.id))}>
+                                                            {employee.employee_id || '-'}
+                                                        </p>
+                                                    ) : (
+                                                        <p className="text-xs font-medium text-blue-600 dark:text-blue-400 truncate">
+                                                            {employee.employee_id || '-'}
+                                                        </p>
+                                                    )}
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-4 mb-3">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Branch')}</p>
-                                                        <p className="font-medium text-xs">{employee.branch?.branch_name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Department')}</p>
-                                                        <p className="font-medium text-xs">{employee.department?.department_name || '-'}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="grid grid-cols-2 gap-4 mb-3">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Designation')}</p>
-                                                        <p className="font-medium text-xs">{employee.designation?.designation_name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Employment Type')}</p>
-                                                        <p className="font-medium text-xs">{(() => { const options: any = { "0": "Full Time", "1": "Part Time", "2": "Temporary", "3": "Contract" }; return options[employee.employment_type] || employee.employment_type || '-'; })()}</p>
-                                                    </div>
-                                                </div>
-                                                 <div className="grid grid-cols-2 gap-4 mb-3">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('DOB')}</p>
-                                                        <p className="font-medium text-xs">{formatDate(employee.date_of_birth) || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Date Of Joining')}</p>
-                                                        <p className="font-medium text-xs">{employee.date_of_joining ? formatDate(employee.date_of_joining) : '-'}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
 
-                                            <div className="flex justify-end gap-1 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <div className="flex gap-1">
+                                                {/* Details Container */}
+                                                <div className="px-2 py-2 flex-1 bg-gray-50 dark:bg-slate-700 rounded mx-2 mb-2">
+                                                    <div className="space-y-1 text-xs">
+                                                        {/* Branch */}
+                                                        <div className="flex justify-between items-start gap-1">
+                                                            <p className="text-gray-500 dark:text-gray-400 leading-tight flex-shrink-0">{t('Branch')}</p>
+                                                            <p className="text-gray-800 dark:text-gray-200 font-medium text-right leading-tight truncate">{employee.branch?.branch_name || '-'}</p>
+                                                        </div>
+
+                                                        {/* Department */}
+                                                        <div className="flex justify-between items-start gap-1">
+                                                            <p className="text-gray-500 dark:text-gray-400 leading-tight flex-shrink-0">{t('Department')}</p>
+                                                            <p className="text-gray-800 dark:text-gray-200 font-medium text-right leading-tight truncate">{employee.department?.department_name || '-'}</p>
+                                                        </div>
+
+                                                        {/* Designation */}
+                                                        <div className="flex justify-between items-start gap-1">
+                                                            <p className="text-gray-500 dark:text-gray-400 leading-tight flex-shrink-0">{t('Designation')}</p>
+                                                            <p className="text-gray-800 dark:text-gray-200 font-medium text-right leading-tight truncate">{employee.designation?.designation_name || '-'}</p>
+                                                        </div>
+
+                                                        {/* DOB */}
+                                                        <div className="flex justify-between items-start gap-1">
+                                                            <p className="text-gray-500 dark:text-gray-400 leading-tight flex-shrink-0">{t('DOB')}</p>
+                                                            <p className="text-gray-800 dark:text-gray-200 font-medium text-right leading-tight truncate">{employee.date_of_birth ? formatDate(employee.date_of_birth) : '-'}</p>
+                                                        </div>
+
+                                                        {/* Date of Joining */}
+                                                        <div className="flex justify-between items-start gap-1">
+                                                            <p className="text-gray-500 dark:text-gray-400 leading-tight flex-shrink-0">{t('Date Of Joining')}</p>
+                                                            <p className="text-gray-800 dark:text-gray-200 font-medium text-right leading-tight truncate">{employee.date_of_joining ? formatDate(employee.date_of_joining) : '-'}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Card Footer */}
+                                                <div className="px-2 py-2 border-t border-gray-100 dark:border-slate-600 bg-white dark:bg-slate-800 flex items-center justify-center gap-1 flex-shrink-0">
                                                     {employee.user?.is_disable === 1 ? (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
-                                                                <div className="h-8 w-8 p-0 flex items-center justify-center text-gray-400">
+                                                                <div className="h-8 w-8 p-0 text-gray-600 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 flex items-center justify-center">
                                                                     <Lock className="h-4 w-4" />
                                                                 </div>
                                                             </TooltipTrigger>
@@ -532,9 +540,14 @@ export default function Index() {
                                                     ) : (
                                                         <TooltipProvider>
                                                             {auth.user?.permissions?.includes('view-employees') && (
-                                                                <Tooltip delayDuration={300}>
+                                                                <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.get(route('hrm.employees.show', employee.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => router.get(route('hrm.employees.show', employee.id))}
+                                                                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
+                                                                        >
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -544,9 +557,14 @@ export default function Index() {
                                                                 </Tooltip>
                                                             )}
                                                             {auth.user?.permissions?.includes('edit-employees') && (
-                                                                <Tooltip delayDuration={300}>
+                                                                <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.visit(route('hrm.employees.edit', employee.id))} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => router.visit(route('hrm.employees.edit', employee.id))}
+                                                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                                                        >
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -556,13 +574,13 @@ export default function Index() {
                                                                 </Tooltip>
                                                             )}
                                                             {auth.user?.permissions?.includes('delete-employees') && (
-                                                                <Tooltip delayDuration={300}>
+                                                                <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
                                                                         <Button
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(employee.id)}
-                                                                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                                                            className="h-8 w-8 p-0 text-destructive hover:text-destructive dark:text-red-400 dark:hover:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -575,9 +593,9 @@ export default function Index() {
                                                         </TooltipProvider>
                                                     )}
                                                 </div>
-                                            </div>
-                                        </Card>
-                                    ))}
+                                            </Card>
+                                        );
+                                    })}
                                 </div>
                             ) : (
                                 <NoRecordsFound
@@ -596,7 +614,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-slate-800 dark:border-slate-700 overflow-x-auto">
                     <Pagination
                         data={employees || { data: [], links: [], meta: {} }}
                         routeName="hrm.employees.index"

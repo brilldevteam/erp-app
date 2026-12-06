@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useForm } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -165,6 +165,9 @@ export default function Create({ vendors, bankAccounts, onSuccess }: CreateVendo
                             </SelectContent>
                         </Select>
                         <InputError message={errors.vendor_id} />
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create vendor here.')} <button type="button" onClick={() => router.get(route('account.vendors.index'))} className="text-blue-600 hover:underline">{t('Create vendor')}</button>
+                        </p>
                     </div>
 
                     <div>

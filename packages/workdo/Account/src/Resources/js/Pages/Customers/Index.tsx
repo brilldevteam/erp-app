@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Plus, Edit as EditIcon, Trash2, Building2, User as UserIcon, Lock, FileText, Eye } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Building2, Lock, FileText, Eye, User as UserIcon } from "lucide-react";
 import { getImagePath } from '@/utils/helpers';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/ui/data-table";
@@ -66,7 +66,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
     const [modalState, setModalState] = useState<CustomerModalState>({
         isOpen: false,
         mode: '',
@@ -82,7 +82,7 @@ export default function Index() {
     const boxBtn = usePageButtons('boxBtn', { module: 'Customer', settingKey: 'Box Customer' });
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'account.customers.destroy',
-        defaultMessage: 'Are you sure you want to delete this customer?'
+        defaultMessage: t('Are you sure you want to delete this customer?')
     });
 
     const handleFilter = () => {
@@ -282,39 +282,43 @@ export default function Index() {
             <Head title="Customers" />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.company_name}
-                                onChange={(value) => setFilters({...filters, company_name: value})}
-                                onSearch={handleFilter}
-                                placeholder="Search customers..."
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="account.customers.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="account.customers.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.company_name}
+                                    onChange={(value) => setFilters({...filters, company_name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder="Search customers..."
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.customer_code, filters.tax_number].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="account.customers.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="account.customers.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.customer_code, filters.tax_number].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -322,8 +326,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer Code')}</label>
                                 <Input
@@ -348,9 +352,9 @@ export default function Index() {
                                     placeholder={t('Filter by tax number')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -384,142 +388,116 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-4 sm:p-6">
                             {customers.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {customers.data.map((customer) => (
-                                        <Card key={customer.id} className="border border-gray-200 hover:shadow-lg transition-all duration-200">
-                                            <div className="p-4">
-                                                <div className="flex items-start justify-between mb-3">
-                                                    <div className="flex-1">
-                                                        <h3 className="font-semibold text-base text-gray-900 truncate">{customer.company_name}</h3>
-                                                        {auth.user?.permissions?.includes('view-customers') ? (
-                                                            <p className="text-xs text-blue-600 font-medium mt-1 cursor-pointer" onClick={() => setViewingItem(customer)}>{customer.customer_code}</p>
-                                                        ) : (
-                                                            <p className="text-xs font-medium mt-1">{customer.customer_code}</p>
-                                                        )}
-                                                    </div>
-                                                </div>
+                                        <Card key={customer.id} className="overflow-hidden flex flex-col border border-gray-200 dark:border-slate-700 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 dark:bg-slate-800">
 
-                                                <div className="space-y-2 mb-3">
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-xs text-gray-500">{t('Contact')}</span>
-                                                        <span className="text-xs font-medium text-gray-900 truncate ml-2">{customer.contact_person_name}</span>
-                                                    </div>
-                                                    {customer.contact_person_email && (
-                                                        <div className="flex justify-between items-center">
-                                                            <span className="text-xs text-gray-500">{t('Email')}</span>
-                                                            <span className="text-xs text-gray-900 truncate ml-2">{customer.contact_person_email}</span>
-                                                        </div>
-                                                    )}
-                                                    {customer.tax_number && (
-                                                        <div className="flex justify-between items-center">
-                                                            <span className="text-xs text-gray-500">{t('Tax Number')}</span>
-                                                            <span className="text-xs font-medium text-gray-900">{customer.tax_number}</span>
-                                                        </div>
-                                                    )}
-                                                    {customer.payment_terms && (
-                                                        <div className="flex justify-between items-center">
-                                                            <span className="text-xs text-gray-500">{t('Payment Terms')}</span>
-                                                            <span className="text-xs text-green-600 font-medium">{customer.payment_terms}</span>
+                                            {/* Badge Row */}
+                                            <div className="px-3 pt-3 pb-0 flex items-center justify-end flex-shrink-0">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 truncate max-w-full">
+                                                    {customer.customer_code}
+                                                </span>
+                                            </div>
+
+                                            {/* Avatar */}
+                                            <div className="pt-3 pb-1 flex justify-center flex-shrink-0">
+                                                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-gray-100 dark:bg-slate-700 border-2 border-gray-200 dark:border-slate-600 flex items-center justify-center">
+                                                    {customer.user?.avatar ? (
+                                                        <img
+                                                            src={getImagePath(customer.user.avatar)}
+                                                            alt={customer.user.name}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-200 dark:from-slate-600 to-gray-300 dark:to-slate-700">
+                                                            <Building2 className="w-7 h-7 text-gray-400 dark:text-gray-500" />
                                                         </div>
                                                     )}
                                                 </div>
+                                            </div>
 
-                                                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                                                    {customer.user && (
-                                                        <Tooltip delayDuration={300}>
+                                            {/* Company Name & Contact Person */}
+                                            <div className="px-3 pb-2 text-center flex-shrink-0">
+                                                <h3 className="font-bold text-sm text-gray-900 dark:text-white leading-tight line-clamp-1">{customer.company_name}</h3>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{customer.contact_person_name || '-'}</p>
+                                            </div>
+
+                                            {/* Info Rows */}
+                                            <div className="mx-2 mb-2 px-2 py-2 bg-gray-50 dark:bg-slate-700 rounded flex-1">
+                                                <div className="space-y-1.5 text-xs">
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('Email')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.contact_person_email || '-'}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('Mobile')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.contact_person_mobile || '-'}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('Tax No.')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.tax_number || '-'}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('Payment')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.payment_terms || '-'}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('City')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.billing_address?.city || '-'}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center gap-2">
+                                                        <span className="text-gray-500 dark:text-gray-400 shrink-0">{t('Country')}</span>
+                                                        <span className="text-gray-800 dark:text-gray-200 font-medium truncate text-right">{customer.billing_address?.country || '-'}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Footer Actions */}
+                                            <div className="px-2 py-2 border-t border-gray-100 dark:border-slate-600 bg-white dark:bg-slate-800 flex items-center justify-center gap-1 flex-shrink-0">
+                                                <TooltipProvider>
+                                                    {auth.user?.permissions?.includes('view-customer-detail-report') && (
+                                                        <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
-                                                                <span className="inline-flex items-center py-1">
-                                                                    <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-100 border flex items-center justify-center">
-                                                                        {customer.user.avatar ? (
-                                                                            <img
-                                                                                src={getImagePath(customer.user.avatar)}
-                                                                                alt="Avatar"
-                                                                                className="w-full h-full object-cover"
-                                                                            />
-                                                                        ) : (
-                                                                            <UserIcon className="w-3 h-3 text-gray-400" />
-                                                                        )}
-                                                                    </div>
-                                                                </span>
+                                                                <Button variant="ghost" size="sm" onClick={() => router.visit(route('account.reports.customer-detail', customer.user_id))} className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
+                                                                    <FileText className="h-4 w-4" />
+                                                                </Button>
                                                             </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{customer.user.name}</p>
-                                                            </TooltipContent>
+                                                            <TooltipContent><p>{t('View Report')}</p></TooltipContent>
                                                         </Tooltip>
                                                     )}
-                                                    <div className="flex gap-1">
-                                                        {customer.user?.is_disable === 1 ? (
-                                                            <Tooltip delayDuration={0}>
-                                                                <TooltipTrigger asChild>
-                                                                    <div className="h-8 w-8 p-0 flex items-center justify-center text-gray-400">
-                                                                        <Lock className="h-4 w-4" />
-                                                                    </div>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('User is disabled')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        ) : (
-                                                            <TooltipProvider>
-                                                                {auth.user?.permissions?.includes('view-customer-detail-report') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => router.visit(route('account.reports.customer-detail', customer.user_id))} className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                                                                <FileText className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('View Report')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {auth.user?.permissions?.includes('view-customers') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => setViewingItem(customer)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                                <Eye className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('View')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {auth.user?.permissions?.includes('edit-customers') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button variant="ghost" size="sm" onClick={() => openModal('edit', customer)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                                <EditIcon className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('Edit')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                                {auth.user?.permissions?.includes('delete-customers') && (
-                                                                    <Tooltip delayDuration={0}>
-                                                                        <TooltipTrigger asChild>
-                                                                            <Button
-                                                                                variant="ghost"
-                                                                                size="sm"
-                                                                                onClick={() => openDeleteDialog(customer.id)}
-                                                                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                            >
-                                                                                <Trash2 className="h-4 w-4" />
-                                                                            </Button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>{t('Delete')}</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
-                                                                )}
-                                                            </TooltipProvider>
-                                                        )}
-                                                    </div>
-                                                </div>
+                                                    {auth.user?.permissions?.includes('view-customers') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(customer)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                    <Eye className="h-4 w-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('View')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('edit-customers') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', customer)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                    <EditIcon className="h-4 w-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Edit')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('delete-customers') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(customer.id)} className="h-8 w-8 p-0 text-destructive hover:text-destructive">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Delete')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                </TooltipProvider>
                                             </div>
                                         </Card>
                                     ))}
@@ -541,7 +519,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={customers}
                         routeName="account.customers.index"

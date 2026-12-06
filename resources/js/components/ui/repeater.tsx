@@ -593,12 +593,12 @@ const Repeater = React.forwardRef<RepeaterRef, RepeaterProps>(
     return (
       <TooltipProvider>
         <div className={cn("space-y-4", className)}>
-          <ScrollArea className={cn(value.length > 2 && "h-96")}>
-            <div className="space-y-4 pr-4">
+          <ScrollArea className={cn(value.length > 2 && "h-96")} dir={typeof document !== 'undefined' ? document.documentElement.dir as "ltr" | "rtl" : "ltr"}>
+            <div className="space-y-4 pe-4">
             {(Array.isArray(value) ? value : []).map((item, index) => (
             <div key={`repeater-item-${item.id || index}`} className="border rounded-lg p-4 bg-gray-50/50">
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-sm font-medium text-gray-700">Item {index + 1}</h4>
+                <h4 className="text-sm font-medium text-gray-700"><bdi>Item {index + 1}</bdi></h4>
                 {value.length > (showDefault ? Math.max(1, minItems) : minItems) && (
                   <Tooltip delayDuration={0}>
                     <TooltipTrigger asChild>
@@ -618,7 +618,11 @@ const Repeater = React.forwardRef<RepeaterRef, RepeaterProps>(
                 )}
               </div>
 
-              <div className={getLayoutClassName()}>
+              {/* `repeater-grid` is only a hook for the <=1024px rule in
+                  app.css that drops fields to one per row. It carries no styles
+                  of its own, so the laptop/desktop layout above 1024px is
+                  exactly whatever getLayoutClassName() produced before. */}
+              <div className={cn("repeater-grid", getLayoutClassName())}>
                 {fields
                   .sort((a, b) => (a.layout?.order || 0) - (b.layout?.order || 0))
                   .map((field, fieldIndex) => {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Bot, Send, Loader2, MessageSquare, Plus, Trash2, User, Sparkles, ChevronDown, ChevronUp, Search, X, FileText, Receipt, FolderKanban, Users } from 'lucide-react';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { toast } from 'sonner';
 
 interface ChatMessage {
     id?: number;
@@ -92,8 +93,8 @@ const MessageInput = ({ onSend, loading, inputRef }: { onSend: (msg: string) => 
 
     return (
         <div className="border-t bg-background/80 backdrop-blur-sm">
-            <div className="max-w-5xl mx-auto px-4 py-4">
-                <div className="flex gap-3 items-end bg-background border rounded-2xl shadow-sm p-2 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+            <div className="max-w-5xl mx-auto px-3 md:px-4 py-3 md:py-4">
+                <div className="flex gap-2 md:gap-3 items-end bg-background border rounded-lg md:rounded-2xl shadow-sm p-2 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                     <textarea
                         ref={inputRef}
                         rows={1}
@@ -107,16 +108,16 @@ const MessageInput = ({ onSend, loading, inputRef }: { onSend: (msg: string) => 
                         }}
                         placeholder="Message AI Agent..."
                         disabled={loading}
-                        className="flex-1 resize-none bg-transparent px-2 py-2 text-[15px] focus:outline-none disabled:opacity-50 max-h-[200px] overflow-y-auto"
+                        className="flex-1 resize-none bg-transparent px-2 py-2 text-sm md:text-[15px] focus:outline-none disabled:opacity-50 max-h-[200px] overflow-y-auto"
                         style={{ minHeight: '36px' }}
                     />
                     <Button
                         size="icon"
                         onClick={handleSend}
                         disabled={loading || !value.trim()}
-                        className="h-9 w-9 shrink-0 rounded-xl"
+                        className="h-8 md:h-9 w-8 md:w-9 shrink-0 rounded-lg md:rounded-xl"
                     >
-                        <Send className="h-4 w-4" />
+                        <Send className="h-3.5 md:h-4 w-3.5 md:w-4" />
                     </Button>
                 </div>
             </div>
@@ -232,6 +233,8 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
                 });
                 
                 if (!res.ok) {
+                    const errData = await res.json();
+                    if (errData?.error) toast.error(errData.error);
                     setLoading(false);
                     return;
                 }
@@ -333,8 +336,8 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
         >
             <Head title={t('AI Agent')} />
 
-            <div className="flex h-[calc(100vh-120px)] gap-0 border rounded-xl overflow-hidden bg-background">
-                <div className="w-64 border-r flex flex-col bg-muted/20 shrink-0">
+            <div className="flex h-[calc(100vh-120px)] gap-0 border rounded-xl overflow-hidden bg-background flex-col md:flex-row">
+                <div className="w-full md:w-64 border-b md:border-b-0 md:border-r flex flex-col bg-muted/20 shrink-0 max-h-[40vh] md:max-h-none">
                     <div className="p-3 border-b bg-background/50 space-y-3">
                         <Button 
                             onClick={createNewChat} 
@@ -422,26 +425,26 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
                     </div>
                 </div>
 
-                <div className="flex-1 flex flex-col bg-gradient-to-b from-background to-muted/10">
+                <div className="flex-1 flex flex-col bg-gradient-to-b from-background to-muted/10 min-h-0">
                     <div className="flex-1 overflow-y-auto">
                         {!activeSession && (
-                            <div className="flex flex-col items-center justify-center h-full text-center px-4 max-w-2xl mx-auto">
-                                <div className="bg-primary/10 rounded-full p-6 mb-6">
-                                    <Sparkles className="h-12 w-12 text-primary" />
+                            <div className="flex flex-col items-center justify-center h-full text-center px-3 md:px-4 max-w-2xl mx-auto py-6 md:py-0">
+                                <div className="bg-primary/10 rounded-full p-4 md:p-6 mb-4 md:mb-6">
+                                    <Sparkles className="h-8 md:h-12 w-8 md:w-12 text-primary" />
                                 </div>
-                                <h2 className="text-2xl font-semibold mb-2">{t('Welcome to AI Agent')}</h2>
-                                <p className="text-muted-foreground mb-8">{t('Your intelligent assistant is ready to help')}</p>
-                                <div className="grid grid-cols-2 gap-3 w-full">
+                                <h2 className="text-lg md:text-2xl font-semibold mb-2">{t('Welcome to AI Agent')}</h2>
+                                <p className="text-xs md:text-base text-muted-foreground mb-6 md:mb-8">{t('Your intelligent assistant is ready to help')}</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 w-full">
                                     {suggestedPrompts.map((prompt, i) => {
                                         const Icon = prompt.icon;
                                         return (
                                             <button
                                                 key={i}
                                                 onClick={() => sendMessage(prompt.text)}
-                                                className="p-4 text-left text-sm border rounded-xl hover:bg-muted/50 hover:border-primary/30 transition-all group"
+                                                className="p-3 md:p-4 text-left text-xs md:text-sm border rounded-lg md:rounded-xl hover:bg-muted/50 hover:border-primary/30 transition-all group"
                                             >
-                                                <Icon className="h-4 w-4 text-primary mb-2 group-hover:scale-110 transition-transform" />
-                                                <p className="text-foreground/80">{prompt.text}</p>
+                                                <Icon className="h-3.5 md:h-4 w-3.5 md:w-4 text-primary mb-1.5 md:mb-2 group-hover:scale-110 transition-transform" />
+                                                <p className="text-foreground/80 line-clamp-2">{prompt.text}</p>
                                             </button>
                                         );
                                     })}
@@ -465,13 +468,13 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
                         )}
 
                         {activeSession && !loadingMessages && messages.length > 0 && (
-                            <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+                            <div className="max-w-5xl mx-auto px-3 md:px-4 py-4 md:py-6 space-y-4 md:space-y-6">
                                 {messages.map((msg, i) => (
                                     <div key={i} className="space-y-2">
                                         {msg.role === 'assistant' && (
-                                            <div className="flex gap-3">
-                                                <div className="flex-1">
-                                                    <div className="text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/90">
+                                            <div className="flex gap-2 md:gap-3">
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="text-sm md:text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/90 break-words">
                                                         {isMessageLong(msg.content) && !expandedMessages.has(i)
                                                             ? getTruncatedContent(msg.content)
                                                             : msg.content
@@ -500,7 +503,7 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
                                         )}
                                         {msg.role === 'user' && (
                                             <div className="flex justify-end">
-                                                <div className="max-w-[80%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap bg-accent text-accent-foreground shadow-sm">
+                                                <div className="max-w-[90%] md:max-w-[80%] rounded-lg md:rounded-2xl px-3 md:px-4 py-2 md:py-3 text-sm md:text-[15px] leading-relaxed whitespace-pre-wrap bg-accent text-accent-foreground shadow-sm break-words">
                                                     {isMessageLong(msg.content) && !expandedMessages.has(i)
                                                         ? getTruncatedContent(msg.content)
                                                         : msg.content
@@ -530,7 +533,7 @@ export default function AIAgentChatPage({ sessions: initialSessions }: Props) {
                                 ))}
 
                                 {loading && (
-                                    <div className="flex gap-3">
+                                    <div className="flex gap-2 md:gap-3">
                                         <div className="flex-1">
                                             <div className="inline-flex">
                                                 <Loader2 className="h-4 w-4 animate-spin text-primary" />

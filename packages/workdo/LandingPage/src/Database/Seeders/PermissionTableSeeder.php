@@ -17,7 +17,6 @@ class PermissionTableSeeder extends Seeder
 
         $permission = [
             ['name' => 'manage-landing-page', 'module' => 'landing-page', 'label' => 'Manage LandingPage'],
-            ['name' => 'view-landing-page', 'module' => 'landing-page', 'label' => 'View LandingPage'],
             ['name' => 'edit-landing-page', 'module' => 'landing-page', 'label' => 'Edit LandingPage'],
             ['name' => 'manage-marketplace-settings', 'module' => 'landing-page', 'label' => 'Manage Marketplace Settings'],
             ['name' => 'manage-custom-pages', 'module' => 'landing-page', 'label' => 'Manage Custom Pages'],
@@ -26,8 +25,6 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'delete-custom-pages', 'module' => 'landing-page', 'label' => 'Delete Custom Pages'],
             ['name' => 'view-custom-pages', 'module' => 'landing-page', 'label' => 'View Custom Pages'],
             ['name' => 'manage-newsletter-subscribers', 'module' => 'landing-page', 'label' => 'Manage Newsletter Subscribers'],
-            ['name' => 'view-newsletter-subscribers', 'module' => 'landing-page', 'label' => 'View Newsletter Subscribers'],
-            ['name' => 'edit-newsletter-subscribers', 'module' => 'landing-page', 'label' => 'Edit Newsletter Subscribers'],
             ['name' => 'delete-newsletter-subscribers', 'module' => 'landing-page', 'label' => 'Delete Newsletter Subscribers'],
             ['name' => 'export-newsletter-subscribers', 'module' => 'landing-page', 'label' => 'Export Newsletter Subscribers'],
         ];

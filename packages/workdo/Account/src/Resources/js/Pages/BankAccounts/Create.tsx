@@ -10,7 +10,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateBankAccountProps, CreateBankAccountFormData } from './types';
-import { usePage } from '@inertiajs/react';
+import { usePage, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
@@ -108,24 +108,26 @@ export default function Create({ onSuccess }: CreateBankAccountProps) {
 
                 <div>
                     <Label required>{t('Account Type')}</Label>
-                    <RadioGroup value={data.account_type?.toString() || '0'} onValueChange={(value) => setData('account_type', value)} className="flex gap-6 mt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="0" id="account_type_0" />
-                            <Label htmlFor="account_type_0" className="cursor-pointer">{t('checking')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="1" id="account_type_1" />
-                            <Label htmlFor="account_type_1" className="cursor-pointer">{t('savings')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="2" id="account_type_2" />
-                            <Label htmlFor="account_type_2" className="cursor-pointer">{t('credit')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="3" id="account_type_3" />
-                            <Label htmlFor="account_type_3" className="cursor-pointer">{t('loan')}</Label>
-                        </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup value={data.account_type?.toString() || '0'} onValueChange={(value) => setData('account_type', value)} className="flex gap-6 mt-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="0" id="account_type_0" />
+                                <Label htmlFor="account_type_0" className="cursor-pointer">{t('checking')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="1" id="account_type_1" />
+                                <Label htmlFor="account_type_1" className="cursor-pointer">{t('savings')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="2" id="account_type_2" />
+                                <Label htmlFor="account_type_2" className="cursor-pointer">{t('credit')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="3" id="account_type_3" />
+                                <Label htmlFor="account_type_3" className="cursor-pointer">{t('loan')}</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
                     <InputError message={errors.account_type} />
                 </div>
 
@@ -136,7 +138,7 @@ export default function Create({ onSuccess }: CreateBankAccountProps) {
                             <SelectValue placeholder={t('Select Gl Account')} />
                         </SelectTrigger>
                         <SelectContent>
-                            {chartofaccounts.map((item: any) => (
+                            {chartofaccounts?.map((item: any) => (
                                 <SelectItem key={item.id} value={item.id.toString()}>
                                     {item.account_code} - {item.account_name}
                                 </SelectItem>
@@ -144,6 +146,9 @@ export default function Create({ onSuccess }: CreateBankAccountProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.gl_account_id} />
+                    <p className="text-xs text-gray-500 mt-1">
+                        {t('Create chart of account here.')} <button type="button" onClick={() => router.get(route('account.chart-of-accounts.index'))} className="text-blue-600 hover:underline">{t('Create chart of account')}</button>
+                    </p>
                 </div>
 
                 <div>
@@ -220,7 +225,7 @@ export default function Create({ onSuccess }: CreateBankAccountProps) {
                     <InputError message={errors.routing_number} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_active"
                         checked={data.is_active || false}

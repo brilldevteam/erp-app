@@ -21,9 +21,20 @@ use Workdo\Hrm\Models\Event;
 use Workdo\Hrm\Models\Holiday;
 use Workdo\Hrm\Models\Shift;
 use Workdo\Hrm\Models\Warning;
+use Workdo\Hrm\Models\Loan;
+use Workdo\Hrm\Models\Payroll;
+use Workdo\Hrm\Models\Resignation;
+use Workdo\Hrm\Services\PayrollCalculationService;
 
 class DashboardController extends Controller
 {
+    private $payrollCalculationService;
+
+    public function __construct(PayrollCalculationService $payrollCalculationService)
+    {
+        $this->payrollCalculationService = $payrollCalculationService;
+    }
+
     public function index(Request $request)
     {
         if (Auth::user()->can('manage-hrm-dashboard')) {
@@ -113,12 +124,16 @@ class DashboardController extends Controller
                 $query->where('created_by', $creatorId);
             }])
             ->get()
+            ->filter(function ($dept) {
+                return $dept->employees_count > 0;
+            })
             ->map(function ($dept) {
                 return [
                     'name' => $dept->department_name . ' (' . ($dept->branch->branch_name ?? 'Unknown') . ')',
                     'value' => $dept->employees_count
                 ];
-            });
+            })
+            ->values();
 
 
         // Employees on Leave Today
@@ -227,6 +242,47 @@ class DashboardController extends Controller
                 ];
             });
 
+        $workforceInsights = [
+            'awards_this_month' => Award::where('created_by', $creatorId)->whereMonth('award_date', $today->month)->whereYear('award_date', $today->year)->count(),
+            'warnings_this_month' => Warning::where('created_by', $creatorId)->whereMonth('warning_date', $today->month)->whereYear('warning_date', $today->year)->count(),
+            'open_complaints' => Complaint::where('created_by', $creatorId)->where('status', '!=', 'resolved')->count(),
+            'pending_resignations' => Resignation::where('created_by', $creatorId)->where('status', 'pending')->count(),
+            'active_loans' => Loan::where('created_by', $creatorId)->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->count(),
+            'active_loan_amount' => Loan::where('created_by', $creatorId)->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->sum('amount'),
+            'total_shifts' => Shift::where('created_by', $creatorId)->count(),
+        ];
+
+        $latestPayroll = Payroll::where('created_by', $creatorId)->latest('pay_date')->first();
+        $payrollSummary = $latestPayroll ? [
+            'title' => $latestPayroll->title,
+            'pay_date' => $latestPayroll->pay_date,
+            'gross_pay' => $latestPayroll->total_gross_pay,
+            'deductions' => $latestPayroll->total_deductions,
+            'net_pay' => $latestPayroll->total_net_pay,
+            'employee_count' => $latestPayroll->employee_count,
+            'status' => $latestPayroll->status,
+            'payment_status' => $latestPayroll->is_payroll_paid,
+        ] : null;
+
+        $recentEmployees = Employee::where('created_by', $creatorId)
+            ->with(['user:id,name,avatar', 'department:id,department_name', 'designation:id,designation_name'])
+            ->latest('date_of_joining')->take(5)->get()->map(fn ($employee) => [
+                'name' => $employee->user->name ?? 'Unknown',
+                'avatar' => $employee->user->avatar ?? 'avatar.png',
+                'employee_id' => $employee->employee_id,
+                'department' => $employee->department->department_name ?? 'Unknown',
+                'designation' => $employee->designation->designation_name ?? 'Unknown',
+                'joining_date' => $employee->date_of_joining,
+            ]);
+
+        $upcomingBirthdays = Employee::where('created_by', $creatorId)
+            ->whereNotNull('date_of_birth')->whereMonth('date_of_birth', $today->month)
+            ->with('user:id,name,avatar')->get()->sortBy(fn ($employee) => $employee->date_of_birth->day)->take(5)->map(fn ($employee) => [
+                'name' => $employee->user->name ?? 'Unknown',
+                'avatar' => $employee->user->avatar ?? 'avatar.png',
+                'date' => $employee->date_of_birth,
+            ])->values();
+
         return Inertia::render('Hrm/Dashboard/company-dashboard', [
             'stats' => [
                 'total_employees' => $totalEmployees,
@@ -245,6 +301,10 @@ class DashboardController extends Controller
                 'recent_announcements' => $recentAnnouncements,
                 'employees_on_leave_today' => $employeesOnLeaveToday,
                 'employees_without_attendance' => $employeesWithoutAttendance,
+                'workforce_insights' => $workforceInsights,
+                'latest_payroll' => $payrollSummary,
+                'recent_employees' => $recentEmployees,
+                'upcoming_birthdays' => $upcomingBirthdays,
             ],
             'message' => __('HRM Dashboard - Complete overview of your workforce.')
         ]);
@@ -289,13 +349,28 @@ class DashboardController extends Controller
             ->whereYear('start_date', $currentYear)
             ->count();
 
-        // Total Absent Days (this month)
-        $totalAbsentDays = Attendance::where('created_by', $creatorId)
-            ->where('employee_id', $userId)
-            ->where('status', 'absent')
-            ->whereMonth('date', $currentMonth)
-            ->whereYear('date', $currentYear)
-            ->count();
+        // Total Absent Days (this month) - consistent with payroll/attendance report
+        $startOfMonth = Carbon::create($currentYear, $currentMonth, 1)->startOfMonth();
+        $endOfMonth = $startOfMonth->copy()->endOfMonth();
+        $yesterday = Carbon::yesterday()->format('Y-m-d');
+
+        $employee = Employee::where('user_id', $userId)->where('created_by', $creatorId)->first();
+        if ($employee) {
+            $summary = $this->payrollCalculationService->calculateAttendanceSummary(
+                $employee,
+                $startOfMonth,
+                $endOfMonth,
+                $yesterday
+            );
+            $totalAbsentDays = $summary['absent_days'];
+        } else {
+            $totalAbsentDays = Attendance::where('created_by', $creatorId)
+                ->where('employee_id', $userId)
+                ->where('status', 'absent')
+                ->whereMonth('date', $currentMonth)
+                ->whereYear('date', $currentYear)
+                ->count();
+        }
 
         // Total Awards (this month)
         $totalAwards = Award::where('created_by', $creatorId)
@@ -313,6 +388,7 @@ class DashboardController extends Controller
         // Total Complaints (this year)
         $totalComplaints = Complaint::where('created_by', $creatorId)
             ->where('employee_id', $userId)
+            ->Orwhere('against_employee_id', $userId)
             ->whereYear('complaint_date', $currentYear)
             ->count();
 

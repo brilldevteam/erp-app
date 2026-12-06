@@ -15,12 +15,12 @@ class UpdateComplaintRequest extends FormRequest
     {
         return [
             'employee_id' => 'required|exists:users,id',
-            'against_employee_id' => 'required|exists:users,id',
+            'against_employee_id' => 'nullable|exists:users,id',
             'complaint_type_id' => 'required|exists:complaint_types,id',
             'subject' => 'required|string|max:255',
             'description' => 'required|string',
             'complaint_date' => 'required|date',
-            'document' => 'nullable|string',
+            'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ];
     }
 }

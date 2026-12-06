@@ -35,9 +35,6 @@ class AuthApiController extends Controller
             if (!$user || !Hash::check($request->password, $user->password)) {
                 return $this->errorResponse('The provided credentials are incorrect.');
             }
-            $user->tokens()->delete();
-            $token = $user->createToken('api-token')->plainTextToken;
-
             $module_name = $request->module;
             if (!empty($module_name)) {
                 if ($module_name == 'Hrm' && in_array($user->type, $user->not_emp_type)) {
@@ -48,6 +45,10 @@ class AuthApiController extends Controller
                     return $this->errorResponse('Your Add-on Is Not Activated!');
                 }
             }
+
+            $tokenName = !empty($module_name) ? $module_name . '-api-token' : ($request->device_name ?? 'api-token');
+            $user->tokens()->where('name', $tokenName)->delete();
+            $token = $user->createToken($tokenName)->plainTextToken;
 
             $data = ['user' => $this->getUserArray($user->id), 'token' => $token, 'type' => 'bearer'];
 
@@ -129,11 +130,8 @@ class AuthApiController extends Controller
     public function editProfile(Request $request)
     {
         try {
-            if ($request->user_id) {
-                $user = User::find($request->user_id);
-            } elseif ($request->user()) {
-                $user = $request->user();
-            }
+            $user = $request->user();
+
             if ($user) {
                 $validator = Validator::make($request->all(), [
                     'name'      => 'required|string',

@@ -23,7 +23,7 @@ class HomeController extends Controller
 
     private function superAdminDashboard()
     {
-        $orderData = Order::selectRaw('MONTH(created_at) as month, COUNT(*) as count, SUM(price) as payments')
+        $orderData = Order::selectRaw("MONTH(created_at) as month, COUNT(*) as count, SUM(CASE WHEN payment_status = 'succeeded' THEN 1 ELSE 0 END) as successful")
             ->whereYear('created_at', now()->year)
             ->groupBy('month')
             ->orderBy('month')
@@ -32,28 +32,27 @@ class HomeController extends Controller
 
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         $chartData = [];
-        for ($i = 1; $i <= 12; $i++) {
+        for ($i = 1; $i <= now()->month; $i++) {
             $chartData[] = [
                 'month' => $months[$i-1],
                 'orders' => $orderData[$i]->count ?? 0,
-                'payments' => $orderData[$i]->payments ?? 0
+                'successful' => (int) ($orderData[$i]->successful ?? 0)
             ];
         }
 
-        // Tickets pending admin response (tickets where last reply is from client/company)
-        $adminUserId = Auth::id();
-        
+        // Tickets whose latest public reply is from a customer, or have no public replies.
+
         $weeklyPendingTickets = HelpdeskTicket::with(['category', 'creator', 'replies' => function($query) {
-                $query->latest()->limit(1);
+                $query->where('is_internal', false)->orderByDesc('id')->limit(1);
             }])
             ->whereIn('status', ['open', 'in_progress'])
-            ->where(function($query) use ($adminUserId) {
-                // Tickets with no replies at all
-                $query->whereDoesntHave('replies')
-                    // OR tickets where last reply is NOT from superadmin
-                    ->orWhereHas('replies', function($q) use ($adminUserId) {
-                        $q->whereRaw('id = (SELECT MAX(id) FROM helpdesk_replies WHERE ticket_id = helpdesk_tickets.id)')
-                          ->where('created_by', '!=', $adminUserId);
+            ->where(function($query) {
+                // Tickets with no public replies
+                $query->whereDoesntHave('replies', fn($reply) => $reply->where('is_internal', false))
+                    // Or the latest public reply was sent by a customer
+                    ->orWhereHas('replies', function($q) {
+                        $q->whereRaw('id = (SELECT MAX(id) FROM helpdesk_replies WHERE ticket_id = helpdesk_tickets.id AND is_internal = 0)')
+                          ->whereHas('creator', fn($creator) => $creator->where('type', '!=', 'superadmin'));
                     });
             })
             ->orderByRaw("FIELD(priority, 'urgent', 'high', 'medium', 'low')")
@@ -93,7 +92,7 @@ class HomeController extends Controller
             ->keyBy('month');
 
         $ticketChartData = [];
-        for ($i = 1; $i <= 12; $i++) {
+        for ($i = 1; $i <= now()->month; $i++) {
             $ticketChartData[] = [
                 'month' => $months[$i-1],
                 'created' => $ticketMonthlyData[$i]->created ?? 0,
@@ -120,11 +119,21 @@ class HomeController extends Controller
 
         return Inertia::render('SuperAdminDashboard', [
             'stats' => [
-                'order_payments' => Order::sum('price') ?? 0,
+                'successful_orders' => Order::where('payment_status', 'succeeded')->count(),
+                'pending_orders' => Order::where('payment_status', 'pending')->count(),
+                'open_tickets' => HelpdeskTicket::whereIn('status', ['open', 'in_progress'])->count(),
+                'enabled_companies' => User::where('type', 'company')->where('is_enable_login', true)->count(),
                 'total_orders' => Order::count(),
-                'total_plans' => Plan::count(),
+                'total_plans' => Plan::where('custom_plan', false)->count(),
                 'total_companies' => User::where('type', 'company')->count(),
             ],
+            'year' => now()->year,
+            'collectedPayments' => (float) Order::where('payment_status', 'succeeded')->sum('price'),
+            'recentOrders' => Order::latest()->limit(6)->get(['id', 'order_id', 'name', 'plan_name', 'price', 'currency', 'payment_status', 'created_at']),
+            'expiringCompanies' => User::where('type', 'company')
+                ->whereDate('plan_expire_date', '>=', today())
+                ->whereDate('plan_expire_date', '<=', today()->addDays(30))
+                ->orderBy('plan_expire_date')->limit(6)->get(['id', 'name', 'email', 'plan_expire_date']),
             'chartData' => $chartData,
             'ticketChartData' => $ticketChartData,
             'recentTickets' => $recentTickets,

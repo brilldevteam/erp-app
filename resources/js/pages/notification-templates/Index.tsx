@@ -146,19 +146,25 @@ export default function Index() {
             )}
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={searchValue}
-                                onChange={(value) => setSearchValue(value)}
-                                onSearch={handleSearch}
-                                placeholder={t('Search notification templates...')}
-                            />
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={searchValue}
+                                    onChange={(value) => setSearchValue(value)}
+                                    onSearch={handleSearch}
+                                    placeholder={t('Search notification templates...')}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="notification-templates.index"
+                                    className="w-28 sm:w-32"
+                                />
+                            </div>
                         </div>
-                        <PerPageSelector
-                            routeName="notification-templates.index"
-                        />
                     </div>
                 </CardContent>
 
@@ -188,7 +194,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={notificationTemplates}
                         routeName="notification-templates.index"

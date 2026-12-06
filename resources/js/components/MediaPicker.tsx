@@ -102,35 +102,39 @@ export default function MediaPicker({
         )}
       </div>
 
-      {/* Preview */}
-      {showPreview && mediaUrls.length > 0 && (
-        <div className="grid grid-cols-4 gap-2 mt-2">
+    {/* Preview */}
+    {showPreview && mediaUrls.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-3">
           {mediaUrls.map((url, index) => {
             const fileType = getFileType(url);
             return (
               <div key={index} className="relative">
                 {fileType === 'image' && (
-                  <img
-                    src={url}
-                    alt={`Preview ${index + 1}`}
-                    className="w-full h-20 object-cover rounded border"
-                  />
+                  <div className="w-full h-24 flex items-center justify-center bg-gray-50 dark:bg-gray-900/50 rounded-md border border-gray-200 dark:border-gray-800 p-2">
+                    <img
+                      src={url}
+                      alt={`Preview ${index + 1}`}
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
                 )}
                 {fileType === 'video' && (
-                  <video
-                    src={url}
-                    className="w-full h-20 object-cover rounded border"
-                    controls={false}
-                    muted
-                  />
+                  <div className="w-full h-24 flex items-center justify-center bg-gray-50 dark:bg-gray-900/50 rounded-md border border-gray-200 dark:border-gray-800 p-2">
+                    <video
+                      src={url}
+                      className="max-w-full max-h-full object-contain"
+                      controls={false}
+                      muted
+                    />
+                  </div>
                 )}
                 {fileType === 'file' && (
-                  <div className="w-full h-20 flex items-center justify-center bg-gray-100 rounded border">
+                  <div className="w-full h-24 flex items-center justify-center bg-gray-50 dark:bg-gray-900/50 rounded-md border border-gray-200 dark:border-gray-800 p-2">
                     <div className="text-center">
-                      <svg className="w-6 h-6 mx-auto mb-1 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                      <svg className="w-8 h-8 mx-auto mb-1 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
                       </svg>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                         {url.split('.').pop()?.toUpperCase()}
                       </span>
                     </div>

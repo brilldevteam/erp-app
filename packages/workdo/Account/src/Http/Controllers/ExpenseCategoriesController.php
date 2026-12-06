@@ -21,9 +21,9 @@ class ExpenseCategoriesController extends Controller
             $expensecategories = ExpenseCategories::with('gl_account:id,account_name')
                 ->select('id', 'category_name', 'category_code', 'gl_account_id', 'description', 'is_active', 'created_at')
                 ->where(function ($q) {
-                    if (Auth::user()->can('manage-any-account-types')) {
+                    if (Auth::user()->can('manage-any-expense-categories')) {
                         $q->where('created_by', creatorId());
-                    } elseif (Auth::user()->can('manage-own-account-types')) {
+                    } elseif (Auth::user()->can('manage-own-expense-categories')) {
                         $q->where('creator_id', Auth::id());
                     } else {
                         $q->whereRaw('1 = 0');
@@ -79,8 +79,7 @@ class ExpenseCategoriesController extends Controller
 
             $expensecategories->category_name = $validated['category_name'];
             $expensecategories->category_code = $validated['category_code'];
-            $expensecategories->description = $validated['description'];
-            $expensecategories->is_active = $validated['is_active'];
+            $expensecategories->description = $validated['description']; 
             $expensecategories->gl_account_id = $validated['gl_account_id'];
             $expensecategories->is_active = $validated['is_active'];
             $expensecategories->save();

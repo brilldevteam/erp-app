@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import html2pdf from 'html2pdf.js';
@@ -17,6 +17,7 @@ export default function Print() {
     const { invoice } = usePage<PrintProps>().props;
     const [isDownloading, setIsDownloading] = useState(false);
     const [fieldsLoaded, setFieldsLoaded] = useState(false);
+    const downloadInitiatedRef = useRef(false);
 
     const signaturePrintButtons = usePageButtons('signaturePrintBtn', {
         invoice: invoice,
@@ -27,6 +28,16 @@ export default function Print() {
     const customFields = useFormFields('getCustomFields', { ...invoice, module: 'General', sub_module: 'Sales Invoice', id: invoice.id, isPrint: true }, () => {}, {}, 'view', t);
     const pageButtons = usePageButtons('zatcaQRCodeBtn', invoice);
 
+    const paidAmount = (invoice as any).paid_amount !== undefined && (invoice as any).paid_amount !== null
+        ? invoice.paid_amount
+        : 0;
+
+    const dueAmount = (invoice as any).due_amount !== undefined && (invoice as any).due_amount !== null
+        ? (invoice as any).due_amount
+        : (invoice.balance_amount !== undefined && invoice.balance_amount !== null
+            ? invoice.balance_amount
+            : ((Number(invoice.total_amount) || 0) - Number(paidAmount)));
+
     useEffect(() => {
         // Set fields loaded when custom fields are available
         if (customFields && customFields.length >= 0) {
@@ -36,31 +47,68 @@ export default function Print() {
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('download') === 'pdf' && fieldsLoaded) {
+        if (urlParams.get('download') === 'pdf' && fieldsLoaded && !downloadInitiatedRef.current) {
+            downloadInitiatedRef.current = true;
             let attempts = 0;
-            const maxAttempts = 50;
+            const maxAttempts = 60;
+            let initialPageButtonsLength = pageButtons.length;
 
-            const checkQRCode = () => {
+            const checkQRCodeOrDownload = () => {
                 const qrContainer = document.getElementById('zatca-qr-container');
-                const qrImg = document.querySelector('[data-zatca-qr] img[src*="data:image"]');
-                const errorDiv = document.querySelector('[data-zatca-qr] div');
+                const qrImg = document.querySelector('[data-zatca-qr] img[src*="data:image"]') as HTMLImageElement;
+                const loadingDiv = document.querySelector('[data-zatca-qr] .animate-spin');
+                const currentPageButtonsLength = pageButtons.length;
 
-                if (qrImg && !errorDiv) {
+                // Check if ZATCA is enabled (pageButtons populated at any point)
+                const isZatcaEnabled = currentPageButtonsLength > 0 || initialPageButtonsLength > 0 || qrContainer !== null;
+
+                // Case 1: Valid QR code loaded and ready
+                if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
                     if (qrContainer) qrContainer.classList.remove('hidden');
-                    setTimeout(() => downloadPDF(), 500);
-                } else if (attempts >= maxAttempts) {
-                    if (qrContainer) qrContainer.classList.add('hidden');
-                    setTimeout(() => downloadPDF(), 500);
-                } else {
-                    attempts++;
-                    setTimeout(checkQRCode, 100);
+                    setTimeout(() => downloadPDF(), 1000);
+                    return;
                 }
+
+                // Case 2: ZATCA disabled (no page buttons and no container)
+                if (!isZatcaEnabled && attempts > 5) {
+                    setTimeout(() => downloadPDF(), 300);
+                    return;
+                }
+
+                // Case 3: QR container exists but empty after sufficient attempts (validation failed)
+                if (isZatcaEnabled && qrContainer && !qrImg && !loadingDiv && attempts > 15) {
+                    if (qrContainer) qrContainer.classList.add('hidden');
+                    setTimeout(() => downloadPDF(), 300);
+                    return;
+                }
+
+                // Case 4: Still loading - continue waiting
+                if (loadingDiv && attempts <= 40) {
+                    attempts++;
+                    setTimeout(checkQRCodeOrDownload, 300);
+                    return;
+                }
+
+                // Case 5: Max attempts reached - proceed anyway
+                if (attempts >= maxAttempts) {
+                    if (qrContainer && !qrImg) {
+                        qrContainer.classList.add('hidden');
+                    }
+                    setTimeout(() => downloadPDF(), 300);
+                    return;
+                }
+
+                // Continue checking
+                attempts++;
+                setTimeout(checkQRCodeOrDownload, 250);
             };
-            checkQRCode();
+
+            setTimeout(checkQRCodeOrDownload, 500);
         }
     }, [fieldsLoaded]);
 
     const downloadPDF = async () => {
+        if (isDownloading) return;
         setIsDownloading(true);
 
         const printContent = document.querySelector('.invoice-container');
@@ -123,14 +171,17 @@ export default function Print() {
                             <p>{t('Date')}: {formatDate(invoice.invoice_date)}</p>
                             <p>{t('Due')}: {formatDate(invoice.due_date)}</p>
                         </div>
-                        {pageButtons.length > 0 && (
+                        {pageButtons.length > 0 ? (
                             <div className="mt-4 flex justify-end">
                                 {pageButtons.map((button, index) => (
-                                    <div key={`${button.id}-${index}`} data-zatca-qr className="hidden" id="zatca-qr-container">
+                                    <div key={`${button.id}-${index}`} data-zatca-qr className="" id="zatca-qr-container">
                                         {button.component}
                                     </div>
                                 ))}
                             </div>
+                        ) : (
+                            // Empty container for detection when ZATCA is disabled
+                            <div className="hidden" id="zatca-qr-container-disabled"></div>
                         )}
                     </div>
                 </div>
@@ -165,6 +216,14 @@ export default function Print() {
                         </div>
                     </div>
                 </div>
+
+                {invoice.notes && (
+                    <div className="mb-8 p-4 bg-gray-50 border border-gray-200 rounded">
+                        <h3 className="font-bold mb-2">{t('Notes')}</h3>
+                        <p className="text-sm whitespace-pre-wrap">{invoice.notes}</p>
+                    </div>
+                )}
+
                 {/* Custom Fields Display */}
                 {customFields && customFields.length > 0 && (
                     <div className="mb-8">
@@ -260,10 +319,18 @@ export default function Print() {
                                         <span>{formatCurrency(invoice.tax_amount)}</span>
                                     </div>
                                 )}
-                                <div className="border-t border-gray-400 pt-2 mt-2">
+                                <div className="border-t border-gray-400 pt-2 mt-2 space-y-2">
                                     <div className="flex justify-between font-bold text-lg">
-                                        <span>{t('TOTAL')}:</span>
+                                        <span>{t('Total Amount')}:</span>
                                         <span>{formatCurrency(invoice.total_amount)}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span>{t('Paid Amount')}:</span>
+                                        <span>{formatCurrency(paidAmount)}</span>
+                                    </div>
+                                    <div className="flex justify-between font-bold">
+                                        <span>{t('Due Amount')}:</span>
+                                        <span>{formatCurrency(dueAmount)}</span>
                                     </div>
                                 </div>
                             </div>

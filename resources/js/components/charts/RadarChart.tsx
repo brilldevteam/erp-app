@@ -40,6 +40,9 @@ export const RadarChart: React.FC<RadarChartProps> = ({
   fillOpacity = 0.6,
   strokeWidth = 2
 }) => {
+  const isDark = typeof window !== 'undefined' && (document.documentElement.classList.contains('dark') || document.body.classList.contains('dark'));
+  const isRTL = typeof window !== 'undefined' && (document.documentElement.dir === 'rtl' || document.body.classList.contains('rtl'));
+
   const renderRadars = () => {
     if (radars.length > 0) {
       return radars.map((radar) => (
@@ -75,13 +78,26 @@ export const RadarChart: React.FC<RadarChartProps> = ({
           <PolarGrid 
             gridType={gridType}
             radialLines={showLines}
+            stroke={isDark ? '#475569' : '#e5e7eb'}
           />
         )}
-        <PolarAngleAxis dataKey={angleKey} tick={{ fontSize: 12 }} />
-        <PolarRadiusAxis angle={90} domain={[0, 'dataMax']} tick={false} />
+        <PolarAngleAxis dataKey={angleKey} tick={{ fill: isDark ? '#9ca3af' : '#6b7280', fontSize: 12 }} />
+        <PolarRadiusAxis angle={90} domain={[0, 'dataMax']} stroke={isDark ? '#475569' : '#e5e7eb'} tick={false} />
         {renderRadars()}
-        {showTooltip && <Tooltip />}
-        {showLegend && <Legend />}
+        {showTooltip && (
+          <Tooltip 
+            contentStyle={{ 
+              backgroundColor: isDark ? '#1e293b' : '#ffffff', 
+              border: `1px solid ${isDark ? '#475569' : '#e5e7eb'}`, 
+              borderRadius: '0.5rem',
+              color: isDark ? '#f1f5f9' : '#111827',
+              boxShadow: isDark ? '0 10px 15px -3px rgba(0, 0, 0, 0.3)' : '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+              direction: isRTL ? 'rtl' : 'ltr'
+            }}
+            labelStyle={{ color: isDark ? '#cbd5e1' : '#6b7280', textAlign: isRTL ? 'right' : 'left' }}
+          />
+        )}
+        {showLegend && <Legend wrapperStyle={{ color: isDark ? '#cbd5e1' : '#374151', direction: isRTL ? 'rtl' : 'ltr' }} />}
       </RechartsRadarChart>
     </ResponsiveContainer>
   );

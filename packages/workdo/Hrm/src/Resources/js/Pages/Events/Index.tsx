@@ -5,11 +5,11 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Calendar as CalendarIcon, Download, FileImage, Play, CalendarDays } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Calendar as CalendarIcon, Check, X, CalendarDays } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -22,7 +22,7 @@ import EditEvent from './Edit';
 import View from './View';
 import NoRecordsFound from '@/components/no-records-found';
 import { Event, EventsIndexProps, EventFilters, EventModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { formatDate, formatTime } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
 export default function Index() {
@@ -38,7 +38,7 @@ export default function Index() {
         event_type_id: urlParams.get('event_type_id') || '',
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
+    const [perPage] = useState(urlParams.get('per_page') || '12');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
     const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
@@ -54,6 +54,8 @@ export default function Index() {
 
 
     useFlashMessages();
+    const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Event', settingKey: 'GoogleDrive Event' });
+    const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Event', settingKey: 'OneDrive Event' });
     const dropboxButtons = usePageButtons('dropboxBtn', { module: 'Event', settingKey: 'Dropbox Event' });
     const boxButtons = usePageButtons('boxBtn', { module: 'Event', settingKey: 'Box Event' });
 
@@ -150,7 +152,7 @@ export default function Index() {
         },
         {
             key: 'approved_by',
-            header: t('Approved By'),
+            header: t('Reviewed By'),
             sortable: false,
             render: (value: string, row: any) => {
                 return row.approved_by?.name || '-';
@@ -162,13 +164,13 @@ export default function Index() {
             sortable: false,
             render: (value: any, row: any) => {
                 const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    approved: 'bg-green-100 text-green-700',
-                    reject: 'bg-red-100 text-red-700'
+                    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+                    approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+                    reject: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                 };
 
                 return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'}`}>
                         {value ? value.charAt(0).toUpperCase() + value.slice(1) : '-'}
                     </span>
                 );
@@ -185,9 +187,7 @@ export default function Index() {
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
                                         <Button variant="ghost" size="sm" onClick={() => updateStatus(event.id, 'approved')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                            </svg>
+                                            <Check className="h-4 w-4" />
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
@@ -197,9 +197,7 @@ export default function Index() {
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
                                         <Button variant="ghost" size="sm" onClick={() => updateStatus(event.id, 'reject')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                            </svg>
+                                            <X className="h-4 w-4" />
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
@@ -265,6 +263,12 @@ export default function Index() {
             pageActions={
                 <TooltipProvider>
                     <div className="flex gap-2">
+                        {googleDriveButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
                         {dropboxButtons.map((button) => (
                             <div key={button.id}>{button.component}</div>
                         ))}
@@ -304,17 +308,18 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                        <div className="flex-1 min-w-0">
                             <SearchInput
                                 value={filters.title}
                                 onChange={(value) => setFilters({ ...filters, title: value })}
                                 onSearch={handleFilter}
                                 placeholder={t('Search Events...')}
+                                className="w-full"
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="hrm.events.index"
@@ -323,6 +328,9 @@ export default function Index() {
                             <PerPageSelector
                                 routeName="hrm.events.index"
                                 filters={{ ...filters, view: viewMode }}
+                                defaultValue="8"
+                                options={[8, 12, 16, 32].map((n) => ({ value: String(n), label: t('{{count}} per page', { count: n }) }))}
+                                className="w-28 sm:w-32"
                             />
                             <div className="relative">
                                 <FilterButton
@@ -344,8 +352,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
@@ -374,9 +382,9 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -413,7 +421,7 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {events?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
                                     {events?.data?.map((event) => (
                                         <Card key={event.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
                                             {/* Header */}
@@ -467,10 +475,10 @@ export default function Index() {
                                             {/* Actions Footer */}
                                             <div className="flex justify-between items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
                                                 <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                                    event.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                    event.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    event.status === 'reject' ? 'bg-red-100 text-red-800' :
-                                                    'bg-gray-100 text-gray-800'
+                                                    event.status === 'approved' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                    event.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                    event.status === 'reject' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                                    'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
                                                 }`}>
                                                     {event.status ? event.status.charAt(0).toUpperCase() + event.status.slice(1) : '-'}
                                                 </span>
@@ -481,9 +489,7 @@ export default function Index() {
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
                                                                         <Button variant="ghost" size="sm" onClick={() => updateStatus(event.id, 'approved')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                                            </svg>
+                                                                            <Check className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
                                                                     <TooltipContent>
@@ -493,9 +499,7 @@ export default function Index() {
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
                                                                         <Button variant="ghost" size="sm" onClick={() => updateStatus(event.id, 'reject')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                                                            </svg>
+                                                                            <X className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
                                                                     <TooltipContent>
@@ -568,7 +572,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={events || { data: [], links: [], meta: {} }}
                         routeName="hrm.events.index"

@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable } from '@/components/ui/data-table';
 import { SearchInput } from '@/components/ui/search-input';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
@@ -14,7 +12,7 @@ import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, ShoppingCart } from 'lucide-react';
-import { formatCurrency } from '@/utils/helpers';
+import { formatCurrency, formatDate } from '@/utils/helpers';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import NoRecordsFound from '@/components/no-records-found';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -24,20 +22,15 @@ interface PosSale {
     id: number;
     sale_number: string;
     customer_id?: number;
-    customer?: {
-        name: string;
-        email: string;
-    };
-    warehouse?: {
-        name: string;
-    };
+    customer?: { name: string; email: string; };
+    warehouse?: { name: string; };
+    payment?: { discount: number; amount: number; discount_amount: number; };
     tax_amount: number;
     pos_date: string;
     created_at: string;
     items_count: number;
-    items?: Array<{
-        total_amount: number;
-    }>;
+    total: number;
+    subtotal?: number;
 }
 
 interface IndexProps {
@@ -66,7 +59,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'desc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
     const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
@@ -104,7 +97,7 @@ export default function Index() {
             sortable: true,
             render: (value: string, sale: PosSale) =>
                 auth.user?.permissions?.includes('view-pos-orders') ? (
-                    <span className="text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{value}</span>
+                    <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{value}</span>
                 ) : (
                     value
                 )
@@ -137,7 +130,7 @@ export default function Index() {
                     <TooltipProvider>
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300">
                                     <Eye className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -182,18 +175,19 @@ export default function Index() {
             }
         >
             <Head title={t('POS Orders')} />
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+            <Card className="shadow-sm dark:bg-black dark:border-gray-800">
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-black dark:border-gray-800">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                        <div className="flex-1 min-w-0">
                             <SearchInput
                                 value={filters.search}
                                 onChange={(value) => setFilters({...filters, search: value})}
                                 onSearch={handleFilter}
                                 placeholder={t('Search by order number, customer, warehouse...')}
+                                className="w-full"
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="pos.orders"
@@ -202,6 +196,7 @@ export default function Index() {
                             <PerPageSelector
                                 routeName="pos.orders"
                                 filters={{...filters, view: viewMode}}
+                                className="w-28 sm:w-32"
                             />
                             <div className="relative">
                                 <FilterButton
@@ -223,10 +218,10 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-blue-950/20 border-b dark:border-gray-800">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Customer')}</label>
                                 <Input
                                     placeholder={t('Filter by customer')}
                                     value={filters.customer}
@@ -234,16 +229,16 @@ export default function Index() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Warehouse')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Warehouse')}</label>
                                 <Input
                                     placeholder={t('Filter by warehouse')}
                                     value={filters.warehouse}
                                     onChange={(e) => setFilters({...filters, warehouse: e.target.value})}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -277,56 +272,79 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-4">
+                        <div className="overflow-auto max-h-[70vh] p-6">
                             {sales.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {sales.data.map((sale) => (
-                                        <Card key={sale.id} className="border border-gray-200">
-                                            <div className="p-4">
-                                                <div className="flex items-center gap-3 mb-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <ShoppingCart className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        {auth.user?.permissions?.includes('view-pos-orders') ? (
-                                                            <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('pos.show', sale.id))}>{sale.sale_number}</h3>
-                                                        ) : (
-                                                            <h3 className="font-semibold text-base text-gray-900">{sale.sale_number}</h3>
-                                                        )}
-                                                    </div>
-                                                    {auth.user?.permissions?.includes('view-pos-orders') && (
-                                                        <TooltipProvider>
-                                                            <Tooltip delayDuration={300}>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="h-8 w-8 p-0 text-green-600">
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('View')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
+                                        <Card key={sale.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0 dark:bg-black dark:border-gray-800">
+                                            {/* Card Header */}
+                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent dark:from-primary/10 dark:to-transparent border-b dark:border-gray-800 flex-shrink-0">
+                                                <div className="min-w-0">
+                                                    {auth.user?.permissions?.includes('view-pos-orders') ? (
+                                                        <h3 className="font-semibold text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer truncate" onClick={() => router.get(route('pos.show', sale.id))}>{sale.sale_number}</h3>
+                                                    ) : (
+                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-white truncate">{sale.sale_number}</h3>
                                                     )}
+                                                    <p className="text-xs text-muted-foreground mt-0.5">{formatDate(sale.pos_date)}</p>
                                                 </div>
-
-                                                <div className="space-y-3 mb-3">
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{sale.customer?.name || t('Walk-in Customer')}</p>
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Warehouse')}</p>
-                                                        <p className="text-xs text-gray-900 truncate">{sale.warehouse?.name}</p>
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Total')}</p>
-                                                        <p className="text-sm">{formatCurrency(sale.total || 0)}</p>
-                                                    </div>
-                                                </div>
-
-
                                             </div>
+
+                                            {/* Card Body */}
+                                            <div className="p-4 flex-1 min-h-0 space-y-3">
+                                                {/* Customer & Warehouse */}
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Customer')}</p>
+                                                        <p className="text-xs font-medium truncate">{sale.customer?.name || t('Walk-in')}</p>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Warehouse')}</p>
+                                                        <p className="text-xs font-medium truncate">{sale.warehouse?.name || '—'}</p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Items & Discount */}
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Items')}</p>
+                                                        <p className="text-xs font-medium">{sale.items_count ?? 0}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Discount')}</p>
+                                                        <p className="text-xs font-medium">{formatCurrency(sale.payment?.discount || 0)}</p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Subtotal & Tax */}
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Subtotal')}</p>
+                                                        <p className="text-xs font-medium">{formatCurrency(sale.payment?.amount || 0)}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground uppercase tracking-wide">{t('Tax')}</p>
+                                                        <p className="text-xs font-medium">{formatCurrency(sale.tax_amount || 0)}</p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Total */}
+                                                <div className="bg-gray-50 dark:bg-black rounded-lg p-3 mt-1">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('Total')}</span>
+                                                        <span className="text-sm font-bold text-primary">{formatCurrency(sale.total || 0)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Card Footer Actions */}
+                                            {auth.user?.permissions?.includes('view-pos-orders') && (
+                                                <div className="p-3 border-t dark:border-gray-800 bg-gray-50/50 dark:bg-black flex-shrink-0 mt-auto">
+                                                    <Button variant="outline" size="sm" onClick={() => router.get(route('pos.show', sale.id))} className="w-full text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 border-green-200 dark:border-green-900 hover:border-green-300 dark:hover:border-green-700 hover:bg-green-50 dark:hover:bg-green-950">
+                                                        <Eye className="h-4 w-4 mr-2" />
+                                                        {t('View Details')}
+                                                    </Button>
+                                                </div>
+                                            )}
                                         </Card>
                                     ))}
                                 </div>
@@ -346,7 +364,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t dark:border-gray-800 bg-gray-50/30 dark:bg-black overflow-x-auto">
                     <Pagination
                         data={sales}
                         routeName="pos.orders"

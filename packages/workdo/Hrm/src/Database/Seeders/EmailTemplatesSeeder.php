@@ -11,7 +11,7 @@ class EmailTemplatesSeeder extends Seeder
 {
     public function run()
     {
-        $admin = User::where('type','company')->first();
+        $admin = User::where('type','superadmin')->first();
 
         $emailTemplate = [
             'Create Award',

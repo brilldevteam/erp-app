@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateChartOfAccountProps, CreateChartOfAccountFormData } from './types';
-import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
@@ -88,6 +87,9 @@ export default function Create({ onSuccess }: CreateChartOfAccountProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.account_type_id} />
+                    <p className="text-xs text-gray-500 mt-1">
+                        {t('Create account type here.')} <button type="button" onClick={() => router.get(route('account.account-types.index'))} className="text-blue-600 hover:underline">{t('Create account type')}</button>
+                    </p>
                 </div>
 
                 <div>
@@ -119,16 +121,18 @@ export default function Create({ onSuccess }: CreateChartOfAccountProps) {
 
                 <div>
                     <Label>{t('Normal Balance')}</Label>
-                    <RadioGroup value={data.normal_balance || 'debit'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="debit" id="normal_balance_debit" />
-                            <Label htmlFor="normal_balance_debit" className="cursor-pointer">{t('Debit')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="credit" id="normal_balance_credit" />
-                            <Label htmlFor="normal_balance_credit" className="cursor-pointer">{t('Credit')}</Label>
-                        </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup value={data.normal_balance || 'debit'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="debit" id="normal_balance_debit" />
+                                <Label htmlFor="normal_balance_debit" className="cursor-pointer">{t('Debit')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="credit" id="normal_balance_credit" />
+                                <Label htmlFor="normal_balance_credit" className="cursor-pointer">{t('Credit')}</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
                     <InputError message={errors.normal_balance} />
                 </div>
 
@@ -153,7 +157,7 @@ export default function Create({ onSuccess }: CreateChartOfAccountProps) {
                 </div>
 
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2">
                         <Switch
                             id="is_active"
                             checked={data.is_active || false}
@@ -162,7 +166,7 @@ export default function Create({ onSuccess }: CreateChartOfAccountProps) {
                         <Label htmlFor="is_active" className="cursor-pointer">{t('Is Active')}</Label>
                         <InputError message={errors.is_active} />
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2">
                         <Checkbox
                             id="is_sub_account"
                             checked={isSubAccount}

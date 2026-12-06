@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 interface DateRangePickerProps {
   value?: string
@@ -33,13 +34,49 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false)
+  const isMobile = useIsMobile()
+
+  // Normalize dates on mount and when value changes
+  React.useEffect(() => {
+    if (value && (value.includes('T') || value.includes('Z'))) {
+      const normalized = normalizeRangeValue(value)
+      if (normalized !== value) {
+        onChange(normalized)
+      }
+    }
+  }, [value])
+
+  const normalizeRangeValue = (val: string): string => {
+    if (!val || typeof val !== 'string') return ''
+    const [start, end] = val.split(' - ')
+    const normalizeDate = (dateStr: string): string => {
+      if (!dateStr) return ''
+      if (dateStr.includes('T') && dateStr.includes('Z')) {
+        const utcDate = new Date(dateStr)
+        const year = utcDate.getFullYear()
+        const month = String(utcDate.getMonth() + 1).padStart(2, '0')
+        const day = String(utcDate.getDate()).padStart(2, '0')
+        return `${year}-${month}-${day}`
+      }
+      return dateStr.split('T')[0]
+    }
+    return `${normalizeDate(start)} - ${normalizeDate(end)}`
+  }
 
   const parseValue = (val?: string): [Date | null, Date | null] => {
     if (!val) return [null, null]
     const [start, end] = val.split(' - ')
+    
+    const parseDate = (dateStr: string): Date | null => {
+      if (!dateStr) return null
+      const datePart = dateStr.split('T')[0]
+      const [year, month, day] = datePart.split('-').map(Number)
+      return new Date(year, month - 1, day, 12, 0, 0)
+    }
+    
     return [
-      start ? new Date(start) : null,
-      end ? new Date(end) : null
+      parseDate(start),
+      parseDate(end)
     ]
   }
 
@@ -86,14 +123,14 @@ export function DateRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <div className="date-range-wrapper">
+          <div className="date-range-wrapper overflow-hidden sm:overflow-visible flex justify-center">
             <DatePicker
               selected={startDate}
               onChange={handleChange}
               startDate={startDate}
               endDate={endDate}
               selectsRange
-              monthsShown={2}
+              monthsShown={isMobile ? 1 : 2}
               inline
               showPopperArrow={false}
             />

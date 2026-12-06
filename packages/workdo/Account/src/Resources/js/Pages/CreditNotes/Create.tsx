@@ -147,6 +147,9 @@ export default function Create() {
                                         </SelectContent>
                                     </Select>
                                     {errors.customer_id && <p className="text-sm text-red-600">{errors.customer_id}</p>}
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {t('Create customer here.')} <button type="button" onClick={() => router.get(route('account.customers.index'))} className="text-blue-600 hover:underline">{t('Create customer')}</button>
+                                    </p>
                                 </div>
 
                                 <div>

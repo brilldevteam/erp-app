@@ -7,7 +7,6 @@ import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateTerminationProps, CreateTerminationFormData } from './types';
@@ -19,13 +18,14 @@ import { router } from '@inertiajs/react';
 export default function Create({ onSuccess }: CreateTerminationProps) {
     const { users, terminationtypes, auth } = usePage<any>().props;
     const [filteredTerminationTypes, setFilteredTerminationTypes] = useState(terminationtypes || []);
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateTerminationFormData>({
         notice_date: '',
         termination_date: '',
         reason: '',
         description: '',
-        document: '',
+        document_file: null,
         employee_id: '',
         termination_type_id: '',
     });
@@ -39,6 +39,7 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.terminations.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -66,11 +67,12 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {users?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
                         </p>
                     )}
+                    <p className="text-xs text-amber-600 mt-1">{t('Employee cannot be changed after approval')}</p>
                 </div>
                 
                 <div>
@@ -88,7 +90,7 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.termination_type_id} />
-                    {terminationtypes?.length === 0 && auth?.user?.permissions?.includes('create-termination-types') && (
+                    {auth?.user?.permissions?.includes('create-termination-types') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create termination type here.')} <button type="button" onClick={() => router.get(route('hrm.termination-types.index'))} className="text-blue-600 hover:underline">{t('Create termination type')}</button>
                         </p>
@@ -101,7 +103,6 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                         value={data.notice_date}
                         onChange={(date) => setData('notice_date', date)}
                         placeholder={t('Select Notice Date')}
-                        required
                     />
                     <InputError message={errors.notice_date} />
                 </div>
@@ -112,7 +113,7 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                         value={data.termination_date}
                         onChange={(date) => setData('termination_date', date)}
                         placeholder={t('Select Termination Date')}
-                        required
+                        minDate={new Date()}
                     />
                     <InputError message={errors.termination_date} />
                 </div>
@@ -120,7 +121,7 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="reason" required>{t('Reason')}</Label>
+                            <Label htmlFor="reason">{t('Reason')}</Label>
                             <Input
                                 id="reason"
                                 type="text"
@@ -153,15 +154,29 @@ export default function Create({ onSuccess }: CreateTerminationProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

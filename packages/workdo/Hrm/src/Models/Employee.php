@@ -17,7 +17,7 @@ class Employee extends Model
         'employee_id',
         'date_of_birth',
         'gender',
-        'shift_id',
+        'shift',
         'date_of_joining',
         'employment_type',
         'address_line_1',
@@ -46,6 +46,7 @@ class Employee extends Model
         'creator_id',
         'created_by',
         'biometric_emp_id',
+        'work_schedule',
     ];
 
     public function getEmployeeEmailAttribute()
@@ -60,11 +61,10 @@ class Employee extends Model
     {
         return [
             'date_of_birth' => 'date',
-            'date_of_joining' => 'date'
+            'date_of_joining' => 'date',
+            'work_schedule' => 'json'
         ];
     }
-
-
 
     public function user()
     {
@@ -86,9 +86,21 @@ class Employee extends Model
         return $this->belongsTo(Designation::class);
     }
 
-    public function shift()
+    public function shiftData()
     {
         return $this->belongsTo(Shift::class, 'shift', 'id');
+    }
+
+    public function rotas()
+    {
+        return $this->hasMany('Workdo\Rotas\Models\Rota', 'user_id', 'user_id');
+    }
+
+    protected $appends = ['shift_name'];
+
+    public function getShiftNameAttribute()
+    {
+        return $this->shiftData?->shift_name ?? null;
     }
 
     public static function generateEmployeeId()

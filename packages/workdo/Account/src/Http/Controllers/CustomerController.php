@@ -3,6 +3,7 @@
 namespace Workdo\Account\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserCreationService;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -54,24 +55,29 @@ class CustomerController extends Controller
     {
         if(Auth::user()->can('create-customers')){
             $validated = $request->validated();
+            try {
+                $userId = UserCreationService::isNewUser($request) ? UserCreationService::createFromRequest($request, 'client')->id : ($validated['user_id'] ?? null);
 
-            $customer = new Customer();
-            $customer->user_id = $validated['user_id'] ?? null;
-            $customer->company_name = $validated['company_name'];
-            $customer->contact_person_name = $validated['contact_person_name'];
-            $customer->contact_person_email = $validated['contact_person_email'] ?? null;
-            $customer->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
-            $customer->tax_number = $validated['tax_number'] ?? null;
-            $customer->payment_terms = $validated['payment_terms'] ?? null;
-            $customer->billing_address = $validated['billing_address'];
-            $customer->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
-            $customer->same_as_billing = $validated['same_as_billing'] ?? false;
-            $customer->notes = $validated['notes'] ?? null;
-            $customer->creator_id = Auth::id();
-            $customer->created_by = creatorId();
-            $customer->save();
+                $customer = new Customer();
+                $customer->user_id = $userId;
+                $customer->company_name = $validated['company_name'];
+                $customer->contact_person_name = $validated['name'];
+                $customer->contact_person_email = $validated['email'];
+                $customer->contact_person_mobile = $validated['mobile_no'] ?? null;
+                $customer->tax_number = $validated['tax_number'] ?? null;
+                $customer->payment_terms = $validated['payment_terms'] ?? null;
+                $customer->billing_address = $validated['billing_address'];
+                $customer->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
+                $customer->same_as_billing = $validated['same_as_billing'] ?? false;
+                $customer->notes = $validated['notes'] ?? null;
+                $customer->creator_id = Auth::id();
+                $customer->created_by = creatorId();
+                $customer->save();
 
-            CreateCustomer::dispatch($request, $customer);
+                CreateCustomer::dispatch($request, $customer);
+            } catch (\Exception $e) {
+                return back()->with('error', $e->getMessage());
+            }
 
             return redirect()->route('account.customers.index')->with('success', __('The customer has been created successfully.'));
         }
@@ -84,9 +90,9 @@ class CustomerController extends Controller
             $validated = $request->validated();
 
             $customer->company_name = $validated['company_name'];
-            $customer->contact_person_name = $validated['contact_person_name'];
-            $customer->contact_person_email = $validated['contact_person_email'] ?? null;
-            $customer->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
+            $customer->contact_person_name = $validated['name'];
+            $customer->contact_person_email = $validated['email'];
+            $customer->contact_person_mobile = $validated['mobile_no'] ?? null;
             $customer->tax_number = $validated['tax_number'] ?? null;
             $customer->payment_terms = $validated['payment_terms'] ?? null;
             $customer->billing_address = $validated['billing_address'];
@@ -94,6 +100,8 @@ class CustomerController extends Controller
             $customer->same_as_billing = $validated['same_as_billing'] ?? false;
             $customer->notes = $validated['notes'] ?? null;
             $customer->save();
+
+            UserCreationService::updateUser($customer->user, $validated);
 
             UpdateCustomer::dispatch($request, $customer);
 

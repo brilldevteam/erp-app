@@ -30,7 +30,7 @@ interface CookieSettingsProps {
 const getInitialSettings = (userSettings?: Record<string, string>): CookieSettings => ({
   enableCookiePopup: userSettings?.enableCookiePopup === '1' || false,
   enableLogging: userSettings?.enableLogging === '1' || false,
-  strictlyNecessaryCookies: userSettings?.strictlyNecessaryCookies === '1' || true,
+  strictlyNecessaryCookies: true,
   cookieTitle: userSettings?.cookieTitle || 'Cookie Consent',
   strictlyCookieTitle: userSettings?.strictlyCookieTitle || 'Strictly Necessary Cookies',
   cookieDescription: userSettings?.cookieDescription || 'We use cookies to enhance your browsing experience and provide personalized content.',
@@ -117,7 +117,7 @@ export default function CookieSettings({ userSettings, auth }: CookieSettingsPro
         <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Enable Cookie Popup Switch */}
-          <div className="flex items-center justify-between space-x-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="space-y-0.5">
               <Label htmlFor="enableCookiePopup">{t("Enable Cookie Popup")}</Label>
               <p className="text-sm text-muted-foreground">
@@ -133,7 +133,7 @@ export default function CookieSettings({ userSettings, auth }: CookieSettingsPro
           </div>
 
           {/* Enable Logging Switch */}
-          <div className="flex items-center justify-between space-x-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="space-y-0.5">
               <Label htmlFor="enableLogging">{t("Enable Logging")}</Label>
               <p className="text-sm text-muted-foreground">
@@ -148,20 +148,26 @@ export default function CookieSettings({ userSettings, auth }: CookieSettingsPro
             />
           </div>
 
-          {/* Strictly Necessary Cookies Switch */}
-          <div className="flex items-center justify-between space-x-2">
-            <div className="space-y-0.5">
-              <Label htmlFor="strictlyNecessaryCookies">{t("Strictly Necessary Cookies")}</Label>
-              <p className="text-sm text-muted-foreground">
-                {t("Enable strictly necessary cookies")}
-              </p>
+          {/* Strictly Necessary Cookies: always on, so the whole row is locked (greyed text, no pointer); only the switch keeps its on-colour */}
+          <div className="cursor-not-allowed select-none space-y-2" aria-disabled="true">
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-0.5 opacity-60">
+                <Label htmlFor="strictlyNecessaryCookies" className="cursor-not-allowed">{t("Strictly Necessary Cookies")}</Label>
+                <p className="text-sm text-muted-foreground">
+                  {t("Enable strictly necessary cookies")}
+                </p>
+              </div>
+              <Switch
+                id="strictlyNecessaryCookies"
+                checked={true}
+                aria-readonly="true"
+                tabIndex={-1}
+                className="pointer-events-none"
+              />
             </div>
-            <Switch
-              id="strictlyNecessaryCookies"
-              checked={settings.strictlyNecessaryCookies}
-              onCheckedChange={(checked) => handleChange('strictlyNecessaryCookies', checked)}
-              disabled={!canEdit}
-            />
+            <p className="text-xs text-muted-foreground">
+              {t("Note: Strictly necessary cookies are required for the website to work, so they are always active and cannot be turned off.")}
+            </p>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -13,7 +13,7 @@ import { usePage } from '@inertiajs/react';
 import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateDealProps) {
-    const { users } = usePage<any>().props;
+    const { users, auth } = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateDealFormData>({
         name: '',
@@ -35,13 +35,13 @@ export default function Create({ onSuccess }: CreateDealProps) {
     };
 
     return (
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{t('Create Deal')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
                 <div className="flex gap-2 items-end">
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                         <Label htmlFor="name">{t('Deal Name')}</Label>
                         <Input
                             id="name"
@@ -53,26 +53,32 @@ export default function Create({ onSuccess }: CreateDealProps) {
                         />
                         <InputError message={errors.name} />
                     </div>
-                    {dealNameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                    {dealNameAI.length > 0 && (
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                            {dealNameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    )}
                 </div>
 
-                <div>
-                    <CurrencyInput
-                        label={t('Price')}
-                        value={data.price}
-                        onChange={(value) => setData('price', value)}
-                        error={errors.price}
-                        required
-                    />
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <CurrencyInput
+                            label={t('Price')}
+                            value={data.price}
+                            onChange={(value) => setData('price', value)}
+                            error={errors.price}
+                            required
+                        />
+                    </div>
 
-                <div>
-                    <PhoneInputComponent
-                        label={t('Phone No')}
-                        value={data.phone}
-                        onChange={(value) => setData('phone', value || '')}
-                        error={errors.phone}
-                    />
+                    <div>
+                        <PhoneInputComponent
+                            label={t('Phone No')}
+                            value={data.phone}
+                            onChange={(value) => setData('phone', value || '')}
+                            error={errors.phone}
+                        />
+                    </div>
                 </div>
 
                 <div>
@@ -86,13 +92,19 @@ export default function Create({ onSuccess }: CreateDealProps) {
                         onValueChange={(value) => setData('clients', value)}
                         placeholder={t('Select Clients')}
                         searchable={true}
+                        className="min-h-[2.5rem] h-auto py-1.5"
                     />
+                    {auth.user?.permissions?.includes('create-users') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create user here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 dark:text-blue-400 hover:underline">{t('Create User')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.clients} />
                 </div>
 
                 {customFields.length > 0 && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             {customFields.map((field) => (
                                 <div key={field.id}>
                                     {field.component}
@@ -102,7 +114,7 @@ export default function Create({ onSuccess }: CreateDealProps) {
                     </div>
                 )}
 
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
                         {t('Cancel')}
                     </Button>

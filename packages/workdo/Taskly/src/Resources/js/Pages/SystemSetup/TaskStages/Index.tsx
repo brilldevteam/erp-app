@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit, Trash2, Tag, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, Tag, GripVertical, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import Create from './Create';
@@ -157,19 +157,31 @@ export default function Index() {
                         <Card className="shadow-sm">
                             <CardContent className="p-6">
                                 <div className="flex justify-between items-center mb-6">
-                                    <h3 className="text-lg font-medium">{t('Task Stage')}</h3>
-                                    {auth.user?.permissions?.includes('create-task-stages') && (
+                                    <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('Task Stage')}</h3>
+                                    <div className="flex items-center gap-2">
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>
-                                                <Button size="sm" onClick={() => openModal('add')}>
-                                                    <Plus className="h-4 w-4" />
+                                                <Button variant="ghost" size="sm" className="h-9 w-9 p-0 text-yellow-500 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 hover:text-yellow-600 dark:hover:text-yellow-300">
+                                                    <Info className="h-5 w-5" />
                                                 </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t('Create')}</p>
+                                            <TooltipContent side="bottom" className="max-w-[300px] text-xs leading-relaxed">
+                                                <p>{t('The stage that is dragged and dropped to the last position will always be considered as the Done stage.')}</p>
                                             </TooltipContent>
                                         </Tooltip>
-                                    )}
+                                        {auth.user?.permissions?.includes('create-task-stages') && (
+                                            <Tooltip delayDuration={0}>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="sm" onClick={() => openModal('add')}>
+                                                        <Plus className="h-4 w-4" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t('Create')}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    </div>
                                 </div>
                                 {taskStages.length > 0 ? (
                                     <div className="space-y-2">
@@ -180,25 +192,25 @@ export default function Index() {
                                                 onDragStart={(e) => handleDragStart(e, index)}
                                                 onDragOver={handleDragOver}
                                                 onDrop={(e) => handleDrop(e, index)}
-                                                className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move bg-white border-gray-200 hover:shadow-md ${
-                                                    index === taskStages.length - 1 ? 'border-green-300 bg-green-50' : ''
+                                                className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:shadow-md ${
+                                                    index === taskStages.length - 1 ? 'border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/20' : ''
                                                 }`}
                                             >
-                                                <GripVertical className="h-5 w-5 text-gray-400" />
+                                                <GripVertical className="h-5 w-5 text-gray-400 dark:text-gray-500" />
                                                 <div className="flex-1 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
-                                                        <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
+                                                        <span className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-sm font-bold">
                                                             {index + 1}
                                                         </span>
                                                         <div className="flex items-center gap-3">
                                                             <div
-                                                                className="w-6 h-6 rounded border border-gray-200"
+                                                                className="w-6 h-6 rounded border border-gray-200 dark:border-gray-600"
                                                                 style={{ backgroundColor: stage.color }}
                                                             />
                                                             <div>
-                                                                <h4 className="font-medium text-gray-900">{stage.name}</h4>
+                                                                <h4 className="font-medium text-gray-900 dark:text-white">{stage.name}</h4>
                                                                 {index === taskStages.length - 1 && (
-                                                                    <p className="text-sm text-green-600 font-medium">{t('Done Stage')}</p>
+                                                                    <p className="text-sm text-green-600 dark:text-green-400 font-medium">{t('Done Stage')}</p>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -208,7 +220,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-task-stages') && (
                                                                 <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', stage)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', stage)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -224,7 +236,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(stage.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>

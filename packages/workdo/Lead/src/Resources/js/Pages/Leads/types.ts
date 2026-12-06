@@ -77,6 +77,7 @@ export interface LeadFilters {
     user_id: string;
     pipeline_id: string;
     stage_id: string;
+    label_id: string;
     date_range: string;
 }
 
@@ -85,6 +86,7 @@ export type LeadModalState = ModalState<Lead>;
 
 export interface LeadsIndexProps {
     leads: PaginatedLeads;
+    allLeads: Lead[];
     auth: AuthContext;
     users: any[];
     currentPipelineId?: number | null;

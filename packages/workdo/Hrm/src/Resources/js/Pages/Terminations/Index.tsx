@@ -119,7 +119,7 @@ export default function Index() {
         },
         {
             key: 'approved_by.name',
-            header: t('Approved By'),
+            header: t('Reviewed By'),
             sortable: false,
             render: (value: any, row: any) => row.approved_by?.name || '-'
         },
@@ -141,9 +141,9 @@ export default function Index() {
             sortable: false,
             render: (value: string) => {
                 const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    approved: 'bg-green-100 text-green-700',
-                    rejected: 'bg-red-100 text-red-700'
+                    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+                    approved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+                    rejected: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
                 };
 
                 return (
@@ -248,8 +248,9 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                { label: t('Terminations') }
+                { label: t('HRM'), url: route('hrm.index') },
+                { label: t('Career Changes') },
+                { label: t('Terminations') },
             ]}
             pageTitle={t('Manage Terminations')}
             pageActions={
@@ -274,39 +275,43 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({ ...filters, name: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by Employee Name...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.terminations.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.terminations.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({ ...filters, name: value })}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search by Employee Name...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.employee_id !== 'all' ? filters.employee_id : '', filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="hrm.terminations.index"
+                                    filters={{ ...filters, per_page: perPage }}
+                                />
+                                <PerPageSelector
+                                    routeName="hrm.terminations.index"
+                                    filters={{ ...filters, view: viewMode }}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.employee_id !== 'all' ? filters.employee_id : '', filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -314,9 +319,9 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
                         {auth.user?.permissions?.includes('manage-employees') && (
-                            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
                                     <Select value={filters.employee_id} onValueChange={(value) => setFilters({ ...filters, employee_id: value })}>
@@ -347,9 +352,9 @@ export default function Index() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="flex items-end gap-2">
-                                    <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                    <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                    <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                    <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                                 </div>
                             </div>
                         )}
@@ -385,7 +390,7 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-3 sm:p-4 lg:p-6">
                             {terminations?.data?.length > 0 ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {terminations?.data?.map((termination) => (
@@ -393,8 +398,16 @@ export default function Index() {
                                             {/* Header */}
                                             <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <UserXIcon className="h-5 w-5 text-primary" />
+                                                    <div className="w-10 h-10 rounded-full overflow-hidden bg-primary/10 border-2 border-primary/20 flex items-center justify-center flex-shrink-0">
+                                                        {termination.employee?.avatar ? (
+                                                            <img
+                                                                src={getImagePath(termination.employee.avatar)}
+                                                                alt={termination.employee.name}
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <span className="text-sm font-bold text-primary">{termination.employee?.name?.charAt(0) || <UserXIcon className="h-5 w-5 text-primary" />}</span>
+                                                        )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">{termination.employee?.name || '-'}</h3>
@@ -431,10 +444,10 @@ export default function Index() {
                                             {/* Actions Footer */}
                                             <div className="flex justify-between items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
                                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                    termination.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                    termination.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    termination.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                    'bg-gray-100 text-gray-800'
+                                                    termination.status === 'approved' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                    termination.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                    termination.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                                    'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
                                                 }`}>
                                                     {t(termination.status?.charAt(0).toUpperCase() + termination.status?.slice(1) || 'Pending')}
                                                 </span>
@@ -518,7 +531,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={terminations || { data: [], links: [], meta: {} }}
                         routeName="hrm.terminations.index"

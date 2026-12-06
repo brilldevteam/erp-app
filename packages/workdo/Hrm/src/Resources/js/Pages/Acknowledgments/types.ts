@@ -3,6 +3,7 @@ import { PaginatedData, ModalState, AuthContext } from '@/types/common';
 export interface User {
     id: number;
     name: string;
+    avatar?: string;
 }
 
 export interface HrmDocument {

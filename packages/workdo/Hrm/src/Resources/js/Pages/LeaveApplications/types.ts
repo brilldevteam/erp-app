@@ -8,6 +8,8 @@ export interface User {
 export interface LeaveType {
     id: number;
     name: string;
+    color?: string;
+    is_paid?: boolean;
 }
 
 export interface Employee {
@@ -32,6 +34,8 @@ export interface LeaveApplication {
     leave_type?: LeaveType;
     approved_by?: number;
     created_at: string;
+    is_half_day?: boolean;
+    half_day_type?: 'before' | 'after';
 }
 
 export interface CreateLeaveApplicationFormData {
@@ -40,9 +44,9 @@ export interface CreateLeaveApplicationFormData {
     start_date: string;
     end_date: string;
     reason: string;
-    attachment: string;
-    sync_to_google_calendar: boolean;
-    sync_to_outlook_calendar: boolean;
+    document_file: File | null;
+    is_half_day: boolean;
+    half_day_type: 'before' | 'after' | '';
 }
 
 export interface EditLeaveApplicationFormData {
@@ -51,15 +55,17 @@ export interface EditLeaveApplicationFormData {
     start_date: string;
     end_date: string;
     reason: string;
-    attachment: string;
+    document_file: File | null;
+    is_half_day: boolean;
+    half_day_type: 'before' | 'after' | '';
 }
 
 export interface LeaveApplicationFilters {
     reason: string;
     status: string;
     employee_id: string;
-    start_date: string;
-    end_date: string;
+    date_range: string;
+    is_paid: string;
 }
 
 export type PaginatedLeaveApplications = PaginatedData<LeaveApplication>;

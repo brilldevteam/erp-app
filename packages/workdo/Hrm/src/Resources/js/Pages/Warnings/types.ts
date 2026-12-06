@@ -31,7 +31,7 @@ export interface CreateWarningFormData {
     severity: boolean;
     warning_date: string;
     description: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     warning_by: string;
     warning_type_id: string;
@@ -42,7 +42,7 @@ export interface EditWarningFormData {
     severity: boolean;
     warning_date: string;
     description: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     warning_by: string;
     warning_type_id: string;

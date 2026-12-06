@@ -6,7 +6,7 @@ import { usePageButtons } from '@/hooks/usePageButtons';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Plus } from 'lucide-react';
+import { Plus, ArrowLeft } from 'lucide-react';
 
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import DealShowSidebar from "./Show/DealShowSidebar";
@@ -36,9 +36,10 @@ export default function Show() {
     const { t } = useTranslation();
     const [activeSection, setActiveSection] = useState('general');
     const [currentDeal, setCurrentDeal] = useState(deal);
-    const videoHubButtons = usePageButtons('dealShowButtons', { deal });
+    const videoHubButtons = usePageButtons('videoHubBtn', { addonModule: 'Lead', fallbackName: 'Lead', itemId: deal?.id, subModuleKeyword: 'deal' });
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Deal', id: deal.id });
     const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'Lead', submodule: 'Deal', id: deal.id });
+
     // Update currentDeal when deal prop changes
     useEffect(() => {
         setCurrentDeal(deal);
@@ -136,47 +137,64 @@ export default function Show() {
                 {label: deal.name}
             ]}
             pageTitle={
-                <div className="flex items-center justify-between">
-                    <span>{t('Deal Details')}</span>
-                    <div className="flex items-center gap-2">
-                    {videoHubButtons && videoHubButtons.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            {videoHubButtons.map((button, index) => (
-                                <div key={button.id || index}>{button.component}</div>
-                            ))}
-                        </div>
-                    )}
-                    {spreadsheetButtons && spreadsheetButtons.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            {spreadsheetButtons.map((button, index) => (
-                                <div key={button.id || index}>{button.component}</div>
-                            ))}
-                        </div>
-                    )}
-                    {businessProcessMappingButtons && businessProcessMappingButtons.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            {businessProcessMappingButtons.map((button, index) => (
-                                <div key={button.id || index}>{button.component}</div>
-                            ))}
-                        </div>
-                    )}
+                <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+                    <span className="text-xl font-semibold tracking-tight truncate">{t('Deal Details')}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.history.back()} 
+                        >
+                            <ArrowLeft/>
+                            {t('Back')}
+                        </Button>
+                        {videoHubButtons && videoHubButtons.length > 0 && (
+                            <div className="flex items-center gap-2">
+                                {videoHubButtons.map((button, index) => (
+                                    <div key={button.id || index}>{button.component}</div>
+                                ))}
+                            </div>
+                        )}
+                        {spreadsheetButtons && spreadsheetButtons.length > 0 && (
+                            <div className="flex items-center gap-2">
+                                {spreadsheetButtons.map((button, index) => (
+                                    <div key={button.id || index}>{button.component}</div>
+                                ))}
+                            </div>
+                        )}
+                        {businessProcessMappingButtons && businessProcessMappingButtons.length > 0 && (
+                            <div className="flex items-center gap-2">
+                                {businessProcessMappingButtons.map((button, index) => (
+                                    <div key={button.id || index}>{button.component}</div>
+                                ))}
+                            </div>
+                        )}
+                        {videoHubButtons?.map((button, index) => (
+                            <div key={button.id || index}>{button.component}</div>
+                        ))}
+                        {spreadsheetButtons?.map((button, index) => (
+                            <div key={button.id || index}>{button.component}</div>
+                        ))}
+                        {businessProcessMappingButtons?.map((button, index) => (
+                            <div key={button.id || index}>{button.component}</div>
+                        ))}
                     </div>
                 </div>
             }
         >
             <Head title={`${deal.name} - ${t('Deal Details')}`} />
 
-            <div className="flex flex-col md:flex-row gap-6">
-                <div className="md:w-56 flex-shrink-0">
+            <div className="flex flex-col md:flex-row gap-4 xl:gap-6">
+                <div className="w-full md:w-48 xl:w-56 flex-shrink-0">
                     <DealShowSidebar
                         activeItem={activeSection}
                         onSectionChange={setActiveSection}
                     />
                 </div>
 
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     <Card className="shadow-sm">
-                        <CardContent className="p-6">
+                        <CardContent className="p-4 lg:p-5 xl:p-6">
                             {activeSection !== 'general' && activeSection !== 'tasks' && activeSection !== 'users' && activeSection !== 'products' && activeSection !== 'sources' && activeSection !== 'calls' && activeSection !== 'clients' && renderSectionHeader()}
                             {renderSectionContent()}
                         </CardContent>

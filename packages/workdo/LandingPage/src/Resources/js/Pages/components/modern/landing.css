@@ -1,0 +1,29 @@
+/* Landing page styles that Tailwind utilities cannot express. Everything else is Tailwind in the components. */
+
+/* keyframes used through animate-[lp-...] utilities */
+@keyframes lp-up{from{opacity:0;transform:translateY(22px)}}
+@keyframes lp-rise{from{opacity:0;transform:translateY(64px) scale(.96)}}
+@keyframes lp-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 55%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+@keyframes lp-fade{from{opacity:0}}
+@keyframes lp-pop{from{opacity:0;transform:scale(.94)}}
+@keyframes lp-fl{50%{transform:translate(26px,-22px)}}
+@keyframes lp-sh{40%,100%{transform:translateX(120%)}}
+@keyframes lp-wup{to{transform:none}}
+@keyframes lp-tp{from{transform:scaleX(0)}}
+@keyframes lp-spin{from{transform:rotate(-180deg) scale(.4)}}
+@keyframes lp-bob{50%{transform:translateY(-14px) rotate(4deg)}}
+
+/* client logos strip: endless loop of a doubled list (RTL moves the other way) */
+@keyframes lp-wave{from{transform:scale(1);opacity:.7}to{transform:scale(2);opacity:0}}
+@keyframes lp-marquee{to{transform:translateX(-50%)}}
+@keyframes lp-marquee-rtl{to{transform:translateX(50%)}}
+
+/* faint dotted pattern behind the hero text */
+.lp .lp-dots::before{content:"";position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--a) 22%,transparent) 1px,transparent 1.4px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 70%)}
+
+/* the hero (landing page and Addons page) slides up under a see-through header (Standard / Transparent) when the header sits right before it, so its glow also shows behind the header */
+.lp:has(> header[data-overlay]) + .lp .lp-hero{margin-top:-69px;padding-top:calc(48px + 69px)}
+@media(max-width:767px){.lp:has(> header[data-overlay]) + .lp .lp-hero{padding-top:calc(32px + 69px)}}
+
+/* motion off for people who ask for it (the components also carry motion-reduce utilities) */
+@media(prefers-reduced-motion:reduce){.lp *,.lp *::before,.lp *::after{animation:none!important;transition:none!important}}

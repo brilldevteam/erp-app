@@ -46,7 +46,7 @@ class SalesProposalController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-sales-proposals')){
-            $query = SalesProposal::with(['customer', 'items'])
+            $baseQuery = SalesProposal::with(['customer', 'items'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-sales-proposals')) {
                         $q->where('created_by', creatorId());
@@ -59,25 +59,47 @@ class SalesProposalController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 });
-            // Apply filters
+            // Filters that apply to both the list and the status/value breakdown
             if ($request->customer_id) {
-                $query->where('customer_id', $request->customer_id);
+                $baseQuery->where('customer_id', $request->customer_id);
             }
+            if ($request->search) {
+                $baseQuery->where('proposal_number', 'like', '%' . $request->search . '%');
+            }
+            if ($request->date_range) {
+                $dates = explode(' - ', $request->date_range);
+                if (count($dates) === 2) {
+                    $baseQuery->whereBetween('proposal_date', [$dates[0], $dates[1]]);
+                }
+            }
+
+            // Breakdown by status (ignores the status filter itself so the cards stay usable as quick filters)
+            $statusBreakdown = (clone $baseQuery)
+                ->select('status', DB::raw('COUNT(*) as count'), DB::raw('SUM(total_amount) as total'))
+                ->groupBy('status')
+                ->get()
+                ->keyBy('status');
+
+            $stats = [
+                'total_count' => (clone $baseQuery)->count(),
+                'total_value' => (clone $baseQuery)->sum('total_amount'),
+                'overdue_count' => (clone $baseQuery)->where('due_date', '<', now())->whereNotIn('status', ['accepted', 'rejected'])->count(),
+            ];
+            foreach (['draft', 'sent', 'accepted', 'rejected'] as $status) {
+                $stats["{$status}_count"] = (int) ($statusBreakdown[$status]->count ?? 0);
+                $stats["{$status}_value"] = $statusBreakdown[$status]->total ?? 0;
+            }
+            // Accepted proposals already converted to an invoice are a closed loop, not pending work,
+            // so the board column tracks only the ones still awaiting conversion.
+            $stats['accepted_active_count'] = (clone $baseQuery)->where('status', 'accepted')->where('converted_to_invoice', false)->count();
+
+            $query = clone $baseQuery;
             if ($request->status) {
                 if ($request->status === 'expired') {
                     $query->where('due_date', '<', now())
                           ->whereNotIn('status', ['accepted', 'rejected']);
                 } else {
                     $query->where('status', $request->status);
-                }
-            }
-            if ($request->search) {
-                $query->where('proposal_number', 'like', '%' . $request->search . '%');
-            }
-            if ($request->date_range) {
-                $dates = explode(' - ', $request->date_range);
-                if (count($dates) === 2) {
-                    $query->whereBetween('proposal_date', [$dates[0], $dates[1]]);
                 }
             }
 
@@ -94,9 +116,28 @@ class SalesProposalController extends Controller
             $proposals = $query->paginate($perPage);
             $customers = User::where('type', 'client')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
 
+            // Board view shows a bounded "recent" sample per status, independent of list pagination,
+            // since slicing one paginated page across 4 status columns breaks down as data grows.
+            $boardData = null;
+            if ($request->get('view', 'board') !== 'list') {
+                $boardData = [];
+                foreach (['draft', 'sent', 'accepted', 'rejected'] as $status) {
+                    $columnQuery = (clone $baseQuery)->where('status', $status);
+                    if ($status === 'accepted') {
+                        $columnQuery->where('converted_to_invoice', false);
+                    }
+                    $boardData[$status] = $columnQuery
+                        ->orderBy('created_at', 'desc')
+                        ->limit(8)
+                        ->get();
+                }
+            }
+
             return Inertia::render('SalesProposals/Index', [
                 'proposals' => $proposals,
                 'customers' => $customers,
+                'stats' => $stats,
+                'boardData' => $boardData,
                 'filters' => $request->only(['customer_id', 'status', 'search', 'date_range'])
             ]);
         } else {
@@ -130,7 +171,8 @@ class SalesProposalController extends Controller
             $proposal->proposal_date = $request->invoice_date;
             $proposal->due_date = $request->due_date;
             $proposal->customer_id = $request->customer_id;
-            $proposal->warehouse_id = $request->warehouse_id;
+            $proposal->warehouse_id = $request->type === 'product' ? $request->warehouse_id : null;
+            $proposal->type = $request->type ?? 'product';
             $proposal->payment_terms = $request->payment_terms;
             $proposal->notes = $request->notes;
             $proposal->subtotal = $totals['subtotal'];
@@ -211,7 +253,7 @@ class SalesProposalController extends Controller
             $salesProposal->proposal_date = $request->invoice_date;
             $salesProposal->due_date = $request->due_date;
             $salesProposal->customer_id = $request->customer_id;
-            $salesProposal->warehouse_id = $request->warehouse_id;
+            $salesProposal->warehouse_id = $salesProposal->type === 'product' ? $request->warehouse_id : null;
             $salesProposal->payment_terms = $request->payment_terms;
             $salesProposal->notes = $request->notes;
             $salesProposal->subtotal = $totals['subtotal'];
@@ -266,6 +308,7 @@ class SalesProposalController extends Controller
                 $invoice = new SalesInvoice();
                 $invoice->customer_id = $salesProposal->customer_id;
                 $invoice->warehouse_id = $salesProposal->warehouse_id ?? 1;
+                $invoice->type = $salesProposal->type ?? 'product';
                 $invoice->invoice_date = now();
                 $invoice->due_date = $salesProposal->due_date;
                 $invoice->subtotal = $salesProposal->subtotal;
@@ -408,6 +451,38 @@ class SalesProposalController extends Controller
                     ];
                 });
             return response()->json($products);
+        }
+        else{
+            return response()->json([], 403);
+        }
+    }
+
+    public function getServices(Request $request)
+    {
+        if(Auth::user()->can('create-sales-proposals') || Auth::user()->can('edit-sales-proposals')){
+            $services = ProductServiceItem::select('id', 'name', 'sku', 'sale_price', 'tax_ids', 'unit', 'type')
+                ->where('is_active', true)
+                ->where('type', 'service')
+                ->where('created_by', creatorId())
+                ->get()
+                ->map(function ($service) {
+                    return [
+                        'id' => $service->id,
+                        'name' => $service->name,
+                        'sku' => $service->sku,
+                        'sale_price' => $service->sale_price,
+                        'unit' => $service->unit,
+                        'type' => $service->type,
+                        'taxes' => $service->taxes->map(function ($tax) {
+                            return [
+                                'id' => $tax->id,
+                                'tax_name' => $tax->tax_name,
+                                'rate' => $tax->rate
+                            ];
+                        })
+                    ];
+                });
+            return response()->json($services);
         }
         else{
             return response()->json([], 403);

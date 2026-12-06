@@ -23,6 +23,11 @@ class DealTask extends Model
         'time' => 'datetime:H:i'
     ];
 
+    protected function serializeDate(\DateTimeInterface $date): string
+    {
+        return $date->format('Y-m-d');
+    }
+
     public function deal(): BelongsTo
     {
         return $this->belongsTo(Deal::class);

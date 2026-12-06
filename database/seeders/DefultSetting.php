@@ -33,7 +33,6 @@ class DefultSetting extends Seeder
                 'footerText' => 'Copyright © ' . (!empty(env('APP_NAME')) ? env('APP_NAME') : 'WorkDo Dash'),
                 'sidebarVariant' => 'inset',
                 'sidebarStyle' => 'plain',
-                'layoutDirection' => 'ltr',
                 'themeMode' => 'light',
                 'themeColor' => 'green',
                 'customColor' => '#10b981',
@@ -80,6 +79,18 @@ class DefultSetting extends Seeder
                 'storageType' => 'local',
                 'allowedFileTypes' => 'jpg,png,webp,gif,jpeg,pdf',
                 'maxUploadSize' => '2048',
+
+                // Auth Page Settings (login / register left panel)
+                'authHeadline' => 'One platform for every *team, module and workflow.*',
+                'authDescription' => 'Accounting, HRM, CRM, projects, POS and support tickets in a single multi-company workspace, with roles and permissions for every user.',
+                'authShowPreview' => 'on',
+                'authShowStats' => 'on',
+                'authShowFooter' => 'on',
+                'authStats' => json_encode([
+                    ['title' => 'Multi-company', 'subtitle' => 'Isolated workspaces'],
+                    ['title' => 'Role based', 'subtitle' => 'Access control'],
+                    ['title' => 'Modular', 'subtitle' => 'Use what you need'],
+                ]),
 
             ];
 

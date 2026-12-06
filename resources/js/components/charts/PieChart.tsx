@@ -34,7 +34,9 @@ export const PieChart: React.FC<PieChartProps> = ({
   showLegend = false,
   showTooltip = false
 }) => {
-  // Handle empty or invalid data
+  const isDark = typeof window !== 'undefined' && (document.documentElement.classList.contains('dark') || document.body.classList.contains('dark'));
+  const isRTL = typeof window !== 'undefined' && (document.documentElement.dir === 'rtl' || document.body.classList.contains('rtl'));
+
   if (!data || !Array.isArray(data) || data.length === 0) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -56,18 +58,32 @@ export const PieChart: React.FC<PieChartProps> = ({
           dataKey={dataKey}
           nameKey={nameKey}
           label={showLabels}
+          startAngle={90}
+          endAngle={isRTL ? -270 : 450}
         >
           {data.map((entry, index) => (
             <Cell 
               key={`cell-${index}`} 
               fill={entry.color || COLORS[index % COLORS.length]}
-              stroke={activeIndex === index ? '#333' : 'none'}
+              stroke={activeIndex === index ? (isDark ? '#f1f5f9' : '#333') : 'none'}
               strokeWidth={activeIndex === index ? 2 : 0}
             />
           ))}
         </Pie>
-        {showTooltip && <Tooltip />}
-        {showLegend && <Legend />}
+        {showTooltip && (
+          <Tooltip 
+            contentStyle={{ 
+              backgroundColor: isDark ? '#1e293b' : '#ffffff', 
+              border: `1px solid ${isDark ? '#475569' : '#e5e7eb'}`, 
+              borderRadius: '0.5rem',
+              color: isDark ? '#f1f5f9' : '#111827',
+              boxShadow: isDark ? '0 10px 15px -3px rgba(0, 0, 0, 0.3)' : '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+              direction: isRTL ? 'rtl' : 'ltr'
+            }}
+            labelStyle={{ color: isDark ? '#cbd5e1' : '#6b7280', textAlign: isRTL ? 'right' : 'left' }}
+          />
+        )}
+        {showLegend && <Legend wrapperStyle={{ color: isDark ? '#cbd5e1' : '#374151', paddingTop: '20px', direction: isRTL ? 'rtl' : 'ltr' }} />}
       </RechartsPieChart>
     </ResponsiveContainer>
   );

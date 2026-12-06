@@ -41,6 +41,13 @@ interface Module {
     yearly_price: number;
 }
 
+export interface InitialSubscriptionSelection {
+    priceType: 'monthly' | 'yearly';
+    users: number;
+    storage: number;
+    modules: string[];
+}
+
 interface Props {
     plan: Plan;
     allModules: Module[];
@@ -52,13 +59,14 @@ interface Props {
 
     planExpireDate?: string;
     trialExpireDate?: string;
+    initialSelection?: InitialSubscriptionSelection | null;
 }
 
-function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bankTransferEnabled = false, bankTransferInstructions = '', planExpireDate, trialExpireDate }: Props) {
+function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bankTransferEnabled = false, bankTransferInstructions = '', planExpireDate, trialExpireDate, initialSelection }: Props) {
     const { t } = useTranslation();
     const { auth } = usePage().props as any;
     const [moduleSearch, setModuleSearch] = useState('');
-    const [selectedModules, setSelectedModules] = useState<string[]>([]);
+    const [selectedModules, setSelectedModules] = useState<string[]>(initialSelection?.modules ?? []);
 
     // Get subscription details using the helper function
     const subscriptionDetail = getSubscriptionDetails(auth?.user?.id);
@@ -97,8 +105,8 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
     const currentValues = getCurrentValues();
 
     const [customPlan, setCustomPlan] = useState(() => ({
-        storageLimit: 0,
-        currentUsers: 0,
+        storageLimit: initialSelection?.storage ?? 0,
+        currentUsers: initialSelection?.users ?? 0,
         currentStorage: currentValues.currentStorage,
         couponCode: ''
     }));
@@ -364,16 +372,16 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 sm:gap-8">
             {/* Left Side - Plan Info */}
             <div className="lg:col-span-3 space-y-6">
                 {/* Current Plan */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">{t('Plan Details')}</h3>
+                <div className="bg-white dark:!bg-card rounded-lg border border-gray-200 dark:border-border p-4 sm:p-6">
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:!text-foreground mb-4">{t('Plan Details')}</h3>
                     <div className="space-y-3 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-gray-600 dark:text-gray-400">{t('Users')}</span>
-                            <span className="font-medium text-gray-900 dark:text-white">
+                            <span className="text-gray-600 dark:!text-muted-foreground">{t('Users')}</span>
+                            <span className="font-medium text-gray-900 dark:!text-foreground">
                                 {!plan.custom_plan
                                     ? (plan.number_of_users === -1 ? t('Unlimited users') : `${plan.number_of_users} ${t('users')}`)
                                     : (isPlanExpired() ? '0 users' : (subscriptionDetail.status ? `${subscriptionDetail.total_user} ${t('users')}` : (plan.number_of_users === -1 ? t('Unlimited users') : `${plan.number_of_users} ${t('users')}`))
@@ -381,8 +389,8 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                             </span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-gray-600 dark:text-gray-400">{t('Storage')}</span>
-                            <span className="font-medium text-gray-900 dark:text-white">
+                            <span className="text-gray-600 dark:!text-muted-foreground">{t('Storage')}</span>
+                            <span className="font-medium text-gray-900 dark:!text-foreground">
                                 {!plan.custom_plan
                                     ? formatStorage(plan.storage_limit)
                                     : (isPlanExpired() ? '0 GB' : (subscriptionDetail.status ? subscriptionDetail.total_storage : (customPlan.storageLimit > 0 ? (customPlan.storageLimit < 1 ? (customPlan.storageLimit * 1000).toFixed(0) + ' MB' : customPlan.storageLimit + ' GB') : '0 GB'))
@@ -390,13 +398,13 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                             </span>
                         </div>
                             <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">
+                                <span className="text-gray-600 dark:!text-muted-foreground">
                                     {auth?.user?.is_trial_done === 2 ? t('Trial Expire On') : t('Plan Expire Date')}
                                 </span>
                                 <span className={(() => {
                                     const expireDate = subscriptionDetail.status ? subscriptionDetail.plan_expire_date : planExpireDate;
                                     const isExpired = expireDate && new Date(expireDate) <= new Date();
-                                    return isExpired ? 'font-medium text-red-600 dark:text-red-400' : 'font-medium text-gray-900 dark:text-white';
+                                    return isExpired ? 'font-medium text-red-600 dark:text-red-400' : 'font-medium text-gray-900 dark:!text-foreground';
                                 })()}>
                                      {subscriptionDetail.status
                                             ? (subscriptionDetail.plan_expire_date ? formatDate(subscriptionDetail.plan_expire_date) : '-')
@@ -407,50 +415,30 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                     </div>
                 </div>
 
-                {plan.custom_plan && (
-                    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">{t('Pricing Breakdown')}</h3>
-                        <div className="space-y-3 text-sm">
-                            <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">{t(`Base Package (${pricingPeriod === 'monthly' ? 'Monthly' : 'Yearly'})`)}</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.package_price_monthly ?? 0) : (plan?.package_price_yearly ?? 0))}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">{t(`Per User (${pricingPeriod === 'monthly' ? 'Monthly' : 'Yearly'})`)}</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_user_monthly ?? 0) : (plan?.price_per_user_yearly ?? 0))}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">{t(`Per GB Storage (${pricingPeriod === 'monthly' ? 'Monthly' : 'Yearly'})`)}</span>
-                                <span className="font-medium text-gray-900 dark:text-white">{formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_storage_monthly ?? 0) : (plan?.price_per_storage_yearly ?? 0))}</span>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
                 {/* Available Add-Ons */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('Available Add-Ons')}</h3>
+                <div className="bg-white dark:!bg-card rounded-lg border border-gray-200 dark:border-border p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:!text-foreground">{t('Available Add-Ons')}</h3>
                         <SearchInput
                             value={moduleSearch}
                             onChange={setModuleSearch}
                             onSearch={() => {}}
                             placeholder={t('Search add-ons...')}
-                            className="w-48"
+                            className="w-full sm:w-48"
                         />
                     </div>
                     <div className="max-h-64 overflow-y-auto">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                             {filteredModules.map((module) => (
                                 <div
                                     key={module.module}
-                                    className="flex items-start gap-3 p-4 border rounded hover:bg-muted/50"
+                                    className="flex items-start gap-3 p-3 sm:p-4 border border-gray-200 dark:border-border rounded hover:bg-muted/50 dark:hover:bg-muted/50"
                                 >
                                     <img src={getPackageFavicon(module.module)} alt="" className="w-8 h-8 border rounded flex-shrink-0" />
                                     <div className="flex-1 min-w-0">
                                         <span className="text-sm break-words block">{getPackageAlias(module.alias)}</span>
                                     {plan.custom_plan ? (
-                                        <span className="text-xs text-gray-500 dark:text-gray-400 block mt-1">
+                                        <span className="text-xs text-gray-500 dark:!text-muted-foreground block mt-1">
                                             {formatAdminCurrency(pricingPeriod === 'monthly' ? (module.monthly_price || 0) : (module.yearly_price || 0))}/{pricingPeriod === 'monthly' ? 'monthly' : 'yearly'}
                                         </span>
                                     ) : ''}
@@ -469,18 +457,18 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                 </div>
                 {/* Activated Add-Ons - Only show for custom plans */}
                 {plan.custom_plan && (
-                    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+                    <div className="bg-white dark:!bg-card rounded-lg border border-gray-200 dark:border-border p-4 sm:p-6">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{t('Activated Add-Ons')}</h3>
+                            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:!text-foreground">{t('Activated Add-Ons')}</h3>
                         </div>
                         <div className="max-h-64 overflow-y-auto">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                 {userActivatedModules.map((module, index) => (
-                                    <div key={`${module.module}-${index}`} className="flex items-center gap-3 p-4 border rounded hover:bg-muted/50 relative">
-                                        <img src={getPackageFavicon(module.module)} alt="" className="w-8 h-8 border rounded" />
+                                    <div key={`${module.module}-${index}`} className="flex items-center gap-3 p-3 sm:p-4 border border-gray-200 dark:border-border rounded hover:bg-muted/50 dark:hover:bg-muted/50 relative">
+                                        <img src={getPackageFavicon(module.module)} alt="" className="w-8 h-8 border rounded flex-shrink-0" />
                                         <div className="flex-1 min-w-0">
                                             <div className="text-sm break-words">{getPackageAlias(module.alias)}</div>
-                                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                            <div className="text-xs text-gray-500 dark:!text-muted-foreground mt-1">
                                                 {formatAdminCurrency(pricingPeriod === 'monthly' ? (module.monthly_price || 0) : (module.yearly_price || 0))}/{pricingPeriod === 'monthly' ? 'monthly' : 'yearly'}
                                             </div>
                                         </div>
@@ -505,8 +493,8 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
             </div>
 
             {/* Right Side - Plan Builder or Subscription */}
-            <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+            <div className="lg:col-span-2 bg-white dark:!bg-card rounded-lg border border-gray-200 dark:border-border p-4 sm:p-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:!text-foreground mb-6">
                     {plan.custom_plan ? t('Build Your Custom Plan') : t('Subscribe to Plan')}
                 </h3>
 
@@ -514,34 +502,35 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                     {plan.custom_plan ? (
                         <>
                             {/* Custom Plan Builder */}
-                            <div>
-                                <Label htmlFor="storage_limit">{t('Storage Limit (GB)')}</Label>
-                                <Input
-                                    id="storage_limit"
-                                    type="number"
-                                    min="0"
-                                    step="0.1"
-                                    placeholder={t('Enter storage limit in GB')}
-                                    value={customPlan.storageLimit || '0'}
-                                    onChange={(e) => setCustomPlan(prev => ({ ...prev, storageLimit: parseFloat(e.target.value) || 0 }))}
-                                />
-                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <Label htmlFor="storage_limit">{t('Storage Limit (GB)')}</Label>
+                                    <Input
+                                        id="storage_limit"
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder={t('Enter storage limit in GB')}
+                                        value={customPlan.storageLimit || '0'}
+                                        onChange={(e) => setCustomPlan(prev => ({ ...prev, storageLimit: parseFloat(e.target.value) || 0 }))}
+                                    />
+                                </div>
 
-                            <div>
-                                <Label htmlFor="custom_users">{t('User')}</Label>
-                                <Input
-                                    id="custom_users"
-                                    type="number"
-                                    min="0"
-                                    placeholder={t('Enter number of users')}
-                                    value={customPlan.currentUsers || '0'}
-                                    onChange={(e) => setCustomPlan(prev => ({ ...prev, currentUsers: parseInt(e.target.value) || 0 }))}
-                                />
+                                <div>
+                                    <Label htmlFor="custom_users">{t('User')}</Label>
+                                    <Input
+                                        id="custom_users"
+                                        type="number"
+                                        min="0"
+                                        placeholder={t('Enter number of users')}
+                                        value={customPlan.currentUsers || '0'}
+                                        onChange={(e) => setCustomPlan(prev => ({ ...prev, currentUsers: parseInt(e.target.value) || 0 }))}
+                                    />
+                                </div>
                             </div>
-
                             <div>
                                 <Label htmlFor="coupon_code">{t('Coupon Code')}</Label>
-                                <div className="flex space-x-2">
+                                <div className="flex gap-2">
                                     <Input
                                         id="coupon_code"
                                         placeholder={t('Enter coupon code')}
@@ -569,19 +558,19 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                             <div className="border-t pt-4">
                                 <div className="space-y-2 text-sm">
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600 dark:text-gray-400">{t('Base Package')}</span>
+                                        <span className="text-gray-600 dark:!text-muted-foreground">{t('Base Package')}</span>
                                         <span>{formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.package_price_monthly ?? 0) : (plan?.package_price_yearly ?? 0))}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600 dark:text-gray-400">{t('Users')} ({customPlan.currentUsers || 0} × {formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_user_monthly ?? 0) : (plan?.price_per_user_yearly ?? 0))})</span>
+                                        <span className="text-gray-600 dark:!text-muted-foreground">{t('Users')} ({customPlan.currentUsers || 0} × {formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_user_monthly ?? 0) : (plan?.price_per_user_yearly ?? 0))})</span>
                                         <span>{formatAdminCurrency((pricingPeriod === 'monthly' ? (plan?.price_per_user_monthly ?? 0) : (plan?.price_per_user_yearly ?? 0)) * (customPlan.currentUsers || 0))}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600 dark:text-gray-400">{t('Storage')} ({customPlan.storageLimit || 0}GB × {formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_storage_monthly ?? 0) : (plan?.price_per_storage_yearly ?? 0))})</span>
+                                        <span className="text-gray-600 dark:!text-muted-foreground">{t('Storage')} ({customPlan.storageLimit || 0}GB × {formatAdminCurrency(pricingPeriod === 'monthly' ? (plan?.price_per_storage_monthly ?? 0) : (plan?.price_per_storage_yearly ?? 0))})</span>
                                         <span>{formatAdminCurrency((pricingPeriod === 'monthly' ? (plan?.price_per_storage_monthly ?? 0) : (plan?.price_per_storage_yearly ?? 0)) * (customPlan.storageLimit || 0))}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-gray-600 dark:text-gray-400">{t('Add-Ons')} ({selectedModules.length})</span>
+                                        <span className="text-gray-600 dark:!text-muted-foreground">{t('Add-Ons')} ({selectedModules.length})</span>
                                         <span>{formatAdminCurrency(selectedModules.reduce((total, moduleId) => {
                                             const module = allModules.find(m => m.module === moduleId);
                                             const price = module ? (pricingPeriod === 'monthly' ? Number(module.monthly_price) || 0 : Number(module.yearly_price) || 0) : 0;
@@ -607,7 +596,7 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                         <>
                             <div>
                                 <Label htmlFor="coupon_code_regular">{t('Coupon Code')}</Label>
-                                <div className="flex space-x-2">
+                                <div className="flex gap-2">
                                     <Input
                                         id="coupon_code_regular"
                                         placeholder={t('Enter coupon code')}
@@ -634,27 +623,27 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                             {/* Price Summary */}
 
                             <div className="grid grid-cols-1 gap-3">
-                                <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
-                                    <div className="flex items-center space-x-2">
+                                <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-border rounded-lg">
+                                    <div className="flex items-center gap-2">
                                         <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                         </svg>
                                         <span className="text-sm font-medium">{t('Users')}</span>
                                     </div>
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">{plan.number_of_users === -1 ? t('Unlimited Users') : plan.number_of_users}</span>
+                                    <span className="text-sm text-gray-600 dark:!text-muted-foreground">{plan.number_of_users === -1 ? t('Unlimited Users') : plan.number_of_users}</span>
                                 </div>
-                                <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
-                                    <div className="flex items-center space-x-2">
+                                <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-border rounded-lg">
+                                    <div className="flex items-center gap-2">
                                         <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                         </svg>
                                         <span className="text-sm font-medium">{t('Storage')}</span>
                                     </div>
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">{formatStorage(plan.storage_limit)}</span>
+                                    <span className="text-sm text-gray-600 dark:!text-muted-foreground">{formatStorage(plan.storage_limit)}</span>
                                 </div>
                                 {plan.trial && (
                                     <div className="flex items-center justify-between p-3 border border-green-200 dark:border-green-700 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                                        <div className="flex items-center space-x-2">
+                                        <div className="flex items-center gap-2">
                                             <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
                                                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                             </svg>
@@ -670,14 +659,14 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                     {/* Payment Methods */}
                     {(bankTransferEnabled || paymentButtons.length > 0) && (
                         <div className="space-y-4">
-                            <h4 className="font-medium text-gray-900 dark:text-white">{t('Payment Method')}</h4>
+                            <h4 className="font-medium text-gray-900 dark:!text-foreground">{t('Payment Method')}</h4>
                             <RadioGroup value={selectedPaymentMethod || ''} onValueChange={setSelectedPaymentMethod}>
                                 {bankTransferEnabled && (
-                                    <div className="flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg w-full">
+                                    <div className="flex items-center gap-3 p-3 border border-gray-200 dark:border-border rounded-lg w-full">
                                         <RadioGroupItem value="bank_transfer" id="bank_transfer" />
                                         <Label htmlFor="bank_transfer" className="cursor-pointer">
-                                            <div className="font-medium text-gray-900 dark:text-white">{t('Bank Transfer')}</div>
-                                            <div className="text-sm text-gray-600 dark:text-gray-400">{t('Pay via bank transfer')}</div>
+                                            <div className="font-medium text-gray-900 dark:!text-foreground">{t('Bank Transfer')}</div>
+                                            <div className="text-sm text-gray-600 dark:!text-muted-foreground">{t('Pay via bank transfer')}</div>
                                         </Label>
                                     </div>
                                 )}
@@ -733,13 +722,13 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                     </Button>
 
                     {(paymentButtons.length === 0) && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
-                            {t('No payment methods available')}
+                        <p className="text-sm text-gray-500 dark:!text-muted-foreground text-center">
+                            {t('Payment methods will be available once the Super Admin configures the payment gateway credentials.')}
                         </p>
                     )}
 
                     {(paymentButtons.length > 0 || bankTransferEnabled) && !selectedPaymentMethod && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
+                        <p className="text-sm text-gray-500 dark:!text-muted-foreground text-center">
                             {t('Please select a payment method')}
                         </p>
                     )}
@@ -756,11 +745,11 @@ function SubscriptionLayout({ plan, allModules, pricingPeriod, onSubscribe, bank
                             {t('Are you sure you want to remove')} "{removingModule?.alias}"? {t('This action cannot be undone.')}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setRemovingModule(null)}>
+                    <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-0">
+                        <Button variant="outline" onClick={() => setRemovingModule(null)} className="w-full sm:w-auto">
                             {t('Cancel')}
                         </Button>
-                        <Button variant="destructive" onClick={confirmRemoveModule}>
+                        <Button variant="destructive" onClick={confirmRemoveModule} className="w-full sm:w-auto">
                             {t('Remove')}
                         </Button>
                     </DialogFooter>

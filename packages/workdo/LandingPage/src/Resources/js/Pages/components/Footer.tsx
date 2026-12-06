@@ -1,488 +1,296 @@
-import { Mail, Phone, MapPin, Globe } from 'lucide-react';
-import { Link, router } from '@inertiajs/react';
-import { getAdminSetting, getImagePath } from '@/utils/helpers';
 import { useState } from 'react';
+import { Link } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { getAdminSetting, getImagePath } from '@/utils/helpers';
+import { Scope, pageHref, BTN, WRAP, LOGO_SQ } from './Header';
+import { cn } from '@/lib/utils';
+import { Dribbble, Facebook, Github, Globe, Instagram, Linkedin, MessageCircle, Twitter, Youtube } from 'lucide-react';
 
-interface FooterProps {
-    settings?: any;
-}
-
-const FOOTER_VARIANTS = {
-    footer1: {
-        footer: 'bg-gray-900 text-white py-16',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8',
-        companyName: 'text-2xl font-bold mb-4',
-        description: 'text-gray-400 mb-6 leading-relaxed',
-        sectionTitle: 'text-lg font-semibold mb-6 text-white',
-        newsletterTitle: 'text-lg font-semibold mb-4 text-white',
-        copyright: 'border-t border-gray-700 mt-8 pt-8 text-center text-gray-400',
-        layout: 'standard'
+// colours per footer look: dark (Standard, Centered, Split), light (Minimal) and the brand gradient (Modern)
+const TONES = {
+    dark: {
+        footer: 'bg-slate-900 text-slate-300',
+        muted: 'text-slate-400',
+        heading: 'text-white',
+        faint: 'text-slate-500',
+        line: 'border-slate-800',
+        link: 'text-slate-400 hover:text-[var(--p)]',
+        input: 'border-slate-700 bg-slate-800 text-white',
+        button: 'border-[var(--p)] bg-[var(--p)] text-white',
+        social: 'border-slate-700 bg-slate-800 text-slate-300 hover:border-[var(--p)] hover:bg-[var(--p)] hover:text-white',
+        logoSq: '',
     },
-    footer2: {
-        footer: 'bg-white py-16 border-t border-gray-100 shadow-inner',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'flex flex-col md:flex-row justify-between items-start space-y-8 md:space-y-0 md:space-x-12',
-        companyName: 'text-xl font-bold text-slate-900',
-        description: 'text-slate-700 text-sm max-w-md leading-relaxed',
-        sectionTitle: 'text-sm font-semibold text-slate-900 mb-4',
-        newsletterTitle: 'text-lg font-semibold text-slate-900 mb-4',
-        copyright: 'mt-12 pt-8 border-t border-gray-100 text-center text-gray-500 text-sm',
-        layout: 'minimal'
+    light: {
+        footer: 'border-t border-[#e6e8f0] bg-white text-slate-600',
+        muted: 'text-[#5b6678]',
+        heading: 'text-slate-900',
+        faint: 'text-[#5b6678]',
+        line: 'border-[#e6e8f0]',
+        link: 'text-[#5b6678] hover:text-[var(--p)]',
+        input: 'border-[#e5e9f0] bg-white text-slate-900',
+        button: 'border-[var(--p)] bg-[var(--p)] text-white',
+        social: 'border-[#e6e8f0] bg-white text-slate-600 hover:border-[var(--p)] hover:bg-[var(--p)] hover:text-white',
+        logoSq: '',
     },
-    footer3: {
-        footer: 'bg-gradient-to-br from-gray-800 via-gray-900 to-black text-white py-24',
-        container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center',
-        grid: 'space-y-16',
-        companyName: 'text-4xl font-bold mb-8',
-        description: 'text-gray-300 text-xl mb-12 max-w-3xl mx-auto leading-relaxed',
-        sectionTitle: 'text-lg font-semibold mb-6 text-white',
-        newsletterTitle: 'text-2xl font-bold mb-6 text-white',
-        copyright: 'border-t border-gray-700 mt-16 pt-8 text-gray-400',
-        layout: 'centered'
+    brand: {
+        footer: 'bg-[linear-gradient(135deg,var(--p),var(--s))] text-white',
+        muted: 'text-white/80',
+        heading: 'text-white',
+        faint: 'text-white/75',
+        line: 'border-white/20',
+        link: 'text-white/80 hover:text-white',
+        input: 'border-white/30 bg-white/15 text-white placeholder:text-white/60',
+        button: 'border-white bg-white text-[var(--p)]',
+        social: 'border-white/30 bg-white/10 text-white hover:border-white hover:bg-white hover:text-[var(--p)]',
+        logoSq: 'bg-white text-[var(--p)]',
     },
-    footer4: {
-        footer: 'bg-gray-50 py-20 border-t border-gray-200',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-1 lg:grid-cols-2 gap-20 items-start',
-        companyName: 'text-2xl font-bold text-slate-900 mb-6',
-        description: 'text-slate-700 mb-8 leading-relaxed text-lg',
-        sectionTitle: 'text-lg font-semibold mb-6 text-slate-900',
-        newsletterTitle: 'text-xl font-bold mb-6 text-slate-900',
-        copyright: 'border-t border-gray-200 mt-16 pt-8 text-center text-gray-500',
-        layout: 'split'
-    },
-    footer5: {
-        footer: 'py-20 relative overflow-hidden',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10',
-        grid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12',
-        companyName: 'text-3xl font-bold mb-6 text-white drop-shadow-lg',
-        description: 'text-white/90 mb-8 leading-relaxed text-lg',
-        sectionTitle: 'text-xl font-bold mb-6 text-white',
-        newsletterTitle: 'text-2xl font-bold mb-6 text-white',
-        copyright: 'border-t border-white/30 mt-12 pt-8 text-center text-white/80 backdrop-blur-sm',
-        layout: 'modern'
-    }
 };
 
-export default function Footer({ settings }: FooterProps) {
-    const [emailInput, setEmailInput] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+const SOCIAL: Record<string, { icon: typeof Globe; label: string }> = {
+    facebook: { icon: Facebook, label: 'Facebook' },
+    x: { icon: Twitter, label: 'X' },
+    instagram: { icon: Instagram, label: 'Instagram' },
+    linkedin: { icon: Linkedin, label: 'LinkedIn' },
+    youtube: { icon: Youtube, label: 'YouTube' },
+    github: { icon: Github, label: 'GitHub' },
+    dribbble: { icon: Dribbble, label: 'Dribbble' },
+    whatsapp: { icon: MessageCircle, label: 'WhatsApp' },
+    website: { icon: Globe, label: 'Website' },
+};
 
-    const sectionData = settings?.config_sections?.sections?.footer || {};
-    const variant = sectionData.variant;
-    const config = FOOTER_VARIANTS[variant as keyof typeof FOOTER_VARIANTS] || FOOTER_VARIANTS.footer1;
+// only web links are rendered, so a saved "javascript:" or empty value never ends up in an href
+const isWebUrl = (url?: string) => /^https?:\/\//i.test(url?.trim() || '');
 
-    const companyName = settings?.company_name;
-    const description = sectionData.description;
-    const contactEmail = settings?.contact_email;
-    const phone = settings?.contact_phone;
-    const newsletterTitle = sectionData.newsletter_title;
-    const newsletterDescription = sectionData.newsletter_description;
-    const newsletterButtonText = sectionData.newsletter_button_text;
-    const copyrightText = sectionData.copyright_text;
-    const colors = settings?.config_sections?.colors || { primary: '#10b981', secondary: '#059669', accent: '#f59e0b' };
+export default function Footer({ settings }: { settings?: any }) {
+    const { t } = useTranslation();
+    const data = settings?.config_sections?.sections?.footer || {};
+    const companyName = settings?.company_name || 'WorkDo Dash';
+    // Footer > Footer Variant: footer1 Standard, footer2 Minimal, footer3 Centered, footer4 Split, footer5 Modern
+    const variant: string = ['footer2', 'footer3', 'footer4', 'footer5'].includes(data.variant) ? data.variant : 'footer1';
+    const tone = TONES[variant === 'footer2' ? 'light' : variant === 'footer5' ? 'brand' : 'dark'];
+    // the dark logo sits on the white Minimal footer, the light one on the others
+    const logoPath = getAdminSetting(variant === 'footer2' ? 'logo_dark' : 'logo_light') || getAdminSetting(variant === 'footer2' ? 'logo_light' : 'logo_dark');
+    const logoUrl = logoPath ? getImagePath(logoPath) : null;
+    const [email, setEmail] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [done, setDone] = useState(false);
+    const sections: any[] = (data.navigation_sections || []).slice(0, 3);
+    // Company Information is authoritative; legacy footer values only apply when
+    // those fields are absent. An intentionally cleared field must stay hidden.
+    const contactEmail = settings?.contact_email ?? data.email ?? '';
+    const contactPhone = settings?.contact_phone ?? data.phone ?? '';
+    const socialLinks: any[] = (data.social_links || []).filter((s: any) => SOCIAL[s?.platform] && isWebUrl(s.url));
 
-    const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    const subscribe = async (e: React.FormEvent) => {
         e.preventDefault();
-
-        if (!emailInput.trim()) {
-            toast.error('Please enter your email address');
-            return;
-        }
-
-        setIsSubmitting(true);
-
+        if (!email.trim()) { toast.error('Please enter your email address'); return; }
+        setBusy(true);
         try {
-            const response = await fetch(route('newsletter.subscribe'), {
+            const res = await fetch(route('newsletter.subscribe'), {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-                },
-                body: JSON.stringify({
-                    email: emailInput.trim()
-                })
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                body: JSON.stringify({ email: email.trim() }),
             });
-
-            const data = await response.json();
-
-            if (data.success) {
-                toast.success(data.message);
-                setEmailInput('');
-            } else {
-                toast.error(data.message);
-            }
-        } catch (error) {
+            const json = await res.json();
+            if (json.success) { toast.success(json.message); setEmail(''); setDone(true); } else { toast.error(json.message); }
+        } catch {
             toast.error('An error occurred. Please try again.');
         } finally {
-            setIsSubmitting(false);
+            setBusy(false);
         }
     };
 
-    const logoKey = 'logo_light';
-    const logoPath = getAdminSetting(logoKey);
-    const logoUrl = logoPath ? getImagePath(logoPath) : null;
+    // column links slide a little on hover; inline links (Minimal, Centered) only change colour
+    const columnLink = cn('block py-1 text-sm transition-[color,transform] duration-200 hover:translate-x-[5px] rtl:hover:-translate-x-[5px]', tone.link);
+    const inlineLink = cn('text-sm font-medium transition-colors duration-200', tone.link);
+    const link = (cls: string) => (l: any, i: number) => l.target === '_blank'
+        ? <a key={i} className={cls} href={pageHref(l.href)} target="_blank" rel="noopener noreferrer">{l.text}</a>
+        : <Link key={i} className={cls} href={pageHref(l.href)}>{l.text}</Link>;
+    const allLinks: any[] = sections.flatMap((s) => s.links || []);
 
-    const getBackgroundStyle = () => {
-        if (config.layout === 'modern') {
-            return {
-                background: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 50%, ${colors.accent} 100%)`,
-                backgroundSize: '400% 400%',
-                animation: 'gradientShift 15s ease infinite'
-            };
-        }
-        return {};
-    };
+    const hasNewsletter = !!(data.newsletter_title || data.newsletter_description || data.newsletter_button_text);
+    const hasContact = !!(contactEmail || contactPhone || settings?.contact_address);
 
-    const renderCompanyInfo = () => {
-        if (config.layout === 'minimal') {
-            return (
-                <div className="flex-1 space-y-4">
-                    <Link href={route('landing.page')} className={config.companyName}>
-                        {logoUrl ? (
-                            <img src={logoUrl} alt={companyName} className="w-auto max-w-24 object-contain" />
-                        ) : (
-                            companyName
-                        )}
-                    </Link>
-                    <p className={config.description}>{description}</p>
-                    <div className="flex flex-col space-y-2">
-                        <div className="flex items-center text-sm">
-                            <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                            <span className="text-slate-700">{contactEmail}</span>
-                        </div>
-                        <div className="flex items-center text-sm">
-                            <Phone className="h-4 w-4 mr-2 text-gray-500" />
-                            <span className="text-slate-700">{phone}</span>
-                        </div>
-                    </div>
+    const logo = (
+        <Link href={route('landing.page')} className={cn('inline-flex min-w-0 max-w-full items-center gap-2.5 text-xl font-extrabold', tone.heading)}>
+            {logoUrl
+                ? <img src={logoUrl} alt={companyName} width={240} height={48} loading="lazy" className="h-12 w-60 min-w-0 max-w-full object-contain object-left rtl:object-right" />
+                : <><i className={cn(LOGO_SQ, tone.logoSq)}>{companyName.charAt(0)}</i>{companyName}</>}
+        </Link>
+    );
+
+    const description = data.description && <p className={cn('my-3 text-sm', tone.muted)}>{data.description}</p>;
+
+    // stacked contact lines for the column layouts
+    const contact = hasContact && (
+        <>
+            {contactEmail && <a className={columnLink} href={`mailto:${contactEmail}`}>{contactEmail}</a>}
+            {contactPhone && <a className={columnLink} href={`tel:${contactPhone}`}>{contactPhone}</a>}
+            {settings?.contact_address && <span className={cn('block text-sm', tone.muted)}>{settings.contact_address}</span>}
+        </>
+    );
+
+    const columns = sections.map((s, i) => (
+        <div key={i}>
+            <h4 className={cn('mb-3.5 text-[15px] font-medium', tone.heading)}>{s.title}</h4>
+            {(s.links || []).map(link(columnLink))}
+        </div>
+    ));
+
+    const form = (cls?: string) => done
+        ? <span className={cn('text-sm font-medium', variant === 'footer5' ? 'text-white' : 'text-emerald-500')}>{t('Thanks, you are subscribed.')}</span>
+        : (
+            <form className={cn('mt-3 flex gap-2', cls)} onSubmit={subscribe}>
+                <input
+                    type="email"
+                    required
+                    placeholder={t('Your email')}
+                    aria-label={t('Email')}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={cn('min-w-0 flex-1 rounded-[10px] border px-3.5 py-[11px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[var(--s)]', tone.input)}
+                />
+                <button className={cn(BTN, 'px-4 py-[11px]', tone.button)} disabled={busy}>{data.newsletter_button_text || t('Subscribe')}</button>
+            </form>
+        );
+
+    const newsletter = hasNewsletter && (
+        <div>
+            {data.newsletter_title && <h4 className={cn('mb-3.5 text-[15px] font-medium', tone.heading)}>{data.newsletter_title}</h4>}
+            {data.newsletter_description && <p className={cn('my-3 text-sm', tone.muted)}>{data.newsletter_description}</p>}
+            {form()}
+        </div>
+    );
+
+    const social = socialLinks.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2.5">
+            {socialLinks.map((s, i) => {
+                const { icon: Icon, label } = SOCIAL[s.platform];
+                return (
+                    <a key={i} href={s.url.trim()} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}
+                        className={cn('grid h-9 w-9 place-items-center rounded-[10px] border transition-[color,background-color,border-color,transform] duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[var(--s)]', tone.social)}>
+                        <Icon className="h-4 w-4" aria-hidden />
+                    </a>
+                );
+            })}
+        </div>
+    );
+
+    const copyright = data.copyright_text && <span className={cn('text-center text-[13px] sm:text-start', tone.faint)}>{data.copyright_text}</span>;
+
+    // copyright at the start, social icons at the end (flips with RTL); stacked and centred on phones
+    const bottomBar = (copyright || social) && (
+        <div className={cn('mt-12 flex flex-col items-center gap-4 border-t py-[22px] sm:flex-row sm:justify-between', tone.line)}>
+            {copyright || <span />}
+            {social}
+        </div>
+    );
+
+    let body: React.ReactNode;
+    if (variant === 'footer2') {
+        // Minimal: logo, every link in one row and the social icons, then the copyright
+        body = (
+            <>
+                <div className="flex flex-col items-center gap-6 py-10 md:flex-row md:justify-between">
+                    {logo}
+                    {allLinks.length > 0 && <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">{allLinks.map(link(inlineLink))}</nav>}
+                    {social}
                 </div>
-            );
-        }
-
-        return (
-            <div className={config.layout === 'split' ? 'space-y-6' : ''}>
-                <Link href={route('landing.page')} className={config.companyName} style={config.layout !== 'split' ? { color: colors.primary } : {}}>
-                    {logoUrl ? (
-                        <img src={logoUrl} alt={companyName} className={config.layout === 'centered' ? 'w-auto max-w-24 object-contain mx-auto' : 'w-auto max-w-24 object-contain'} />
-                    ) : (
-                        companyName
-                    )}
-                </Link>
-                <p className={config.description}>
-                    {description}
-                </p>
-                <div className={`space-y-4 ${config.layout === 'centered' ? 'flex flex-col items-center' : ''}`}>
-                    <div className="flex items-center">
-                        <Mail
-                            className={config.layout === 'centered' || config.layout === 'modern' ? 'mr-4' : 'h-5 w-5 mr-3'}
-                            style={{
-                                color: 'white',
-                                width: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                height: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                minWidth: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                minHeight: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px'
-                            }}
-                        />
-                        <span className={`${config.layout === 'split' ? 'text-gray-600' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
-                            {contactEmail}
-                        </span>
+                {copyright && <div className={cn('border-t py-5 text-center', tone.line)}>{copyright}</div>}
+            </>
+        );
+    } else if (variant === 'footer3') {
+        // Centered: one centred column from the logo down to the copyright
+        body = (
+            <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
+                {logo}
+                {data.description && <p className={cn('mt-4 max-w-[560px] text-sm', tone.muted)}>{data.description}</p>}
+                {allLinks.length > 0 && <nav className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2">{allLinks.map(link(inlineLink))}</nav>}
+                {hasNewsletter && (
+                    <div className="mt-9 w-full max-w-[440px]">
+                        {data.newsletter_title && <h4 className={cn('text-[15px] font-medium', tone.heading)}>{data.newsletter_title}</h4>}
+                        {data.newsletter_description && <p className={cn('mt-1.5 text-sm', tone.muted)}>{data.newsletter_description}</p>}
+                        {form()}
                     </div>
-                    <div className="flex items-center">
-                        <Phone
-                            className={config.layout === 'centered' || config.layout === 'modern' ? 'mr-4' : 'h-5 w-5 mr-3'}
-                            style={{
-                                color: 'white',
-                                width: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                height: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                minWidth: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px',
-                                minHeight: config.layout === 'centered' || config.layout === 'modern' ? '24px' : '20px'
-                            }}
-                        />
-                        <span className={`${config.layout === 'split' ? 'text-gray-600' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300 text-lg' : 'text-gray-300'}`}>
-                            {phone}
-                        </span>
+                )}
+                {hasContact && (
+                    <div className={cn('mt-7 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm', tone.muted)}>
+                        {contactEmail && <a className={inlineLink} href={`mailto:${contactEmail}`}>{contactEmail}</a>}
+                        {contactPhone && <a className={inlineLink} href={`tel:${contactPhone}`}>{contactPhone}</a>}
+                        {settings?.contact_address && <span>{settings.contact_address}</span>}
                     </div>
-                </div>
+                )}
+                {social && <div className="mt-7">{social}</div>}
+                {copyright && <div className={cn('mt-9 w-full border-t py-[22px]', tone.line)}>{copyright}</div>}
             </div>
         );
-    };
-
-    const renderNavigationSections = () => {
-        if (config.layout === 'minimal') {
-            return (
-                <div className="flex flex-wrap gap-8">
-                    {sectionData.navigation_sections?.slice(0, 3).map((section: any, index: number) => (
-                        section.links?.length > 0 && (
-                            <div key={index} className="min-w-0">
-                                <h3 className={config.sectionTitle}>{section.title}</h3>
-                                <ul className="space-y-2">
-                                    {section.links.slice(0, 4).map((link: any, linkIndex: number) => (
-                                        <li key={linkIndex}>
-                                            {link.target === '_blank' ? (
-                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-gray-900 transition-colors text-sm hover:underline">
-                                                    {link.text}
-                                                </a>
-                                            ) : (
-                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 hover:text-gray-900 transition-colors text-sm hover:underline">
-                                                    {link.text}
-                                                </Link>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )
-                    ))}
-                </div>
-            );
-        }
-
-        if (config.layout === 'centered') {
-            return (
-                <div className="flex flex-wrap justify-center gap-12">
-                    {sectionData.navigation_sections?.map((section: any, index: number) => (
-                        section.links?.length > 0 && (
-                            <div key={index}>
-                                <h3 className={config.sectionTitle}>{section.title}</h3>
-                                <ul className="space-y-2">
-                                    {section.links.map((link: any, linkIndex: number) => (
-                                        <li key={linkIndex}>
-                                            {link.target === '_blank' ? (
-                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-white transition-colors text-sm">
-                                                    {link.text}
-                                                </a>
-                                            ) : (
-                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-gray-300 hover:text-white transition-colors text-sm">
-                                                    {link.text}
-                                                </Link>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )
-                    ))}
-                </div>
-            );
-        }
-
-        if (config.layout === 'split') {
-            return (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
-                    {sectionData.navigation_sections?.map((section: any, index: number) => (
-                        section.links?.length > 0 && (
-                            <div key={index}>
-                                <h3 className={config.sectionTitle}>{section.title}</h3>
-                                <ul className="space-y-3">
-                                    {section.links.map((link: any, linkIndex: number) => (
-                                        <li key={linkIndex}>
-                                            {link.target === '_blank' ? (
-                                                <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-gray-900 transition-colors text-sm">
-                                                    {link.text}
-                                                </a>
-                                            ) : (
-                                                <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className="text-slate-700 hover:text-gray-900 transition-colors text-sm">
-                                                    {link.text}
-                                                </Link>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )
-                    ))}
-                </div>
-            );
-        }
-
-        // Standard and modern layouts
-        return sectionData.navigation_sections?.map((section: any, index: number) => (
-            section.links?.length > 0 && (
-                <div key={index}>
-                    <h3 className={config.sectionTitle}>{section.title}</h3>
-                    <ul className="space-y-3">
-                        {section.links.map((link: any, linkIndex: number) => (
-                            <li key={linkIndex}>
-                                {link.target === '_blank' ? (
-                                    <a href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} target="_blank" rel="noopener noreferrer" className={`transition-all duration-300 text-base ${config.layout === 'modern' ? 'text-white/80 hover:text-white hover:translate-x-2 hover:drop-shadow-lg' : 'text-gray-400 hover:text-white'}`}>
-                                        {link.text}
-                                    </a>
-                                ) : (
-                                    <Link href={link.href?.startsWith('/page/') ? route('custom-page.show', link.href.replace('/page/', '')) : link.href} className={`transition-all duration-300 text-base ${config.layout === 'modern' ? 'text-white/80 hover:text-white hover:translate-x-2 hover:drop-shadow-lg' : 'text-gray-400 hover:text-white'}`}>
-                                        {link.text}
-                                    </Link>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )
-        ));
-    };
-
-    const renderNewsletter = () => {
-        if (config.layout === 'minimal') {
-            return (
-                <div className="space-y-3">
-                    <h3 className={config.newsletterTitle}>{newsletterTitle}</h3>
-                    <p className="text-slate-700 text-sm">{newsletterDescription}</p>
-                    <div className="flex items-center space-x-3">
-                        <form onSubmit={handleNewsletterSubmit} className="flex items-center space-x-3">
-                            <input
-                                type="email"
-                                placeholder="Enter email"
-                                value={emailInput}
-                                onChange={(e) => setEmailInput(e.target.value)}
-                                disabled={isSubmitting}
-                                className="px-3 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm disabled:opacity-50"
-                            />
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="text-white px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
-                                style={{ backgroundColor: colors.primary }}
-                            >
-                                {isSubmitting ? 'Subscribing...' : newsletterButtonText}
-                            </button>
-                        </form>
+    } else if (variant === 'footer4') {
+        // Split: brand, contact and newsletter on one side, the link columns on the other
+        body = (
+            <>
+                <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
+                    <div className="flex flex-col gap-6">
+                        <div>{logo}{description}{contact}</div>
+                        {newsletter}
                     </div>
+                    {sections.length > 0 && <div className="grid grid-cols-2 gap-9 sm:grid-cols-3">{columns}</div>}
                 </div>
-            );
-        }
-
-        return (
-            <div className={config.layout === 'split' ? 'lg:col-span-2' : ''}>
-                <h3 className={config.newsletterTitle}>{newsletterTitle}</h3>
-                <p className={`text-sm mb-4 ${config.layout === 'split' ? 'text-slate-700' : config.layout === 'centered' || config.layout === 'modern' ? 'text-gray-300' : 'text-gray-400'}`}>
-                    {newsletterDescription}
-                </p>
-                <div className={`flex ${config.layout === 'modern' ? 'shadow-2xl' : ''}`}>
-                    <form onSubmit={handleNewsletterSubmit} className={`flex ${config.layout === 'modern' ? 'shadow-2xl' : ''} w-full`}>
-                        <input
-                            type="email"
-                            placeholder="Enter email"
-                            value={emailInput}
-                            onChange={(e) => setEmailInput(e.target.value)}
-                            disabled={isSubmitting}
-                            className={`flex-1 px-4 py-3 rounded-l-lg text-sm focus:outline-none transition-all duration-300 disabled:opacity-50 ${
-                                config.layout === 'split'
-                                    ? 'bg-white border border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500'
-                                    : config.layout === 'modern'
-                                        ? 'bg-white/20 backdrop-blur-md border border-white/30 text-white placeholder-white/60 focus:border-white focus:bg-white/30'
-                                        : 'bg-gray-800 border border-gray-600 text-white placeholder-gray-400 focus:border-blue-500'
-                            }`}
-                        />
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className={`text-white px-6 py-3 rounded-r-lg font-semibold transition-all duration-300 disabled:opacity-50 ${
-                                config.layout === 'modern' ? 'hover:scale-105 hover:shadow-xl transform' : ''
-                            }`}
-                            style={{ backgroundColor: colors.primary }}
-                            onMouseEnter={(e) => !isSubmitting && (e.currentTarget.style.backgroundColor = colors.secondary)}
-                            onMouseLeave={(e) => !isSubmitting && (e.currentTarget.style.backgroundColor = colors.primary)}
-                        >
-                            {isSubmitting ? 'Subscribing...' : newsletterButtonText}
-                        </button>
-                    </form>
-                </div>
-            </div>
+                {bottomBar}
+            </>
         );
-    };
-
-    if (config.layout === 'minimal') {
-        return (
-            <footer className={config.footer}>
-                <div className={config.container}>
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-8 lg:space-y-0">
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:space-x-12 space-y-6 lg:space-y-0">
-                            {renderCompanyInfo()}
-                            {renderNavigationSections()}
+    } else if (variant === 'footer5') {
+        // Modern: the newsletter as a band on top, then the brand and link columns
+        const cols = 1 + sections.length;
+        body = (
+            <>
+                {hasNewsletter && (
+                    <div className="mb-12 flex flex-col gap-5 rounded-3xl border border-white/20 bg-white/10 p-6 backdrop-blur-sm md:flex-row md:items-center md:justify-between md:p-8">
+                        <div className="max-w-[520px]">
+                            {data.newsletter_title && <h4 className="text-xl font-extrabold tracking-tight text-white md:text-2xl">{data.newsletter_title}</h4>}
+                            {data.newsletter_description && <p className={cn('mt-1.5 text-sm', tone.muted)}>{data.newsletter_description}</p>}
                         </div>
-                        <div className="lg:ml-auto">
-                            {renderNewsletter()}
-                        </div>
+                        {form('mt-0 w-full md:max-w-[420px]')}
                     </div>
-                    <div className={config.copyright}>
-                        <p>{copyrightText}</p>
-                    </div>
+                )}
+                <div className="grid grid-cols-1 gap-9 min-[521px]:grid-cols-2 min-[861px]:[grid-template-columns:var(--cols)]" style={{ '--cols': `1.4fr repeat(${cols - 1}, 1fr)` } as React.CSSProperties}>
+                    <div>{logo}{description}{contact}</div>
+                    {columns}
                 </div>
-            </footer>
+                {bottomBar}
+            </>
+        );
+    } else {
+        // Standard: brand, link columns and newsletter side by side
+        const cols = 1 + sections.length + (hasNewsletter ? 1 : 0);
+        // 4 columns use the original proportions, fewer columns share the width evenly
+        const template = cols === 4 ? '1.4fr 1fr 1fr 1.4fr' : `repeat(${cols}, 1fr)`;
+        body = (
+            <>
+                <div className="grid grid-cols-1 gap-9 min-[521px]:grid-cols-2 min-[861px]:[grid-template-columns:var(--cols)]" style={{ '--cols': template } as React.CSSProperties}>
+                    <div>{logo}{description}{contact}</div>
+                    {columns}
+                    {newsletter}
+                </div>
+                {bottomBar}
+            </>
         );
     }
 
-    if (config.layout === 'centered') {
-        return (
-            <footer className={config.footer}>
-                <div className={config.container}>
-                    <div className={config.grid}>
-                        {renderCompanyInfo()}
-                        {renderNavigationSections()}
-                        {renderNewsletter()}
-                    </div>
-                    <div className={config.copyright}>
-                        <p>{copyrightText}</p>
-                    </div>
-                </div>
-            </footer>
-        );
-    }
-
-    if (config.layout === 'split') {
-        return (
-            <footer className={config.footer}>
-                <div className={config.container}>
-                    <div className={config.grid}>
-                        <div>
-                            {renderCompanyInfo()}
-                            {renderNewsletter()}
-                        </div>
-                        <div>
-                            {renderNavigationSections()}
-                        </div>
-                    </div>
-                    <div className={config.copyright}>
-                        <p>{copyrightText}</p>
-                    </div>
-                </div>
-            </footer>
-        );
-    }
-
-    // Standard and modern layouts
     return (
-        <footer className={config.footer} style={getBackgroundStyle()}>
-            {config.layout === 'modern' && (
-                <>
-                    <div className="absolute inset-0 bg-black/20"></div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
-                    <div className="absolute top-0 left-0 w-full h-full">
-                        <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-                        <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                        <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-white/10 rounded-full blur-2xl animate-pulse delay-500"></div>
-                    </div>
-                    <style>{`
-                        @keyframes gradientShift {
-                            0% { background-position: 0% 50%; }
-                            50% { background-position: 100% 50%; }
-                            100% { background-position: 0% 50%; }
-                        }
-                    `}</style>
-                </>
-            )}
-            <div className={config.container}>
-                <div className={config.grid}>
-                    {renderCompanyInfo()}
-                    {renderNavigationSections()}
-                    {renderNewsletter()}
-                </div>
-                <div className={config.copyright}>
-                    <p>{copyrightText}</p>
-                </div>
-            </div>
-        </footer>
+        <Scope settings={settings}>
+            <footer
+                className={cn(
+                    'relative',
+                    tone.footer,
+                    variant === 'footer2' ? 'mt-0' : 'pt-16',
+                    variant === 'footer3' && 'pb-2',
+                    // Standard keeps its curved top edge
+                    variant === 'footer1' && "mt-11 before:absolute before:inset-x-0 before:-top-10 before:h-[41px] before:bg-slate-900 before:[clip-path:ellipse(60%_100%_at_50%_100%)] before:content-[''] md:mt-[60px]",
+                )}
+            >
+                <div className={WRAP}>{body}</div>
+            </footer>
+        </Scope>
     );
 }

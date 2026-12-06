@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import html2pdf from 'html2pdf.js';
-import { formatCurrency, formatDate, getCompanySetting , getImagePath} from '@/utils/helpers';
+import { formatCurrency, formatDate, getCompanySetting, getImagePath } from '@/utils/helpers';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 interface PayrollEntry {
     id: number;
@@ -37,6 +38,7 @@ interface PayrollEntry {
     absent_days: number;
     paid_leave_days: number;
     unpaid_leave_days: number;
+    unpaid_holiday_days: number;
     manual_overtime_hours: number;
     attendance_overtime_hours: number;
     overtime_hours: number;
@@ -44,10 +46,22 @@ interface PayrollEntry {
     unpaid_leave_deduction: number;
     half_day_deduction: number;
     absent_day_deduction: number;
+    unpaid_holiday_deduction: number;
     allowances_breakdown: Record<string, number>;
     deductions_breakdown: Record<string, number>;
     manual_overtimes_breakdown: Record<string, number>;
     loans_breakdown: Record<string, number>;
+    leave_breakdown: Array<{
+        date: string;
+        end_date: string;
+        leave_type: string;
+        is_half_day: boolean;
+        half_day_type: string | null;
+        status: string;
+        days: number;
+        is_paid: boolean;
+        deduction: number;
+    }>;
 }
 
 interface PayslipProps {
@@ -58,6 +72,28 @@ export default function Payslip() {
     const { t } = useTranslation();
     const { payrollEntry } = usePage<PayslipProps>().props;
     const [isDownloading, setIsDownloading] = useState(false);
+
+    // Group leave by type only (combining half-day and full-day instances of
+    // the same type) so the payslip shows one summary line per leave type
+    // (e.g. "Personal Leave 1.5 days") covering all leave taken, paid or unpaid.
+    const leaveSummary = Object.values(
+        (payrollEntry.leave_breakdown || [])
+            .reduce((acc: Record<string, { leave_type: string; days: number; deduction: number }>, leave) => {
+                const key = leave.leave_type;
+                if (!acc[key]) {
+                    acc[key] = { leave_type: leave.leave_type, days: 0, deduction: 0 };
+                }
+                acc[key].days += leave.days;
+                acc[key].deduction += leave.deduction;
+                return acc;
+            }, {})
+    );
+    
+    // signature
+    const signaturePrintButtons = usePageButtons('signaturePrintBtn', {
+        invoice: payrollEntry.payroll,
+        invoiceType: 'payroll'
+    });
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -164,6 +200,14 @@ export default function Payslip() {
                                 <span className="font-medium">{t('IFSC No')} :</span>
                                 <span>{payrollEntry.employee?.bank_identifier_code || 'N/A'}</span>
                             </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">{t('Absent Days')} :</span>
+                                <span>{payrollEntry.absent_days}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">{t('Unpaid Holidays')} :</span>
+                                <span>{payrollEntry.unpaid_holiday_days}</span>
+                            </div>
                         </div>
 
                         {/* Earnings and Deductions Table */}
@@ -178,7 +222,7 @@ export default function Payslip() {
                                         <span>{t('Basic Salary')}</span>
                                         <span>{formatCurrency(payrollEntry.basic_salary)}</span>
                                     </div>
-                                    
+
                                     {/* Allowances Section */}
                                     {Object.keys(payrollEntry.allowances_breakdown || {}).length > 0 && (
                                         <>
@@ -191,7 +235,7 @@ export default function Payslip() {
                                             ))}
                                         </>
                                     )}
-                                    
+
                                     {/* Manual Overtime Section */}
                                     {Object.keys(payrollEntry.manual_overtimes_breakdown || {}).length > 0 && (
                                         <>
@@ -204,7 +248,7 @@ export default function Payslip() {
                                             ))}
                                         </>
                                     )}
-                                    
+
                                     {/* Attendance Overtime Section */}
                                     {payrollEntry.attendance_overtime_amount > 0 && (
                                         <>
@@ -215,7 +259,7 @@ export default function Payslip() {
                                             </div>
                                         </>
                                     )}
-                                    
+
                                 </div>
                             </div>
 
@@ -226,30 +270,30 @@ export default function Payslip() {
                                 </div>
                                 <div className="p-3 space-y-1">
                                     {/* Leave Deductions Section */}
-                                    {(payrollEntry.unpaid_leave_deduction > 0 || payrollEntry.half_day_deduction > 0 || payrollEntry.absent_day_deduction > 0) && (
+                                    {(leaveSummary.length > 0 || payrollEntry.absent_day_deduction > 0 || payrollEntry.unpaid_holiday_deduction > 0) && (
                                         <>
                                             <div className="text-xs font-semibold text-gray-600">{t('Leave Deductions')}:</div>
-                                            {payrollEntry.unpaid_leave_deduction > 0 && (
-                                                <div className="flex justify-between pl-2">
-                                                    <span className="text-sm">{t('Unpaid Leave')} ({payrollEntry.unpaid_leave_days}d)</span>
-                                                    <span className="text-sm">{formatCurrency(payrollEntry.unpaid_leave_deduction)}</span>
+                                            {leaveSummary.map((leave, idx) => (
+                                                <div key={idx} className="flex justify-between pl-2">
+                                                    <span className="text-sm">{leave.leave_type} {leave.days} {t('days')}</span>
+                                                    <span className="text-sm">{leave.deduction > 0 ? formatCurrency(leave.deduction) : t('No deduction')}</span>
                                                 </div>
-                                            )}
-                                            {payrollEntry.half_day_deduction > 0 && (
-                                                <div className="flex justify-between pl-2">
-                                                    <span className="text-sm">{t('Half Days')} ({payrollEntry.half_days}d)</span>
-                                                    <span className="text-sm">{formatCurrency(payrollEntry.half_day_deduction)}</span>
-                                                </div>
-                                            )}
+                                            ))}
                                             {payrollEntry.absent_day_deduction > 0 && (
                                                 <div className="flex justify-between pl-2">
                                                     <span className="text-sm">{t('Absent Days')} ({payrollEntry.absent_days}d)</span>
                                                     <span className="text-sm">{formatCurrency(payrollEntry.absent_day_deduction)}</span>
                                                 </div>
                                             )}
+                                            {payrollEntry.unpaid_holiday_deduction > 0 && (
+                                                <div className="flex justify-between pl-2">
+                                                    <span className="text-sm">{t('Unpaid Holidays')} ({payrollEntry.unpaid_holiday_days}d)</span>
+                                                    <span className="text-sm">{formatCurrency(payrollEntry.unpaid_holiday_deduction)}</span>
+                                                </div>
+                                            )}
                                         </>
                                     )}
-                                    
+
                                     {/* Other Deductions Section */}
                                     {Object.keys(payrollEntry.deductions_breakdown || {}).length > 0 && (
                                         <>
@@ -262,7 +306,7 @@ export default function Payslip() {
                                             ))}
                                         </>
                                     )}
-                                    
+
                                     {/* Loans Section */}
                                     {Object.keys(payrollEntry.loans_breakdown || {}).length > 0 && (
                                         <>
@@ -275,7 +319,7 @@ export default function Payslip() {
                                             ))}
                                         </>
                                     )}
-                                    
+
                                 </div>
                             </div>
                         </div>
@@ -310,6 +354,11 @@ export default function Payslip() {
                         <p className="text-xs text-gray-600">{t('This is a computer generated payslip and does not require signature.')}</p>
                     </div>
                     <div className="text-right text-sm text-gray-600 max-w-xs">
+                        
+                        {/* Signature */}
+                        {signaturePrintButtons.length > 0 && signaturePrintButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
                         <div className="font-semibold">{getCompanySetting('company_name') || 'YOUR COMPANY'}</div>
                         {getCompanySetting('company_address') && <div>{getCompanySetting('company_address')}</div>}
                         {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (

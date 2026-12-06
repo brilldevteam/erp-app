@@ -188,7 +188,7 @@ class TaskApiController extends Controller
                 'assigned_to'  => $assignedUsers,
             ];
 
-            return $this->successResponse($responseData, 'Task created successfully.');
+            return $this->successResponse($responseData, 'The task has been created successfully.');
         } else {
             return $this->errorResponse('Permission denied');
         }
@@ -250,7 +250,7 @@ class TaskApiController extends Controller
                 'assigned_users' => $assignedUsers,
             ];
 
-            return $this->successResponse($responseData, 'Task updated successfully.');
+            return $this->successResponse($responseData, 'The task details are updated successfully.');
         } else {
             return $this->errorResponse('Permission denied');
         }
@@ -275,7 +275,7 @@ class TaskApiController extends Controller
 
                 $task->delete();
 
-                return $this->successResponse('', 'Task deleted successfully.');
+                return $this->successResponse('', 'The task has been deleted.');
             } else {
                 return $this->errorResponse('Permission denied');
             }

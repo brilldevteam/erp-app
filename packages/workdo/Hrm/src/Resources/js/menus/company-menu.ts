@@ -24,34 +24,18 @@ export const hrmCompanyMenu = (t: (key: string) => string) => [
                 permission: 'manage-employees',
             },
             {
-                title: t('Payslip'),
-                permission: 'manage-payrolls',
-                children: [
-                    {
-                        title: t('Set Salary'),
-                        href: route('hrm.set-salary.index'),
-                        permission: 'manage-set-salary',
-                    },
-                    {
-                        title: t('Payroll'),
-                        href: route('hrm.payrolls.index'),
-                        permission: 'manage-payrolls',
-                    },
-                ],
-            },
-            {
-                title: t('Attedance'),
+                title: t('Attendance'),
                 permission: 'manage-attendances',
                 children: [
-                    {
-                        title: t('Shifts'),
-                        href: route('hrm.shifts.index'),
-                        permission: 'manage-shifts',
-                    },
                     {
                         title: t('Attendances'),
                         href: route('hrm.attendances.index'),
                         permission: 'manage-attendances',
+                    },
+                    {
+                        title: t('Shifts'),
+                        href: route('hrm.shifts.index'),
+                        permission: 'manage-shifts',
                     },
                 ],
             },
@@ -60,13 +44,8 @@ export const hrmCompanyMenu = (t: (key: string) => string) => [
                 permission: 'manage-leave-applications',
                 children: [
                     {
-                        title: t('Leave Types'),
-                        href: route('hrm.leave-types.index'),
-                        permission: 'manage-leave-types',
-                    },
-                    {
                         title: t('Leave Applications'),
-                        href: route('hrm.leave-applications.index'),
+                        href: route('hrm.leave-applications.calendar'),
                         permission: 'manage-leave-applications',
                     },
                     {
@@ -74,57 +53,38 @@ export const hrmCompanyMenu = (t: (key: string) => string) => [
                         href: route('hrm.leave-balance.index'),
                         permission: 'manage-leave-balance',
                     },
+                    {
+                        title: t('Leave Types'),
+                        href: route('hrm.leave-types.index'),
+                        permission: 'manage-leave-types',
+                    },
+                    {
+                        title: t('Holidays'),
+                        href: route('hrm.holidays.calendar'),
+                        permission: 'manage-holidays',
+                    },
                 ],
             },
             {
-                title: t('Holidays'),
-                href: route('hrm.holidays.index'),
-                permission: 'manage-holidays',
-            },
-            {
-                title: t('Awards'),
-                href: route('hrm.awards.index'),
-                permission: 'manage-awards',
-            },
-            {
-                title: t('Promotions'),
-                href: route('hrm.promotions.index'),
-                permission: 'manage-promotions',
-            },
-            {
-                title: t('Resignations'),
-                href: route('hrm.resignations.index'),
-                permission: 'manage-resignations',
-            },
-            {
-                title: t('Terminations'),
-                href: route('hrm.terminations.index'),
-                permission: 'manage-terminations',
-            },
-            {
-                title: t('Warnings'),
-                href: route('hrm.warnings.index'),
-                permission: 'manage-warnings',
-            },
-            {
-                title: t('Complaints'),
-                href: route('hrm.complaints.index'),
-                permission: 'manage-complaints',
-            },
-            {
-                title: t('Transfers'),
-                href: route('hrm.employee-transfers.index'),
-                permission: 'manage-employee-transfers',
+                title: t('Payroll'),
+                permission: 'manage-payrolls',
+                children: [
+                    {
+                        title: t('Payslip'),
+                        href: route('hrm.payrolls.index'),
+                        permission: 'manage-payrolls',
+                    },
+                    {
+                        title: t('Set Salary'),
+                        href: route('hrm.set-salary.index'),
+                        permission: 'manage-set-salary',
+                    },
+                ],
             },
             {
                 title: t('Documents'),
                 href: route('hrm.documents.index'),
                 permission: 'manage-hrm-documents',
-            },
-            {
-                title: t('Acknowledgments'),
-                href: route('hrm.acknowledgments.index'),
-                permission: 'manage-acknowledgments',
             },
             {
                 title: t('Announcements'),
@@ -133,15 +93,83 @@ export const hrmCompanyMenu = (t: (key: string) => string) => [
             },
             {
                 title: t('Events'),
-                href: route('hrm.events.index'),
+                href: route('hrm.events.calendar'),
                 permission: 'manage-events',
+            },
+            {
+                title: t('Recognition'),
+                permission: 'manage-awards',
+                children: [
+                    {
+                        title: t('Awards'),
+                        href: route('hrm.awards.index'),
+                        permission: 'manage-awards',
+                    },
+                    {
+                        title: t('Promotions'),
+                        href: route('hrm.promotions.index'),
+                        permission: 'manage-promotions',
+                    },
+                ],
+            },
+            {
+                title: t('Employee Issues'),
+                permission: 'manage-complaints',
+                children: [
+                    {
+                        title: t('Complaints'),
+                        href: route('hrm.complaints.index'),
+                        permission: 'manage-complaints',
+                    },
+                    {
+                        title: t('Warnings'),
+                        href: route('hrm.warnings.index'),
+                        permission: 'manage-warnings',
+                    },
+                ],
+            },
+            {
+                title: t('Career Changes'),
+                permission: 'manage-employee-transfers',
+                children: [
+                    {
+                        title: t('Transfers'),
+                        href: route('hrm.employee-transfers.index'),
+                        permission: 'manage-employee-transfers',
+                    },
+                    {
+                        title: t('Resignations'),
+                        href: route('hrm.resignations.index'),
+                        permission: 'manage-resignations',
+                    },
+                    {
+                        title: t('Terminations'),
+                        href: route('hrm.terminations.index'),
+                        permission: 'manage-terminations',
+                    },
+                ],
+            },
+            {
+                title: t('Policies'),
+                permission: 'manage-company-policies',
+                children: [
+                    {
+                        title: t('Company Policies'),
+                        href: route('hrm.company-policies.index'),
+                        permission: 'manage-company-policies',
+                    },
+                    {
+                        title: t('Acknowledgments'),
+                        href: route('hrm.acknowledgments.index'),
+                        permission: 'manage-acknowledgments',
+                    },
+                ],
             },
             {
                 title: t('System Setup'),
                 href: route('hrm.branches.index'),
                 permission: 'manage-branches',
             },
-
         ],
     },
 ];

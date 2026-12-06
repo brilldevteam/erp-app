@@ -36,8 +36,8 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string'],
         ];
 
-        // Add reCAPTCHA validation if enabled
-        if (admin_setting('recaptcha_enabled') === 'on') {
+        // Add reCAPTCHA validation if enabled and add-on is active
+        if (admin_setting('recaptcha_enabled') === 'on' && Module_is_active('GoogleCaptcha')) {
             $rules['recaptcha_token'] = ['required', 'recaptcha'];
         }
 
@@ -64,29 +64,89 @@ class LoginRequest extends FormRequest
      */
     public function authenticate(): void
     {
-        $this->ensureIsNotRateLimited();
+        $users = User::where('email', $this->email)->get();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+        $id = 0;
+        $matchedUser = null;
+
+        if ($users->count() > 0) {
+
+            foreach ($users as $user) {
+
+                if (password_verify($this->password, $user->password)) {
+                    if (
+                        (
+                            $user->is_enable_login != 1 ||
+                            $user->is_disable == 1
+                        )
+                        &&
+                        $user->type != "super admin"
+                    ) {
+                        throw ValidationException::withMessages([
+                            'email' => __("Your account is disabled from company"),
+                        ]);
+                    }
+
+                    $id = $user->id;
+                    $matchedUser = $user;
+
+                    break;
+                }
+            }
+
+            if ($id == 0) {
+                throw ValidationException::withMessages([
+                    'email' => __('These credentials do not match our records.'),
+                ]);
+            }
+
+        } else {
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => __("This email doesn't match"),
             ]);
         }
 
-        // Check if user account is disabled
-        $user = Auth::user();
-        if ($user && !$user->is_enable_login) {
-            Auth::logout();
+        if (!Auth::attempt([
+            'email' => $this->email,
+            'password' => $this->password,
+            'id' => $id,
+        ], $this->boolean('remember'))) {
+
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => __('Your account has been disabled. Please contact the administrator.'),
+                'email' => __('These credentials do not match our records.'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
     }
+
+    // {
+    //     $this->ensureIsNotRateLimited();
+
+    //     if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+    //         RateLimiter::hit($this->throttleKey());
+
+    //         throw ValidationException::withMessages([
+    //             'email' => trans('auth.failed'),
+    //         ]);
+    //     }
+
+    //     // Check if user account is disabled
+    //     $user = Auth::user();
+    //     if ($user && !$user->is_enable_login) {
+    //         Auth::logout();
+    //         RateLimiter::hit($this->throttleKey());
+
+    //         throw ValidationException::withMessages([
+    //             'email' => __('Your account has been disabled. Please contact the administrator.'),
+    //         ]);
+    //     }
+
+    //     RateLimiter::clear($this->throttleKey());
+    // }
 
     /**
      * Ensure the login request is not rate limited.

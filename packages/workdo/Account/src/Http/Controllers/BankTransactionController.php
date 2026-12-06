@@ -37,10 +37,29 @@ class BankTransactionController extends Controller
             $transactions = $query->paginate($request->get('per_page', 10));
             $bankAccounts = BankAccount::where('is_active', true)->where('created_by', creatorId())->get();
 
+            $accountStats = BankTransaction::where('created_by', creatorId())
+                ->where('reconciliation_status', 'unreconciled')
+                ->selectRaw('bank_account_id, transaction_type, SUM(amount) as total')
+                ->groupBy('bank_account_id', 'transaction_type')
+                ->with('bankAccount:id,account_name')
+                ->get()
+                ->groupBy('bank_account_id')
+                ->map(function ($rows) {
+                    $credit = $rows->firstWhere('transaction_type', 'credit');
+                    $debit  = $rows->firstWhere('transaction_type', 'debit');
+                    return [
+                        'account_name' => $rows->first()->bankAccount->account_name ?? '-',
+                        'credit'       => $credit ? (float) $credit->total : 0,
+                        'debit'        => $debit  ? (float) $debit->total  : 0,
+                    ];
+                })
+                ->values();
+
             return Inertia::render('Account/BankTransactions/Index', [
-                'transactions' => $transactions,
-                'bankAccounts' => $bankAccounts,
-                'filters' => $request->only(['bank_account_id', 'transaction_type', 'search'])
+                'transactions'  => $transactions,
+                'bankAccounts'  => $bankAccounts,
+                'accountStats'  => $accountStats,
+                'filters'       => $request->only(['bank_account_id', 'transaction_type', 'search'])
             ]);
         }
         else{

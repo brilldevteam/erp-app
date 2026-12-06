@@ -3,6 +3,7 @@
 namespace Workdo\Account\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Services\UserCreationService;
 
 class StoreCustomerRequest extends FormRequest
 {
@@ -13,12 +14,13 @@ class StoreCustomerRequest extends FormRequest
 
     public function rules()
     {
-        return [
+        $rules = [
             'user_id' => 'required|exists:users,id',
             'company_name' => 'required|string|max:255',
-            'contact_person_name' => 'required|string|max:255',
-            'contact_person_email' => 'required|email|max:255',
-            'contact_person_mobile' => 'nullable|string|max:255',
+            // Contact person: filled from the selected user, or the user fields in "New" mode
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'mobile_no' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
             'billing_address.name' => 'required|string|max:255',
@@ -38,5 +40,8 @@ class StoreCustomerRequest extends FormRequest
             'same_as_billing' => 'boolean',
             'notes' => 'nullable|string',
         ];
+
+        // "New User" option: the user is created from the user fields instead of selecting an existing one
+        return UserCreationService::withNewUserRules($rules, $this);
     }
 }

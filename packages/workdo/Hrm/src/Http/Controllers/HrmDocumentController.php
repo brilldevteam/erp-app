@@ -18,30 +18,73 @@ class HrmDocumentController extends Controller
 {
     public function index()
     {
-        if(Auth::user()->can('manage-hrm-documents')){
-            $documents = HrmDocument::with(['uploadedBy:id,name', 'approvedBy:id,name', 'documentCategory:id,document_type'])
+        if(Auth::user()->can('view-hrm-documents') || Auth::user()->can('manage-hrm-documents')){
+            $allDocuments = HrmDocument::with(['uploadedBy:id,name,avatar,email', 'approvedBy:id,name,avatar,email', 'documentCategory:id,id,document_type'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-hrm-documents')) {
                         $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-hrm-documents')) {
+                    } elseif(Auth::user()->can('manage-own-hrm-documents') || Auth::user()->can('view-hrm-documents')) {
                         $q->where('creator_id', Auth::id());
                     } else {
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('title'), function($q) {
-                    $q->where('title', 'like', '%' . request('title') . '%');
-                })
+                ->when(request('title'), fn($q) => $q->where('title', 'like', '%' . request('title') . '%'))
                 ->when(request('document_category_id') && request('document_category_id') !== '', fn($q) => $q->where('document_category_id', request('document_category_id')))
                 ->when(request('status') && request('status') !== '', fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+                ->when(request('employee_id') && request('employee_id') !== '', fn($q) => $q->where('uploaded_by', request('employee_id')))
+                ->latest()
+                ->get();
+
+            $documentCategories = DocumentCategory::where('status', 1)
+                ->where('created_by', creatorId())
+                ->get();
+
+            $users = User::where('created_by', creatorId())->get(['id', 'name']);
 
             return Inertia::render('Hrm/HrmDocuments/Index', [
-                'documents' => $documents,
-                'documentcategories' => DocumentCategory::where('status',1)->where('created_by', creatorId())->select('id', 'document_type')->get(),
-                'users' => User::where('created_by', creatorId())->select('id', 'name')->get(),
+                'documents' => [
+                    'data' => $allDocuments
+                ],
+                'documentcategories' => $documentCategories,
+                'users' => $users,
+            ]);
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function folderBrowser(DocumentCategory $documentCategory)
+    {
+        if(Auth::user()->can('view-hrm-documents') || Auth::user()->can('manage-hrm-documents')){
+            $documents = HrmDocument::with(['uploadedBy:id,name,avatar,email', 'approvedBy:id,name,avatar,email', 'documentCategory:id,id,document_type'])
+                ->where('document_category_id', $documentCategory->id)
+                ->where(function($q) {
+                    if(Auth::user()->can('manage-any-hrm-documents')) {
+                        $q->where('created_by', creatorId());
+                    } elseif(Auth::user()->can('manage-own-hrm-documents') || Auth::user()->can('view-hrm-documents')) {
+                        $q->where('creator_id', Auth::id());
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                })
+                ->latest()
+                ->get();
+
+            $documentCategories = DocumentCategory::where('status', 1)
+                ->where('created_by', creatorId())
+                ->get();
+
+            return Inertia::render('Hrm/HrmDocuments/FolderBrowser', [
+                'documentCategory' => [
+                    'id' => $documentCategory->id,
+                    'document_type' => $documentCategory->document_type
+                ],
+                'documents' => [
+                    'data' => $documents
+                ],
+                'documentcategories' => $documentCategories,
             ]);
         }
         else{
@@ -119,9 +162,10 @@ class HrmDocumentController extends Controller
     public function destroy(HrmDocument $hrmDocument)
     {
         if(Auth::user()->can('delete-hrm-documents')){
+            $categoryId = $hrmDocument->document_category_id;
             DestroyDocument::dispatch($hrmDocument);
             $hrmDocument->delete();
-            return redirect()->back()->with('success', __('The document has been deleted.'));
+            return redirect()->route('hrm.documents.folder-browser', $categoryId)->with('success', __('The document has been deleted.'));
         }
         else{
             return redirect()->route('hrm.documents.index')->with('error', __('Permission denied'));

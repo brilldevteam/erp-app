@@ -33,7 +33,7 @@ class DemoEmployeeSeeder extends Seeder
             return;
         }
 
-        $genders = ['Male', 'Female', 'Other'];
+        $genders = ['Male'];
 
         $employmentTypes = ['Full Time','Part Time','Temporary','Contract'];
         $relationships = ['Spouse', 'Parent', 'Sibling', 'Friend', 'Relative'];

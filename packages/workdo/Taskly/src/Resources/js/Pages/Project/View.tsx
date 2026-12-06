@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Head, usePage, useForm, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
-import { useDeleteHandler } from '@/hooks/useDeleteHandler';
+import { useFlashMessages } from '@/hooks/useFlashMessages'; 
 import { usePageButtons } from '@/hooks/usePageButtons';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
@@ -19,7 +18,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatCurrency, formatDate, downloadFile } from '@/utils/helpers';
 import { getImagePath } from '@/utils/helpers';
-import { Plus, Trash2, Edit, FolderKanban, Kanban, List, Bug, CheckSquare, Calendar, Activity, Image, File, FileText, Video, Music, Download, Eye } from "lucide-react";
+import { Plus, Trash2, Edit, FolderKanban, Kanban, List, Bug, CheckSquare, Calendar, Activity, Image, File, FileText, Video, Music, Download, Eye, BarChart3, ArrowLeft } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { DataTable } from "@/components/ui/data-table";
 import NoRecordsFound from '@/components/no-records-found';
@@ -27,8 +26,8 @@ import InputError from '@/components/ui/input-error';
 import { LineChart } from '@/components/charts/LineChart';
 
 import MediaPicker from "@/components/MediaPicker";
-import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
+import MilestoneView from './MilestoneView';
 
 
 
@@ -85,8 +84,9 @@ interface ShowProps {
 
 export default function Show() {
     const { t } = useTranslation();
+    const isRTL = typeof window !== 'undefined' && document.documentElement.dir === 'rtl';
     const { project, teamMembers, available_clients, projectStats, chartData, chartLines, activityLogs, projectFiles, auth } = usePage<ShowProps>().props;
-    const videoHubButtons = usePageButtons('projectShowButtons', { project });
+    const videoHubButtons = usePageButtons('videoHubBtn', { addonModule: 'Taskly', fallbackName: 'Taskly', itemId: project?.id, subModuleKeyword: '' });
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Projects', id: project.id });
     const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'Taskly', submodule: 'Projects', id: project.id });
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,12 +97,13 @@ export default function Show() {
     const [isImagesModalOpen, setIsImagesModalOpen] = useState(false);
     const [editingMilestone, setEditingMilestone] = useState<any>(null);
     const [projectEditData, setProjectEditData] = useState<any>(null);
-    const [loadingProjectData, setLoadingProjectData] = useState(false);
+
 
     const [deleteState, setDeleteState] = useState({ isOpen: false, userId: null as number | null, userName: '' });
     const [deleteClientState, setDeleteClientState] = useState({ isOpen: false, clientId: null as number | null, clientName: '' });
 
     const [milestoneDeleteState, setMilestoneDeleteState] = useState({ isOpen: false, milestoneId: null as number | null });
+    const [viewingMilestoneId, setViewingMilestoneId] = useState<number | null>(null);
 
     const customFields = useFormFields('getCustomFields', { ...project, module: 'Taskly', sub_module: 'Projects', id: project.id }, () => {}, {}, 'view', t);
 
@@ -112,6 +113,14 @@ export default function Show() {
 
     const closeMilestoneDeleteDialog = () => {
         setMilestoneDeleteState({ isOpen: false, milestoneId: null });
+    };
+
+    const openViewMilestone = (milestoneId: number) => {
+        setViewingMilestoneId(milestoneId);
+    };
+
+    const closeViewMilestone = () => {
+        setViewingMilestoneId(null);
     };
 
     const confirmMilestoneDelete = () => {
@@ -169,31 +178,21 @@ export default function Show() {
     const milestoneEditTitleAI = useFormFields('aiField', editMilestoneData, setEditMilestoneData, editMilestoneErrors, 'edit', 'title', 'Title', 'taskly', 'milestone');
     const milestoneEditSummaryAI = useFormFields('aiField', editMilestoneData, setEditMilestoneData, editMilestoneErrors, 'edit', 'summary', 'Summary', 'taskly', 'milestone');
 
-    const openEditProjectModal = async () => {
+    const openEditProjectModal = () => {
         if (!auth.user?.permissions?.includes('edit-project')) {
             return;
         }
 
-        setLoadingProjectData(true);
-        try {
-            const response = await axios.get(route('project.edit', project.id));
-            const projectData = response.data.project;
-
-            setProjectEditData(projectData);
-            setEditProjectData({
-                name: projectData.name || '',
-                description: projectData.description || '',
-                budget: projectData.budget || 0,
-                start_date: projectData.start_date || '',
-                end_date: projectData.end_date || '',
-                status: projectData.status || 'Ongoing',
-            });
-            setIsEditProjectModalOpen(true);
-        } catch (error) {
-            console.error('Failed to fetch project data:', error);
-        } finally {
-            setLoadingProjectData(false);
-        }
+        setProjectEditData(project);
+        setEditProjectData({
+            name: project.name || '',
+            description: project.description || '',
+            budget: (project as any).budget || 0,
+            start_date: (project as any).start_date || '',
+            end_date: (project as any).end_date || '',
+            status: (project as any).status || 'Ongoing',
+        });
+        setIsEditProjectModalOpen(true);
     };
 
     useFlashMessages();
@@ -301,6 +300,88 @@ export default function Show() {
         }
     };
 
+    const actionButtons = (
+        <>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.visit(route('project.index'))}
+            >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('Back')}</span>
+            </Button>
+            <TooltipProvider>
+                {videoHubButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+                {spreadsheetButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+                {businessProcessMappingButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm"  variant="outline" onClick={() => router.get(route('project.tasks.calendar', project.id))} className="flex-shrink-0">
+                                <Calendar className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Calendar View')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" variant="outline" onClick={() => router.get(route('project.gantt', project.id))} className="flex-shrink-0">
+                                <BarChart3 className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Gantt Chart')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={() => router.get(route('project.tasks.kanban', project.id))} className="flex-shrink-0">
+                                <Kanban className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Task Kanban')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-bug') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={() => router.get(route('project.bugs.kanban', project.id))} className="flex-shrink-0">
+                                <Bug className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Bug')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+            </TooltipProvider>
+        </>
+    );
+
     return (
         <AuthenticatedLayout
             breadcrumbs={[
@@ -310,102 +391,50 @@ export default function Show() {
             ]}
             pageTitle={project.name}
             pageActions={
-                <div className="flex gap-2">
-                    <TooltipProvider>
-                        {videoHubButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-                        {spreadsheetButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-                        {businessProcessMappingButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-
-
-                        {auth.user?.permissions?.includes('manage-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.tasks.kanban', project.id))}>
-                                        <Kanban className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Task Kanban')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-project-bug') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.bugs.kanban', project.id))}>
-                                        <Bug className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Bug')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.tasks.calendar', project.id))}>
-                                        <Calendar className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Calendar View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
+                <div className="hidden sm:flex gap-2 overflow-x-auto overflow-y-hidden pb-1 scrollbar-hide">
+                    {actionButtons}
                 </div>
             }
         >
             <Head title={project.name} />
 
+            <div className="flex sm:hidden flex-wrap gap-2 mb-4 w-full">
+                {actionButtons}
+            </div>
+
             {/* Project Summary */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <Card className="shadow-sm">
-                    <CardHeader className="p-6 border-b bg-gray-50/50">
+                    <CardHeader className="p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
                         <CardTitle className="text-lg flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <FolderKanban className="h-5 w-5 text-blue-600" />
                                 {t('Project Details')}
                             </div>
                             <TooltipProvider>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={openEditProjectModal}
-                                            disabled={loadingProjectData}
-                                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
-                                        >
-                                            <Edit className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Edit')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
+                                {auth.user?.permissions?.includes('edit-project') && (
+                                    <Tooltip delayDuration={0}>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={openEditProjectModal}
+                                                className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                                            >
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t('Edit')}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                             </TooltipProvider>
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="p-6">
                         <div className="space-y-4">
                             <div className="flex justify-between items-start">
-                                <span className="text-sm font-medium text-gray-600 min-w-0 flex-shrink-0">{t('Status')}</span>
+                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 min-w-0 flex-shrink-0">{t('Status')}</span>
                                 <span className={`text-sm px-2 py-1 rounded-full text-right ${
                                     project.status === 'Finished' ? 'bg-green-100 text-green-800' :
                                     project.status === 'Ongoing' ? 'bg-blue-100 text-blue-800' :
@@ -415,23 +444,23 @@ export default function Show() {
                                 </span>
                             </div>
                             <div className="flex justify-between items-start">
-                                <span className="text-sm font-medium text-gray-600 min-w-0 flex-shrink-0">{t('Start Date')}</span>
-                                <span className="text-sm text-gray-900 text-right">{project.start_date ? formatDate(project.start_date) : '-'}</span>
+                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 min-w-0 flex-shrink-0">{t('Start Date')}</span>
+                                <span className="text-sm text-gray-900 dark:text-gray-100 text-right">{project.start_date ? formatDate(project.start_date) : '-'}</span>
                             </div>
                             <div className="flex justify-between items-start">
-                                <span className="text-sm font-medium text-gray-600 min-w-0 flex-shrink-0">{t('End Date')}</span>
+                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 min-w-0 flex-shrink-0">{t('End Date')}</span>
                                 <span className={`text-sm text-right ${
-                                    project.end_date && new Date(project.end_date) < new Date() ? 'text-red-600' : 'text-gray-900'
+                                    project.end_date && new Date(project.end_date) < new Date() ? 'text-red-600' : 'text-gray-900 dark:text-gray-100'
                                 }`}>{project.end_date ? formatDate(project.end_date) : '-'}</span>
                             </div>
                             {/* Custom Fields */}
                             {customFields.length > 0 && (
-                                <div className="pt-4 border-t border-gray-100">
+                                                <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
                                     <div className="grid grid-cols-1 gap-4">
                                         {customFields.map((field, index) => (
                                             <div key={index} className="flex justify-between items-start">
-                                                <span className="text-sm font-medium text-gray-600 min-w-0 flex-shrink-0">{field.label}</span>
-                                                <span className="text-sm text-gray-900 text-right max-w-xs break-words">
+                                                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 min-w-0 flex-shrink-0">{field.label}</span>
+                                                <span className="text-sm text-gray-900 dark:text-gray-100 text-right max-w-xs break-words">
                                                     {field.component}
                                                 </span>
                                             </div>
@@ -440,9 +469,9 @@ export default function Show() {
                                 </div>
                             )}
                             {project.description && (
-                                <div className="pt-2 border-t border-gray-100">
-                                    <span className="text-sm font-medium text-gray-600 block mb-2">{t('Description')}</span>
-                                    <p className="text-sm text-gray-900 leading-relaxed">{project.description}</p>
+                                <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
+                                    <span className="text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2">{t('Description')}</span>
+                                    <p className="text-sm text-gray-900 dark:text-gray-100 leading-relaxed">{project.description}</p>
                                 </div>
                             )}
                         </div>
@@ -450,17 +479,16 @@ export default function Show() {
                 </Card>
 
                 <Card className="shadow-sm">
-                    <CardHeader className="p-6 border-b bg-gray-50/50">
+                    <CardHeader className="p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
                         <CardTitle className="text-lg flex items-center gap-2">
-                            <FolderKanban className="h-5 w-5 text-blue-600" />
                             {t('Project Overview')}
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="p-6">
                         <div className="grid grid-cols-2 gap-4">
-                            <div className={`text-center p-4 bg-blue-50 rounded-lg border border-blue-100 relative ${auth.user?.permissions?.includes('manage-project-task') ? 'cursor-pointer' : ''}`} onClick={() => auth.user?.permissions?.includes('manage-project-task') && router.get(route('project.tasks.index', { project_id: project.id }))}>
-                                <div className="text-2xl font-bold text-blue-600">{projectStats.taskCount}</div>
-                                <div className="text-sm font-medium text-gray-600">{t('Tasks')}</div>
+                            <div className={`text-center p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-100 dark:border-blue-800 relative ${auth.user?.permissions?.includes('manage-project-task') ? 'cursor-pointer' : ''}`} onClick={() => auth.user?.permissions?.includes('manage-project-task') && router.get(route('project.tasks.index', { project_id: project.id }))}>
+                                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{projectStats.taskCount}</div>
+                                <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Tasks')}</div>
                                 <TooltipProvider>
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger asChild>
@@ -474,9 +502,9 @@ export default function Show() {
                                     </Tooltip>
                                 </TooltipProvider>
                             </div>
-                            <div className={`text-center p-4 bg-red-50 rounded-lg border border-red-100 relative ${auth.user?.permissions?.includes('manage-project-bug') ? 'cursor-pointer' : ''}`} onClick={() => auth.user?.permissions?.includes('manage-project-bug') && router.get(route('project.bugs.index', { project_id: project.id }))}>
-                                <div className="text-2xl font-bold text-red-600">{projectStats.bugCount}</div>
-                                <div className="text-sm font-medium text-gray-600">{t('Bug')}</div>
+                            <div className={`text-center p-4 bg-red-50 dark:bg-red-900/30 rounded-lg border border-red-100 dark:border-red-800 relative ${auth.user?.permissions?.includes('manage-project-bug') ? 'cursor-pointer' : ''}`} onClick={() => auth.user?.permissions?.includes('manage-project-bug') && router.get(route('project.bugs.index', { project_id: project.id }))}>
+                                <div className="text-2xl font-bold text-red-600 dark:text-red-400">{projectStats.bugCount}</div>
+                                <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Bug')}</div>
                                 <TooltipProvider>
                                     <Tooltip delayDuration={0}>
                                         <TooltipTrigger asChild>
@@ -490,13 +518,13 @@ export default function Show() {
                                     </Tooltip>
                                 </TooltipProvider>
                             </div>
-                            <div className="text-center p-4 bg-green-50 rounded-lg border border-green-100">
-                                <div className="text-2xl font-bold text-green-600">{Math.round(projectStats.daysLeft)}</div>
-                                <div className="text-sm font-medium text-gray-600">{t('Days Left')}</div>
+                            <div className="text-center p-4 bg-green-50 dark:bg-green-900/30 rounded-lg border border-green-100 dark:border-green-800">
+                                <div className="text-2xl font-bold text-green-600 dark:text-green-400">{Math.round(projectStats.daysLeft)}</div>
+                                <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Days Left')}</div>
                             </div>
-                            <div className="text-center p-4 bg-yellow-50 rounded-lg border border-yellow-100">
-                                <div className="text-2xl font-bold text-yellow-600">{formatCurrency(projectStats.budget)}</div>
-                                <div className="text-sm font-medium text-gray-600">{t('Budget')}</div>
+                            <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-900/30 rounded-lg border border-yellow-100 dark:border-yellow-800">
+                                <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{formatCurrency(projectStats.budget)}</div>
+                                <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Budget')}</div>
                             </div>
                         </div>
                     </CardContent>
@@ -507,7 +535,10 @@ export default function Show() {
 
             <div className="grid grid-cols-1 md:grid-cols-9 gap-6">
                 <Card className="md:col-span-3">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader 
+                        className="flex flex-row items-center justify-between"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Team Members')}</CardTitle>
                         {auth.user?.permissions?.includes('invite-project-member') && (
                         <TooltipProvider>
@@ -527,7 +558,7 @@ export default function Show() {
                     <CardContent>
                         <div className="space-y-2 max-h-48 overflow-y-auto">
                             {project.team_members.map((member) => (
-                                <div key={member.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <div key={member.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
                                     <span className="text-sm">{member.name}</span>
                                     {auth.user?.permissions?.includes('delete-project-member') && (
                                         <TooltipProvider>
@@ -558,7 +589,10 @@ export default function Show() {
                 </Card>
 
                 <Card className="md:col-span-3">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader 
+                        className="flex flex-row items-center justify-between"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Clients')}</CardTitle>
                         {auth.user?.permissions?.includes('invite-project-client') && (
                         <TooltipProvider>
@@ -578,7 +612,7 @@ export default function Show() {
                     <CardContent>
                         <div className="space-y-2 max-h-48 overflow-y-auto">
                             {project.clients?.map((client) => (
-                                <div key={client.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <div key={client.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
                                     <span className="text-sm">{client.name}</span>
                                     {auth.user?.permissions?.includes('delete-project-client') && (
                                         <TooltipProvider>
@@ -628,7 +662,10 @@ export default function Show() {
 
             {(auth.user?.permissions?.includes('manage-project-milestone')) && (
                 <Card className="mt-6 shadow-sm">
-                    <CardHeader className="flex flex-row items-center justify-between p-6 border-b bg-gray-50/50">
+                    <CardHeader 
+                        className="flex flex-row items-center justify-between p-6 border-b bg-gray-50/50"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Milestones')}</CardTitle>
                         {auth.user?.permissions?.includes('create-project-milestone') && (
                             <TooltipProvider>
@@ -714,6 +751,18 @@ export default function Show() {
                                             header: t('Action'),
                                             render: (_: any, milestone: any) => (
                                                 <div className="flex gap-1">
+                                                    {auth.user?.permissions?.includes('manage-project-milestone') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openViewMilestone(milestone.id)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                    <Eye className="h-4 w-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t('View')}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
                                                     {auth.user?.permissions?.includes('edit-project-milestone') && (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
@@ -767,9 +816,8 @@ export default function Show() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
                 <div className="lg:col-span-2">
                     <Card className="shadow-sm h-full flex flex-col">
-                        <CardHeader className="p-6 border-b bg-gray-50/50">
+                        <CardHeader className="p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
                             <CardTitle className="text-lg flex items-center gap-2">
-                                <Activity className="h-5 w-5 text-green-600" />
                                 {t('Recent Activity')}
                             </CardTitle>
                         </CardHeader>
@@ -779,13 +827,13 @@ export default function Show() {
                                     <div className="grid grid-cols-2 gap-4">
                                         {activityLogs.map((log) => {
                                             return (
-                                                <div key={log.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                                                    <div className="flex-shrink-0 w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
-                                                        <Activity className="h-3 w-3 text-green-600" />
+                                                <div key={log.id} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                                                    <div className="flex-shrink-0 w-6 h-6 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center">
+                                                        <Activity className="h-3 w-3 text-green-600 dark:text-green-400" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="text-xs font-medium text-gray-900 line-clamp-2" dangerouslySetInnerHTML={{ __html: log.remark }} />
-                                                        <p className="text-xs text-gray-500 mt-1">
+                                                        <div className="text-xs font-medium text-gray-900 dark:text-gray-100 line-clamp-2" dangerouslySetInnerHTML={{ __html: log.remark }} />
+                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                                             {formatDate(log.created_at)}
                                                         </p>
                                                     </div>
@@ -806,8 +854,8 @@ export default function Show() {
 
                 {/* Project Files */}
                 <div className="lg:col-span-1">
-                    <div className="bg-white border rounded-lg p-6 shadow-sm h-full flex flex-col">
-                        <h4 className="text-lg font-semibold text-gray-800 mb-4">{t('Files')}</h4>
+                    <div className="bg-white dark:bg-gray-900 border dark:border-gray-700 rounded-lg p-6 shadow-sm h-full flex flex-col">
+                        <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">{t('Files')}</h4>
                         <div className="mb-4">
                             <MediaPicker
                                 value={imagesData.images}
@@ -854,7 +902,7 @@ export default function Show() {
 
                                     let imageUrl = getImagePath(file.file_path);
                                     return (
-                                        <div key={file.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors group">
+                                        <div key={file.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group">
                                             <div className="flex-shrink-0">
                                                 {isImage(file.file_path) ? (
                                                     <img
@@ -863,16 +911,16 @@ export default function Show() {
                                                         className="w-10 h-10 object-cover rounded border"
                                                     />
                                                 ) : (
-                                                    <div className="w-10 h-10 bg-white rounded border flex items-center justify-center">
+                                                    <div className="w-10 h-10 bg-white dark:bg-gray-700 rounded border dark:border-gray-600 flex items-center justify-center">
                                                         {getFileIcon(file.file_name)}
                                                     </div>
                                                 )}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-gray-900 truncate" title={file.file_name}>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title={file.file_name}>
                                                     {file.file_name}
                                                 </p>
-                                                <p className="text-xs text-gray-500">
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">
                                                     {file.file_name.split('.').pop()?.toUpperCase()} file
                                                 </p>
                                             </div>
@@ -1333,6 +1381,15 @@ export default function Show() {
             </Dialog>
 
 
+
+            <Dialog open={viewingMilestoneId !== null} onOpenChange={(open) => !open && closeViewMilestone()}>
+                {viewingMilestoneId !== null && (
+                    <MilestoneView
+                        milestone={{ id: viewingMilestoneId }}
+                        onClose={closeViewMilestone}
+                    />
+                )}
+            </Dialog>
 
         </AuthenticatedLayout>
     );

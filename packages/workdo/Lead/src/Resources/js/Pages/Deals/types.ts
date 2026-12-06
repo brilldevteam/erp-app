@@ -101,6 +101,7 @@ export interface DealFilters {
     notes: string;
     pipeline_id: string;
     stage_id: string;
+    label_id: string;
     status: string;
     is_active: string;
     user_id: string;
@@ -111,6 +112,7 @@ export type DealModalState = ModalState<Deal>;
 
 export interface DealsIndexProps {
     deals: PaginatedDeals;
+    allDeals: Deal[];
     auth: AuthContext;
     pipelines: any[];
     stages: any[];
@@ -118,7 +120,9 @@ export interface DealsIndexProps {
     users: any[];
     sources: any[];
     products: any[];
+    labels: any[];
     permissions: any[];
+    currentPipelineId?: number | null;
     [key: string]: unknown;
 }
 

@@ -34,6 +34,9 @@ export const RadialChart: React.FC<RadialChartProps> = ({
   shape = 'round',
   stacked = false
 }) => {
+  const isDark = typeof window !== 'undefined' && (document.documentElement.classList.contains('dark') || document.body.classList.contains('dark'));
+  const isRTL = typeof window !== 'undefined' && (document.documentElement.dir === 'rtl' || document.body.classList.contains('rtl'));
+
   const processedData = data.map((item, index) => ({
     ...item,
     fill: colors[index % colors.length]
@@ -59,10 +62,22 @@ export const RadialChart: React.FC<RadialChartProps> = ({
             <Cell key={`cell-${index}`} fill={entry.fill} />
           ))}
         </RadialBar>
-        {showTooltip && <Tooltip />}
-        {showLegend && <Legend />}
+        {showTooltip && (
+          <Tooltip 
+            contentStyle={{ 
+              backgroundColor: isDark ? '#1e293b' : '#ffffff', 
+              border: `1px solid ${isDark ? '#475569' : '#e5e7eb'}`, 
+              borderRadius: '0.5rem',
+              color: isDark ? '#f1f5f9' : '#111827',
+              boxShadow: isDark ? '0 10px 15px -3px rgba(0, 0, 0, 0.3)' : '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+              direction: isRTL ? 'rtl' : 'ltr'
+            }}
+            labelStyle={{ color: isDark ? '#cbd5e1' : '#6b7280', textAlign: isRTL ? 'right' : 'left' }}
+          />
+        )}
+        {showLegend && <Legend wrapperStyle={{ color: isDark ? '#cbd5e1' : '#374151', direction: isRTL ? 'rtl' : 'ltr' }} />}
         {centerText && (
-          <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-xs font-medium fill-gray-700">
+          <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className={`text-xs font-medium ${isDark ? 'fill-gray-300' : 'fill-gray-700'}`}>
             {centerText}
           </text>
         )}

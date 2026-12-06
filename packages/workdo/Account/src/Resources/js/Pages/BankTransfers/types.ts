@@ -9,8 +9,8 @@ export interface BankTransfer {
     id: number;
     transfer_number: string;
     transfer_date: string;
-    transfer_amount: number;
-    transfer_charges: number;
+    transfer_amount: number | string;
+    transfer_charges: number | string;
     reference_number: string;
     description: string;
     status: 'pending' | 'completed' | 'failed';

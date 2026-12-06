@@ -72,14 +72,14 @@ export default function EditLead({ lead, sources: propSources, products: propPro
     };
 
     return (
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{t('Edit Lead')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                             <Label htmlFor="name">{t('Name')}</Label>
                             <Input
                                 id="name"
@@ -91,7 +91,11 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                             />
                             <InputError message={errors.name} />
                         </div>
-                        {nameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        {nameAI.length > 0 && (
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                                {nameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                            </div>
+                        )}
                     </div>
 
                     <div>
@@ -107,9 +111,9 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                             <Label htmlFor="subject" required>{t('Subject')}</Label>
                             <Input
                                 id="subject"
@@ -121,7 +125,11 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                             />
                             <InputError message={errors.subject} />
                         </div>
-                        {subjectAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        {subjectAI.length > 0 && (
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                                {subjectAI.map(field => <div key={field.id}>{field.component}</div>)}
+                            </div>
+                        )}
                     </div>
 
                     <div>
@@ -142,7 +150,7 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <PhoneInputComponent
                             label={t('Phone No')}
@@ -163,7 +171,7 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="pipeline_id">{t('Pipeline')}</Label>
                         <Select value={data.pipeline_id?.toString() || ''} onValueChange={(value) => setData('pipeline_id', value)}>
@@ -199,7 +207,7 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="sources">{t('Sources')}</Label>
                         <MultiSelectEnhanced
@@ -211,6 +219,7 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                             onValueChange={(values) => setData('sources', values)}
                             placeholder={t('Select Sources')}
                             searchable={true}
+                            className="min-h-[2.5rem] h-auto py-1.5"
                         />
                         <InputError message={errors.sources} />
                     </div>
@@ -226,13 +235,14 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                             onValueChange={(values) => setData('products', values)}
                             placeholder={t('Select Products')}
                             searchable={true}
+                            className="min-h-[2.5rem] h-auto py-1.5"
                         />
                         <InputError message={errors.products} />
                     </div>
                 </div>
 
                 <div>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <Label htmlFor="notes">{t('Notes')}</Label>
                         <div className="flex gap-2">
                             {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
@@ -259,7 +269,7 @@ export default function EditLead({ lead, sources: propSources, products: propPro
                     </div>
                 )}
 
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
                         {t('Cancel')}
                     </Button>

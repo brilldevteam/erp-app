@@ -89,7 +89,7 @@ export default function Index({ pages }: IndexProps) {
             key: 'slug',
             header: t('URL Slug'),
             render: (value: string) => (
-                <span className="text-sm text-gray-600">/{value}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-300">/{value}</span>
             )
         },
         {
@@ -202,7 +202,7 @@ export default function Index({ pages }: IndexProps) {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:border-border dark:bg-muted/20">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -223,7 +223,7 @@ export default function Index({ pages }: IndexProps) {
 
                 {/* Table Content */}
                 <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-900 max-h-[70vh] rounded-none w-full">
                         <div className="min-w-[800px]">
                             <DataTable
                                 data={pages.data}
@@ -251,7 +251,7 @@ export default function Index({ pages }: IndexProps) {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:border-border dark:bg-muted/10">
                     <Pagination
                         data={pages}
                         routeName="custom-pages.index"

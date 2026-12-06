@@ -99,14 +99,14 @@ export default function CacheSettings({ cacheSize = '0.00', auth }: CacheSetting
               </div>
             </div>
             {canEdit && (
-              <div className="flex gap-2 order-2 rtl:order-1">
+              <div className="flex gap-2 order-2 rtl:order-1 flex-row-reverse rtl:flex-row">
                 <Button
                   onClick={handleClearCache}
                   disabled={isClearing}
                   variant="destructive"
                   size="sm"
                 >
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2 className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2" />
                   {isClearing ? t("Clearing...") : t("Clear Cache")}
                 </Button>
                  <Button
@@ -115,7 +115,7 @@ export default function CacheSettings({ cacheSize = '0.00', auth }: CacheSetting
                   variant="default"
                   size="sm"
                 >
-                  <Zap className="h-4 w-4 mr-2" />
+                  <Zap className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2" />
                   {isOptimizing ? t("Optimizing...") : t("Optimize Site")}
                 </Button>
               </div>

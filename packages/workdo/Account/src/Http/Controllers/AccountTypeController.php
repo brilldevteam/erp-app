@@ -99,7 +99,7 @@ class AccountTypeController extends Controller
 
             $accounttype->delete();
 
-            return redirect()->back()->with('success', __('The accounttype has been deleted.'));
+            return redirect()->back()->with('success', __('The account type has been deleted.'));
         } else {
             return redirect()->route('account.account-types.index')->with('error', __('Permission denied'));
         }

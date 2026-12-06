@@ -39,6 +39,7 @@ export default function Edit({ onSuccess, task, project, milestones, teamMembers
         duration: '',
         description: '',
         stage_id: undefined as number | undefined,
+        milestone_id: undefined as number | undefined,
     });
     const [taskLoaded, setTaskLoaded] = useState(false);
 
@@ -68,6 +69,7 @@ export default function Edit({ onSuccess, task, project, milestones, teamMembers
                     duration: fetchedTask.duration || '',
                     description: fetchedTask.description || '',
                     stage_id: fetchedTask.stage_id || (taskStages.length > 0 ? taskStages[0].id : undefined),
+                    milestone_id: fetchedTask.milestone_id || undefined,
                 });
                 setTaskLoaded(true);
             } catch (error) {
@@ -130,6 +132,22 @@ export default function Edit({ onSuccess, task, project, milestones, teamMembers
                         className="bg-gray-50"
                         required
                     />
+                </div>
+
+                <div>
+                    <Label htmlFor="milestone_id">{t('Milestone')}</Label>
+                    <Select value={data.milestone_id?.toString() || ''} onValueChange={(value) => updateData('milestone_id', value ? parseInt(value) : undefined)}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={t('Select milestone')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {milestones.map((milestone) => (
+                                <SelectItem key={milestone.id} value={milestone.id.toString()}>
+                                    {milestone.title}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 <div>

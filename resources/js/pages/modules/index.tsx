@@ -55,6 +55,7 @@ export default function Index() {
     const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
     const isScrollingTo = useRef(false);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const pendingCategoryRef = useRef<string | null>(null);
 
     useFlashMessages();
 
@@ -76,11 +77,11 @@ export default function Index() {
         if (isScrollingTo.current) return;
         const container = scrollContainerRef.current?.querySelector<HTMLDivElement>('[data-radix-scroll-area-viewport]');
         if (!container) return;
-        const scrollTop = container.scrollTop + container.clientHeight * 0.3;
+        const threshold = container.getBoundingClientRect().top + container.clientHeight * 0.3;
         let current = addOns[0]?.name ?? '';
         for (const category of addOns) {
             const el = sectionRefs.current[category.name];
-            if (el && el.offsetTop <= scrollTop) {
+            if (el && el.getBoundingClientRect().top <= threshold) {
                 current = category.name;
             }
         }
@@ -93,13 +94,20 @@ export default function Index() {
         container.addEventListener('scroll', updateActive, { passive: true });
         updateActive();
         return () => container.removeEventListener('scroll', updateActive);
-    }, [updateActive]);
+    }, [updateActive, exploreSearch]);
 
     useEffect(() => {
         if (!sidebarRef.current) return;
         const activeBtn = sidebarRef.current.querySelector<HTMLElement>('[data-active="true"]');
         if (activeBtn) {
-            activeBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            const sidebar = sidebarRef.current;
+            const buttonRect = activeBtn.getBoundingClientRect();
+            const sidebarRect = sidebar.getBoundingClientRect();
+            sidebar.scrollBy({
+                top: buttonRect.top - sidebarRect.top - (sidebar.clientHeight - buttonRect.height) / 2,
+                left: buttonRect.left - sidebarRect.left - (sidebar.clientWidth - buttonRect.width) / 2,
+                behavior: 'smooth',
+            });
         }
     }, [activeCategory]);
 
@@ -109,9 +117,16 @@ export default function Index() {
         if (!el || !container) return;
         isScrollingTo.current = true;
         setActiveCategory(name);
-        container.scrollTo({ top: el.offsetTop - 16, behavior: 'smooth' });
+        container.scrollTo({ top: container.scrollTop + el.getBoundingClientRect().top - container.getBoundingClientRect().top - 16, behavior: 'smooth' });
         setTimeout(() => { isScrollingTo.current = false; }, 800);
     };
+
+    useEffect(() => {
+        if (!exploreSearch && pendingCategoryRef.current) {
+            scrollToCategory(pendingCategoryRef.current);
+            pendingCategoryRef.current = null;
+        }
+    }, [exploreSearch]);
 
     const displayCategories = filteredAddOns ?? addOns;
 
@@ -150,8 +165,8 @@ export default function Index() {
             <Head title={t('Add-ons')} />
 
             <Card>
-                <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between mb-3">
+                <CardHeader className="pb-3 max-xl:p-4 max-xl:pb-3">
+                    <div className="flex items-center justify-between mb-3 max-xl:flex-wrap max-xl:gap-3">
                         <h3 className="font-semibold text-lg">{t('Installed Add-ons')}</h3>
                         {systemVersion && (
                             <div className="flex items-center gap-2 px-3 py-1.5  rounded-lg border border-primary/20">
@@ -170,11 +185,11 @@ export default function Index() {
                     />
                 </CardHeader>
 
-                <CardContent>
+                <CardContent className="max-xl:p-4 max-xl:pt-0">
                     {filteredModules.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
                             {filteredModules.map((module) => (
-                                <Card key={module.name} className="relative hover:shadow-lg transition-all duration-200 border border-gray-200 flex flex-col">
+                                <Card key={module.name} className="relative hover:shadow-lg transition-all duration-200 border border-gray-200 dark:border-gray-700 flex flex-col">
                                     <div className="p-4 flex-1 flex flex-col">
                                         <div className="flex items-start justify-between mb-3">
                                             <div className="flex items-center gap-3">
@@ -261,18 +276,19 @@ export default function Index() {
 
             {addOns.length > 0 && (
                 <Card className="mt-6">
-                    <CardHeader>
+                    <CardHeader className="max-xl:p-4">
                         <h3 className="font-semibold text-lg">{t('Explore Add-ons')}</h3>
                     </CardHeader>
-                    <CardContent>                        
-                        <div className="flex gap-4">
-                            <div className="w-60 shrink-0">
-                                <Card className="sticky top-4 border border-gray-100 shadow-sm">
+                    <CardContent className="max-xl:p-4 max-xl:pt-0">
+                        <div className="flex gap-4 max-xl:min-w-0 max-xl:flex-col">
+                            <div className="w-60 shrink-0 max-xl:w-full max-xl:min-w-0">
+                                <Card className="sticky top-4 border border-gray-100 shadow-sm max-xl:static">
                                     <div className="px-3 pt-3 pb-2 border-b border-gray-100">
                                         <div className="relative">
                                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                                             <input
                                                 type="text"
+                                                aria-label={t('Search add-ons...')}
                                                 value={exploreSearch}
                                                 onChange={e => setExploreSearch(e.target.value)}
                                                 placeholder={t('Search add-ons...')}
@@ -280,15 +296,24 @@ export default function Index() {
                                             />
                                         </div>
                                     </div>
-                                    <CardContent className="p-2 max-h-[70vh] overflow-y-auto" ref={sidebarRef}>
-                                        <ul className="space-y-0.5">
+                                    <CardContent className="p-2 max-h-[70vh] overflow-y-auto max-xl:max-h-none max-xl:overflow-x-auto" ref={sidebarRef}>
+                                        <ul className="space-y-0.5 max-xl:flex max-xl:w-max max-xl:gap-1 max-xl:space-y-0">
                                             {addOns.map(category => {
                                                 const isActive = activeCategory === category.name && !exploreSearch;
                                                 return (
-                                                    <li key={category.name}>
+                                                    <li key={category.name} className="max-xl:shrink-0">
                                                         <button
+                                                            type="button"
                                                             data-active={isActive}
-                                                            onClick={() => { setExploreSearch(''); scrollToCategory(category.name); }}
+                                                            aria-pressed={isActive}
+                                                            onClick={() => {
+                                                                if (exploreSearch) {
+                                                                    pendingCategoryRef.current = category.name;
+                                                                    setExploreSearch('');
+                                                                } else {
+                                                                    scrollToCategory(category.name);
+                                                                }
+                                                            }}
                                                             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm text-left transition-all duration-150 ${
                                                                 isActive
                                                                     ? 'bg-primary text-primary-foreground shadow-sm'
@@ -313,13 +338,13 @@ export default function Index() {
                                 </Card>
                             </div>
 
-                            <ScrollArea className="flex-1 min-w-0 h-[calc(100vh-280px)]" ref={scrollContainerRef}>
-                                <div className="space-y-8 pr-4">
+                            <ScrollArea className="flex-1 min-w-0 h-[calc(100vh-280px)] max-xl:h-[60vh] max-xl:min-h-[320px] max-xl:w-full max-xl:flex-none" ref={scrollContainerRef}>
+                                <div className="space-y-8 pr-4 max-xl:space-y-6 max-xl:pr-3 max-xl:pb-4">
                                     {exploreSearch && filteredAddOns?.length === 0 && (
                                         <div className="flex flex-col items-center justify-center py-16 text-center">
                                             <Search className="h-10 w-10 text-gray-300 mb-3" />
                                             <p className="font-medium text-gray-500">{t('No add-ons match')} "{exploreSearch}"</p>
-                                            <div className="flex items-center gap-2 mt-3">
+                                            <div className="flex items-center gap-2 mt-3 max-sm:flex-wrap max-sm:justify-center">
                                                 <button
                                                     onClick={() => setExploreSearch('')}
                                                     className="inline-flex items-center gap-1.5 text-sm font-semibold border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors"
@@ -356,7 +381,7 @@ export default function Index() {
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))] xl:grid-cols-5 2xl:grid-cols-6 gap-3">
                                                 {category.add_ons.map(addon => (
                                                     <a
                                                         key={addon.name}
@@ -367,7 +392,7 @@ export default function Index() {
                                                     >
                                                         <Card className="h-full border border-gray-300 hover:border-primary transition-colors duration-200 overflow-hidden">
                                                             <div className="h-0.5 w-full bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-                                                            <div className="p-4 flex flex-col items-center text-center gap-2.5">
+                                                            <div className="p-4 flex flex-col items-center text-center gap-2.5 max-sm:p-3">
                                                                 {addon.image ? (
                                                                     <img
                                                                         src={addon.image}
@@ -396,7 +421,7 @@ export default function Index() {
                                     ))}
 
                                     {!exploreSearch && (
-                                        <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-5 flex items-center justify-between gap-4">
+                                        <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-5 flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-start max-sm:p-4">
                                             <div>
                                                 <p className="font-semibold text-gray-800 text-sm">{t("Can't find what you need?")}</p>
                                                 <p className="text-xs text-gray-500 mt-0.5">{t('Browse our full marketplace with 300+ add-ons across all categories.')}</p>

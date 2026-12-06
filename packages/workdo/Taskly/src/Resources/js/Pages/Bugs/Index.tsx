@@ -1,51 +1,53 @@
-import { useState } from 'react';
-import React from 'react';
+import { useState } from 'react'; 
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
-
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
-import { Plus, Package, Edit, Trash2, Eye, Kanban, User } from "lucide-react";
-import { getImagePath, formatDate } from '@/utils/helpers';
+import { Plus, Package, Edit, Trash2, Eye, Kanban, User, ArrowLeft } from "lucide-react";
+import { getImagePath } from '@/utils/helpers';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { FilterButton } from '@/components/ui/filter-button';
-import { DatePicker } from '@/components/ui/date-picker';
+import { FilterButton } from '@/components/ui/filter-button'; 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Create from './Create';
 import NoRecordsFound from '@/components/no-records-found';
-import { ProjectBug, ProjectBugsIndexProps, ProjectBugFilters, ProjectBugModalState } from './types';
+import { ProjectBug, ProjectBugsIndexProps, ProjectBugModalState } from './types';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { toast } from 'sonner';
-import axios from 'axios';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import axios from 'axios'; 
 import EditBug from './Edit';
 import ViewBug from './View';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
+interface BugFilters {
+    title: string;
+    priority: string;
+    stage_id: string;
+}
+
 export default function Index() {
     const { t } = useTranslation();
-    const { bugs, project, teamMembers, bugStages, auth } = usePage<ProjectBugsIndexProps>().props;
+    const { bugs, project, teamMembers, bugStages, auth, filters: initialFilters } = usePage<ProjectBugsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
-    const [filters, setFilters] = useState<ProjectBugFilters>({
-        title: urlParams.get('title') || '',
-        priority: urlParams.get('priority') || '',
-        date_range: urlParams.get('date_range') || '',
-        user_id: urlParams.get('user_id') || ''
+    const [filters, setFilters] = useState<BugFilters>({
+        title: initialFilters?.title || '',
+        priority: initialFilters?.priority || '',
+        stage_id: initialFilters?.stage_id || ''
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
+    const [sortField, setSortField] = useState(urlParams.get('sort') || 'created_at');
+    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'desc');
     const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [showFilters, setShowFilters] = useState(false);
     const [modalState, setModalState] = useState<ProjectBugModalState>({
         isOpen: false,
         mode: '',
@@ -57,8 +59,12 @@ export default function Index() {
     const openDeleteDialog = (bugId: number) => {
         setDeleteState({ isOpen: true, bugId });
     };
+
     const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Bug', settingKey: 'GoogleDrive Bug' });
     const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Bug', settingKey: 'OneDrive Bug' });
+    const dropboxBtn = usePageButtons('dropboxBtn', { module: 'Bug', settingKey: 'Dropbox Bug' });
+    const boxBtn = usePageButtons('boxBtn', { module: 'Bug', settingKey: 'Box Bug' });
+
     const closeDeleteDialog = () => {
         setDeleteState({ isOpen: false, bugId: null });
     };
@@ -67,18 +73,16 @@ export default function Index() {
         if (deleteState.bugId) {
             try {
                 await axios.delete(route('project.bugs.destroy', deleteState.bugId));
-                router.reload();
                 closeDeleteDialog();
+                toast.success(t('The bug has been deleted successfully.'));
+                router.reload();
             } catch (error) {
-                toast.error(t('Failed to delete bug.'));
+                toast.error(t('Failed to delete bug'));
             }
         }
     };
-    const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
-    const dropboxBtn = usePageButtons('dropboxBtn', { module: 'Bug', settingKey: 'Dropbox Bug' });
-    const boxBtn = usePageButtons('boxBtn', { module: 'Bug', settingKey: 'Box Bug' });
 
 
     // Helper function for rendering assigned users
@@ -166,7 +170,7 @@ export default function Index() {
     };
 
     const clearFilters = () => {
-        setFilters({ title: '', priority: '', date_range: '', user_id: '' });
+        setFilters({ title: '', priority: '', stage_id: '' });
         const params = {per_page: perPage, view: viewMode};
         if (project) params.project_id = project.id;
         router.get(route('project.bugs.index'), params);
@@ -340,6 +344,16 @@ export default function Index() {
             pageTitle={pageTitle}
             pageActions={
                 <div className="flex gap-2">
+                    {project && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.visit(route('project.show', project.id))}
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            {t('Back')}
+                        </Button>
+                    )}
                     {googleDriveButtons.map((button) => (
                         <div key={button.id}>{button.component}</div>
                     ))}
@@ -356,7 +370,7 @@ export default function Index() {
                         {project && auth.user?.permissions?.includes('manage-project-bug') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button size="sm"
+                                    <Button size="sm" variant="outline"
                                         onClick={() => router.get(route('project.bugs.kanban', project.id))}
                                     >
                                         <Kanban className="h-4 w-4" />
@@ -386,47 +400,51 @@ export default function Index() {
             <Head title={t('Bug')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({...filters, title: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search bug...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="project.bugs.index"
-                                filters={{...filters, per_page: perPage, ...(project && {project_id: project.id})}}
-                            />
-                            <PerPageSelector
-                                routeName="project.bugs.index"
-                                filters={{...filters, view: viewMode, ...(project && {project_id: project.id})}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.title}
+                                    onChange={(value) => setFilters({...filters, title: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search bug...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.priority, filters.date_range, filters.user_id].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="project.bugs.index"
+                                    filters={{...filters, per_page: perPage, ...(project && {project_id: project.id})}}
+                                />
+                                <PerPageSelector
+                                    routeName="project.bugs.index"
+                                    filters={{...filters, view: viewMode, ...(project && {project_id: project.id})}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.priority, filters.stage_id].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Priority')}</label>
                                 <Select value={filters.priority} onValueChange={(value) => setFilters({...filters, priority: value})}>
@@ -441,36 +459,23 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
-                                <DatePicker
-                                    value={filters.date_range}
-                                    onChange={(value) => setFilters({...filters, date_range: value})}
-                                    placeholder={t('Select date range')}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
-                                <Select value={filters.user_id} onValueChange={(value) => setFilters({...filters, user_id: value})}>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Stage')}</label>
+                                <Select value={filters.stage_id} onValueChange={(value) => setFilters({...filters, stage_id: value})}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by user')} />
+                                        <SelectValue placeholder={t('Filter by stage')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {(() => {
-                                            const usersWithBugs = teamMembers.filter(user =>
-                                                bugs.data.some(bug =>
-                                                    bug.assignedUsers?.some(assignedUser => assignedUser.id === user.id)
-                                                )
-                                            );
-                                            return usersWithBugs.map((user) => (
-                                                <SelectItem key={user.id} value={user.id.toString()}>{user.name}</SelectItem>
-                                            ));
-                                        })()}
+                                        {bugStages.map((stage) => (
+                                            <SelectItem key={stage.id} value={stage.id.toString()}>
+                                                {t(stage.name)}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -492,7 +497,7 @@ export default function Index() {
                                             icon={Package}
                                             title={t('No bug found')}
                                             description={t('Get started by creating your first bug.')}
-                                            hasFilters={!!(filters.title || filters.priority || filters.date_range || filters.user_id)}
+                                            hasFilters={!!(filters.title || filters.priority || filters.stage_id)}
                                             onClearFilters={clearFilters}
                                             createPermission="create-project-bug"
                                             onCreateClick={() => auth.user?.permissions?.includes('create-project-bug') && openModal('add')}
@@ -508,7 +513,7 @@ export default function Index() {
                             {bugs.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {bugs.data.map((bug) => (
-                                        <Card key={bug.id} className="border border-gray-200">
+                                        <Card key={bug.id} className="border border-gray-200 dark:border-gray-700">
                                             <div className="p-4">
                                                 <div className="flex items-center gap-3 mb-3">
                                                     <div className="flex-1">
@@ -552,7 +557,7 @@ export default function Index() {
                                                 </div>
 
 
-                                                <div className="flex items-center justify-between pt-3 border-t">
+                                                <div className="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
                                                      <div className="text-xs text-gray-900">
                                                             {bug.assignedUsers && bug.assignedUsers.length > 0 ? (
                                                                 <div className="flex -space-x-1">
@@ -591,7 +596,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('view-project-bug') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('view', bug)} className="h-8 w-8 p-0 text-green-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('view', bug)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -603,7 +608,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-project-bug') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', bug)} className="h-8 w-8 p-0 text-blue-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', bug)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -619,7 +624,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(bug.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600"
+                                                                            className="h-8 w-8 p-0 text-red-600 hover:text-destructive"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -641,7 +646,7 @@ export default function Index() {
                                     icon={Package}
                                     title={t('No bug found')}
                                     description={t('Get started by creating your first bug.')}
-                                    hasFilters={!!(filters.title || filters.priority || filters.date_range || filters.user_id)}
+                                    hasFilters={!!(filters.title || filters.priority || filters.stage_id)}
                                     onClearFilters={clearFilters}
                                     createPermission="create-project-bug"
                                     onCreateClick={() => auth.user?.permissions?.includes('create-project-bug') && openModal('add')}
@@ -652,7 +657,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={bugs}
                         routeName="project.bugs.index"

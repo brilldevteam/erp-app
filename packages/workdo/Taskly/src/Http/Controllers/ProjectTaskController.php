@@ -20,10 +20,12 @@ use Workdo\Taskly\Http\Requests\UpdateProjectTaskRequest;
 use Workdo\Taskly\Models\ActivityLog;
 use Workdo\Taskly\Models\TaskComment;
 use Workdo\Taskly\Models\TaskSubtask;
+use Workdo\Taskly\Models\ProjectFile;
 use Workdo\Taskly\Events\CreateTaskSubtask;
 use Workdo\Taskly\Events\DestroyTaskComment;
 use Workdo\Taskly\Events\UpdateProjectTaskStage;
 use App\Models\EmailTemplate;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ProjectTaskController extends Controller
 {
@@ -45,7 +47,7 @@ class ProjectTaskController extends Controller
                     } else if (Auth::user()->can('manage-own-project-task')) {
                         $q->where(function($subQ) {
                             $subQ->where('creator_id', Auth::id())
-                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                                 ->orWhereJsonContains('assigned_to', (int)Auth::id());
                         });
                     } else {
                         $q->whereRaw('1 = 0');
@@ -55,6 +57,8 @@ class ProjectTaskController extends Controller
             $tasks = $query->when($projectId, fn($q) => $q->where('project_id', $projectId))
                 ->when(request('title'), fn($q) => $q->where('title', 'like', '%' . request('title') . '%'))
                 ->when(request('priority'), fn($q) => $q->where('priority', request('priority')))
+                ->when(request('milestone_id'), fn($q) => $q->where('milestone_id', request('milestone_id')))
+                ->when(request('stage_id'), fn($q) => $q->where('stage_id', request('stage_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
@@ -182,7 +186,7 @@ class ProjectTaskController extends Controller
                         // Show tasks user created OR assigned to
                         $q->where(function($subQ) {
                             $subQ->where('creator_id', Auth::id())
-                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                                 ->orWhereJsonContains('assigned_to', (int)Auth::id());
                         });
                     }
                 });
@@ -240,7 +244,7 @@ class ProjectTaskController extends Controller
                         // Show tasks user created OR assigned to
                         $q->where(function($subQ) {
                             $subQ->where('creator_id', Auth::id())
-                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                                 ->orWhereJsonContains('assigned_to', (int)Auth::id());
                         });
                     }
                 });
@@ -280,6 +284,7 @@ class ProjectTaskController extends Controller
                     'time' => '09:00',
                     'description' => $task->description,
                     'type' => 'Task',
+                    'priority' => $task->priority,
                     'color' => $task->priority === 'High' ? '#ef4444' : ($task->priority === 'Medium' ? '#f59e0b' : '#10b981'),
                     'attendees' => $assignedUsers
                 ];
@@ -346,6 +351,7 @@ class ProjectTaskController extends Controller
             $task->description = $validated['description'];
             $task->duration = $validated['duration'];
             $task->stage_id = $validated['stage_id'];
+            $task->milestone_id = $validated['milestone_id'] ?? null;
             $task->save();
 
             UpdateProjectTask::dispatch($request, $task);
@@ -370,7 +376,7 @@ class ProjectTaskController extends Controller
                         // Show tasks user created OR assigned to
                         $q->where(function($subQ) {
                             $subQ->where('creator_id', Auth::id())
-                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                                 ->orWhereJsonContains('assigned_to', (int)Auth::id());
                         });
                     }
                 });
@@ -412,7 +418,8 @@ class ProjectTaskController extends Controller
             $task->load([
                 'project:id,name',
                 'milestone:id,title',
-                'assignedUser:id,name'
+                'assignedUser:id,name',
+                'files'
             ]);
 
             $stage = TaskStage::select('id', 'name', 'color')->find($task->stage_id);
@@ -450,6 +457,7 @@ class ProjectTaskController extends Controller
                     'milestone' => $task->milestone,
                     'stage' => $stage,
                     'assignedUsers' => $assignedUsers,
+                    'files' => $task->files,
                     'created_at' => $task->created_at
                 ]
             ]);
@@ -574,7 +582,7 @@ class ProjectTaskController extends Controller
                     } else if(Auth::user()->can('manage-own-project-task')) {
                         $q->where(function($subQ) {
                             $subQ->where('creator_id', Auth::id())
-                                 ->orWhereJsonContains('assigned_to', (string)Auth::id());
+                                 ->orWhereJsonContains('assigned_to', (int)Auth::id());
                         });
                     } else {
                         $q->whereRaw('1 = 0');
@@ -584,6 +592,50 @@ class ProjectTaskController extends Controller
                 ->get();
 
             return response()->json($tasks);
+        }
+        return response()->json(['error' => __('Permission denied')], 403);
+    }
+
+    public function storeFile(Request $request, ProjectTask $task)
+    {
+        $assignedUserIds = $task->assigned_to ? (is_array($task->assigned_to) ? $task->assigned_to : json_decode($task->assigned_to, true)) : [];
+        $canEdit = Auth::user()->can('edit-project-task') ||
+                   ($task->creator_id == Auth::id()) ||
+                   in_array((string)Auth::id(), $assignedUserIds);
+
+        if (Auth::user()->can('edit-project-task') && $canEdit) {
+            $request->validate([
+                'images' => 'required|array',
+                'images.*' => 'string'
+            ]);
+
+            foreach ($request->images as $imagePath) {
+                $mediaFile = Media::where('file_name', basename($imagePath))->first();
+                ProjectFile::create([
+                    'task_id' => $task->id,
+                    'file_name' => $mediaFile ? $mediaFile->name : basename($imagePath),
+                    'file_path' => basename($imagePath),
+                ]);
+            }
+
+            return response()->json(['success' => true, 'message' => __('Files uploaded successfully.')]);
+        }
+        return response()->json(['error' => __('Permission denied')], 403);
+    }
+
+    public function deleteFile(ProjectFile $file)
+    {
+        $task = ProjectTask::find($file->task_id);
+        if ($task) {
+            $assignedUserIds = $task->assigned_to ? (is_array($task->assigned_to) ? $task->assigned_to : json_decode($task->assigned_to, true)) : [];
+            $canEdit = Auth::user()->can('edit-project-task') ||
+                       ($task->creator_id == Auth::id()) ||
+                       in_array((string)Auth::id(), $assignedUserIds);
+
+            if (Auth::user()->can('edit-project-task') && $canEdit) {
+                $file->delete();
+                return response()->json(['success' => true, 'message' => __('The file has been deleted.')]);
+            }
         }
         return response()->json(['error' => __('Permission denied')], 403);
     }

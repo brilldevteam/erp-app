@@ -48,7 +48,7 @@ export default function Index() {
         status: urlParams.get('status') || '',
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
+    const [perPage] = useState(urlParams.get('per_page') || '12');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
     const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
@@ -145,7 +145,7 @@ export default function Index() {
         },
         {
             key: 'approved_by.name',
-            header: t('Approved By'),
+            header: t('Reviewed By'),
             sortable: false,
             render: (value: any, row: any) => row.approved_by?.name || '-'
         },
@@ -161,9 +161,9 @@ export default function Index() {
             sortable: false,
             render: (value: string) => {
                 const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    approved: 'bg-green-100 text-green-700',
-                    rejected: 'bg-red-100 text-red-700'
+                    pending: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300',
+                    approved: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+                    rejected: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
                 };
 
                 return (
@@ -253,7 +253,8 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
+                {label: t('Recognition')},
                 {label: t('Promotions')}
             ]}
             pageTitle={t('Manage Promotions')}
@@ -279,9 +280,9 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-4 md:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+                        <div className="flex-1 min-w-0 sm:max-w-md">
                             <SearchInput
                                 value={filters.name}
                                 onChange={(value) => setFilters({...filters, name: value})}
@@ -289,7 +290,7 @@ export default function Index() {
                                 placeholder={t('Search Promotions...')}
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="hrm.promotions.index"
@@ -298,6 +299,8 @@ export default function Index() {
                             <PerPageSelector
                                 routeName="hrm.promotions.index"
                                 filters={{...filters, view: viewMode}}
+                                defaultValue="8"
+                                options={[8, 12, 16, 32].map((n) => ({ value: String(n), label: t('{{count}} per page', { count: n }) }))}
                             />
                             <div className="relative">
                                 <FilterButton
@@ -320,8 +323,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <CardContent className="p-4 md:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
                                 <Select value={filters.employee_id || 'all'} onValueChange={(value) => setFilters({...filters, employee_id: value === 'all' ? '' : value})}>
@@ -384,7 +387,7 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
+                            <div className="flex flex-wrap items-end gap-2">
                                 <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
                                 <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
                             </div>
@@ -421,59 +424,67 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-4 md:p-6">
                             {promotions?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-4">
                                     {promotions?.data?.map((promotion) => (
                                         <Card key={promotion.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
                                             {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
+                                            <div className="p-3 md:p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <TagIcon className="h-5 w-5 text-primary" />
+                                                    <div className="w-10 h-10 rounded-full overflow-hidden bg-primary/10 border-2 border-primary/20 flex items-center justify-center flex-shrink-0">
+                                                        {promotion.employee?.avatar ? (
+                                                            <img
+                                                                src={getImagePath(promotion.employee.avatar)}
+                                                                alt={promotion.employee.name}
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <span className="text-sm font-bold text-primary">{promotion.employee?.name?.charAt(0)}</span>
+                                                        )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{promotion.employee?.name || '-'}</h3>
+                                                        <h3 className="font-semibold text-sm text-gray-900 truncate">{promotion.employee?.name || '-'}</h3>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
+                                            <div className="p-3 md:p-4 flex-1 min-h-0">
+                                                <div className="grid grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Previous Branch')}</p>
-                                                        <p className="font-medium text-xs">{promotion.previous_branch?.branch_name || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{promotion.previous_branch?.branch_name || '-'}</p>
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Current Branch')}</p>
-                                                        <p className="font-medium text-xs">{promotion.current_branch?.branch_name || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{promotion.current_branch?.branch_name || '-'}</p>
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
+                                                <div className="grid grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Current Designation')}</p>
-                                                        <p className="font-medium text-xs">{promotion.current_designation?.designation_name || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{promotion.current_designation?.designation_name || '-'}</p>
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Effective Date')}</p>
-                                                        <p className="font-medium text-xs">{promotion.effective_date ? formatDate(promotion.effective_date) : '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{promotion.effective_date ? formatDate(promotion.effective_date) : '-'}</p>
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid grid-cols-2 gap-3 md:gap-4">
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved By')}</p>
-                                                        <p className="font-medium text-xs">{promotion.approved_by?.name || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{promotion.approved_by?.name || '-'}</p>
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
                                                         <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            promotion.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                                            promotion.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                            promotion.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                                            'bg-gray-100 text-gray-800'
+                                                            promotion.status === 'approved' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
+                                                            promotion.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
+                                                            promotion.status === 'rejected' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
+                                                            'bg-gray-100 dark:bg-slate-700 text-gray-800 dark:text-gray-200'
                                                         }`}>
                                                             {t(promotion.status?.charAt(0).toUpperCase() + promotion.status?.slice(1) || 'Pending')}
                                                         </span>
@@ -482,7 +493,7 @@ export default function Index() {
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-1 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-1 p-2 md:p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                         {auth.user?.permissions?.includes('view-promotions') && (
                                                             <Tooltip delayDuration={300}>

@@ -103,7 +103,7 @@ export default function Create({ onSuccess, roles = {} }: CreateUserProps) {
                             <Label htmlFor="type" required>{t('Role')}</Label>
                             <Select value={data.type} onValueChange={(value) => setData('type', value)}>
                                 <SelectTrigger>
-                                    <SelectValue />
+                                    <SelectValue placeholder={t('Select role')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(roles).map(([id, label]) => (
@@ -113,7 +113,7 @@ export default function Create({ onSuccess, roles = {} }: CreateUserProps) {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {Object.keys(roles).length === 0 && auth.user?.permissions?.includes('create-roles') && (
+                            {auth.user?.permissions?.includes('create-roles') && (
                                 <p className="text-xs text-gray-500 mb-1">
                                     {t('Create role here.')} <button onClick={() => router.get(route('roles.create'))} className="text-blue-600 hover:underline">{t('Create role')}</button>
                                 </p>

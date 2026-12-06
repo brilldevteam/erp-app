@@ -5,8 +5,8 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { CheckCircle, ArrowLeft } from 'lucide-react';
 
 interface CreditNote {
     id: number;
@@ -63,7 +63,13 @@ interface ViewProps {
     [key: string]: any;
 }
 
-
+const getStatusBadgeClasses = (status: string) => {
+    const base = 'px-2 py-0.5 rounded-full text-sm';
+    if (status === 'approved') return `${base} bg-green-100 text-green-800`;
+    if (status === 'partial') return `${base} bg-yellow-100 text-yellow-800`;
+    if (status === 'applied') return `${base} bg-blue-100 text-blue-800`;
+    return `${base} bg-gray-100 text-gray-800`;
+};
 
 function View() {
     const { t } = useTranslation();
@@ -74,56 +80,58 @@ function View() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Credit Notes'), url: route('account.credit-notes.index')},
-                {label: t('Credit Note Details')}
+                { label: t('Accounting'), url: route('account.index') },
+                { label: t('Credit Notes'), url: route('account.credit-notes.index') },
+                { label: t('Credit Note Details') }
             ]}
             pageTitle={`${t('Credit Note')} #${creditNote.credit_note_number}`}
+            pageActions={
+                <Button variant="outline" size="sm" onClick={() => router.visit(route('account.credit-notes.index'))}>
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={`${t('Credit Note')} #${creditNote.credit_note_number}`} />
 
-            <div className="space-y-6">
-                {/* Credit Note Header */}
+            <div className="space-y-4">
+                {/* Main info card */}
                 <Card>
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <div>
-                                <p className="text-lg text-muted-foreground">#{creditNote.credit_note_number}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className={`px-2 py-1 rounded-full text-sm ${
-                                    creditNote.status === 'approved' ? 'bg-green-100 text-green-800' :
-                                    creditNote.status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
-                                    creditNote.status === 'applied' ? 'bg-blue-100 text-blue-800' :
-                                    'bg-gray-100 text-gray-800'
-                                }`}>
-                                    {t(creditNote.status.charAt(0).toUpperCase() + creditNote.status.slice(1))}
-                                </span>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold">{formatCurrency(parseFloat(creditNote.total_amount.toString()))}</div>
-                                    <div className="text-sm text-muted-foreground">{t('Total Amount')}</div>
-                                </div>
-                            </div>
-                        </div>
+                    <CardContent className="p-5">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('CUSTOMER')}</h3>
-                                <div className="text-sm space-y-1">
-                                    <div className="font-medium">{creditNote.customer?.name}</div>
-                                    <div className="text-muted-foreground">{creditNote.customer?.email}</div>
+                            {/* Left: Credit Note details + Customer */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Credit Note #')}</span>
+                                        <span className="font-medium">{creditNote.credit_note_number}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Status')}</span>
+                                        <span className={getStatusBadgeClasses(creditNote.status)}>
+                                            {t(creditNote.status.charAt(0).toUpperCase() + creditNote.status.slice(1))}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('DETAILS')}</h3>
-                                <div className="space-y-1 text-sm">
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Customer')}</span>
+                                        <span className="font-medium">{creditNote.customer?.name}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Email')}</span>
+                                        <span>{creditNote.customer?.email}</span>
+                                    </div>
+                                </div>
+                                <div className="rounded p-2 space-y-1.5">
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Date')}</span>
-                                        <span>{formatDate(creditNote.credit_note_date)}</span>
+                                        <span className="font-medium text-gray-700">{formatDate(creditNote.credit_note_date)}</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">{t('Reason')}</span>
-                                        <span>{creditNote.reason}</span>
+                                        <span className="font-medium text-gray-700 text-right max-w-[60%]">{creditNote.reason}</span>
                                     </div>
                                     {creditNote.sales_return && (
                                         <div className="flex justify-between">
@@ -132,147 +140,149 @@ function View() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex gap-2">
-                                            {creditNote.status === 'draft' && auth.user?.permissions?.includes('approve-credit-notes') && (
-                                                <Button
-                                                    size="sm"
-                                                    onClick={() => router.post(route('account.credit-notes.approve', creditNote.id), {}, {
-                                                        onSuccess: () => {
-                                                            router.reload();
-                                                        }
-                                                    })}
-                                                >
-                                                    <CheckCircle className="h-4 w-4 mr-2" />
-                                                    {t('Approve Credit Note')}
-                                                </Button>
-                                            )}
+                                {creditNote.notes && (
+                                    <div className="bg-gray-50 rounded p-2 text-sm">
+                                        <span className="font-medium">{t('Notes')}: </span>
+                                        <span className="text-muted-foreground">{creditNote.notes}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Right: Totals + actions */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Subtotal')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.subtotal.toString()))}</span>
+                                    </div>
+                                    {creditNote.discount_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Discount')}</span>
+                                            <span className="font-medium text-green-600">-{formatCurrency(parseFloat(creditNote.discount_amount.toString()))}</span>
                                         </div>
-                                        <div className="text-right">
-                                            <div className="text-xl font-bold text-green-600">{formatCurrency(parseFloat(creditNote.balance_amount.toString()))}</div>
-                                            <div className="text-sm text-muted-foreground">{t('Balance Amount')}</div>
+                                    )}
+                                    {creditNote.tax_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Tax')}</span>
+                                            <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.tax_amount.toString()))}</span>
                                         </div>
+                                    )}
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-gray-900">{t('Total')}</span>
+                                        <span className="font-bold text-lg text-gray-900">{formatCurrency(parseFloat(creditNote.total_amount.toString()))}</span>
                                     </div>
                                 </div>
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Applied Amount')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.applied_amount.toString()))}</span>
+                                    </div>
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-green-600">{t('Balance Amount')}</span>
+                                        <span className="font-bold text-green-600">{formatCurrency(parseFloat(creditNote.balance_amount.toString()))}</span>
+                                    </div>
+                                </div>
+                                {creditNote.status === 'draft' && auth.user?.permissions?.includes('approve-credit-notes') && (
+                                    <div className="rounded p-2 flex justify-end">
+                                        <Button
+                                            size="sm"
+                                            onClick={() => router.post(route('account.credit-notes.approve', creditNote.id), {}, { onSuccess: () => router.reload() })}
+                                        >
+                                            <CheckCircle className="h-4 w-4" />
+                                            {t('Approve Credit Note')}
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
                         </div>
-
-                        {creditNote.notes && (
-                            <div className="mt-4 pt-4 border-t">
-                                <span className="font-medium text-sm">{t('Notes')}:</span>
-                                <span className="text-sm text-muted-foreground ml-2">{creditNote.notes}</span>
-                            </div>
-                        )}
                     </CardContent>
                 </Card>
 
-                {/* Credit Note Items */}
+                {/* Items card */}
                 <Card>
-                    <CardHeader>
-                        <h3 className="text-lg font-semibold">
-                            {t('Credit Note Items')}
-                        </h3>
-                    </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-0">
+                        <div className="px-5 py-3 border-b">
+                            <h3 className="text-sm font-semibold">{t('Credit Note Items')}</h3>
+                        </div>
                         <div className="overflow-x-auto">
-                            <table className="min-w-full">
+                            <table className="min-w-full text-sm">
                                 <thead>
-                                    <tr className="border-b">
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
+                                    <tr className="border-b bg-gray-50/60">
+                                        <th className="px-4 py-2.5 text-left font-semibold text-gray-600">{t('Product')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Qty')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Unit Price')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Discount')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Tax')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Total')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {creditNote.items?.map((item, index) => (
-                                        <tr key={index}>
-                                            <td className="px-4 py-4">
+                                        <tr key={index} className="hover:bg-gray-50/50">
+                                            <td className="px-4 py-2.5">
                                                 <div className="font-medium">{item.product?.name}</div>
-                                                {item.product?.sku && (
-                                                    <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
-                                                )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
-                                                )}
+                                                {item.product?.sku && <div className="text-xs text-muted-foreground">SKU: {item.product.sku}</div>}
+                                                {item.product?.description && <div className="text-xs text-muted-foreground mt-0.5">{item.product.description}</div>}
                                             </td>
-                                            <td className="px-4 py-4 text-right">{item.quantity}</td>
-                                            <td className="px-4 py-4 text-right">{formatCurrency(parseFloat(item.unit_price.toString()))}</td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">{item.quantity}</td>
+                                            <td className="px-4 py-2.5 text-right">{formatCurrency(parseFloat(item.unit_price.toString()))}</td>
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.discount_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.discount_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            -{formatCurrency(parseFloat(item.discount_amount.toString()))}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">-{formatCurrency(parseFloat(item.discount_amount.toString()))}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.taxes && item.taxes.length > 0 ? (
                                                     <div>
-                                                        {item.taxes.map((tax, taxIndex) => (
-                                                            <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
-                                                        ))}
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(parseFloat(item.tax_amount.toString()))}
-                                                        </div>
+                                                        {item.taxes.map((tax, i) => <div key={i} className="text-xs">{tax.tax_name} ({tax.tax_rate}%)</div>)}
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(parseFloat(item.tax_amount.toString()))}</div>
                                                     </div>
                                                 ) : item.tax_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.tax_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(parseFloat(item.tax_amount.toString()))}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(parseFloat(item.tax_amount.toString()))}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-semibold">
-                                                {formatCurrency(parseFloat(item.total_amount.toString()))}
-                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(parseFloat(item.total_amount.toString()))}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        {/* Credit Note Summary */}
-                        <div className="mt-6 flex justify-end">
-                            <div className="w-80 space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
-                                    <span className="font-medium">{formatCurrency(parseFloat(creditNote.subtotal.toString()))}</span>
+                        <div className="flex justify-end px-5 py-4 border-t">
+                            <div className="w-64 space-y-1.5 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>{t('Subtotal')}</span>
+                                    <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.subtotal.toString()))}</span>
                                 </div>
                                 {creditNote.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Discount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Discount')}</span>
                                         <span className="font-medium text-red-600">-{formatCurrency(parseFloat(creditNote.discount_amount.toString()))}</span>
                                     </div>
                                 )}
                                 {creditNote.tax_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Tax')}</span>
-                                        <span className="font-medium">{formatCurrency(parseFloat(creditNote.tax_amount.toString()))}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Tax')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.tax_amount.toString()))}</span>
                                     </div>
                                 )}
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold">{t('Total Credit Amount')}</span>
-                                        <span className="font-bold text-lg">{formatCurrency(parseFloat(creditNote.total_amount.toString()))}</span>
-                                    </div>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-gray-900">{t('Total Credit Amount')}</span>
+                                    <span className="font-bold text-base text-gray-900">{formatCurrency(parseFloat(creditNote.total_amount.toString()))}</span>
                                 </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Applied Amount')}</span>
-                                    <span className="font-medium">{formatCurrency(parseFloat(creditNote.applied_amount.toString()))}</span>
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>{t('Applied Amount')}</span>
+                                    <span className="font-medium text-gray-700">{formatCurrency(parseFloat(creditNote.applied_amount.toString()))}</span>
                                 </div>
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold text-green-600">{t('Balance Amount')}</span>
-                                        <span className="font-bold text-lg text-green-600">{formatCurrency(parseFloat(creditNote.balance_amount.toString()))}</span>
-                                    </div>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-green-600">{t('Balance Amount')}</span>
+                                    <span className="font-bold text-base text-green-600">{formatCurrency(parseFloat(creditNote.balance_amount.toString()))}</span>
                                 </div>
                             </div>
                         </div>
@@ -282,25 +292,25 @@ function View() {
                 {/* Applications */}
                 {creditNote.applications.length > 0 && (
                     <Card>
-                        <CardHeader>
-                            <CardTitle>{t('Applications')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                        <CardContent className="p-0">
+                            <div className="px-5 py-3 border-b">
+                                <h3 className="text-sm font-semibold">{t('Applications')}</h3>
+                            </div>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full">
+                                <table className="min-w-full text-sm">
                                     <thead>
-                                        <tr className="border-b">
-                                            <th className="px-4 py-3 text-left text-sm font-semibold">{t('Payment')}</th>
-                                            <th className="px-4 py-3 text-right text-sm font-semibold">{t('Applied Amount')}</th>
-                                            <th className="px-4 py-3 text-right text-sm font-semibold">{t('Date')}</th>
+                                        <tr className="border-b bg-gray-50/60">
+                                            <th className="px-4 py-2.5 text-left font-semibold text-gray-600">{t('Payment')}</th>
+                                            <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Applied Amount')}</th>
+                                            <th className="px-4 py-2.5 text-right font-semibold text-gray-600">{t('Date')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y">
                                         {creditNote.applications.map((application) => (
-                                            <tr key={application.id}>
-                                                <td className="px-4 py-4 text-sm text-gray-900">{application.payment.payment_number}</td>
-                                                <td className="px-4 py-4 text-right text-sm text-gray-500">{formatCurrency(parseFloat(application.applied_amount.toString()))}</td>
-                                                <td className="px-4 py-4 text-right text-sm text-gray-500">{formatDate(application.application_date)}</td>
+                                            <tr key={application.id} className="hover:bg-gray-50/50">
+                                                <td className="px-4 py-2.5">{application.payment.payment_number}</td>
+                                                <td className="px-4 py-2.5 text-right">{formatCurrency(parseFloat(application.applied_amount.toString()))}</td>
+                                                <td className="px-4 py-2.5 text-right">{formatDate(application.application_date)}</td>
                                             </tr>
                                         ))}
                                     </tbody>

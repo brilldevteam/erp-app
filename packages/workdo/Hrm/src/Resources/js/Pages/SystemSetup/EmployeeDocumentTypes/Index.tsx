@@ -67,7 +67,7 @@ export default function Index() {
             sortable: false,
             render: (value: boolean) => (
                 <span className={`px-2 py-1 rounded-full text-sm font-medium ${
-                    value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+                    value ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
                 }`}>
                     {value ? t('Required') : t('Not Required')}
                 </span>
@@ -118,7 +118,7 @@ export default function Index() {
         <TooltipProvider>
             <AuthenticatedLayout
                 breadcrumbs={[
-                    { label: t('Hrm'), url: route('hrm.index') },
+                    { label: t('HRM'), url: route('hrm.index') },
                     {label: t('System Setup')},
                     {label: t('Document Types')}
                 ]}
@@ -131,7 +131,7 @@ export default function Index() {
                         <SystemSetupSidebar activeItem="employee-document-types" />
                     </div>
 
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                         <Card className="shadow-sm">
                             <CardContent className="p-6">
                                 <div className="flex justify-between items-center mb-6">
@@ -149,7 +149,7 @@ export default function Index() {
                                         </Tooltip>
                                     )}
                                 </div>
-                                <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] rounded-none w-full">
+                                <div className="overflow-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] rounded-none w-full">
                                     <div className="min-w-[600px]">
                                         <DataTable
                                             data={employeedocumenttypes}

@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateEmployeeTransferProps, CreateEmployeeTransferFormData } from './types';
 import { usePage, router } from '@inertiajs/react';
@@ -14,8 +14,11 @@ import { useEffect, useState } from 'react';
 
 export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
     const { employees, branches, departments, designations, auth } = usePage<any>().props;
+    const [filteredEmployees, setFilteredEmployees] = useState<any[]>(employees || []);
     const [filteredToDepartments, setFilteredToDepartments] = useState<any[]>([]);
     const [filteredToDesignations, setFilteredToDesignations] = useState<any[]>([]);
+    const [filteredBranches, setFilteredBranches] = useState<any[]>(branches || []);
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateEmployeeTransferFormData>({
         employee_id: '',
@@ -24,8 +27,30 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
         to_designation_id: '',
         effective_date: '',
         reason: '',
-        document: '',
+        document_file: null,
     });
+
+    // Filter branches to exclude employee's current branch
+    useEffect(() => {
+        if (data.employee_id) {
+            const selectedEmployee = employees?.find((emp: any) => emp.id.toString() === data.employee_id);
+            if (selectedEmployee && selectedEmployee.branch_id) {
+                const availableBranches = branches?.filter((branch: any) => branch.id.toString() !== selectedEmployee.branch_id.toString()) || [];
+                setFilteredBranches(availableBranches);
+                
+                // Clear to_branch if it matches employee's current branch
+                if (data.to_branch_id === selectedEmployee.branch_id.toString()) {
+                    setData('to_branch_id', '');
+                    setData('to_department_id', '');
+                    setData('to_designation_id', '');
+                }
+            } else {
+                setFilteredBranches(branches || []);
+            }
+        } else {
+            setFilteredBranches(branches || []);
+        }
+    }, [data.employee_id, employees, branches]);
 
     // Handle dependent dropdowns
     useEffect(() => {
@@ -67,6 +92,7 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.employee-transfers.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -94,7 +120,7 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
                         </p>
@@ -108,7 +134,7 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                             <SelectValue placeholder={t('Select To Branch')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
-                            {branches?.map((item: any) => (
+                            {filteredBranches?.map((item: any) => (
                                 <SelectItem key={item.id} value={item.id.toString()}>
                                     {item.branch_name}
                                 </SelectItem>
@@ -116,7 +142,12 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.to_branch_id} />
-                    {branches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
+                    {employees?.length > 0 && data.employee_id && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('No other branches available for this employee.')}
+                        </p>
+                    )}
+                    {auth?.user?.permissions?.includes('create-branches') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create branch here.')} <button type="button" onClick={() => router.get(route('hrm.branches.index'))} className="text-blue-600 hover:underline">{t('Create branch')}</button>
                         </p>
@@ -187,12 +218,13 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                         value={data.effective_date}
                         onChange={(date) => setData('effective_date', date)}
                         placeholder={t('Select Effective Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.effective_date} />
                 </div>
                 
                 <div>
-                    <Label htmlFor="reason" required>{t('Reason')}</Label>
+                    <Label htmlFor="reason">{t('Reason')}</Label>
                     <Textarea
                         id="reason"
                         value={data.reason}
@@ -205,15 +237,29 @@ export default function Create({ onSuccess }: CreateEmployeeTransferProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

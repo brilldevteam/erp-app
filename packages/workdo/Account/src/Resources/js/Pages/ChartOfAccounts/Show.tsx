@@ -1,12 +1,11 @@
-import { Head, usePage, Link } from '@inertiajs/react';
+import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CreditCard, TrendingUp, TrendingDown, Calendar, FileText, Hash, Building2 } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Calendar } from "lucide-react";
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 
 interface ChartOfAccount {
     id: number;
@@ -62,78 +61,74 @@ export default function Show() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Accounting'), url:route('account.index')},
-                {label: t('Chart Of Accounts'), url: route('account.chart-of-accounts.index')},
-                {label: t('View')}
+                { label: t('Accounting'), url: route('account.index') },
+                { label: t('Chart Of Accounts'), url: route('account.chart-of-accounts.index') },
+                { label: t('View') }
             ]}
             pageTitle={t('View Chart Of Account')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('account.chart-of-accounts.index'))}
+                >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('View Chart Of Account')} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Account Summary Cards */}
+            {/* Top Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+
+                {/* Account Details */}
                 <div className="lg:col-span-2">
                     <Card>
-                        <CardHeader className="pb-3">
+                        <CardHeader className="pb-3 border-b">
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-3">
-                                    <div className="p-2 bg-blue-100 rounded-lg">
-                                        <CreditCard className="h-6 w-6 text-blue-600" />
-                                    </div>
+                                <div className="flex items-center gap-3">
                                     <div>
-                                        <CardTitle className="text-lg font-medium">{chartofaccount.account_name}</CardTitle>
-                                        <p className="text-sm text-gray-500 flex items-center mt-1">
-                                            <Hash className="h-4 w-4 mr-1" />
-                                            {chartofaccount.account_code}
-                                        </p>
+                                        <CardTitle className="text-base font-semibold">{chartofaccount.account_name}</CardTitle>
+                                        <p className="text-sm text-gray-500 mt-0.5">#{chartofaccount.account_code}</p>
                                     </div>
                                 </div>
-                                <Badge variant={chartofaccount.is_active ? 'outline' : 'outline'} className={chartofaccount.is_active ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-100 text-red-800 border-red-200'}>
+                                <span className={`px-2 py-1 rounded-full text-sm ${
+                                    chartofaccount.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
                                     {chartofaccount.is_active ? t('Active') : t('Inactive')}
-                                </Badge>
+                                </span>
                             </div>
                         </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                                    <Building2 className="h-5 w-5 text-gray-600" />
-                                    <div>
-                                        <p className="font-semibold">{t('Account Type')}</p>
-                                        <p className="text-sm font-medium text-gray-600">{chartofaccount.account_type?.name || '-'}</p>
-                                    </div>
+                        <CardContent className="pt-4">
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+                                <div>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Account Type')}</p>
+                                    <p className="text-sm font-medium text-gray-900">{chartofaccount.account_type?.name || '-'}</p>
                                 </div>
-                                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                                    <FileText className="h-5 w-5 text-gray-600" />
-                                    <div>
-                                        <p className="font-semibold">{t('Parent Account')}</p>
-                                        <p className="text-sm font-medium text-gray-600">{chartofaccount.parent_account?.account_name || t('None')}</p>
-                                    </div>
+                                <div>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Parent Account')}</p>
+                                    <p className="text-sm font-medium text-gray-900">{chartofaccount.parent_account?.account_name || '-'}</p>
                                 </div>
-                                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                                    <div className={`h-5 w-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                                        chartofaccount.normal_balance === 'debit' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
+                                <div>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Normal Balance')}</p>
+                                    <span className={`px-2 py-1 rounded-full text-sm ${
+                                        chartofaccount.normal_balance === 'debit'
+                                            ? 'bg-red-100 text-red-700'
+                                            : 'bg-green-100 text-green-700'
                                     }`}>
-                                        {chartofaccount.normal_balance === 'debit' ? 'DR' : 'CR'}
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold">{t('Normal Balance')}</p>
-                                        <p className="text-sm font-medium text-gray-600">{chartofaccount.normal_balance === 'debit' ? t('Debit') : t('Credit')}</p>
-                                    </div>
+                                        {chartofaccount.normal_balance === 'debit' ? t('Debit') : t('Credit')}
+                                    </span>
                                 </div>
-                                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                                    <div className="h-5 w-5 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold">
-                                        {chartofaccount.level}
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold">{t('Level')}</p>
-                                        <p className="text-sm font-medium text-gray-600">{t('Level')} {chartofaccount.level}</p>
-                                    </div>
+                                <div>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Level')}</p>
+                                    <p className="text-sm font-medium text-gray-900">{t('Level')} {chartofaccount.level}</p>
                                 </div>
                             </div>
                             {chartofaccount.description && (
-                                <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                                    <p className="font-semibold text-blue-900 mb-1">{t('Description')}</p>
-                                    <p className="text-sm text-blue-800">{chartofaccount.description}</p>
+                                <div className="mt-4 pt-4 border-t">
+                                    <p className="text-xs text-gray-500 mb-1">{t('Description')}</p>
+                                    <p className="text-sm text-gray-700">{chartofaccount.description}</p>
                                 </div>
                             )}
                         </CardContent>
@@ -143,63 +138,56 @@ export default function Show() {
                 {/* Balance Cards */}
                 <div className="space-y-4">
                     <Card>
-                        <CardContent className="p-6">
+                        <CardContent className="p-4">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Opening Balance')}</p>
-                                    <p className="text-2xl font-bold text-gray-900">
-                                        {chartofaccount.opening_balance ? formatCurrency(chartofaccount.opening_balance) : formatCurrency(0)}
+                                    <p className="text-xs text-gray-500 mb-1">{t('Opening Balance')}</p>
+                                    <p className="text-xl font-bold text-gray-900">
+                                        {formatCurrency(chartofaccount.opening_balance || 0)}
                                     </p>
                                 </div>
-                                <div className="p-3 bg-blue-100 rounded-full">
-                                    <TrendingUp className="h-6 w-6 text-blue-600" />
+                                <div className="p-2 bg-blue-100 rounded-full">
+                                    <TrendingUp className="h-5 w-5 text-blue-600" />
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
+
                     <Card>
-                        <CardContent className="p-6">
+                        <CardContent className="p-4">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Current Balance')}</p>
-                                    <p className={`text-2xl font-bold ${
-                                        chartofaccount.current_balance >= 0 ? 'text-green-600' : 'text-red-600'
-                                    }`}>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Current Balance')}</p>
+                                    <p className={`text-xl font-bold ${chartofaccount.current_balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                                         {formatCurrency(chartofaccount.current_balance || 0)}
                                     </p>
-                                    <p className="text-xs text-gray-500">{t('Stored')}</p>
                                 </div>
-                                <div className={`p-3 rounded-full ${
-                                    chartofaccount.current_balance >= 0 ? 'bg-green-100' : 'bg-red-100'
-                                }`}>
-                                    {chartofaccount.current_balance >= 0 ?
-                                        <TrendingUp className="h-6 w-6 text-green-600" /> :
-                                        <TrendingDown className="h-6 w-6 text-red-600" />
+                                <div className={`p-2 rounded-full ${chartofaccount.current_balance >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
+                                    {chartofaccount.current_balance >= 0
+                                        ? <TrendingUp className="h-5 w-5 text-green-600" />
+                                        : <TrendingDown className="h-5 w-5 text-red-600" />
                                     }
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
+
                     <Card>
-                        <CardContent className="p-6">
+                        <CardContent className="p-4">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm font-medium text-gray-600">{t('Calculated Balance')}</p>
-                                    <p className={`text-2xl font-bold ${
-                                        calculatedBalance >= 0 ? 'text-blue-600' : 'text-orange-600'
-                                    }`}>
+                                    <p className="text-xs text-gray-500 mb-1">{t('Calculated Balance')}</p>
+                                    <p className={`text-xl font-bold ${calculatedBalance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                                         {formatCurrency(calculatedBalance || 0)}
                                     </p>
-                                    <p className="text-xs text-gray-500">
-                                        DR: {formatCurrency(totalDebits)} | CR: {formatCurrency(totalCredits)}
+                                    <p className="text-xs text-gray-400 mt-1">
+                                        DR: {formatCurrency(totalDebits)} &nbsp;|&nbsp; CR: {formatCurrency(totalCredits)}
                                     </p>
                                 </div>
-                                <div className={`p-3 rounded-full ${
-                                    calculatedBalance >= 0 ? 'bg-blue-100' : 'bg-orange-100'
-                                }`}>
-                                    {calculatedBalance >= 0 ?
-                                        <TrendingUp className="h-6 w-6 text-blue-600" /> :
-                                        <TrendingDown className="h-6 w-6 text-orange-600" />
+                                <div className={`p-2 rounded-full ${calculatedBalance >= 0 ? 'bg-blue-100' : 'bg-orange-100'}`}>
+                                    {calculatedBalance >= 0
+                                        ? <TrendingUp className="h-5 w-5 text-blue-600" />
+                                        : <TrendingDown className="h-5 w-5 text-orange-600" />
                                     }
                                 </div>
                             </div>
@@ -208,43 +196,49 @@ export default function Show() {
                 </div>
             </div>
 
-            <Card className="mt-6">
-                <CardHeader className="pb-3">
-                    <div className="flex items-center space-x-2">
-                        <Calendar className="h-4 w-4 text-gray-600" />
-                        <h3 className="text-lg font-medium">{t('Transaction History')}</h3>
+            {/* Transaction History */}
+            <Card>
+                <CardHeader className="pb-3 border-b">
+                    <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-black-500" />
+                        <CardTitle className="text-base font-semibold">{t('Transaction History')}</CardTitle>
+                        {history?.data?.length > 0 && (
+                            <span className="ml-auto text-xs text-gray-500">{history.total} {t('records')}</span>
+                        )}
                     </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0">
                     {history?.data?.length > 0 ? (
                         <div className="overflow-x-auto">
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-gray-50">
-                                        <TableHead className="font-semibold">{t('Journal Number')}</TableHead>
-                                        <TableHead className="font-semibold">{t('Date')}</TableHead>
-                                        <TableHead className="font-semibold">{t('Description')}</TableHead>
-                                        <TableHead className="text-right font-semibold">{t('Debit')}</TableHead>
-                                        <TableHead className="text-right font-semibold">{t('Credit')}</TableHead>
+                                        <TableHead className="font-semibold text-xs">{t('Journal Number')}</TableHead>
+                                        <TableHead className="font-semibold text-xs">{t('Date')}</TableHead>
+                                        <TableHead className="font-semibold text-xs">{t('Description')}</TableHead>
+                                        <TableHead className="text-right font-semibold text-xs">{t('Debit')}</TableHead>
+                                        <TableHead className="text-right font-semibold text-xs">{t('Credit')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {history.data?.map((item) => (
+                                    {history.data.map((item) => (
                                         <TableRow key={item.id} className="hover:bg-gray-50">
                                             <TableCell>
-                                                <span className="font-mono text-sm text-blue-700">{item.journal_entry.journal_number}</span>
+                                                <span className="text-sm text-gray-600">{item.journal_entry.journal_number}</span>
                                             </TableCell>
-                                            <TableCell>{formatDate(item.journal_entry.journal_date)}</TableCell>
-                                            <TableCell className="max-w-xs truncate">{item.description}</TableCell>
-                                            <TableCell className="text-right">
-                                                {item.debit_amount > 0 ? (
-                                                    <span className="text-red-600">{formatCurrency(item.debit_amount)}</span>
-                                                ) : '-'}
+                                            <TableCell className="text-sm text-gray-600">{formatDate(item.journal_entry.journal_date)}</TableCell>
+                                            <TableCell className="text-sm text-gray-700 max-w-xs truncate">{item.description || '-'}</TableCell>
+                                            <TableCell className="text-right text-sm">
+                                                {item.debit_amount > 0
+                                                    ? <span className="text-red-600 font-medium">{formatCurrency(item.debit_amount)}</span>
+                                                    : <span className="text-gray-400">-</span>
+                                                }
                                             </TableCell>
-                                            <TableCell className="text-right">
-                                                {item.credit_amount > 0 ? (
-                                                    <span className="text-green-600">{formatCurrency(item.credit_amount)}</span>
-                                                ) : '-'}
+                                            <TableCell className="text-right text-sm">
+                                                {item.credit_amount > 0
+                                                    ? <span className="text-green-600 font-medium">{formatCurrency(item.credit_amount)}</span>
+                                                    : <span className="text-gray-400">-</span>
+                                                }
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -253,9 +247,9 @@ export default function Show() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-gray-500 text-lg">{t('No transaction history found')}</p>
-                            <p className="text-gray-400 text-sm mt-1">{t('Transactions will appear here once journal entries are posted')}</p>
+                            <Calendar className="h-10 w-10 text-gray-300 mx-auto mb-3" />
+                            <p className="text-sm font-medium text-gray-500">{t('No transaction history found')}</p>
+                            <p className="text-xs text-gray-400 mt-1">{t('Transactions will appear here once journal entries are posted')}</p>
                         </div>
                     )}
                 </CardContent>

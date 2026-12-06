@@ -161,9 +161,9 @@ export default function EmailSettings({ userSettings, auth, emailProviders = {} 
         )}
       </CardHeader>
       <CardContent>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Main Email Settings */}
-        <div className="lg:col-span-2">
+        <div className="xl:col-span-2">
           <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-1.5">
@@ -296,7 +296,7 @@ export default function EmailSettings({ userSettings, auth, emailProviders = {} 
         </div>
 
         {/* Test Email Section */}
-        <div className="lg:col-span-1">
+        <div className="xl:col-span-1">
           <Card>
             <CardContent className="pt-6">
               <form onSubmit={sendTestEmail} className="space-y-4">

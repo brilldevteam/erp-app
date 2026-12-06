@@ -264,8 +264,8 @@ class ProductServiceItemController extends Controller
     public function stockIndex()
     {
         if(Auth::user()->can('manage-stock')){
-            $stocks = ProductServiceItem::select('id', 'name', 'sku')
-                ->with(['warehouseStocks:product_id,warehouse_id,quantity'])
+            $stocks = ProductServiceItem::select('id', 'name', 'sku', 'image', 'category_id')
+                ->with(['warehouseStocks:product_id,warehouse_id,quantity', 'warehouseStocks.warehouse:id,name', 'category:id,name'])
                 ->where('created_by', creatorId())
                 ->where('type', '!=', 'service')
                 ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
@@ -274,17 +274,44 @@ class ProductServiceItemController extends Controller
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
-            // Add total quantity for each item
+            // Add total quantity and warehouse info for each item
             $stocks->getCollection()->transform(function ($item) {
                 $item->total_quantity = $item->warehouseStocks->sum('quantity');
+                $item->warehouse = $item->warehouseStocks->first()?->warehouse?->name ?? 'Main Warehouse';
                 return $item;
             });
 
             $warehouses = \App\Models\Warehouse::where('created_by', creatorId())->where('is_active', true)->get(['id', 'name']);
+            $products = ProductServiceItem::select('id', 'name', 'sku', 'image', 'unit')
+                ->with(['warehouseStocks.warehouse:id,name'])
+                ->where('created_by', creatorId())
+                ->where('type', '!=', 'service')
+                ->get()
+                ->map(function($product) {
+                    $warehouseStocks = [];
+                    if ($product->warehouseStocks && $product->warehouseStocks->count() > 0) {
+                        $warehouseStocks = $product->warehouseStocks->map(function($stock) {
+                            return [
+                                'warehouse_name' => $stock->warehouse->name,
+                                'quantity' => $stock->quantity
+                            ];
+                        })->toArray();
+                    }
+                    
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'sku' => $product->sku,
+                        'image' => $product->image,
+                        'unit' => $product->unit,
+                        'warehouse_stocks' => $warehouseStocks
+                    ];
+                });
 
             return Inertia::render('ProductService/Stock/Index', [
                 'stocks' => $stocks,
                 'warehouses' => $warehouses,
+                'products' => $products,
             ]);
         }
         return back()->with('error', __('Permission denied'));
@@ -301,7 +328,7 @@ class ProductServiceItemController extends Controller
                 } elseif(Auth::user()->can('manage-own-product-service-item')) {
                     $query->where('creator_id', Auth::id());
                 }
-                $items = $query->get(['id', 'name', 'sku', 'sale_price', 'tax_ids', 'description']);
+                $items = $query->with(['warehouseStocks.warehouse:id,name'])->get(['id', 'name', 'sku', 'sale_price', 'tax_ids', 'description', 'image']);
 
                 $transformedItems = $items->map(function ($item) {
                     $taxes = [];
@@ -314,13 +341,25 @@ class ProductServiceItemController extends Controller
                         }
                     }
 
+                    $warehouseStocks = [];
+                    if ($item->warehouseStocks && $item->warehouseStocks->count() > 0) {
+                        $warehouseStocks = $item->warehouseStocks->map(function($stock) {
+                            return [
+                                'warehouse_name' => $stock->warehouse->name,
+                                'quantity' => $stock->quantity
+                            ];
+                        })->toArray();
+                    }
+
                     return [
                         'id' => $item->id,
                         'name' => $item->name,
                         'sku' => $item->sku,
                         'sale_price' => $item->sale_price,
                         'description' => $item->description,
-                        'taxes' => $taxes
+                        'image' => $item->image,
+                        'taxes' => $taxes,
+                        'warehouse_stocks' => $warehouseStocks
                     ];
                 });
 

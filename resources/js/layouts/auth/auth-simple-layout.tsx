@@ -1,29 +1,63 @@
 import { Link, Head, usePage } from '@inertiajs/react';
-import { type PropsWithChildren } from 'react';
+import { type PropsWithChildren, type ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { useBrand } from '@/contexts/brand-context';
 import { useFavicon } from '@/hooks/use-favicon';
 import { getImagePath } from '@/utils/helpers';
 import ApplicationLogo from '@/components/application-logo';
 import CookieConsent from '@/components/cookie-consent';
+import AuthLeftPanel, { parseStats } from './auth-left-panel';
 
 interface AuthLayoutProps {
     name?: string;
     title?: string;
     description?: string;
+    eyebrow?: string;
 }
 
 export default function AuthSimpleLayout({
     children,
     title,
     description,
+    eyebrow,
 }: PropsWithChildren<AuthLayoutProps>) {
     const { settings, getPrimaryColor, getLogoSrc } = useBrand();
-    const { adminAllSetting } = usePage().props as any;
+    const { adminAllSetting, packages } = usePage().props as any;
+    // Enabled company add-ons from the shared packages (activatedPackages is limited to admin add-ons for guests)
+    const addOns: string[] = (Array.isArray(packages) ? packages : [])
+        .filter((pkg: any) => pkg && pkg.is_enable && !pkg.for_admin && pkg.display !== false)
+        .sort((a: any, b: any) => (a.priority ?? 10) - (b.priority ?? 10))
+        .map((pkg: any) => pkg.alias || pkg.name);
+
+    // Content set by the superadmin in Settings > Auth Page Settings; the defaults are seeded (DefultSetting)
+    const authSettings = adminAllSetting || {};
+    // Older installs stored the highlighted part in a second field; it is merged until the settings are saved again
+    const legacyHighlight = authSettings.authHeadlineHighlight || '';
+    const headline = (authSettings.authHeadline || '') + (legacyHighlight && !(authSettings.authHeadline || '').includes('*') ? ` *${legacyHighlight}*` : '');
+    const panelDescription = authSettings.authDescription || '';
+    const showPreview = authSettings.authShowPreview !== 'off';
+    const showStats = authSettings.authShowStats !== 'off';
+    const showFooter = authSettings.authShowFooter !== 'off';
+    const stats = parseStats(authSettings.authStats);
     useFavicon();
 
     const logoSrc = getLogoSrc();
     const primaryColor = getPrimaryColor();
+
+    const logo = (className: string): ReactNode => (
+        <Link href={route('dashboard')} className={`${className} max-w-full`}>
+            {logoSrc ? (
+                <img
+                    src={getImagePath(logoSrc)}
+                    alt={settings.titleText || 'Logo'}
+                    className="h-12 w-60 max-w-full object-contain"
+                />
+            ) : (
+                <ApplicationLogo className="h-12 w-60 max-w-full fill-current text-primary" />
+            )}
+            <span className="sr-only">{title}</span>
+        </Link>
+    );
 
     return (
         <>
@@ -32,7 +66,7 @@ export default function AuthSimpleLayout({
             <meta name="description" content={adminAllSetting?.metaDescription || ''} />
             <meta property="og:image" content={adminAllSetting?.metaImage ? getImagePath(adminAllSetting.metaImage) : ''} />
         </Head>
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-6 md:p-10 relative overflow-hidden">
+        <div className="flex min-h-svh flex-col bg-white dark:bg-slate-950 lg:flex-row-reverse">
             <style>{`
                 .dark .bg-primary {
                     background-color: ${primaryColor} !important;
@@ -41,54 +75,65 @@ export default function AuthSimpleLayout({
                 .dark .bg-primary:hover {
                     background-color: ${primaryColor}dd !important;
                 }
+                @keyframes auth-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+                @keyframes auth-shine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+                .auth-up { animation: auth-up .6s cubic-bezier(.2, .7, .2, 1) both; }
+                .auth-shine { position: relative; overflow: hidden; }
+                .auth-shine::after {
+                    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+                    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .4), transparent);
+                    transform: skewX(-20deg); animation: auth-shine 3.2s 1.6s infinite; pointer-events: none;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .auth-up, .auth-shine::after { animation: none !important; }
+                }
             `}</style>
-            {/* Dotted background pattern */}
-            <div className="absolute inset-0 opacity-20 dark:opacity-15" style={{
-                backgroundImage: 'radial-gradient(circle, #94a3b8 2px, transparent 1px)',
-                backgroundSize: '30px 30px',
-                backgroundPosition: '0 0, 15px 15px'
-            }}></div>
 
-            {/* Decorative shapes */}
-            <div className="absolute top-10 left-10 w-32 h-32 bg-primary/10 dark:bg-primary/20 rounded-full blur-xl"></div>
-            <div className="absolute bottom-10 right-10 w-40 h-40 bg-primary/5 dark:bg-primary/15 rounded-full blur-2xl"></div>
-            <div className="absolute top-1/3 right-20 w-24 h-24 bg-primary/8 dark:bg-primary/18 rounded-full blur-lg"></div>
-
-            <div className="absolute top-4 right-4 z-10">
-                <LanguageSwitcher />
-            </div>
-
-            <div className="w-full max-w-md relative z-10 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md rounded-2xl shadow-2xl border border-white/30 dark:border-slate-700/50 p-8">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
-                        <Link
-                            href={route('dashboard')}
-                            className="flex flex-col items-center gap-2 font-medium"
-                        >
-                            <div className="flex w-auto items-center justify-center rounded-md">
-                                {logoSrc ? (
-                                    <img
-                                        src={getImagePath(logoSrc)}
-                                        alt={settings.titleText || 'Logo'}
-                                        className="w-auto max-w-28 object-contain"
-                                    />
-                                ) : (
-                                    <ApplicationLogo className="h-16 w-16 text-primary" />
-                                )}
-                            </div>
-                            <span className="sr-only">{title}</span>
-                        </Link>
-
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{title}</h1>
-                            <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-                                {description}
-                            </p>
-                        </div>
-                    </div>
-                    {children}
+            {/* Right: form card */}
+            <main
+                className="relative flex min-w-0 flex-none items-center justify-center overflow-hidden lg:flex-1 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-20 sm:px-6 sm:py-20"
+                style={{ backgroundImage: `radial-gradient(520px 380px at 50% 40%, ${primaryColor}12, transparent 70%)` }}
+            >
+                <div className="absolute end-4 top-4 z-10">
+                    <LanguageSwitcher />
                 </div>
-            </div>
+
+                <div className="auth-up relative z-10 w-full min-w-0 max-w-[450px] rounded-3xl border border-[#e4eaf2] bg-[#f7f9fc] p-5 shadow-2xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 sm:rounded-[26px] sm:px-8 sm:py-9">
+                    <div className="flex flex-col gap-7">
+                        <div className="flex flex-col gap-4">
+                            {logo('flex items-center justify-center lg:hidden')}
+
+                            <div className="space-y-2">
+                                {eyebrow && (
+                                    <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[.08em] text-primary rtl:tracking-normal">
+                                        <span className="h-0.5 w-[22px] rounded-sm bg-primary" />
+                                        {eyebrow}
+                                    </div>
+                                )}
+                                <h1 className="break-words text-[26px] font-bold leading-tight sm:text-[30px] text-slate-900 dark:text-white">{title}</h1>
+                                <p className="text-sm leading-normal sm:text-[15px] text-slate-500 dark:text-slate-400">{description}</p>
+                            </div>
+                        </div>
+                        {children}
+                    </div>
+                </div>
+            </main>
+            {/* Product context: below the form on tablets and phones, beside it (lg:flex-row-reverse) on large screens.
+                Plain DOM order + row-reverse is used instead of `order-*`, because rtl.css overrides `.order-*` in RTL. */}
+            <AuthLeftPanel
+                className="flex flex-1"
+                logo={logo('auth-slide absolute start-8 top-8 z-10 hidden items-center lg:flex xl:start-14 xl:top-10')}
+                primaryColor={primaryColor}
+                headline={headline}
+                description={panelDescription}
+                showPreview={showPreview}
+                showStats={showStats}
+                stats={stats}
+                showFooter={showFooter}
+                footerText={settings.footerText}
+                addOns={addOns}
+            />
+
             <CookieConsent settings={adminAllSetting || {}} />
         </div>
         </>

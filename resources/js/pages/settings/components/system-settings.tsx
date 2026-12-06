@@ -172,7 +172,7 @@ export default function SystemSettings({ userSettings, auth }: SystemSettingsPro
           </p>
         </div>
         {canEdit && (
-          <Button className="order-2 rtl:order-1" onClick={saveSettings} disabled={isLoading} size="sm">
+          <Button className="order-2 rtl:order-1 flex-shrink-0" onClick={saveSettings} disabled={isLoading} size="sm">
             <Save className="h-4 w-4 mr-2" />
             {isLoading ? t('Saving...') : t('Save Changes')}
           </Button>
@@ -281,7 +281,7 @@ export default function SystemSettings({ userSettings, auth }: SystemSettingsPro
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-3">
                 <Label>{t('Enable Registration')}</Label>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <Switch
                     checked={settings.enableRegistration === 'on'}
                     onCheckedChange={(checked) => handleSwitchChange('enableRegistration', checked)}
@@ -295,7 +295,7 @@ export default function SystemSettings({ userSettings, auth }: SystemSettingsPro
 
               <div className="space-y-3">
                 <Label>{t('Enable Email Verification')}</Label>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <Switch
                     checked={settings.enableEmailVerification === 'on'}
                     onCheckedChange={(checked) => handleSwitchChange('enableEmailVerification', checked)}
@@ -309,7 +309,7 @@ export default function SystemSettings({ userSettings, auth }: SystemSettingsPro
 
               <div className="space-y-3">
                 <Label>{t('Enable Landing Page')}</Label>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <Switch
                     checked={settings.landingPageEnabled === 'on'}
                     onCheckedChange={(checked) => handleSwitchChange('landingPageEnabled', checked)}

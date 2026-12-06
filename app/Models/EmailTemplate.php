@@ -288,6 +288,7 @@ class EmailTemplate extends Model
             '{ticket_description}',
             '{ticket_category}',
             '{ticket_priority}',
+            '{reply_description}',
 
             '{child_name}',
             '{parent_name}',
@@ -307,6 +308,96 @@ class EmailTemplate extends Model
             '{request_category}',
 
             '{request_id}',
+
+            '{meeting_title}',
+            '{meeting_date}',
+            '{meeting_time}',
+            '{meeting_location}',
+            '{meeting_description}',
+            '{organizer_name}',
+            '{attendees_list}',
+
+            '{account_name}',
+            '{account_email}',
+            '{account_phone}',
+            '{account_website}',
+            '{account_type}',
+            '{account_industry}',
+            '{billing_address}',
+            '{billing_city}',
+            '{billing_state}',
+            '{billing_country}',
+            '{billing_postal_code}',
+            '{account_description}',
+            '{assigned_user}',
+            '{created_by}',
+
+            '{opportunity_name}',
+            '{opportunity_amount}',
+            '{opportunity_expected_amount}',
+            '{opportunity_probability}',
+            '{opportunity_close_date}',
+            '{opportunity_next_followup_date}',
+            '{opportunity_lead_source}',
+            '{opportunity_next_step}',
+            '{opportunity_description}',
+            '{opportunity_account}',
+            '{opportunity_contact}',
+            '{opportunity_stage}',
+
+            '{opportunity_new_stage}',
+
+            '{quote_number}',
+            '{quote_name}',
+            '{quote_amount}',
+            '{quote_date}',
+            '{quote_expiry_date}',
+            '{quote_status}',
+            '{quote_old_status}',
+            '{quote_account}',
+            '{quote_opportunity}',
+
+            '{order_number}',
+            '{order_name}',
+            '{order_amount}',
+            '{order_date}',
+            '{order_status}',
+            '{order_old_status}',
+            '{order_account}',
+            '{order_opportunity}',
+            '{order_quote}',
+
+            '{contact_name}',
+            '{contact_email}',
+            '{contact_phone}',
+            '{contact_department}',
+            '{contact_account}',
+            '{contact_address}',
+            '{contact_city}',
+            '{contact_state}',
+            '{contact_country}',
+            '{contact_postal_code}',
+
+            '{inquiry_number}',
+            '{person_name}',
+            '{tour_name}',
+            '{booking_number}',
+            '{tour_start_date}',
+            '{tour_end_date}',
+            '{no_of_person}',
+            '{approved_seats}',
+            '{rejected_seats}',
+            '{rejection_reason}',
+
+            '{client_name}',
+            '{booking_id}',
+            '{service_name}',
+            '{cleaning_date}',
+            '{booking_date}',
+            '{arrival_window}',
+            '{payment_method}',
+            '{payment_status}',
+            '{address}',
         ];
         $arrValue    = [
             'app_name' => '-',
@@ -486,6 +577,7 @@ class EmailTemplate extends Model
             'ticket_description' => '-',
             'ticket_category' => '-',
             'ticket_priority' => '-',
+            'reply_description' => '-',
 
             'child_name' => '-',
             'parent_name' => '-',
@@ -505,6 +597,96 @@ class EmailTemplate extends Model
             'request_category'          => '-',
 
             'request_id'     => '-',
+
+            'meeting_title'    => '-',
+            'meeting_date'    => '-',
+            'meeting_time'    => '-',
+            'meeting_location'    => '-',
+            'meeting_description'    => '-',
+            'organizer_name'    => '-',
+            'attendees_list'    => '-',
+
+            'account_name' => '-',
+            'account_email' => '-',
+            'account_phone' => '-',
+            'account_website' => '-',
+            'account_type' => '-',
+            'account_industry' => '-',
+            'billing_address' => '-',
+            'billing_city' => '-',
+            'billing_state' => '-',
+            'billing_country' => '-',
+            'billing_postal_code' => '-',
+            'account_description' => '-',
+            'assigned_user' => '-',
+            'created_by' => '-',
+
+            'opportunity_name' => '-',
+            'opportunity_amount' => '-',
+            'opportunity_expected_amount' => '-',
+            'opportunity_probability' => '-',
+            'opportunity_close_date' => '-',
+            'opportunity_next_followup_date' => '-',
+            'opportunity_lead_source' => '-',
+            'opportunity_next_step' => '-',
+            'opportunity_description' => '-',
+            'opportunity_account' => '-',
+            'opportunity_contact' => '-',
+            'opportunity_stage' => '-',
+
+            'opportunity_new_stage' => '-',
+
+            'quote_number' => '-',
+            'quote_name' => '-',
+            'quote_amount' => '-',
+            'quote_date' => '-',
+            'quote_expiry_date' => '-',
+            'quote_status' => '-',
+            'quote_old_status' => '-',
+            'quote_account' => '-',
+            'quote_opportunity' => '-',
+
+            'order_number' => '-',
+            'order_name' => '-',
+            'order_amount' => '-',
+            'order_date' => '-',
+            'order_status' => '-',
+            'order_old_status' => '-',
+            'order_account' => '-',
+            'order_opportunity' => '-',
+            'order_quote' => '-',
+
+            'contact_name' => '-',
+            'contact_email' => '-',
+            'contact_phone' => '-',
+            'contact_department' => '-',
+            'contact_account' => '-',
+            'contact_address' => '-',
+            'contact_city' => '-',
+            'contact_state' => '-',
+            'contact_country' => '-',
+            'contact_postal_code' => '-',
+
+            'inquiry_number' => '-',
+            'person_name' => '-',
+            'tour_name' => '-',
+            'booking_number' => '-',
+            'tour_start_date' => '-',
+            'tour_end_date' => '-',
+            'no_of_person' => '-',
+            'approved_seats' => '-',
+            'rejected_seats' => '-',
+            'rejection_reason' => '-',
+
+            'client_name' => '-',
+            'booking_id' => '-',
+            'service_name' => '-',
+            'cleaning_date' => '-',
+            'booking_date' => '-',
+            'arrival_window' => '-',
+            'payment_method' => '-',
+            'payment_status' => '-',
+            'address' => '-',
         ];
 
         foreach ($obj as $key => $val) {
@@ -519,7 +701,13 @@ class EmailTemplate extends Model
         $arrValue['app_url']      = env('APP_URL');
 
 
-        return str_replace($arrVariable, array_values($arrValue), $content);
+        $content = str_replace($arrVariable, array_values($arrValue), $content);
+        foreach ($obj as $key => $val) {
+            if (is_scalar($val) || is_null($val)) {
+                $content = str_replace('{' . $key . '}', (string)($val ?? ''), $content);
+            }
+        }
+        return $content;
     }
 
     public static function workflowsendEmail($action, $workflow)

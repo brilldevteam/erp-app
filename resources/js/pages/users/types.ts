@@ -1,5 +1,25 @@
 import { PaginatedData, ModalState, AuthContext, CreateProps, EditProps } from '@/types/common';
 
+export interface Plan {
+    id: number;
+    name: string;
+    description: string;
+    number_of_users: number;
+    custom_plan: boolean;
+    status: boolean;
+    free_plan: boolean;
+    modules: string[];
+    package_price_yearly: number;
+    package_price_monthly: number;
+    price_per_user_monthly: number;
+    price_per_user_yearly: number;
+    storage_limit: number;
+    price_per_storage_monthly: number;
+    price_per_storage_yearly: number;
+    trial: boolean;
+    trial_days: number;
+}
+
 export interface User {
     id: number;
     name: string;
@@ -11,7 +31,23 @@ export interface User {
     is_disable?: number;
     is_online?: number;
     avatar?: string;
+    lang?: string;
+    active_plan?: number;
+    plan_expire_date?: string;
+    is_trial_done?: number;
+    total_user?: number;
+    storage_limit?: number;
     created_at: string;
+    email_verified_at?: string | null;
+    plan_name?: string | null;
+    subscription_status?: 'No Plan' | 'Expired' | 'Trial' | 'Free' | 'Active';
+    company_users_count?: number;
+    active_users_count?: number;
+    active_addons_count?: number;
+    last_login_at?: string | null;
+    storage_used_bytes?: number;
+    plan_days_remaining?: number | null;
+    last_payment?: { amount: string | number; currency: string; date: string } | null;
 }
 
 export interface CreateUserFormData {
@@ -61,13 +97,41 @@ export interface UserFilters {
 export type PaginatedUsers = PaginatedData<User>;
 export interface UserModalState {
     isOpen: boolean;
-    mode: '' | 'add' | 'edit' | 'change-password';
+    mode: '' | 'add' | 'edit' | 'change-password' | 'upgrade-plan';
     data: User | null;
 }
 
-export interface UsersIndexProps {
+export interface ActiveModule {
+    module: string;
+    name: string;
+    image: string;
+}
+
+export interface CompanyUsersIndexProps {
     users: PaginatedUsers;
     roles: Record<string, string>;
+    auth: AuthContext;
+    [key: string]: unknown;
+}
+
+export interface UsersIndexProps extends CompanyUsersIndexProps {
+    plans: Plan[];
+    activeModules: ActiveModule[];
+    companySummary: {
+        total_companies: number;
+        active_subscriptions: number;
+        expiring_soon: number;
+        expired_plans: number;
+    };
+}
+
+export interface AdminHubProps {
+    company: User;
+    companyUsers: User[];
+    totalActiveUsers: number;
+    totalInactiveUsers: number;
+    roles: Record<string, string>;
+    activePlanName: string;
     auth: AuthContext;
     [key: string]: unknown;
 }

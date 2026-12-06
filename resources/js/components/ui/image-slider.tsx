@@ -64,14 +64,14 @@ export function ImageSlider({
     <div className={cn("relative w-full max-w-full", className)}>
       {/* Action Buttons */}
       {(showZoom || showDownload || showCloseButton) && (
-        <div className="absolute top-3 right-3 z-20 flex gap-1">
+        <div className="absolute top-3 end-3 z-20 flex gap-1">
           {showZoom && (
-            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm" onClick={() => setIsZoomed(!isZoomed)}>
+            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white shadow-sm" onClick={() => setIsZoomed(!isZoomed)}>
               <ZoomIn className="h-3 w-3" />
             </Button>
           )}
           {showDownload && (
-            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm" onClick={() => {
+            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white shadow-sm" onClick={() => {
               const link = document.createElement('a');
               link.href = processedImages[currentIndex];
               link.download = `image-${currentIndex + 1}.jpg`;
@@ -81,7 +81,7 @@ export function ImageSlider({
             </Button>
           )}
           {showCloseButton && onClose && (
-            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm" onClick={onClose}>
+            <Button variant="outline" size="icon" className="h-8 w-8 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white shadow-sm" onClick={onClose}>
               <X className="h-3 w-3" />
             </Button>
           )}
@@ -106,18 +106,18 @@ export function ImageSlider({
             <Button
               variant="outline"
               size="icon"
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
+              className="absolute start-3 top-1/2 -translate-y-1/2 h-8 w-8 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white shadow-sm"
               onClick={() => setCurrentIndex((prev) => (prev - 1 + processedImages.length) % processedImages.length)}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
             </Button>
             <Button
               variant="outline"
               size="icon"
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
+              className="absolute end-3 top-1/2 -translate-y-1/2 h-8 w-8 bg-white/90 hover:bg-white dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-white shadow-sm"
               onClick={() => setCurrentIndex((prev) => (prev + 1) % processedImages.length)}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </Button>
           </>
         )}
@@ -140,8 +140,8 @@ export function ImageSlider({
 
         {/* Image Counter */}
         {processedImages.length > 1 && (
-          <div className="absolute top-3 left-3 bg-black/60 text-white rounded px-2 py-1 text-xs font-medium">
-            {currentIndex + 1} / {processedImages.length}
+          <div className="absolute top-3 start-3 bg-black/60 text-white rounded px-2 py-1 text-xs font-medium z-10">
+            <span dir="ltr">{currentIndex + 1} / {processedImages.length}</span>
           </div>
         )}
       </div>

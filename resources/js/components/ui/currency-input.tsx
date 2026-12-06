@@ -31,6 +31,7 @@ export function CurrencyInput({
 }: CurrencyInputProps) {
     const [displayValue, setDisplayValue] = useState('');
     const currencySymbol = getCurrencySymbol() || currency;
+    const isRTL = typeof window !== 'undefined' && document.documentElement.dir === 'rtl';
 
     const formatCurrency = (val: string) => {
         const numericValue = val.replace(/[^\d.]/g, '');
@@ -57,8 +58,11 @@ export function CurrencyInput({
     return (
         <div>
             {label && <Label htmlFor={id} required={required}>{label}</Label>}
-            <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+            <div className="relative flex items-center">
+                <span 
+                    className="absolute top-1/2 transform -translate-y-1/2 text-muted-foreground pointer-events-none"
+                    style={{ [isRTL ? 'right' : 'left']: '0.5rem' }}
+                >
                     {currencySymbol}
                 </span>
                 <Input
@@ -67,7 +71,8 @@ export function CurrencyInput({
                     value={displayValue}
                     onChange={handleChange}
                     placeholder={placeholder}
-                    className={`pl-8 ${className}`}
+                    className={className}
+                    style={{ paddingLeft: isRTL ? 'auto' : '2rem', paddingRight: isRTL ? '2rem' : 'auto' }}
                     required={required}
                     disabled={disabled}
                 />

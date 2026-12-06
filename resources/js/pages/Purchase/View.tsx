@@ -7,12 +7,11 @@ import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import { getStatusBadgeClasses } from './utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Edit, FileText, ArrowLeft, Building2, User, Calendar, Package, MapPin, Download } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Download, FileText, ArrowLeft } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { usePageButtons } from '@/hooks/usePageButtons';
 import { useFormFields } from '@/hooks/useFormFields';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 interface ViewProps {
     invoice: PurchaseInvoice;
@@ -24,287 +23,306 @@ export default function View() {
     const { t } = useTranslation();
     const { invoice, auth } = usePage<ViewProps>().props;
 
+    const customFields = useFormFields('getCustomFields', { ...invoice, module: 'General', sub_module: 'Purchase Invoice', id: invoice.id }, () => {}, {}, 'view', t);
+    const signatureStatusButtons = usePageButtons('signatureViewBtn', { invoice: invoice, invoiceType: 'purchase' });
+
     useFlashMessages();
 
-    const customFields = useFormFields('getCustomFields', { ...invoice, module: 'General', sub_module: 'Purchase Invoice', id: invoice.id }, () => {}, {}, 'view', t);
+    const isOverdue = new Date(invoice.due_date) < new Date();
+    const billing = invoice.vendor_details?.billing_address;
+    const shipping = invoice.vendor_details?.shipping_address;
+    const hasAddress = !!(billing || shipping);
 
-    const signatureStatusButtons = usePageButtons('signatureViewBtn', {
-        invoice: invoice,
-        invoiceType: 'purchase'
-    });
-
-
-    const downloadPDF = () => {
-        const printUrl = route('purchase-invoices.print', invoice.id) + '?download=pdf';
-        window.open(printUrl, '_blank');
+    const renderAddress = (addr: typeof billing) => {
+        if (!addr) return null;
+        const line2 = [addr.address_line_1, addr.address_line_2, addr.city].filter(Boolean).join(', ');
+        const line3 = [addr.state, addr.country, addr.zip_code].filter(Boolean).join(', ');
+        return (
+            <div className="text-sm text-muted-foreground space-y-0.5">
+                {addr.name && <div className="font-medium text-gray-700">{addr.name}</div>}
+                {line2 && <div>{line2}</div>}
+                {line3 && <div>{line3}</div>}
+            </div>
+        );
     };
-
-
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Purchase Invoice'), url: route('purchase-invoices.index')},
-                {label: t('Purchase Invoice Details')}
+                { label: t('Purchase Invoices'), url: route('purchase-invoices.index') },
+                { label: t('Purchase Invoice Details') }
             ]}
             pageTitle={`${t('Purchase Invoice')} #${invoice.invoice_number}`}
-
+            pageActions={
+                <Button variant="outline" size="sm" onClick={() => router.visit(route('purchase-invoices.index'))}>
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={`${t('Purchase Invoice')} #${invoice.invoice_number}`} />
 
-            <div className="space-y-6">
-                {/* Invoice Header */}
+            <div className="space-y-4">
+                {/* Main info card */}
                 <Card>
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <div>
-                                <p className="text-lg text-muted-foreground">#{invoice.invoice_number}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className={getStatusBadgeClasses(invoice.status)}>
-                                    {t(invoice.status.toUpperCase())}
-                                </span>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold">{formatCurrency(invoice.total_amount)}</div>
-                                    <div className="text-sm text-muted-foreground">{t('Total Amount')}</div>
-                                </div>
-                            </div>
-                        </div>
+                    <CardContent className="p-5">
+                        <div className={`grid grid-cols-1 gap-5 ${hasAddress ? 'xl:grid-cols-3' : 'xl:grid-cols-2'}`}>
 
-                        <div className={`grid grid-cols-1 gap-6 ${invoice.vendor_details?.billing_address || invoice.vendor_details?.shipping_address ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('VENDOR')}</h3>
-                                <div className="text-sm space-y-1">
-                                    <div className="font-medium">{invoice.vendor?.name}</div>
-                                    <div className="text-muted-foreground">{invoice.vendor?.email}</div>
+                            {/* Left: Invoice & Vendor details */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                {/* Group 1: Invoice # & Status */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Invoice #')}</span>
+                                        <span className="font-medium">{invoice.invoice_number}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Status')}</span>
+                                        <span className={getStatusBadgeClasses(invoice.status)}>
+                                            {t(invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1))}
+                                        </span>
+                                    </div>
                                 </div>
-                                {invoice.vendor_details?.billing_address && (
-                                    <div className="mt-3">
-                                        <div className="font-medium text-sm mb-1">{t('Billing Address')}</div>
-                                        <div className="text-sm text-muted-foreground space-y-1">
-                                            <div>{invoice.vendor_details.billing_address.name}</div>
-                                            <div>{invoice.vendor_details.billing_address.address_line_1}</div>
-                                            <div>{invoice.vendor_details.billing_address.city}, {invoice.vendor_details.billing_address.state} {invoice.vendor_details.billing_address.zip_code}</div>
-                                        </div>
+                                {/* Group 2: Vendor & Email */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Vendor')}</span>
+                                        <span className="font-medium">{invoice.vendor?.name}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Email')}</span>
+                                        <span>{invoice.vendor?.email}</span>
+                                    </div>
+                                </div>
+                                {/* Group 3: Warehouse & Terms */}
+                                {(invoice.warehouse?.name || invoice.payment_terms) && (
+                                    <div className="rounded p-2 space-y-1.5">
+                                        {invoice.warehouse?.name && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Warehouse')}</span>
+                                                <span>{invoice.warehouse.name}</span>
+                                            </div>
+                                        )}
+                                        {invoice.payment_terms && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Terms')}</span>
+                                                <span>{invoice.payment_terms}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                                {/* Notes */}
+                                {invoice.notes && (
+                                    <div className="bg-gray-50 rounded p-2 text-sm">
+                                        <span className="font-medium">{t('Notes')}: </span>
+                                        <span className="text-muted-foreground">{invoice.notes}</span>
                                     </div>
                                 )}
                             </div>
 
-                            {invoice.vendor_details?.shipping_address && (
-                                <div>
-                                    <h3 className="font-semibold mb-2">{t('SHIPPING ADDRESS')}</h3>
-                                    <div className="text-sm text-muted-foreground space-y-1">
-                                        <div>{invoice.vendor_details.shipping_address.name}</div>
-                                        <div>{invoice.vendor_details.shipping_address.address_line_1}</div>
-                                        <div>{invoice.vendor_details.shipping_address.city}, {invoice.vendor_details.shipping_address.state} {invoice.vendor_details.shipping_address.zip_code}</div>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('DETAILS')}</h3>
-                                <div className="space-y-1 text-sm">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Invoice Date')}</span>
-                                        <span>{formatDate(invoice.invoice_date)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(invoice.due_date) < new Date() ? 'text-red-600' : ''}>
-                                            {formatDate(invoice.due_date)}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Warehouse')}</span>
-                                        <span>{invoice.warehouse?.name || '-'}</span>
-                                    </div>
-                                    {invoice.payment_terms && (
-                                        <div className="flex justify-between">
-                                            <span className="text-muted-foreground">{t('Terms')}</span>
-                                            <span>{invoice.payment_terms}</span>
+                            {/* Address box */}
+                            {hasAddress && (
+                                <div className="border rounded-lg p-2 space-y-2 text-sm h-full">
+                                    {billing && (
+                                        <div className="rounded p-2 space-y-1">
+                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide border-b pb-1 mb-2">{t('Billing Address')}</p>
+                                            {renderAddress(billing)}
+                                        </div>
+                                    )}
+                                    {shipping && (
+                                        <div className="rounded p-2 space-y-1">
+                                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide border-b pb-1 mb-2">{t('Shipping Address')}</p>
+                                            {renderAddress(shipping)}
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 rounded">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex gap-2">
-                                            {auth.user?.permissions?.includes('print-purchase-invoices') && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={downloadPDF}
-                                                >
-                                                    <Download className="h-4 w-4 mr-2" />
-                                                    {t('Download PDF')}
-                                                </Button>
-                                            )}
-                                            {invoice.status === 'draft' && auth.user?.permissions?.includes('post-purchase-invoices') && (
-                                                <TooltipProvider>
-                                                    <Tooltip delayDuration={0}>
-                                                        <TooltipTrigger asChild>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={() => router.post(route('purchase-invoices.post', invoice.id), {}, {
-                                                                    onSuccess: () => {
-                                                                        router.reload();
-                                                                    }
-                                                                })}
-                                                            >
-                                                                <FileText className="h-4 w-4 mr-2" />
-                                                                {t('Post Invoice')}
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{t('Post invoice to finalize and create journal entries')}</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            )}
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-xl font-bold text-blue-600">{formatCurrency(invoice.balance_amount)}</div>
-                                            <div className="text-sm text-muted-foreground">{t('Balance Due')}</div>
-                                        </div>
+                            )}
+
+                            {/* Right: Dates, Amounts & Actions */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                {/* Group 1: Dates */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Invoice Date')}</span>
+                                        <span className="font-medium text-gray-700">{formatDate(invoice.invoice_date)}</span>
                                     </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Due Date')}</span>
+                                        <span className={isOverdue ? 'text-red-600 font-medium' : 'font-medium text-gray-700'}>{formatDate(invoice.due_date)}</span>
+                                    </div>
+                                </div>
+                                {/* Group 2: Amounts */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Subtotal')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(invoice.subtotal)}</span>
+                                    </div>
+                                    {invoice.discount_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Discount')}</span>
+                                            <span className="font-medium text-green-600">-{formatCurrency(invoice.discount_amount)}</span>
+                                        </div>
+                                    )}
+                                    {invoice.tax_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Tax')}</span>
+                                            <span className="font-medium text-gray-700">{formatCurrency(invoice.tax_amount)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-gray-900">{t('Total')}</span>
+                                        <span className="font-bold text-lg text-gray-900">{formatCurrency(invoice.total_amount)}</span>
+                                    </div>
+                                    {invoice.paid_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Paid')}</span>
+                                            <span className="font-medium text-green-600">{formatCurrency(invoice.paid_amount)}</span>
+                                        </div>
+                                    )}
+                                    {invoice.balance_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="font-semibold text-gray-900">{t('Balance Due')}</span>
+                                            <span className="font-bold text-gray-900">{formatCurrency(invoice.balance_amount)}</span>
+                                        </div>
+                                    )}
+                                </div>
+                                {/* Group 3: Actions */}
+                                <div className="rounded p-2 flex flex-wrap gap-2 justify-end">
+                                    {auth.user?.permissions?.includes('print-purchase-invoices') && (
+                                        <Button variant="outline" size="sm" onClick={() => window.open(route('purchase-invoices.print', invoice.id) + '?download=pdf', '_blank')}>
+                                            <Download className="h-4 w-4" />
+                                            {t('Download PDF')}
+                                        </Button>
+                                    )}
+                                    {invoice.status === 'draft' && auth.user?.permissions?.includes('post-purchase-invoices') && (
+                                        <TooltipProvider>
+                                            <Tooltip delayDuration={0}>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="sm" onClick={() => router.post(route('purchase-invoices.post', invoice.id), {}, { onSuccess: () => router.reload() })}>
+                                                        <FileText className="h-4 w-4" />
+                                                        {t('Post Invoice')}
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>{t('Post invoice to finalize and create journal entries')}</p></TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        {invoice.notes && (
-                            <div className="mt-4 pt-4 border-t">
-                                <span className="font-medium text-sm">{t('Notes')}:</span>
-                                <span className="text-sm text-muted-foreground ml-2">{invoice.notes}</span>
+                        {/* Custom Fields */}
+                        {customFields && customFields.length > 0 && (
+                            <div className="mt-4 pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {customFields.map((field, index) => (
+                                    <div key={index}>
+                                        <div className="text-sm text-muted-foreground mt-0.5">{field.component}</div>
+                                    </div>
+                                ))}
                             </div>
                         )}
-                         {/* Signature Status */}
-                        {signatureStatusButtons.length > 0 && signatureStatusButtons.map((button) => (
-                          <div key={button.id} className="mt-4 pt-4 border-t">{button.component}</div>
-                        ))}
-                        {/* Custom Fields */}
-                        {customFields.length > 0 && (
+
+                        {/* Signature */}
+                        {signatureStatusButtons.length > 0 && (
                             <div className="mt-4 pt-4 border-t">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {customFields.map((field, index) => (
-                                        <div key={index} className="space-y-2">
-                                            <label className="font-medium text-sm">{(field as any).name || (field as any).label || 'Custom Field'}</label>
-                                            <div className="text-sm text-muted-foreground ml-2">
-                                                {field.component}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                {signatureStatusButtons.map((button) => (
+                                    <div key={button.id}>{button.component}</div>
+                                ))}
                             </div>
                         )}
                     </CardContent>
                 </Card>
 
-                {/* Invoice Items */}
+                {/* Items card */}
                 <Card>
-                    <CardHeader>
-                        <h3 className="text-lg font-semibold">
-                            {t('Invoice Items')}
-                        </h3>
-                    </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-0">
+                        <div className="px-5 py-3 border-b">
+                            <h3 className="text-sm font-semibold">{t('Invoice Items')}</h3>
+                        </div>
                         <div className="overflow-x-auto">
-                            <table className="min-w-full">
+                            <table className="min-w-full text-sm">
                                 <thead>
-                                    <tr className="border-b">
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
+                                    <tr className="border-b bg-gray-50/60 dark:bg-slate-700 dark:border-slate-600">
+                                        <th className="px-4 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-200">{t('Product')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-200">{t('Qty')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-200">{t('Unit Price')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-200">{t('Discount')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-200">{t('Tax')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-200">{t('Total')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {invoice.items?.map((item, index) => (
-                                        <tr key={index}>
-                                            <td className="px-4 py-4">
+                                        <tr key={index} className="hover:bg-gray-50/50 dark:hover:bg-slate-600">
+                                            <td className="px-4 py-2.5">
                                                 <div className="font-medium">{item.product?.name}</div>
-                                                {item.product?.sku && (
-                                                    <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
-                                                )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
-                                                )}
+                                                {item.product?.sku && <div className="text-xs text-muted-foreground">SKU: {item.product.sku}</div>}
+                                                {item.product?.description && <div className="text-xs text-muted-foreground mt-0.5">{item.product.description}</div>}
                                             </td>
-                                            <td className="px-4 py-4 text-right">{item.quantity}</td>
-                                            <td className="px-4 py-4 text-right">{formatCurrency(item.unit_price)}</td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">{item.quantity}</td>
+                                            <td className="px-4 py-2.5 text-right">{formatCurrency(item.unit_price)}</td>
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.discount_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.discount_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            -{formatCurrency(item.discount_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">-{formatCurrency(item.discount_amount)}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.taxes && item.taxes.length > 0 ? (
                                                     <div>
-                                                        {item.taxes.map((tax, taxIndex) => (
-                                                            <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
-                                                        ))}
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        {item.taxes.map((tax, i) => <div key={i} className="text-xs">{tax.tax_name} ({tax.tax_rate}%)</div>)}
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : item.tax_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.tax_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-semibold">
-                                                {formatCurrency(item.total_amount)}
-                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(item.total_amount)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        {/* Invoice Summary */}
-                        <div className="mt-6 flex justify-end">
-                            <div className="w-80 space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
-                                    <span className="font-medium">{formatCurrency(invoice.subtotal)}</span>
+                        <div className="flex justify-end px-5 py-4 border-t">
+                            <div className="w-64 space-y-1.5 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>{t('Subtotal')}</span>
+                                    <span className="font-medium text-gray-700">{formatCurrency(invoice.subtotal)}</span>
                                 </div>
                                 {invoice.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Discount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Discount')}</span>
                                         <span className="font-medium text-red-600">-{formatCurrency(invoice.discount_amount)}</span>
                                     </div>
                                 )}
                                 {invoice.tax_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Tax')}</span>
-                                        <span className="font-medium">{formatCurrency(invoice.tax_amount)}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Tax')}</span>
+                                        <span className="font-medium text-gray-700">{formatCurrency(invoice.tax_amount)}</span>
                                     </div>
                                 )}
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold">{t('Total Amount')}</span>
-                                        <span className="font-bold text-lg">{formatCurrency(invoice.total_amount)}</span>
-                                    </div>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-gray-900">{t('Total Amount')}</span>
+                                    <span className="font-bold text-base text-gray-900">{formatCurrency(invoice.total_amount)}</span>
                                 </div>
                                 {invoice.paid_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Paid Amount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Paid Amount')}</span>
                                         <span className="font-medium text-green-600">{formatCurrency(invoice.paid_amount)}</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between">
-                                    <span className="font-semibold">{t('Balance Due')}</span>
-                                    <span className="font-bold text-lg">{formatCurrency(invoice.balance_amount)}</span>
-                                </div>
+                                {invoice.balance_amount > 0 && (
+                                    <div className="flex justify-between border-t pt-2">
+                                        <span className="font-semibold text-gray-900">{t('Balance Due')}</span>
+                                        <span className="font-bold text-base text-gray-900">{formatCurrency(invoice.balance_amount)}</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </CardContent>

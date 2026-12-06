@@ -7,6 +7,68 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Repeater } from '@/components/ui/repeater';
 import { Monitor } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { getImagePath } from '@/utils/helpers';
+import InputError from '@/components/ui/input-error';
+
+// Picks a module image from the computer and uploads it right away (into media/landing_page/modules); the returned path is kept as the image
+function ImageFile({ label, value, onChange }: { label: string; value?: string; onChange: (path: string) => void }) {
+    const { t } = useTranslation();
+    const id = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+    const [error, setError] = useState('');
+
+    // a rejected file is cleared from the input so it does not look chosen
+    const fail = (message: string) => {
+        setError(message);
+        if (inputRef.current) inputRef.current.value = '';
+    };
+
+    const upload = async (file?: File) => {
+        if (!file) return;
+        const body = new FormData();
+        body.append('image', file);
+        body.append('folder', 'modules');
+        setUploading(true);
+        setError('');
+        try {
+            const res = await fetch(route('landing-page.image.upload'), {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                body,
+            });
+            const json = await res.json();
+            if (res.ok && json.path) onChange(json.path);
+            else fail(json.errors?.image?.[0] || json.message || t('Upload failed'));
+        } catch {
+            fail(t('Upload failed'));
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    return (
+        <div>
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                id={id}
+                ref={inputRef}
+                type="file"
+                disabled={uploading}
+                onChange={(e) => upload(e.target.files?.[0])}
+                accept=".png,.jpg,.jpeg,.webp,.svg"
+            />
+            {uploading && <p className="mt-1 text-xs text-muted-foreground">{t('Uploading...')}</p>}
+            {value && !uploading && (
+                <div className="mt-2">
+                    <img src={value.startsWith('http') ? value : getImagePath(value)} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                </div>
+            )}
+            <InputError message={error} />
+        </div>
+    );
+}
 
 interface ModulesProps {
     data: any;
@@ -29,7 +91,7 @@ export default function Modules({ data, getSectionData, updateSectionData, updat
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Business Modules')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Tabbed modules showcase section')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Tabbed modules showcase section')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -87,9 +149,13 @@ export default function Modules({ data, getSectionData, updateSectionData, updat
                                 { name: 'key', label: t('Module Key'), type: 'text', placeholder: t('taskly'), required: true },
                                 { name: 'label', label: t('Module Label'), type: 'text', placeholder: t('Project'), required: true },
                                 { name: 'title', label: t('Module Title'), type: 'text', placeholder: t('Project Management System'), required: true },
-                                { name: 'description', label: t('Module Description'), type: 'textarea', placeholder: t('Module description'), required: true },
-                                { name: 'image', label: t('Module Image'), type: 'image', placeholder: t('Select module image...'), required: true }
+                                { name: 'description', label: t('Module Description'), type: 'textarea', placeholder: t('Module description'), required: true }
                             ]}
+                            renderCustomField={(item, _index, updateItem) => (
+                                <div className="mt-4">
+                                    <ImageFile label={t('Module Image')} value={item.image} onChange={(path) => updateItem('image', path)} />
+                                </div>
+                            )}
                             value={(getSectionData('modules').modules || []).map((module: any, index: number) => ({
                                 id: `module-${index}`,
                                 key: module.key || '',

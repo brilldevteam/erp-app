@@ -13,6 +13,7 @@ use Inertia\Inertia;
 use Workdo\Lead\Models\LeadStage;
 use Workdo\Lead\Models\Pipeline;
 use Workdo\Lead\Models\UserLead;
+use Workdo\Lead\Models\LeadTask;
 use Workdo\Lead\Models\Label;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ use Workdo\Lead\Models\LeadActivityLog;
 use Workdo\Lead\Models\LeadCall;
 use Workdo\Lead\Models\LeadDiscussion;
 use Workdo\Lead\Models\LeadEmail;
-use Workdo\Lead\Models\LeadFile;
+use Workdo\Lead\Models\LeadFile; 
 use Workdo\Lead\Models\Deal;
 use Workdo\Lead\Http\Requests\ConvertToDealRequest;
 use Workdo\Lead\Http\Requests\StoreLeadEmailRequest;
@@ -35,7 +36,6 @@ use Workdo\Lead\Models\DealFile;
 use Workdo\Lead\Models\DealCall;
 use Workdo\Lead\Models\DealEmail;
 use Workdo\Lead\Models\ClientDeal;
-use Spatie\Permission\Models\Role;
 use Workdo\Lead\Models\UserDeal;
 use Workdo\Lead\Events\CreateLead;
 use Workdo\Lead\Events\UpdateLead;
@@ -56,7 +56,7 @@ use Workdo\Lead\Events\DestroyLeadCall;
 use Workdo\Lead\Events\LeadAddEmail;
 use Workdo\Lead\Events\LeadConvertDeal;
 use Workdo\Lead\Models\Source;
-use App\Events\CreateUser;
+use App\Services\UserCreationService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class LeadController extends Controller
@@ -108,17 +108,22 @@ class LeadController extends Controller
                 ->when(request('is_active') !== null && request('is_active') !== '', fn($q) => $q->where('is_active', request('is_active') === '1' ? 1 : 0))
                 ->when(request('user_id') && request('user_id') !== '', fn($q) => $q->where('user_id', request('user_id')))
                 ->when(request('pipeline_id') && request('pipeline_id') !== '', fn($q) => $q->where('pipeline_id', request('pipeline_id')), function($q) use ($defaultPipelineId) {
-                    // If no pipeline_id in request, use default pipeline
                     if ($defaultPipelineId) {
                         $q->where('pipeline_id', $defaultPipelineId);
                     }
                 })
                 ->when(request('stage_id') && request('stage_id') !== '', fn($q) => $q->where('stage_id', request('stage_id')))
+                ->when(request('label_id') && request('label_id') !== '', fn($q) => $q->whereRaw('FIND_IN_SET(?, labels)', [request('label_id')]))
                 ->when(request('date_from'), fn($q) => $q->whereDate('date', '>=', request('date_from')))
                 ->when(request('date_to'), fn($q) => $q->whereDate('date', '<=', request('date_to')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest());
+
+            // For kanban view: get ALL records without pagination
+            $allLeads = (request('view', 'kanban') === 'kanban')
+                ? (clone $leads)->get()
+                : collect();
+
+            $leads = $leads->paginate(request('per_page', 10))->withQueryString();
 
             $users = User::where('created_by', '=', creatorId())
                 ->emp([],['vendor'])
@@ -136,6 +141,7 @@ class LeadController extends Controller
             $products = module_is_active('ProductService') ? ProductServiceItem::where('created_by', creatorId())->get(['id', 'name']) : [];
             return Inertia::render('Lead/Leads/Index', [
                 'leads' => $leads,
+                'allLeads' => $allLeads,
                 'users' => $users,
                 'pipelines' => $pipelines,
                 'stages' => $stages,
@@ -226,9 +232,9 @@ class LeadController extends Controller
                 }
             }
 
-            return redirect()->route('lead.leads.index')->with('success', __('The lead has been created successfully.'));
+            return back()->with('success', __('The lead has been created successfully.'));
         } else {
-            return redirect()->route('lead.leads.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -260,15 +266,17 @@ class LeadController extends Controller
                 'pipeline',
                 'user',
                 'userLeads' => function ($query) {
-                    $query->with('user:id,name,avatar');
+                    $query->with('user:id,name,email,avatar');
                 },
                 'tasks' => function ($query) {
                     $query->latest();
                 },
                 'emails',
-                'discussions.creator:id,name',
+                'discussions.creator:id,name,email,avatar',
                 'files',
-                'calls',
+                'calls' => function ($query) {
+                    $query->with('user:id,name,email,avatar')->latest();
+                },
                 'activities.user:id,name'
             ])->find($lead->id);
 
@@ -277,7 +285,7 @@ class LeadController extends Controller
                 $productIds = array_filter(array_map('trim', explode(',', $lead->products)));
                 if (!empty($productIds) && module_is_active('ProductService')) {
                     $productItems = ProductServiceItem::whereIn('id', $productIds)
-                        ->get(['id', 'name'])
+                        ->get(['id', 'name', 'sku', 'image'])
                         ->toArray();
                 }
             }
@@ -377,7 +385,20 @@ class LeadController extends Controller
         if (Auth::user()->can('delete-leads')) {
             DestroyLead::dispatch($lead);
 
-            LeadActivityLog::where('lead_id', '=', $lead->id)->delete();
+            LeadDiscussion::where('lead_id', '=', $lead->id)->delete();
+                    $leadfiles = LeadFile::where('lead_id', '=', $lead->id)->get();
+                    foreach ($leadfiles as $leadfile) {
+
+                        delete_file($leadfile->file_path);
+                        $leadfile->delete();
+                    }
+                    UserLead::where('lead_id', '=', $lead->id)->delete();
+                    LeadTask::where('lead_id', '=', $lead->id)->delete();
+                    LeadActivityLog::where('lead_id', '=', $lead->id)->delete();
+                    LeadCall::where('lead_id', '=', $lead->id)->delete();
+                    LeadEmail::where('lead_id', '=', $lead->id)->delete();
+                    LeadDiscussion::where('lead_id', '=', $lead->id)->delete();
+
 
             $lead->delete();
 
@@ -428,7 +449,7 @@ class LeadController extends Controller
                 ->whereNotIn('id', function ($q) use ($lead) {
                     $q->select('user_id')->from('user_leads')->where('lead_id', '=', $lead->id);
                 })
-                ->select('id', 'name', 'avatar')
+                ->select('id', 'name', 'email', 'avatar')
                 ->get();
 
             return response()->json($users);
@@ -504,7 +525,7 @@ class LeadController extends Controller
 
             $products = ProductServiceItem::where('created_by', '=', creatorId())
                 ->when(!empty($assignedIds), fn($q) => $q->whereNotIn('id', $assignedIds))
-                ->select('id', 'name')
+                ->select('id', 'name', 'sku', 'image')
                 ->get();
 
             return response()->json($products);
@@ -788,16 +809,14 @@ class LeadController extends Controller
 
     public function order(Request $request)
     {
-
         if (Auth::user()->can('lead-move')) {
             $post       = $request->all();
             $lead       = Lead::find($post['lead_id']);
             $lead_users = $lead->userLeads()->with('user')->get()->pluck('user.email', 'user.id')->toArray();
+            $oldStage   = $lead->stage;
 
             if ($lead->stage_id != $post['stage_id']) {
-
                 $newStage     = LeadStage::find($post['stage_id']);
-                $oldStage     = $lead->stage;
 
                 LeadActivityLog::create([
                     'user_id'  => Auth::user()->id,
@@ -828,7 +847,6 @@ class LeadController extends Controller
             }
 
             foreach ($post['order'] as $key => $item) {
-
                 $leads = Lead::where('id', $item)->update(['order' => $key, 'stage_id' => $post['stage_id']]);
             }
             LeadMoved::dispatch($request, $lead, $oldStage);
@@ -883,23 +901,17 @@ class LeadController extends Controller
                     return redirect()->route('users.index')->with('error', $checkUser['message']);
                 }
 
-                $role = Role::where('name', 'client')->where('created_by', $creatorId)->first();
+                $role = UserCreationService::companyRole('client');
+                if (!$role) {
+                    return back()->with('error', __('The required role is not available.'));
+                }
                 $enableEmailVerification = admin_setting('enableEmailVerification');
 
-                $client = User::create([
+                $client = UserCreationService::create([
                     'name' => $request->client_name,
                     'email' => $request->client_email,
-                    'password' => \Hash::make($request->client_password),
-                    'email_verified_at' => $enableEmailVerification === 'on' ? null : now(),
-                    'type' => 'client',
-                    'lang' => company_setting('defaultLanguage') ?? 'en',
-                    'creator_id' => Auth::id(),
-                    'created_by' => $creatorId,
-                ]);
-                $client->assignRole($role);
-
-                // Dispatch event for packages to handle their fields
-                CreateUser::dispatch($request, $client);
+                    'password' => $request->client_password,
+                ], $role, $request);
 
                 if ($enableEmailVerification === 'on') {
                     // Apply dynamic mail configuration
@@ -956,7 +968,9 @@ class LeadController extends Controller
 
             $lead->load(['tasks', 'userLeads', 'discussions', 'files', 'calls', 'emails']);
 
-            if ($lead->tasks) {
+
+            // Transfer tasks
+            if (in_array('tasks', $request->is_transfer ?? []) && $lead->tasks) {
                 foreach ($lead->tasks as $task) {
                     DealTask::create([
                         'deal_id' => $deal->id,
@@ -988,7 +1002,7 @@ class LeadController extends Controller
             }
 
             // Transfer users
-            if ($lead->userLeads) {
+            if (in_array('users', $request->is_transfer ?? []) && $lead->userLeads) {
                 foreach ($lead->userLeads as $userLead) {
                     UserDeal::create([
                         'user_id' => $userLead->user_id,

@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Palette, Save, Upload, FileText, Settings as SettingsIcon, Layout, Moon, SidebarIcon, Check } from 'lucide-react';
+import { Palette, Save, Upload, FileText, Settings as SettingsIcon, Moon, SidebarIcon, Check } from 'lucide-react';
 import MediaPicker from '@/components/MediaPicker';
 import { useTranslation } from 'react-i18next';
 import { router } from '@inertiajs/react';
@@ -12,6 +12,7 @@ import { getImagePath } from '@/utils/helpers';
 import { ThemePreview } from './theme-preview';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { brandFontFamilies } from '@/contexts/brand-context';
 
 interface BrandSettings {
   logo_dark: string;
@@ -21,10 +22,10 @@ interface BrandSettings {
   footerText: string;
   sidebarVariant: string;
   sidebarStyle: string;
-  layoutDirection: string;
   themeMode: string;
   themeColor: string;
   customColor: string;
+  fontFamily: string;
   [key: string]: any;
 }
 
@@ -46,10 +47,10 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
     footerText: userSettings?.footerText || '© WorkDo. All rights reserved.',
     sidebarVariant: userSettings?.sidebarVariant || 'inset',
     sidebarStyle: userSettings?.sidebarStyle || 'plain',
-    layoutDirection: userSettings?.layoutDirection || 'ltr',
     themeMode: userSettings?.themeMode || 'light',
     themeColor: userSettings?.themeColor || 'green',
     customColor: userSettings?.customColor || '#10b981',
+    fontFamily: userSettings?.fontFamily || 'System',
   });
 
   // Update settings when userSettings prop changes
@@ -63,10 +64,10 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
         footerText: userSettings?.footerText || '© WorkDo. All rights reserved.',
         sidebarVariant: userSettings?.sidebarVariant || 'inset',
         sidebarStyle: userSettings?.sidebarStyle || 'plain',
-        layoutDirection: userSettings?.layoutDirection || 'ltr',
         themeMode: userSettings?.themeMode || 'light',
         themeColor: userSettings?.themeColor || 'green',
         customColor: userSettings?.customColor || '#10b981',
+        fontFamily: userSettings?.fontFamily || 'System',
       });
     }
   }, [userSettings]);
@@ -94,7 +95,7 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
     setIsLoading(true);
 
     router.post(route('settings.brand.update'), {
-      settings: settings
+      settings
     }, {
       preserveScroll: true,
       onSuccess: (page) => {
@@ -138,8 +139,8 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
         )}
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div className="xl:col-span-2">
             <div className="flex space-x-2 mb-6">
               <Button
                 variant={activeSection === 'logos' ? "default" : "outline"}
@@ -183,7 +184,7 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                           <img
                             src={getImagePath(settings.logo_dark)}
                             alt={t('Dark Logo')}
-                            className="max-h-full max-w-full object-contain"
+                            className="h-full w-60 max-h-full max-w-full object-contain"
                           />
                         ) : (
                           <div className="text-muted-foreground flex flex-col items-center gap-2">
@@ -213,7 +214,7 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                           <img
                             src={getImagePath(settings.logo_light)}
                             alt={t('Light Logo')}
-                            className="max-h-full max-w-full object-contain"
+                            className="h-full w-60 max-h-full max-w-full object-contain"
                           />
                         ) : (
                           <div className="text-muted-foreground flex flex-col items-center gap-2">
@@ -270,6 +271,22 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
             {activeSection === 'text' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-6">
+                  <div className="space-y-3">
+                    <Label htmlFor="fontFamily">{t('Font Family')}</Label>
+                    <Select value={settings.fontFamily} onValueChange={(value) => handleSelectChange('fontFamily', value)} disabled={!canEdit}>
+                      <SelectTrigger id="fontFamily">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {brandFontFamilies.map(font => (
+                          <SelectItem key={font} value={font}>
+                            {font === 'System' ? t('Default') : font}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">{t('Save changes to apply this font to your panel.')}</p>
+                  </div>
                   <div className="space-y-3">
                     <Label htmlFor="titleText">{t('Title Text')}</Label>
                     <Input
@@ -430,43 +447,6 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                     </div>
                   </div>
 
-                  {/* Layout Section */}
-                  <div className="space-y-4">
-                    <div className="flex items-center">
-                      <Layout className="h-5 w-5 mr-2 text-muted-foreground" />
-                      <h3 className="text-base font-medium">{t('Layout')}</h3>
-                    </div>
-                    <Separator className="my-2" />
-
-                    <div className="space-y-2">
-                      <Label className="mb-2 block">{t('Layout Direction')}</Label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Button
-                          type="button"
-                          variant={settings.layoutDirection === "ltr" ? "default" : "outline"}
-                          className="h-10 justify-start"
-                          onClick={() => handleSelectChange('layoutDirection', 'ltr')}
-                        >
-                          {t('Left-to-Right')}
-                          {settings.layoutDirection === "ltr" && (
-                            <Check className="h-4 w-4 ml-2" />
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={settings.layoutDirection === "rtl" ? "default" : "outline"}
-                          className="h-10 justify-start"
-                          onClick={() => handleSelectChange('layoutDirection', 'rtl')}
-                        >
-                          {t('Right-to-Left')}
-                          {settings.layoutDirection === "rtl" && (
-                            <Check className="h-4 w-4 ml-2" />
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Mode Section */}
                   <div className="space-y-4">
                     <div className="flex items-center">
@@ -519,7 +499,7 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
           </div>
 
           {/* Preview Column */}
-          <div className="lg:col-span-1">
+          <div className="xl:col-span-1">
             <div className="sticky top-20 space-y-6">
               <div className="border rounded-md p-4">
                 <div className="flex items-center gap-2 mb-4">
@@ -535,7 +515,6 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                   customColor={settings.customColor}
                   sidebarVariant={settings.sidebarVariant}
                   sidebarStyle={settings.sidebarStyle}
-                  layoutDirection={settings.layoutDirection}
                   themeMode={settings.themeMode}
                 />
 

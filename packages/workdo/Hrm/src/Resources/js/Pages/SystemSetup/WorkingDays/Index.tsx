@@ -46,7 +46,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
                 {label: t('System Setup')},
                 {label: t('Working Days')}
             ]}
@@ -59,12 +59,11 @@ export default function Index() {
                     <SystemSetupSidebar activeItem="working-days" />
                 </div>
 
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     <Card className="shadow-sm">
                         <CardContent className="p-6">
-                            <div className="flex justify-between items-center mb-6">
+                            <div className="flex justify-between items-center mb-3">
                                 <h3 className="text-lg font-medium flex items-center gap-2">
-                                    <Clock className="h-5 w-5" />
                                     {t('Working Days')}
                                 </h3>
                             </div>
@@ -77,7 +76,7 @@ export default function Index() {
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {daysOfWeek.map((day) => (
-                                            <div key={day.key} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
+                                            <div key={day.key} className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50">
                                                 <Checkbox
                                                     id={day.key}
                                                     checked={data.working_days.includes(day.key)}

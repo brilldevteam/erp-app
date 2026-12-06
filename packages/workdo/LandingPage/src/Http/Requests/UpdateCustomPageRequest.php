@@ -19,6 +19,8 @@ class UpdateCustomPageRequest extends FormRequest
             'title'            => 'required|string|max:255',
             'slug'             => 'required|string|unique:custom_pages,slug,' . $customPage->id,
             'content'          => 'required|string',
+            'custom_css'       => 'nullable|string',
+            'custom_script'    => 'nullable|string',
             'meta_title'       => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'is_active'        => 'boolean',

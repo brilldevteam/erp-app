@@ -5,54 +5,28 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, Check, X } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, FileText as FileTextIcon, Download, Check, X, ArrowLeft } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
-import { Pagination } from "@/components/ui/pagination";
-import { SearchInput } from "@/components/ui/search-input";
-import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Create from './Create';
 import EditDocument from './Edit';
-import View from './View';
-import Action from './Action';
 import NoRecordsFound from '@/components/no-records-found';
-import { Document, DocumentsIndexProps, DocumentFilters, DocumentModalState } from './types';
+import { Document, DocumentsIndexProps, DocumentModalState } from './types';
 import { formatDate, getImagePath } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
 export default function Index() {
     const { t } = useTranslation();
-    const pageProps = usePage<DocumentsIndexProps>().props;
-    const { cases, accounts, contacts, caseTypes, imageUrlPrefix } = pageProps;
-    const { documents, auth, documentcategories, users } = usePage<DocumentsIndexProps>().props;
-    const urlParams = new URLSearchParams(window.location.search);
+    const { documents, auth } = usePage<DocumentsIndexProps>().props;
 
-    const [filters, setFilters] = useState<DocumentFilters>({
-        title: urlParams.get('title') || '',
-        document_category_id: urlParams.get('document_category_id') || '',
-        status: urlParams.get('status') || '',
-    });
-
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-
+    const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
     const [modalState, setModalState] = useState<DocumentModalState>({
         isOpen: false,
         mode: '',
         data: null
     });
-    const [viewingItem, setViewingItem] = useState<Document | null>(null);
-    const [actionItem, setActionItem] = useState<Document | null>(null);
-
-    const [showFilters, setShowFilters] = useState(false);
-
-
 
     useFlashMessages();
     const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Document', settingKey: 'GoogleDrive Document' });
@@ -74,32 +48,6 @@ export default function Index() {
         });
     };
 
-    const handleFilter = () => {
-        router.get(route('hrm.documents.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('hrm.documents.index'), { ...filters, per_page: perPage, sort: field, direction }, {
-            preserveState: true,
-            replace: true
-        });
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            title: '',
-            document_category_id: '',
-            status: '',
-        });
-        router.get(route('hrm.documents.index'), { per_page: perPage });
-    };
-
     const openModal = (mode: 'add' | 'edit', data: Document | null = null) => {
         setModalState({ isOpen: true, mode, data });
     };
@@ -108,172 +56,23 @@ export default function Index() {
         setModalState({ isOpen: false, mode: '', data: null });
     };
 
-    const tableColumns = [
-        {
-            key: 'title',
-            header: t('Title'),
-            sortable: true
-        },
-        {
-            key: 'document_category_id',
-            header: t('Document Category'),
-            sortable: false,
-            render: (value: string, row: any) => {
-                return row.document_category?.document_type || '-';
-            }
-        },
-        {
-            key: 'effective_date',
-            header: t('Effective Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'uploaded_by',
-            header: t('Uploaded By'),
-            sortable: false,
-            render: (value: any, row: any) => row.uploaded_by?.name || '-'
-        },
-        {
-            key: 'approved_by',
-            header: t('Approved By'),
-            sortable: false,
-            render: (value: any, row: any) => row.approved_by?.name || '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: any, row: any) => {
-                const statusColors = {
-                    'pending': 'bg-yellow-100 text-yellow-700',
-                    'approve': 'bg-green-100 text-green-700',
-                    'reject': 'bg-red-100 text-red-700'
-                };
-                const statusLabels = { 'pending': 'Pending', 'approve': 'Approved', 'reject': 'Rejected' };
-                const status = statusLabels[value] || value;
+    const groupedDocuments = documents?.data?.reduce((acc: any, doc: Document) => {
+        const categoryType = doc.document_category?.document_type || 'Uncategorized';
+        if (!acc[categoryType]) {
+            acc[categoryType] = [];
+        }
+        acc[categoryType].push(doc);
+        return acc;
+    }, {}) || {};
 
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[value] || 'bg-gray-100 text-gray-800'}`}>
-                        {t(status)}
-                    </span>
-                );
-            }
-        },
-
-        ...(auth.user?.permissions?.some((p: string) => ['view-hrm-documents', 'manage-hrm-documents-status', 'download-hrm-documents', 'edit-hrm-documents', 'delete-hrm-documents'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, docItem: Document) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {docItem.document && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700">
-                                        <a href={getImagePath(docItem.document)} target="_blank" rel="noopener noreferrer">
-                                            <FileImage className="h-4 w-4" />
-                                        </a>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Document')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-hrm-documents-status') && docItem.status === 'pending' && (
-                            <>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(docItem.id, 'approve')} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                            <Check className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Approve')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Tooltip delayDuration={0}>
-                                    <TooltipTrigger asChild>
-                                        <Button variant="ghost" size="sm" onClick={() => updateStatus(docItem.id, 'reject')} className="h-8 w-8 p-0 text-red-600 hover:text-red-700">
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>{t('Reject')}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </>
-                        )}
-
-                        {docItem.document && (
-                            <>
-                                {auth.user?.permissions?.includes('download-hrm-documents') && docItem.document && docItem.status === 'approve' && (
-                                    <Tooltip delayDuration={0}>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                                <a href={getImagePath(docItem.document)} download>
-                                                    <Download className="h-4 w-4" />
-                                                </a>
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent><p>{t('Download')}</p></TooltipContent>
-                                    </Tooltip>
-                                )}
-                            </>
-                        )}
-                        {auth.user?.permissions?.includes('view-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(docItem)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', docItem)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-hrm-documents') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(docItem.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
+    const displayDocuments = selectedFolder
+        ? (groupedDocuments[selectedFolder] || [])
+        : (documents?.data || []);
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
                 { label: t('Documents') }
             ]}
             pageTitle={t('Manage Documents')}
@@ -281,23 +80,26 @@ export default function Index() {
                 <TooltipProvider>
                     <div className="flex items-center gap-2">
                         {googleDriveButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
+                            <div key={button.id}>{button.component}</div>
                         ))}
                         {oneDriveButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
+                            <div key={button.id}>{button.component}</div>
                         ))}
                         {dropboxButtons.map((button) => (
-                            <div key={button.id} >
-                                {button.component}
-                            </div>
+                            <div key={button.id}>{button.component}</div>
                         ))}
                         {boxButtons.map((button) => (
                             <div key={button.id}>{button.component}</div>
                         ))}
+                        {selectedFolder && (
+                            <Button
+                                variant="outline"
+                                onClick={() => setSelectedFolder(null)}
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                                {t('Back')}
+                            </Button>
+                        )}
                         {auth.user?.permissions?.includes('create-hrm-documents') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
@@ -316,117 +118,176 @@ export default function Index() {
         >
             <Head title={t('Documents')} />
 
-            {/* Main Content Card */}
             <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({ ...filters, title: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Documents...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="hrm.documents.index"
-                                filters={{ ...filters }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.document_category_id, filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
+                <CardContent className="p-8">
+                    {!selectedFolder ? (
+                        Object.keys(groupedDocuments).length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                {Object.entries(groupedDocuments).map(([folderName, folderDocs]: [string, any]) => {
+                                    const firstDocInFolder = folderDocs[0];
+                                    const categoryId = firstDocInFolder?.document_category?.id;
+                                    const docsCount = folderDocs.length;
+
+                                    return (
+                                        <button
+                                            key={folderName}
+                                            onClick={() => categoryId && router.get(route('hrm.documents.folder-browser', categoryId))}
+                                            className="flex flex-col items-center justify-center gap-3 text-center p-4 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:shadow-lg hover:border-emerald-300 dark:hover:border-emerald-500 transition-all group cursor-pointer h-40"
+                                        >
+                                            <div className="flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                                                <svg className="w-16 h-16 stroke-current" fill="none" viewBox="0 0 24 24" strokeWidth="1.2">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                                                </svg>
+                                            </div>
+                                            <div className="flex flex-col items-center gap-0.5">
+                                                <h3 className="font-medium text-gray-800 dark:text-white text-xs leading-tight line-clamp-2">{folderName}</h3>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">{docsCount} {docsCount === 1 ? 'document' : 'documents'}</p>
+                                            </div>
+                                        </button>
                                     );
-                                })()}
+                                })}
                             </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Document Category')}</label>
-                                <Select value={filters.document_category_id} onValueChange={(value) => setFilters({ ...filters, document_category_id: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Document Category')} />
-                                    </SelectTrigger>
-                                    <SelectContent searchable={true}>
-                                        {documentcategories?.map((item: any) => (
-                                            <SelectItem key={item.id} value={item.id.toString()}>
-                                                {item.document_type}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="pending">{t('Pending')}</SelectItem>
-                                        <SelectItem value="approve">{t('Approved')}</SelectItem>
-                                        <SelectItem value="reject">{t('Rejected')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
-
-                <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
-                            <DataTable
-                                data={documents?.data || []}
-                                columns={tableColumns}
-                                onSort={handleSort}
-                                sortKey={sortField}
-                                sortDirection={sortDirection as 'asc' | 'desc'}
-                                className="rounded-none"
-                                emptyState={
-                                    <NoRecordsFound
-                                        icon={FileTextIcon}
-                                        title={t('No Documents found')}
-                                        description={t('Get started by creating your first Document.')}
-                                        hasFilters={!!(filters.title || filters.document_category_id || filters.status)}
-                                        onClearFilters={clearFilters}
-                                        createPermission="create-hrm-documents"
-                                        onCreateClick={() => openModal('add')}
-                                        createButtonText={t('Create Document')}
-                                        className="h-auto"
-                                    />
-                                }
+                        ) : (
+                            <NoRecordsFound
+                                icon={FileTextIcon}
+                                title={t('No Documents found')}
+                                description={t('Get started by creating your first Document.')}
+                                createPermission="create-hrm-documents"
+                                onCreateClick={() => openModal('add')}
+                                createButtonText={t('Create Document')}
+                                className="h-auto"
                             />
-                        </div>
-                    </div>
-                </CardContent>
+                        )
+                    ) : (
+                        <div>
+                            <div className="mb-8 flex items-center gap-3">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{selectedFolder}</h2>
+                            </div>
 
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
-                    <Pagination
-                        data={documents || { data: [], links: [], meta: {} }}
-                        routeName="hrm.documents.index"
-                        filters={{ ...filters, per_page: perPage }}
-                    />
+                            {displayDocuments.length > 0 ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                                    {displayDocuments.map((doc: Document) => (
+                                        <div key={doc.id} className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden flex flex-col hover:shadow-lg transition-shadow duration-200">
+                                            {doc.document && (
+                                                <div className="w-full h-48 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-800 dark:to-slate-700 overflow-hidden flex items-center justify-center border-b border-gray-200 dark:border-slate-700">
+                                                </div>
+                                            )}
+
+                                            <div className="p-5 flex flex-col gap-4 flex-1">
+                                                <div>
+                                                    <h3 className="font-semibold text-gray-900 dark:text-white text-base line-clamp-2 mb-1">{doc.title}</h3>
+                                                    <p className="text-sm text-gray-500 dark:text-gray-400">{doc.effective_date ? formatDate(doc.effective_date) : '-'}</p>
+                                                </div>
+
+                                                <div className="space-y-2.5 text-sm">
+                                                    {doc.document_category?.document_type && (
+                                                        <div><span className="text-gray-600 dark:text-gray-300 font-medium">{t('Category')}:</span> <span className="text-gray-700 dark:text-gray-200">{doc.document_category.document_type}</span></div>
+                                                    )}
+                                                    {doc.uploaded_by?.name && (
+                                                        <div><span className="text-gray-600 dark:text-gray-300 font-medium">{t('Uploaded By')}:</span> <span className="text-gray-700 dark:text-gray-200">{doc.uploaded_by.name}</span></div>
+                                                    )}
+                                                    {doc.approved_by?.name && (
+                                                        <div><span className="text-gray-600 dark:text-gray-300 font-medium">{t('Reviewed By')}:</span> <span className="text-gray-700 dark:text-gray-200">{doc.approved_by.name}</span></div>
+                                                    )}
+                                                    {doc.status && (
+                                                        <div><span className="text-gray-600 dark:text-gray-300 font-medium">{t('Status')}:</span>
+                                                            <span className={`ml-2 px-2.5 py-1 rounded-full text-xs font-semibold inline-block ${doc.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-200' :
+                                                                    doc.status === 'approve' ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200' :
+                                                                        doc.status === 'reject' ? 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200' :
+                                                                            'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+                                                                }`}>
+                                                                {doc.status === 'pending' ? 'Pending' : doc.status === 'approve' ? 'Approved' : doc.status === 'reject' ? 'Rejected' : doc.status}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {doc.description && (
+                                                    <p className="text-sm text-gray-600 dark:text-gray-300 italic line-clamp-2 pt-2 border-t border-gray-200 dark:border-slate-700">"{doc.description}"</p>
+                                                )}
+
+                                                <div className="flex gap-3 pt-2 mt-auto border-t border-gray-200 dark:border-slate-700">
+                                                    {doc.document && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" asChild className="h-9 w-9 p-0 text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded">
+                                                                    <a href={getImagePath(doc.document)} target="_blank" rel="noopener noreferrer">
+                                                                        <FileTextIcon className="h-5 w-5" />
+                                                                    </a>
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Document')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('manage-hrm-documents-status') && doc.status === 'pending' && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => updateStatus(doc.id, 'approve')} className="h-9 w-9 p-0 text-green-600 hover:text-green-700 hover:bg-green-50 rounded">
+                                                                    <Check className="h-5 w-5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Approve')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('manage-hrm-documents-status') && doc.status === 'pending' && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => updateStatus(doc.id, 'reject')} className="h-9 w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded">
+                                                                    <X className="h-5 w-5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Reject')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('edit-hrm-documents') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', doc)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded">
+                                                                    <EditIcon className="h-5 w-5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Edit')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('delete-hrm-documents') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(doc.id)} className="h-9 w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded">
+                                                                    <Trash2 className="h-5 w-5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Delete')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {doc.document && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" asChild className="h-9 w-9 p-0 text-green-600 hover:text-green-700 hover:bg-green-50 rounded">
+                                                                    <a href={getImagePath(doc.document)} download>
+                                                                        <Download className="h-5 w-5" />
+                                                                    </a>
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent><p>{t('Download')}</p></TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <NoRecordsFound
+                                    icon={FileTextIcon}
+                                    title={t('No Documents found in this category')}
+                                    description={t('Get started by creating your first Document.')}
+                                    createPermission="create-hrm-documents"
+                                    onCreateClick={() => openModal('add')}
+                                    createButtonText={t('Create Document')}
+                                />
+                            )}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -440,14 +301,6 @@ export default function Index() {
                         onSuccess={closeModal}
                     />
                 )}
-            </Dialog>
-
-            <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
-                {viewingItem && <View document={viewingItem} />}
-            </Dialog>
-
-            <Dialog open={!!actionItem} onOpenChange={() => setActionItem(null)}>
-                {actionItem && <Action document={actionItem} onSuccess={() => setActionItem(null)} />}
             </Dialog>
 
             <ConfirmationDialog

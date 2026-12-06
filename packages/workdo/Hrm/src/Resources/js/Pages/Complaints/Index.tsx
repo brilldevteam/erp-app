@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, MessageSquareWarning, FileImage, Settings, Eye, Play, ChevronDown } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, MessageSquareWarning, FileImage, Eye, ChevronDown, RotateCcw } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -102,6 +102,15 @@ export default function Index() {
         });
     };
 
+    const handleRecomplaint = (complaintId: number) => {
+        router.post(route('hrm.complaints.recomplaint', complaintId), {}, {
+            preserveScroll: true,
+            onSuccess: () => {
+                // Complaint reopened successfully
+            }
+        });
+    };
+
 
 
     const tableColumns = [
@@ -140,16 +149,17 @@ export default function Index() {
             sortable: false,
             render: (value: string, row: any) => {
                 const statusColors = {
-                    pending: 'bg-yellow-100 text-yellow-700',
-                    'in review': 'bg-blue-100 text-blue-700',
-                    assigned: 'bg-purple-100 text-purple-700',
-                    'in progress': 'bg-orange-100 text-orange-700',
-                    resolved: 'bg-green-100 text-green-700'
+                    pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+                    'in review': 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+                    assigned: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+                    'in progress': 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
+                    resolved: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                 };
                 const normalizedStatus = value?.toLowerCase() || '';
                 const displayValue = normalizedStatus === 'in review' ? 'In Review' : normalizedStatus === 'in progress' ? 'In Progress' : (value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Pending');
+                const isResolved = normalizedStatus === 'resolved';
 
-                if (auth.user?.permissions?.includes('manage-complaint-status')) {
+                if (auth.user?.permissions?.includes('manage-complaint-status') && !isResolved) {
                     return (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -179,7 +189,7 @@ export default function Index() {
                 }
 
                 return (
-                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[normalizedStatus] || 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusColors[normalizedStatus] || 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'}`}>
                         {t(displayValue)}
                     </span>
                 );
@@ -189,77 +199,98 @@ export default function Index() {
         ...(auth.user?.permissions?.some((p: string) => ['view-complaints', 'manage-complaint-status', 'edit-complaints', 'delete-complaints'].includes(p)) ? [{
             key: 'actions',
             header: t('Actions'),
-            render: (_: any, complaint: Complaint) => (
-                <div className="flex gap-1">
+            render: (_: any, complaint: Complaint) => {
+                const isResolved = complaint.status?.toLowerCase() === 'resolved';
+                return (
+                    <div className="flex gap-1 flex-wrap">
+                        <TooltipProvider>
+                            {complaint.document && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
+                                            <a href={getImagePath(complaint.document)} target="_blank" rel="noopener noreferrer">
+                                                <FileImage className="h-4 w-4" />
+                                            </a>
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t('Document')}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            
+                            {isResolved && auth.user?.permissions?.includes('reopen-complaints') && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="sm" 
+                                            onClick={() => handleRecomplaint(complaint.id)} 
+                                            className="h-8 w-8 p-0 text-purple-600 hover:text-purple-700"
+                                        >
+                                            <RotateCcw className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t('Re-Complaint')}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
+                            {auth.user?.permissions?.includes('view-complaints') && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="sm" onClick={() => openModal('show', complaint)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                            <Eye className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t('View')}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
 
-                    <TooltipProvider>
-                        {complaint.document && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" asChild className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700">
-                                        <a href={getImagePath(complaint.document)} target="_blank" rel="noopener noreferrer">
-                                            <FileImage className="h-4 w-4" />
-                                        </a>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Document')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('view-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('show', complaint)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('edit-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', complaint)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-complaints') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(complaint.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
+                            {auth.user?.permissions?.includes('edit-complaints') && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', complaint)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                            <EditIcon className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t('Edit')}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                            {auth.user?.permissions?.includes('delete-complaints') && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => openDeleteDialog(complaint.id)}
+                                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{t('Delete')}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )}
+                        </TooltipProvider>
+                    </div>
+                );
+            }
         }] : [])
     ];
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
+                { label: t('Employee Issues') },
                 { label: t('Complaints') }
             ]}
             pageTitle={t('Manage Complaints')}
@@ -283,9 +314,9 @@ export default function Index() {
             <Head title={t('Complaints')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-4 md:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
+                        <div className="flex-1 min-w-0">
                             <SearchInput
                                 value={filters.subject}
                                 onChange={(value) => setFilters({ ...filters, subject: value })}
@@ -293,7 +324,7 @@ export default function Index() {
                                 placeholder={t('Search Complaints...')}
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
                             <PerPageSelector
                                 routeName="hrm.complaints.index"
                                 filters={{ ...filters }}
@@ -321,8 +352,8 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-4 md:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-4">
                             {auth.user?.permissions?.includes('manage-employees') && (
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
@@ -386,8 +417,8 @@ export default function Index() {
                 )}
 
                 <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
+                    <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                        <div className="min-w-full md:min-w-[800px]">
                             <DataTable
                                 data={complaints?.data || []}
                                 columns={tableColumns}

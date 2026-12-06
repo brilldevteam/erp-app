@@ -17,7 +17,6 @@ export interface LeadTaskFormData {
     date: string;
     time: string;
     priority: string;
-    status: string;
 }
 
 export interface EditLeadTaskFormData {
@@ -25,7 +24,6 @@ export interface EditLeadTaskFormData {
     date: string;
     time: string;
     priority: string;
-    status: string;
 }
 
 export interface CreateTaskProps {

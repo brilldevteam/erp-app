@@ -3,12 +3,13 @@
     "alias": "HRM",
     "description": "",
     "priority": 30,
-    "version": 5.0,
+    "version": 5.7,
     "monthly_price": 0,
     "yearly_price": 0,
     "child_module": [
         "Performance",
-        "Training"
+        "Training",
+        "Rotas"
     ],
     "package_name": "hrm"
 }

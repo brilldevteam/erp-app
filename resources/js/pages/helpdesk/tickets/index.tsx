@@ -94,10 +94,10 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const colors = {
-            open: 'bg-blue-100 text-blue-800',
-            in_progress: 'bg-yellow-100 text-yellow-800',
-            resolved: 'bg-green-100 text-green-800',
-            closed: 'bg-gray-100 text-gray-800'
+            open: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+            in_progress: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+            resolved: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+            closed: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors]}`}>
@@ -108,10 +108,10 @@ export default function Index() {
 
     const getPriorityBadge = (priority: string) => {
         const colors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-orange-100 text-orange-800',
-            urgent: 'bg-red-100 text-red-800'
+            low: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+            medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+            high: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
+            urgent: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
         };
         return (
             <span className={`px-2 py-1 rounded-full text-sm ${colors[priority as keyof typeof colors]}`}>
@@ -246,39 +246,43 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({...filters, title: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search tickets...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="helpdesk-tickets.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="helpdesk-tickets.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.title}
+                                    onChange={(value) => setFilters({...filters, title: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search tickets...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status, filters.priority, filters.category_id, filters.company_id].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="helpdesk-tickets.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="helpdesk-tickets.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.status, filters.priority, filters.category_id, filters.company_id].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -286,8 +290,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
                                 <Select value={filters.status || undefined} onValueChange={(value) => setFilters({...filters, status: value || ''})}>
@@ -356,9 +360,9 @@ export default function Index() {
                                     </Select>
                                 </div>
                             )}
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -395,43 +399,43 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {tickets.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {tickets.data.map((ticket) => (
-                                        <Card key={ticket.id} className="border border-gray-200">
+                                        <Card key={ticket.id} className="border border-gray-200 dark:border-gray-700">
                                             <div className="p-4">
                                                 <div className="flex items-center gap-3 mb-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
+                                                    <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
                                                         <Ticket className="h-5 w-5 text-primary" />
                                                     </div>
                                                     <div className="flex-1">
                                                         {auth.user?.permissions?.includes('view-helpdesk-tickets') ? (
-                                                            <h3 className="text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{ticket.ticket_id}</h3>
+                                                            <h3 className="text-base text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))}>#{ticket.ticket_id}</h3>
                                                         ) : (
-                                                            <h3 className="text-base text-gray-900">#{ticket.ticket_id}</h3>
+                                                            <h3 className="text-base text-gray-900 dark:text-gray-100">#{ticket.ticket_id}</h3>
                                                         )}
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-2">{t('Title')}</p>
-                                                        <p className="text-xs text-gray-900 truncate" title={ticket.title}>{ticket.title}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">{t('Title')}</p>
+                                                        <p className="text-xs text-gray-900 dark:text-gray-100 truncate" title={ticket.title}>{ticket.title}</p>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Status')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Status')}</p>
                                                             <div className="text-xs">{getStatusBadge(ticket.status)}</div>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Priority')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Priority')}</p>
                                                             <div className="text-xs">{getPriorityBadge(ticket.priority)}</div>
                                                         </div>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-2">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Category')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Category')}</p>
                                                             {ticket.category ? (
                                                                 <div className="flex items-center gap-1.5">
                                                                     {ticket.category.color && (
@@ -440,26 +444,26 @@ export default function Index() {
                                                                             style={{ backgroundColor: ticket.category.color }}
                                                                         />
                                                                     )}
-                                                                    <p className="text-xs text-gray-900 truncate">{ticket.category.name}</p>
+                                                                    <p className="text-xs text-gray-900 dark:text-gray-100 truncate">{ticket.category.name}</p>
                                                                 </div>
                                                             ) : (
-                                                                <p className="text-xs text-gray-900">-</p>
+                                                                <p className="text-xs text-gray-900 dark:text-gray-100">-</p>
                                                             )}
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Created By')}</p>
-                                                            <p className="text-xs text-gray-900 truncate">{ticket.creator?.name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Created By')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-gray-100 truncate">{ticket.creator?.name || '-'}</p>
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="flex items-center justify-end pt-3 border-t">
+                                                <div className="flex items-center justify-end pt-3 border-t border-gray-200 dark:border-gray-700">
                                                     <div className="flex gap-1">
                                                         <TooltipProvider>
                                                             {auth.user?.permissions?.includes('view-helpdesk-tickets') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => router.get(route('helpdesk-tickets.show', ticket.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -471,7 +475,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-helpdesk-tickets') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', ticket)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <EditIcon className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -487,7 +491,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(ticket.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -521,7 +525,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={tickets}
                         routeName="helpdesk-tickets.index"

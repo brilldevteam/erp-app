@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Requests;
 
+use App\Services\UserCreationService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateEmployeeRequest extends FormRequest
@@ -13,7 +14,7 @@ class UpdateEmployeeRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'date_of_birth' => 'required|date',
             'gender' => 'required',
             'shift_id' => 'required|exists:shifts,id',
@@ -45,6 +46,9 @@ class UpdateEmployeeRequest extends FormRequest
             'documents.*.document_type_id' => 'nullable|exists:employee_document_types,id',
             'documents.*.file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:2048',
         ];
+
+        // Name, email and mobile of the linked user
+        return UserCreationService::withUpdateUserRules($rules, $this->route('employee')?->user_id);
     }
     public function messages(): array
     {

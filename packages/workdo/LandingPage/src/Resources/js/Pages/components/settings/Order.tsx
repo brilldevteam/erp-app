@@ -12,6 +12,10 @@ interface OrderProps {
 
 export default function Order({ data, setData, updateSectionVisibility }: OrderProps) {
     const { t } = useTranslation();
+    const sectionOrder: string[] = data.config_sections?.section_order || [];
+    const enabledSectionCount = sectionOrder.filter(
+        (key) => data.config_sections?.section_visibility?.[key] !== false
+    ).length;
 
     return (
         <div className="space-y-6">
@@ -23,7 +27,7 @@ export default function Order({ data, setData, updateSectionVisibility }: OrderP
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Section Order')}</CardTitle>
-                            <p className="text-sm text-gray-500">{t('Drag and drop to reorder sections on your landing page')}</p>
+                            <p className="text-sm text-muted-foreground">{t('Drag and drop to reorder sections on your landing page')}</p>
                         </div>
                     </div>
                 </CardHeader>
@@ -33,11 +37,14 @@ export default function Order({ data, setData, updateSectionVisibility }: OrderP
                             const sectionNames = {
                                 header: t('Header'),
                                 hero: t('Hero'),
+                                client_logos: t('Client Logos'),
                                 stats: t('Stats'),
                                 features: t('Features'),
                                 modules: t('Modules'),
                                 benefits: t('Benefits'),
                                 gallery: t('Gallery'),
+                                testimonials: t('Testimonials'),
+                                pricing: t('Pricing'),
                                 cta: t('CTA'),
                                 footer: t('Footer')
                             };
@@ -67,18 +74,18 @@ export default function Order({ data, setData, updateSectionVisibility }: OrderP
                                         });
                                     }}
                                     className={`flex items-center gap-3 p-4 border rounded-lg transition-all cursor-move ${
-                                        isEnabled ? 'bg-white border-gray-200 hover:shadow-md' : 'bg-gray-50 border-gray-300 opacity-60'
+                                        isEnabled ? 'bg-card border-border hover:shadow-md' : 'bg-muted/50 border-border opacity-60'
                                     }`}
                                 >
-                                    <GripVertical className="h-5 w-5 text-gray-400" />
+                                    <GripVertical className="h-5 w-5 text-muted-foreground" />
                                     <div className="flex-1 flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
                                                 {index + 1}
                                             </span>
                                             <div>
-                                                <h4 className="font-medium text-gray-900">{sectionNames[sectionKey] || sectionKey}</h4>
-                                                <p className="text-sm text-gray-500">
+                                                <h4 className="font-medium text-foreground">{sectionNames[sectionKey] || sectionKey}</h4>
+                                                <p className="text-sm text-muted-foreground">
                                                     {isEnabled ? t('Enabled') : t('Disabled')}
                                                 </p>
                                             </div>
@@ -87,7 +94,9 @@ export default function Order({ data, setData, updateSectionVisibility }: OrderP
                                             <Label className="text-sm">{t('Enable')}</Label>
                                             <Switch
                                                 checked={isEnabled}
+                                                disabled={isEnabled && enabledSectionCount === 1}
                                                 onCheckedChange={(checked) => updateSectionVisibility(sectionKey, checked)}
+                                                aria-label={t('Enable {{section}} section', { section: sectionNames[sectionKey] || sectionKey })}
                                             />
                                         </div>
                                     </div>

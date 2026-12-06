@@ -17,12 +17,8 @@ export default function View({ customer }: ViewProps) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                        <Building2 className="h-5 w-5 text-primary" />
-                    </div>
                     <div>
                         <DialogTitle className="text-xl font-semibold">{t('Customer Details')}</DialogTitle>
-                        <p className="text-sm text-muted-foreground">{customer.company_name}</p>
                     </div>
                 </div>
             </DialogHeader>

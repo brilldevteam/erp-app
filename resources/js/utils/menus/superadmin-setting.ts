@@ -1,4 +1,4 @@
-import { Palette, Building, Settings as SettingsIcon, Search, HardDrive, Mail, Cookie, Trash2, DollarSign, CreditCard, FileText, Radio } from 'lucide-react';
+import { Palette, Building, Settings as SettingsIcon, Search, HardDrive, Mail, Cookie, Trash2, DollarSign, CreditCard, FileText, Radio, LogIn } from 'lucide-react';
 
 export interface SettingMenuItem {
   order: number;
@@ -17,6 +17,14 @@ export const getSuperAdminSettings = (t: (key: string) => string): SettingMenuIt
     icon: Palette,
     permission: 'manage-brand-settings',
     component: 'brand-settings'
+  },
+  {
+    order: 15,
+    title: t('Auth Page Settings'),
+    href: '#auth-page-settings',
+    icon: LogIn,
+    permission: 'manage-brand-settings',
+    component: 'auth-page-settings'
   },
   {
     order: 20,

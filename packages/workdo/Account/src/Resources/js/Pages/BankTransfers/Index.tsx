@@ -58,16 +58,15 @@ export default function Index() {
     });
 
     const getStatusBadge = (status: string) => {
-        const variants = {
-            pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400',
-            completed: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
-            failed: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+        const variants: Record<string, string> = {
+            pending: 'bg-yellow-100 text-yellow-800',
+            completed: 'bg-green-100 text-green-800',
+            failed: 'bg-red-100 text-red-800'
         };
-
         return (
-            <Badge className={variants[status as keyof typeof variants]}>
+            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${variants[status] || 'bg-gray-100 text-gray-800'}`}>
                 {t(status.charAt(0).toUpperCase() + status.slice(1))}
-            </Badge>
+            </span>
         );
     };
 
@@ -274,43 +273,47 @@ export default function Index() {
             <Head title={t('Bank Transfers')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.transfer_number}
-                                onChange={(value) => setFilters({...filters, transfer_number: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by transfer number or reference...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="account.bank-transfers.index"
-                                filters={filters}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.transfer_number}
+                                    onChange={(value) => setFilters({...filters, transfer_number: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search by transfer number or reference...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status, filters.from_account_id, filters.to_account_id].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="account.bank-transfers.index"
+                                    filters={filters}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.status, filters.from_account_id, filters.to_account_id].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="flex flex-wrap items-end gap-4">
-                            <div className="flex-1 min-w-[200px]">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                            <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
@@ -323,7 +326,7 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex-1 min-w-[200px]">
+                            <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Account')}</label>
                                 <Select value={filters.from_account_id} onValueChange={(value) => setFilters({...filters, from_account_id: value})}>
                                     <SelectTrigger>
@@ -338,7 +341,7 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex-1 min-w-[200px]">
+                            <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Account')}</label>
                                 <Select value={filters.to_account_id} onValueChange={(value) => setFilters({...filters, to_account_id: value})}>
                                     <SelectTrigger>
@@ -353,9 +356,9 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -389,7 +392,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={banktransfers || { data: [], links: [], meta: {} }}
                         routeName="account.bank-transfers.index"

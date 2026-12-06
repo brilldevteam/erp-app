@@ -40,4 +40,22 @@ class OrderController extends Controller
             return back()->with('error', __('Permission denied'));
         }
     }
+    
+    public function receipt(Order $order)
+    {
+        if (Auth::user()->can('manage-orders')) {
+            if (Auth::user()->type !== 'superadmin' && $order->created_by !== Auth::id()) {
+                return back()->with('error', __('Permission denied'));
+            }
+
+            $order->load(['plan', 'user', 'total_coupon_used.coupon_detail']);
+
+            return Inertia::render('orders/Receipt', [
+                'order' => $order,
+                'companyAllSetting' => getCompanyAllSetting($order->created_by),
+            ]);
+        }
+
+        return back()->with('error', __('Permission denied'));
+    }
 }

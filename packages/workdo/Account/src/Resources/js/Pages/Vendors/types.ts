@@ -1,4 +1,5 @@
 import { PaginatedData, ModalState, AuthContext } from '@/types/common';
+import { NewUserFormData } from '@/components/new-user-fields';
 
 export interface Address {
     name: string;
@@ -13,13 +14,16 @@ export interface Address {
 export interface Vendor {
     id: number;
     user_id?: number;
+    user?: {
+        id: number;
+        name: string;
+        avatar?: string;
+    };
     vendor_code: string;
     company_name: string;
     contact_person_name: string;
     contact_person_email?: string;
     contact_person_mobile?: string;
-    primary_email?: string;
-    primary_mobile?: string;
     tax_number?: string;
     payment_terms?: string;
     currency_code: string;
@@ -27,12 +31,12 @@ export interface Vendor {
     billing_address: Address;
     shipping_address: Address;
     same_as_billing: boolean;
-    is_active: boolean;
     notes?: string;
     created_at: string;
 }
 
-export interface VendorFormData {
+// Edit form, name / email / mobile_no are the linked user's fields
+export interface VendorFormData extends NewUserFormData {
     user_id?: number;
     company_name: string;
     contact_person_name: string;
@@ -46,12 +50,10 @@ export interface VendorFormData {
     notes?: string;
 }
 
-export interface CreateVendorFormData {
+// Includes the "New User" option fields
+export interface CreateVendorFormData extends NewUserFormData {
     user_id?: string;
     company_name: string;
-    contact_person_name: string;
-    contact_person_email: string;
-    contact_person_mobile: string;
     tax_number: string;
     payment_terms: string;
     billing_address: Address;

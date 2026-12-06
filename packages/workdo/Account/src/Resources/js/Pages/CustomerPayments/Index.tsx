@@ -14,13 +14,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Dialog } from "@/components/ui/dialog";
-import { Eye, Trash2, CheckCircle, Plus, CreditCard, X } from "lucide-react";
+import { Eye, Trash2, CheckCircle, Plus, CreditCard, X, TrendingUp, Clock, User } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
-import { formatCurrency, formatDate } from '@/utils/helpers';
+import { formatCurrency, formatDate, getImagePath } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import Create from './Create';
 import View from './View';
@@ -36,6 +36,23 @@ interface CustomerPaymentFilters {
 export default function Index() {
     const { t } = useTranslation();
     const { payments, customers, bankAccounts, filters: initialFilters, auth } = usePage<CustomerPaymentsIndexProps>().props;
+
+    const allPayments = payments?.data || [];
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+
+    const stats = {
+        total: allPayments.reduce((sum, p) => sum + Number(p.payment_amount || 0), 0),
+        thisMonth: allPayments
+            .filter(p => {
+                const d = new Date(p.payment_date);
+                return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+            })
+            .reduce((sum, p) => sum + Number(p.payment_amount || 0), 0),
+        cleared: allPayments.filter(p => p.status === 'cleared').reduce((sum, p) => sum + Number(p.payment_amount || 0), 0),
+        pending: allPayments.filter(p => p.status === 'pending').reduce((sum, p) => sum + Number(p.payment_amount || 0), 0),
+    };
+
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<CustomerPaymentFilters>({
@@ -148,7 +165,18 @@ export default function Index() {
         {
             key: 'customer',
             header: t('Customer'),
-            render: (value: any) => value?.name || '-'
+            render: (value: any) => (
+                <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-gray-100 border flex items-center justify-center flex-shrink-0">
+                        {value?.avatar ? (
+                            <img src={getImagePath(value.avatar)} alt="Avatar" className="w-full h-full object-cover" />
+                        ) : (
+                            <User className="w-4 h-4 text-gray-400" />
+                        )}
+                    </div>
+                    <span className="text-sm">{value?.name || '-'}</span>
+                </div>
+            )
         },
         {
             key: 'payment_date',
@@ -177,7 +205,7 @@ export default function Index() {
                     value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                     'bg-red-100 text-red-800'
                 }`}>
-                    {t(value)}
+                    {t(value).charAt(0).toUpperCase() + t(value).slice(1)}
                 </span>
             )
         },
@@ -187,7 +215,7 @@ export default function Index() {
             render: (_: any, payment: CustomerPayment) => (
                 <div className="flex gap-1">
                     <TooltipProvider>
-<CustomerPaymentActionButtons payment={payment} />
+                        <CustomerPaymentActionButtons payment={payment} />
                         {payment.status === 'pending' && auth.user?.permissions?.includes('cleared-customer-payments') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
@@ -283,48 +311,112 @@ export default function Index() {
         >
             <Head title={t('Customer Payments')} />
 
-            <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search || ''}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search payments...')}
-                            />
+            {/* Stats Cards */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs text-gray-500 mb-1">{t('Total Payments')}</p>
+                                <p className="text-xl font-bold text-gray-900">{formatCurrency(stats.total)}</p>
+                                <p className="text-xs text-gray-400 mt-1">{allPayments.length} {t('records')}</p>
+                            </div>
+                            <div className="p-2 bg-blue-100 rounded-full">
+                                <CreditCard className="h-5 w-5 text-blue-600" />
+                            </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="account.customer-payments.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="account.customer-payments.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs text-gray-500 mb-1">{t('This Month')}</p>
+                                <p className="text-xl font-bold text-gray-900">{formatCurrency(stats.thisMonth)}</p>
+                                <p className="text-xs text-gray-400 mt-1">{new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}</p>
+                            </div>
+                            <div className="p-2 bg-purple-100 rounded-full">
+                                <TrendingUp className="h-5 w-5 text-purple-600" />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs text-gray-500 mb-1">{t('Cleared')}</p>
+                                <p className="text-xl font-bold text-green-600">{formatCurrency(stats.cleared)}</p>
+                                <p className="text-xs text-gray-400 mt-1">{allPayments.filter(p => p.status === 'cleared').length} {t('payments')}</p>
+                            </div>
+                            <div className="p-2 bg-green-100 rounded-full">
+                                <CheckCircle className="h-5 w-5 text-green-600" />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs text-gray-500 mb-1">{t('Pending')}</p>
+                                <p className="text-xl font-bold text-yellow-600">{formatCurrency(stats.pending)}</p>
+                                <p className="text-xs text-gray-400 mt-1">{allPayments.filter(p => p.status === 'pending').length} {t('payments')}</p>
+                            </div>
+                            <div className="p-2 bg-yellow-100 rounded-full">
+                                <Clock className="h-5 w-5 text-yellow-600" />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Card className="shadow-sm">
+                <CardContent className="p-3 sm:p-4 xl:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.search || ''}
+                                    onChange={(value) => setFilters({...filters, search: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search payments...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.customer_id, filters.status, filters.date_range].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="account.customer-payments.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="account.customer-payments.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.customer_id, filters.status, filters.date_range].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 xl:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
                                 <Select value={filters.customer_id} onValueChange={(value) => setFilters({...filters, customer_id: value})}>
@@ -360,9 +452,9 @@ export default function Index() {
                                     placeholder={t('Select date range')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -398,9 +490,9 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {payments.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {payments.data.map((payment) => (
-                                        <Card key={payment.id} className="border border-gray-200 flex flex-col">
+                                        <Card key={payment.id} className="border border-gray-200 dark:border-gray-700 flex flex-col">
                                             <div className="p-4 flex-1">
                                                 <div className="mb-3">
                                                     {auth.user?.permissions?.includes('view-customer-payments') ? (
@@ -412,8 +504,16 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-3">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{payment.customer?.name}</p>
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="w-7 h-7 rounded-lg overflow-hidden bg-gray-100 border flex items-center justify-center flex-shrink-0">
+                                                                {payment.customer?.avatar ? (
+                                                                    <img src={getImagePath(payment.customer.avatar)} alt="Avatar" className="w-full h-full object-cover" />
+                                                                ) : (
+                                                                    <User className="w-3 h-3 text-gray-400" />
+                                                                )}
+                                                            </div>
+                                                            <p className="text-sm text-gray-900 truncate font-medium">{payment.customer?.name}</p>
+                                                        </div>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
@@ -439,17 +539,17 @@ export default function Index() {
                                                     )}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between p-3 border-t bg-gray-50/50">
+                                            <div className="flex items-center justify-between p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
                                                 <span className={`px-2 py-1 rounded-full text-sm ${
                                                     payment.status === 'cleared' ? 'bg-green-100 text-green-800' :
                                                     payment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                                                     'bg-red-100 text-red-800'
                                                 }`}>
-                                                    {t(payment.status)}
+                                                    {t(payment.status).charAt(0).toUpperCase() + t(payment.status).slice(1)}
                                                 </span>
                                                 <div className="flex gap-1">
                                                     <TooltipProvider>
-<CustomerPaymentActionButtons payment={payment} />
+                                                        <CustomerPaymentActionButtons payment={payment} />
                                                         {payment.status === 'pending' && auth.user?.permissions?.includes('cleared-customer-payments') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
@@ -540,7 +640,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={{...payments, ...payments.meta}}
                         routeName="account.customer-payments.index"

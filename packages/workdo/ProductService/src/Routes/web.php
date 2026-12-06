@@ -21,7 +21,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])
         Route::delete('/{item}', [ProductServiceItemController::class, 'destroy'])->name('destroy');
     });
 
-    Route::prefix('product-service/stock')->name('product-service.stock.')->group(function () {
+    Route::prefix('product-service/items/stock/add')->name('product-service.stock.')->group(function () {
         Route::get('/', [ProductServiceItemController::class, 'stockIndex'])->name('index');
         Route::post('/', [ProductServiceItemController::class, 'stockStore'])->name('store');
     });

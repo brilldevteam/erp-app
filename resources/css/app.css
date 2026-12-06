@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The current account's brand font also reaches portal-based UI. */
+html[data-brand-font] body,
+html[data-brand-font] .font-sans {
+    font-family: var(--brand-font-family);
+}
+
 @layer base {
     :root {
         --background: 0 0% 100%;
@@ -41,7 +47,7 @@
         --card-foreground: 0 0% 98%;
         --popover: 240 10% 3.9%;
         --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
+        /* --primary: 0 0% 98%;  remove becuse button show white */
         --primary-foreground: 240 5.9% 10%;
         --secondary: 240 3.7% 15.9%;
         --secondary-foreground: 0 0% 98%;
@@ -197,4 +203,237 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Recharts Tooltip Global Styling */
+.recharts-default-tooltip {
+    background-color: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 0.5rem !important;
+    color: #111827 !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1) !important;
+}
+
+.recharts-tooltip-label {
+    color: #374151 !important;
+}
+
+.dark .recharts-default-tooltip {
+    background-color: #1e293b !important;
+    border: 1px solid #475569 !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dark .recharts-tooltip-label {
+    color: #cbd5e1 !important;
+}
+
+/* Ensure tooltip item elements inherit the series color of the li item */
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-value,
+.recharts-tooltip-item-separator {
+    color: inherit !important;
+}
+
+/* Fallback for items with missing or pure black series color in dark mode */
+.dark .recharts-tooltip-item[style*="color: #000"],
+.dark .recharts-tooltip-item[style*="color: rgb(0, 0, 0)"],
+.dark .recharts-tooltip-item[style*="color: rgb(0,0,0)"] {
+    color: #f1f5f9 !important;
+}
+
+/* Fallback for items with pure white series color in light mode */
+:not(.dark) .recharts-tooltip-item[style*="color: #fff"],
+:not(.dark) .recharts-tooltip-item[style*="color: rgb(255, 255, 255)"],
+:not(.dark) .recharts-tooltip-item[style*="color: rgb(255,255,255)"] {
+    color: #111827 !important;
+}
+
+.recharts-tooltip-cursor {
+    fill: rgba(0, 0, 0, 0.06);
+}
+
+.dark .recharts-tooltip-cursor {
+    fill: rgba(255, 255, 255, 0.14) !important;
+}
+
+[dir="rtl"] .recharts-default-tooltip {
+    direction: rtl !important;
+    text-align: right !important;
+}
+
+
+
+/* ===== Repeater: one field per row at <=1024px =====
+ *
+ * The repeater builds its grid from Tailwind viewport breakpoints, but its own
+ * width does not track the viewport: on a system-setup page it sits inside the
+ * app sidebar (256px) AND a section nav (256px), so at a 1024px viewport it is
+ * only ~456px wide - narrower than at 768px, where both are collapsed. That is
+ * why a 12-track grid with 3/3/6 spans looked acceptable at 768 and cramped at
+ * 1024, and why fields were unusably narrow at 375/425.
+ *
+ * Rather than change the grid logic (which would also move the laptop layout),
+ * this collapses fields to a single column at <=1024px only. Above 1024px
+ * nothing here applies and the layout is untouched.
+ *
+ * !important is needed to beat the utility classes the component generates
+ * (grid-cols-12, col-span-6, ...), which have the same specificity.
+ */
+@media (max-width: 1024px) {
+    .repeater-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .repeater-grid > [data-repeater-field] {
+        grid-column: 1 / -1 !important;
+        /* layout.type === 'flex' puts flex-1 on the fields instead of spans */
+        flex-basis: 100% !important;
+        /* field.layout.width sets an inline width; cap it on small screens */
+        max-width: 100% !important;
+    }
+}
+
+/* ===== List toolbar =====
+ *
+ * Index pages write their search/filter bar themselves, mostly as
+ * "p-6 border-b bg-gray-50/50" but also with bg-gray-50, bg-muted/40, bg-card,
+ * a responsive p-3..p-6 and so on. Tighten it here instead of in every page:
+ * the bar is the closest bordered, coloured box around the search box
+ * (data-slot="search-input"). The 1rem side padding lines the search box up
+ * with the table's first column.
+ */
+.border-b[class*="bg-"]:has([data-slot="search-input"]):not(:has(.border-b [data-slot="search-input"])) {
+    padding: 0.75rem 1rem;
+}
+
+/* Match the search field only within the list's search/filter toolbar. */
+.border-b[class*="bg-"]:has([data-slot="search-input"]):not(:has(.border-b [data-slot="search-input"])) :is(input:not([type="checkbox"]):not([type="radio"]), select, button[role="combobox"]) {
+    border-radius: 0.75rem;
+}
+
+/* Date pickers render as popover buttons, including in expanded list filters. */
+[data-slot="card"]:has([data-slot="search-input"]) :is(button[aria-haspopup="dialog"]:has(svg[class*="lucide-calendar"]), input[type="date"], input[type="datetime-local"]) {
+    border-radius: 0.75rem;
+}
+
+/* Toolbar and pagination footer sit on the card colour instead of the gray
+   strip (!important: the .dark rules near the top force their own gray) */
+.border-b[class*="bg-"]:has([data-slot="search-input"]):not(:has(.border-b [data-slot="search-input"])),
+.border-t.bg-gray-50\/30:has([data-slot="pagination"]) {
+    background-color: hsl(var(--card)) !important;
+}
+
+/* The card is rounded but does not clip its children, so a coloured toolbar /
+   footer would paint its square corners over the card's rounded border */
+.border-b[class*="bg-"]:first-child:has([data-slot="search-input"]):not(:has(.border-b [data-slot="search-input"])) {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+}
+
+.border-t.bg-gray-50\/30:last-child:has([data-slot="pagination"]) {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+}
+
+/* Active-filter count badge next to the Filters button: pages place it with
+   -right-2, which lands on the wrong corner in RTL */
+button[aria-expanded] ~ .-right-2.rounded-full {
+    box-shadow: 0 0 0 2px hsl(var(--card));
+}
+
+[dir="rtl"] button[aria-expanded] ~ .-right-2.rounded-full {
+    right: auto;
+    left: -0.5rem;
+}
+
+/* Settings use the current theme colour for interaction feedback while the
+   surfaces stay neutral in both light and dark mode. */
+.settings-nav-item svg,
+.settings-tabs svg {
+    transition: transform 180ms ease, color 180ms ease;
+}
+
+.settings-nav-card {
+    position: relative;
+    border-color: hsl(var(--border));
+    background: hsl(var(--card));
+    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04), 0 8px 22px -20px hsl(var(--foreground) / 0.28);
+}
+
+.settings-nav-item:hover svg,
+.settings-nav-item.is-active svg,
+.settings-tabs button:hover svg,
+.settings-tabs button[data-state="active"] svg {
+    color: hsl(var(--primary));
+    transform: scale(1.06);
+}
+
+.settings-content [data-slot="card"] {
+    border-color: hsl(var(--border)) !important;
+}
+
+.settings-content [data-slot="card"]::before {
+    display: none !important;
+}
+
+.settings-content [data-slot="card"] > div:first-child:has(h2, h3) {
+    border-bottom-color: hsl(var(--border));
+    background-color: transparent;
+}
+
+.settings-content [data-slot="card"]:hover {
+    border-color: hsl(var(--border)) !important;
+}
+
+.settings-content input:not([type="checkbox"]):not([type="radio"]),
+.settings-content textarea,
+.settings-content button[role="combobox"] {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.settings-content input:not([type="checkbox"]):not([type="radio"]):focus,
+.settings-content textarea:focus,
+.settings-content button[role="combobox"]:focus {
+    border-color: hsl(var(--primary) / 0.55);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
+}
+
+.settings-tabs {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.3) transparent;
+}
+
+/* ===== System Setup sidebars =====
+ * Package SystemSetupSidebar components share this structure. Styling the
+ * common shell here keeps all add-ons consistent without editing ~95 files.
+ * The Settings page uses top-0, so this remains scoped to setup sidebars.
+ */
+.sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button {
+    position: relative;
+    min-height: 2.5rem;
+    border-radius: 0.75rem;
+    color: hsl(var(--muted-foreground));
+    transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button:hover {
+    background-color: hsl(var(--primary) / 0.06);
+    color: hsl(var(--primary));
+}
+
+.sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button.bg-muted.font-medium {
+    background-color: hsl(var(--primary) / 0.11) !important;
+    color: hsl(var(--primary)) !important;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 hsl(var(--primary));
+}
+
+[dir="rtl"] .sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button.bg-muted.font-medium {
+    box-shadow: inset -3px 0 0 hsl(var(--primary));
+}
+
+.sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button.bg-muted.font-medium svg {
+    color: hsl(var(--primary));
 }

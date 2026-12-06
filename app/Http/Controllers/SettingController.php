@@ -32,7 +32,13 @@ class SettingController extends Controller
 
 
 
+            // Names shown as chips in the Auth Page Settings live preview
+            $enabledAddOns = Auth::user()->hasRole('superadmin')
+                ? \App\Models\AddOn::where('is_enable', true)->where('for_admin', false)->orderBy('priority')->pluck('name')->all()
+                : [];
+
             return Inertia::render('settings/index', [
+                'enabledAddOns' => $enabledAddOns,
                 'globalSettings' => $globalSettings,
                 'emailProviders' => $emailProviders,
                 'notifications' => $notifications,
@@ -57,10 +63,10 @@ class SettingController extends Controller
                 'settings.footerText' => 'required|string|max:500',
                 'settings.sidebarVariant' => 'nullable|string|max:50',
                 'settings.sidebarStyle' => 'nullable|string|max:50',
-                'settings.layoutDirection' => 'nullable|string|max:50',
                 'settings.themeMode' => 'nullable|string|max:50',
                 'settings.themeColor' => 'nullable|string|max:50',
                 'settings.customColor' => 'nullable|string|max:50',
+                'settings.fontFamily' => 'nullable|string|in:System,Figtree,Inter,Roboto,Poppins,Nunito,Arial',
             ], [
                 'settings.titleText.required' => __('Title text is required.'),
                 'settings.titleText.string' => __('Title text must be a valid string.'),
@@ -73,7 +79,6 @@ class SettingController extends Controller
                 'settings.favicon.string' => __('Favicon must be a valid string.'),
                 'settings.sidebarVariant.string' => __('Sidebar variant must be a valid string.'),
                 'settings.sidebarStyle.string' => __('Sidebar style must be a valid string.'),
-                'settings.layoutDirection.string' => __('Layout direction must be a valid string.'),
                 'settings.themeMode.string' => __('Theme mode must be a valid string.'),
                 'settings.themeColor.string' => __('Theme color must be a valid string.'),
                 'settings.customColor.string' => __('Custom color must be a valid string.'),
@@ -82,7 +87,6 @@ class SettingController extends Controller
                 'settings.favicon.max' => __('Favicon path is too long.'),
                 'settings.sidebarVariant.max' => __('Sidebar variant must not exceed 50 characters.'),
                 'settings.sidebarStyle.max' => __('Sidebar style must not exceed 50 characters.'),
-                'settings.layoutDirection.max' => __('Layout direction must not exceed 50 characters.'),
                 'settings.themeMode.max' => __('Theme mode must not exceed 50 characters.'),
                 'settings.themeColor.max' => __('Theme color must not exceed 50 characters.'),
                 'settings.customColor.max' => __('Custom color must not exceed 50 characters.'),
@@ -106,6 +110,42 @@ class SettingController extends Controller
             }
 
             return redirect()->back()->with('success', __('Brand settings save successfully.'));
+        }
+        else
+        {
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function updateAuthPageSettings(Request $request)
+    {
+        if(Auth::user()->can('edit-brand-settings') && Auth::user()->hasRole('superadmin'))
+        {
+            $request->validate([
+                'settings.authHeadline' => 'nullable|string|max:140',
+                'settings.authDescription' => 'nullable|string|max:300',
+                'settings.authShowPreview' => 'nullable|in:on,off',
+                'settings.authShowStats' => 'nullable|in:on,off',
+                'settings.authShowFooter' => 'nullable|in:on,off',
+                'settings.authStats' => 'nullable|array|max:3',
+                'settings.authStats.*.title' => 'nullable|string|max:40',
+                'settings.authStats.*.subtitle' => 'nullable|string|max:60',
+            ]);
+
+            $settings = $request->input('settings', []);
+
+            // Only keep complete stat rows, stored as one JSON value
+            $stats = collect($settings['authStats'] ?? [])
+                ->filter(fn ($row) => filled($row['title'] ?? null))
+                ->map(fn ($row) => ['title' => $row['title'], 'subtitle' => $row['subtitle'] ?? ''])
+                ->values()
+                ->all();
+            $settings['authStats'] = $stats ? json_encode($stats) : '';
+
+            foreach ($settings as $key => $value) {
+                setSetting($key, $value ?? '');
+            }
+            return redirect()->back()->with('success', __('Auth page settings save successfully.'));
         }
         else
         {
@@ -720,11 +760,11 @@ class SettingController extends Controller
         $providers = [
             'openai'    => [
                 'name'   => 'OpenAI',
-                'models' => ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4-turbo', 'gpt-4']
+                'models' => ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'o3', 'o4-mini']
             ],
             'anthropic' => [
                 'name'   => 'Anthropic (Claude)',
-                'models' => ['claude-opus-4-5', 'claude-sonnet-4-5', 'claude-haiku-4-5', 'claude-3-5-haiku-latest']
+                'models' => ['claude-opus-4-8', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001']
             ],
             'google'    => [
                 'name'   => 'Google (Gemini)',

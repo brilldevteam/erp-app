@@ -122,16 +122,18 @@ export default function EditAccountType({ accounttype, onSuccess }: EditAccountT
 
                 <div>
                     <Label>{t('Normal Balance')}</Label>
-                    <RadioGroup value={data.normal_balance?.toString() || '0'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="0" id="normal_balance_0" />
-                            <Label htmlFor="normal_balance_0" className="cursor-pointer">{t('debit')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="1" id="normal_balance_1" />
-                            <Label htmlFor="normal_balance_1" className="cursor-pointer">{t('credit')}</Label>
-                        </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup value={data.normal_balance?.toString() || '0'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="0" id="normal_balance_0" />
+                                <Label htmlFor="normal_balance_0" className="cursor-pointer">{t('debit')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="1" id="normal_balance_1" />
+                                <Label htmlFor="normal_balance_1" className="cursor-pointer">{t('credit')}</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
                     <InputError message={errors.normal_balance} />
                 </div>
 
@@ -147,7 +149,7 @@ export default function EditAccountType({ accounttype, onSuccess }: EditAccountT
                     <InputError message={errors.description} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_active"
                         checked={data.is_active || false}

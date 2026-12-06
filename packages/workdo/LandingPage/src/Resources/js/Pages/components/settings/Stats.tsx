@@ -27,7 +27,7 @@ export default function Stats({ data, getSectionData, updateSectionData, updateS
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Statistics Section')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Key business metrics and numbers')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Key business metrics and numbers')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">

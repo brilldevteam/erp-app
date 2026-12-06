@@ -90,7 +90,7 @@ export default function Edit({ expensecategories, onSuccess, chartofaccounts }: 
                     <InputError message={errors.description} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_active"
                         checked={data.is_active}

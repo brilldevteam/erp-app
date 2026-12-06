@@ -28,7 +28,7 @@ class TerminationController extends Controller
                     if (Auth::user()->can('manage-any-terminations')) {
                         $q->where('created_by', creatorId());
                     } elseif (Auth::user()->can('manage-own-terminations')) {
-                        $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                        $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id())->where('status','approved');
                     } else {
                         $q->whereRaw('1 = 0');
                     }
@@ -73,7 +73,24 @@ class TerminationController extends Controller
             $termination->termination_date = $validated['termination_date'];
             $termination->reason = $validated['reason'];
             $termination->description = $validated['description'];
-            $termination->document = basename($validated['document']);
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'terminations');
+                if($upload['flag'] == 1)
+                {
+                    $termination->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $termination->employee_id = $validated['employee_id'];
             $termination->termination_type_id = $validated['termination_type_id'];
             $termination->status = 'pending';
@@ -105,14 +122,35 @@ class TerminationController extends Controller
                     ->with('error', __('This employee already has an approved termination.'));
             }
 
-
-
             $termination->notice_date = $validated['notice_date'];
             $termination->termination_date = $validated['termination_date'];
             $termination->reason = $validated['reason'];
             $termination->description = $validated['description'];
-            $termination->document = basename($validated['document']);
-            $termination->employee_id = $validated['employee_id'];
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'terminations');
+                if($upload['flag'] == 1)
+                {
+                    if($termination->document){
+                        delete_file($termination->document);
+                    }
+                    
+                    $termination->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
+            if ($termination->status !== 'approved') {
+                $termination->employee_id = $validated['employee_id'];
+            }
             $termination->termination_type_id = $validated['termination_type_id'];
 
             $termination->save();
@@ -129,6 +167,11 @@ class TerminationController extends Controller
     {
         if (Auth::user()->can('delete-terminations')) {
             DestroyTermination::dispatch($termination);
+            
+            if($termination->document){
+                delete_file($termination->document);
+            }
+            
             $termination->delete();
 
             return redirect()->back()->with('success', __('The termination has been deleted.'));
@@ -145,12 +188,9 @@ class TerminationController extends Controller
             ]);
 
             $termination->status = $validated['status'];
-
-            if ($validated['status'] === 'approved') {
-                $termination->approved_by = Auth::id();
-            }
-
+            $termination->approved_by = Auth::id();
             $termination->save();
+            
             UpdateTerminationStatus::dispatch($request, $termination);
 
             return redirect()->back()->with('success', __('The termination status has been updated successfully.'));
@@ -168,8 +208,14 @@ class TerminationController extends Controller
             });
         }
 
+        $employeeIds = $employeeQuery->pluck('user_id');
+        $employeesWithTermination = Termination::whereIn('employee_id', $employeeIds)
+            ->distinct()
+            ->pluck('employee_id');
+
         return User::emp()->where('created_by', creatorId())
-            ->whereIn('id', $employeeQuery->pluck('user_id'))
+            ->whereIn('id', $employeeIds)
+            ->whereNotIn('id', $employeesWithTermination)
             ->select('id', 'name')->get();
     }
 }

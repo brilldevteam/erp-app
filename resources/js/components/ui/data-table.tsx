@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from './card';
 import { Input } from './input';
 import { Button } from './button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
-import { ArrowUpDown, ArrowUp, ArrowDown, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown, Search, ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface Column<T = any> {
@@ -46,8 +46,10 @@ export function DataTable<T = any>({
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const getSortIcon = (field: string) => {
-      if (sortKey !== field) return <ArrowUpDown className="h-4 w-4" />;
-      return sortDirection === 'asc' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />;
+      if (sortKey !== field) return <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />;
+      return sortDirection === 'asc'
+        ? <ArrowUp className="h-3.5 w-3.5 text-primary" />
+        : <ArrowDown className="h-3.5 w-3.5 text-primary" />;
   };
 
   const handleSort = (key: string, sortable?: boolean) => {
@@ -81,9 +83,15 @@ export function DataTable<T = any>({
   };
 
   return (
-    <Card className={className}>
+    // Inside a page's own card / max-h scroll box the table drops its card chrome (no double
+    // border) and stops being a scroll box itself, so the header sticks to the page's scroll box
+    <Card className={cn(
+      "overflow-hidden dark:bg-black dark:border-gray-800",
+      "[[class*=max-h-]_&]:overflow-visible [[class*=max-h-]_&]:rounded-none [[class*=max-h-]_&]:border-0 [[class*=max-h-]_&]:shadow-none [[class*=max-h-]_&_[data-slot=table-container]]:overflow-visible",
+      className
+    )}>
       {searchable && (
-        <CardHeader className="pb-4">
+        <CardHeader className="pb-4 dark:border-b dark:border-gray-800">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
@@ -93,26 +101,27 @@ export function DataTable<T = any>({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="pl-10"
+              className="pl-10 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-100"
             />
           </div>
         </CardHeader>
       )}
-      <CardContent className="p-0">
+      <CardContent className="p-0 dark:bg-black">
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="border-b-0 hover:bg-transparent">
               {columns.map((column) => (
                 <TableHead
                   key={column.key}
                   className={cn(
-                    "font-bold bg-gray-100 dark:bg-gray-800 dark:text-gray-200",
-                    column.sortable ? 'cursor-pointer' : '',
+                    "sticky top-0 z-[2] h-11 whitespace-nowrap bg-muted text-start text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground shadow-[inset_0_-1px_0_hsl(var(--border))]",
+                    column.sortable ? 'cursor-pointer select-none hover:text-foreground' : '',
                     column.className || ''
                   )}
+                  aria-sort={sortKey === column.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
                   onClick={() => handleSort(column.key, column.sortable)}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {column.header}
                     {column.sortable && getSortIcon(column.key)}
                   </div>
@@ -122,13 +131,20 @@ export function DataTable<T = any>({
           </TableHeader>
           <TableBody>
             {paginatedData.length > 0 ? (
-              paginatedData.map((row, index) => (
-                <TableRow 
+              paginatedData.map((row, index) => {
+                const extraRowProps = rowProps ? rowProps(row, index) : {};
+                return (
+                <TableRow
                   key={(row as any).id || index}
-                  {...(rowProps ? rowProps(row, index) : {})}
+                  {...extraRowProps}
+                  // Light theme tint and an accent bar on the leading edge of the hovered row
+                  className={cn(
+                    "border-border/70 hover:bg-primary/[0.04] [&>td:first-child]:transition-shadow hover:[&>td:first-child]:shadow-[inset_3px_0_0_hsl(var(--primary))] rtl:hover:[&>td:first-child]:shadow-[inset_-3px_0_0_hsl(var(--primary))]",
+                    extraRowProps.className
+                  )}
                 >
                   {columns.map((column) => (
-                    <TableCell key={column.key} className={column.className}>
+                    <TableCell key={column.key} className={cn("py-3.5", column.className)}>
                       {column.render
                         ? column.render((row as any)[column.key], row, index)
                         : (row as any)[column.key] || '-'
@@ -136,13 +152,17 @@ export function DataTable<T = any>({
                     </TableCell>
                   ))}
                 </TableRow>
-              ))
+                );
+              })
             ) : (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columns.length} className="h-40 text-center">
                   {emptyState || (
-                    <div className="flex flex-col items-center justify-center text-center">
-                      <p className="text-muted-foreground">
+                    <div className="flex flex-col items-center justify-center gap-3 text-center">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                        <Inbox className="h-5 w-5 text-muted-foreground" />
+                      </span>
+                      <p className="text-sm text-muted-foreground">
                         {searchTerm ? 'No results found' : 'No data available'}
                       </p>
                     </div>

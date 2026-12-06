@@ -15,6 +15,7 @@ use Workdo\Account\Models\VendorPayment;
 use Workdo\Account\Models\Revenue;
 use Workdo\Account\Models\Expense;
 use Carbon\Carbon;
+use Workdo\Account\Models\DebitNote;
 
 class DashboardController extends Controller
 {
@@ -137,7 +138,8 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         $totalPayments = VendorPayment::where('vendor_id', $user->id)->sum('payment_amount');
-        $totalExpenses = Expense::where('created_by', $user->created_by)->sum('amount');
+        // Only this vendor's own debit notes (drafts are not yet effective)
+        $totalDebitNotes = DebitNote::where('vendor_id', $user->id)->where('status', '!=', 'draft')->sum('total_amount');
         $paymentCount = VendorPayment::where('vendor_id', $user->id)->count();
 
         $monthlyPayments = [];
@@ -195,7 +197,7 @@ class DashboardController extends Controller
         return Inertia::render('Account/Dashboard/VendorDashboard', [
             'stats' => [
                 'total_payments' => $totalPayments,
-                'total_expenses' => $totalExpenses,
+                'total_debit_notes' => $totalDebitNotes,
                 'payment_count' => $paymentCount
             ],
             'monthlyPayments' => $monthlyPayments,

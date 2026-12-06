@@ -3,6 +3,7 @@ import { lazy } from 'react';
 // Core settings components
 const coreComponents = {
   'brand-settings': lazy(() => import('@/pages/settings/components/brand-settings')),
+  'auth-page-settings': lazy(() => import('@/pages/settings/components/auth-page-settings')),
   'company-settings': lazy(() => import('@/pages/settings/components/company-settings')),
   'system-settings': lazy(() => import('@/pages/settings/components/system-settings')),
   'currency-settings': lazy(() => import('@/pages/settings/components/currency-settings')),

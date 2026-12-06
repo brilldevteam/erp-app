@@ -1,4 +1,5 @@
 import { PaginatedData, ModalState, AuthContext } from '@/types/common';
+import { NewUserFormData } from '@/components/new-user-fields';
 
 export interface Branch {
     id: number;
@@ -26,7 +27,7 @@ export interface Employee {
     date_of_birth?: string;
     gender: string;
     shift_id?: number;
-    shift?: { id: number; shift_name: string; };
+    shift_name?: string;
     date_of_joining: string;
     employment_type: string;
     address_line_1?: string;
@@ -59,7 +60,8 @@ export interface Employee {
     created_at: string;
 }
 
-export interface EmployeeFormData {
+// Edit form, name / email / mobile_no are the linked user's fields
+export interface EmployeeFormData extends NewUserFormData {
     employee_id?: string;
     date_of_birth?: string;
     gender?: string;
@@ -92,7 +94,8 @@ export interface EmployeeFormData {
     documents?: any[];
 }
 
-export interface CreateEmployeeFormData {
+// Includes the "New Employee" option fields
+export interface CreateEmployeeFormData extends NewUserFormData {
     employee_id: string;
     date_of_birth: string;
     gender: string;

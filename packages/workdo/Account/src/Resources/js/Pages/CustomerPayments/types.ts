@@ -4,6 +4,7 @@ export interface Customer {
     id: number;
     name: string;
     email: string;
+    avatar?: string;
 }
 
 export interface BankAccount {

@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ interface CreateLoanProps {
 
 export default function Create({ employeeId, loanTypes, onSuccess }: CreateLoanProps) {
     const { t } = useTranslation();
-    
+    const { auth } = usePage().props as any; 
     const { data, setData, post, processing, errors } = useForm({
         employee_id: employeeId,
         title: '',
@@ -76,6 +76,12 @@ export default function Create({ employeeId, loanTypes, onSuccess }: CreateLoanP
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-loan-types') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create loan type here.')} <button onClick={() => router.get(route('hrm.loan-types.index'))} className="text-blue-600 hover:underline">{t('Create Loan Type')}</button>
+                        </p>
+                    )}
+                    
                     <InputError message={errors.loan_type_id} />
                 </div>
 

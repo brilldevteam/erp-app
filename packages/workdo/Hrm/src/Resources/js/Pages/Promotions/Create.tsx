@@ -6,19 +6,25 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreatePromotionProps, CreatePromotionFormData } from './types';
 import { usePage, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 
 export default function Create({ onSuccess }: CreatePromotionProps) {
     const { employees, branches, departments, designations, auth } = usePage<any>().props;
     const [filteredDepartments, setFilteredDepartments] = useState([]);
     const [filteredDesignations, setFilteredDesignations] = useState([]);
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
 
     const { t } = useTranslation();
+    const [employeeBranch, setEmployeeBranch] = useState('');
+    const [employeeDepartment, setEmployeeDepartment] = useState('');
+    const [employeeDesignation, setEmployeeDesignation] = useState('');
+
     const { data, setData, post, processing, errors } = useForm<CreatePromotionFormData>({
         employee_id: '',
         current_branch_id: '',
@@ -26,12 +32,27 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
         current_designation_id: '',
         effective_date: '',
         reason: '',
-        document: '',
-
+        document_file: null,
     });
 
     // AI hooks for reason field
     const reasonAI = useFormFields('aiField', data, setData, errors, 'create', 'reason', 'Reason', 'hrm', 'promotion');
+
+    // Auto-populate current position when employee is selected
+    useEffect(() => {
+        if (data.employee_id) {
+            axios.get(route('hrm.employees.get-employee-details', { id: data.employee_id }))
+                .then(response => {
+                    const employee = response.data;
+                    setEmployeeBranch(employee.branch_id?.toString() || '');
+                    setEmployeeDepartment(employee.department_id?.toString() || '');
+                    setEmployeeDesignation(employee.designation_id?.toString() || '');
+                })
+                .catch(error => {
+                    console.error('Error fetching employee details:', error);
+                });
+        }
+    }, [data.employee_id]);
 
     useEffect(() => {
         if (data.current_branch_id) {
@@ -46,7 +67,7 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
             setData('current_department_id', '');
             setData('current_designation_id', '');
         }
-    }, [data.current_branch_id]);
+    }, [data.current_branch_id, departments]);
 
     useEffect(() => {
         if (data.current_department_id) {
@@ -59,13 +80,12 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
             setFilteredDesignations([]);
             setData('current_designation_id', '');
         }
-    }, [data.current_department_id]);
-
-
+    }, [data.current_department_id, designations]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.promotions.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -93,18 +113,33 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 hover:underline">{t('Create employee')}</button>
+                    {auth?.user?.permissions?.includes('create-employees') && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-400 hover:underline dark:hover:text-blue-300">{t('Create employee')}</button>
                         </p>
                     )}
                 </div>
 
+                <div className="space-y-2 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <div className="flex justify-between">
+                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Current Branch')}</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-100">{branches?.find(b => b.id.toString() === employeeBranch)?.branch_name || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Current Department')}</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-100">{departments?.find(d => d.id.toString() === employeeDepartment)?.department_name || '-'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('Current Designation')}</span>
+                        <span className="font-semibold text-gray-800 dark:text-gray-100">{designations?.find(d => d.id.toString() === employeeDesignation)?.designation_name || '-'}</span>
+                    </div>
+                </div>
+
                 <div>
-                    <Label htmlFor="current_branch_id" required>{t('Current Branch')}</Label>
+                    <Label htmlFor="current_branch_id" required>{t('To Branch')}</Label>
                     <Select value={data.current_branch_id} onValueChange={(value) => setData('current_branch_id', value)} required>
                         <SelectTrigger>
-                            <SelectValue placeholder={t('Select Current Branch')} />
+                            <SelectValue placeholder={t('Select Branch')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
                             {branches?.map((branch: any) => (
@@ -115,18 +150,18 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.current_branch_id} />
-                    {branches?.length === 0 && auth?.user?.permissions?.includes('create-branches') && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create branch here.')} <button type="button" onClick={() => router.get(route('hrm.branches.index'))} className="text-blue-600 hover:underline">{t('Create branch')}</button>
+                    {auth?.user?.permissions?.includes('create-branches') && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {t('Create branch here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.branches.index')); }} className="text-blue-600 dark:text-blue-400 hover:underline dark:hover:text-blue-300">{t('Create branch')}</button>
                         </p>
                     )}
                 </div>
 
                 <div>
-                    <Label htmlFor="current_department_id" required>{t('Current Department')}</Label>
+                    <Label htmlFor="current_department_id" required>{t('To Department')}</Label>
                     <Select value={data.current_department_id} onValueChange={(value) => setData('current_department_id', value)} disabled={!data.current_branch_id} required>
                         <SelectTrigger>
-                            <SelectValue placeholder={data.current_branch_id ? t('Select Current Department') : t('Select Branch first')} />
+                            <SelectValue placeholder={data.current_branch_id ? t('Select Department') : t('Select Branch first')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
                             {filteredDepartments?.map((department: any) => (
@@ -141,17 +176,17 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                         const branchDepartments = data.current_branch_id ? departments.filter(dept => dept.branch_id.toString() === data.current_branch_id) : [];
                         return ((data.current_branch_id && branchDepartments.length === 0) || (!data.current_branch_id && departments?.length === 0)) && auth?.user?.permissions?.includes('create-departments');
                     })() && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 dark:text-blue-400 hover:underline dark:hover:text-blue-300">{t('Create department')}</button>
                         </p>
                     )}
                 </div>
 
                 <div>
-                    <Label htmlFor="current_designation_id" required>{t('Current Designation')}</Label>
+                    <Label htmlFor="current_designation_id" required>{t('To Designation')}</Label>
                     <Select value={data.current_designation_id} onValueChange={(value) => setData('current_designation_id', value)} disabled={!data.current_department_id} required>
                         <SelectTrigger>
-                            <SelectValue placeholder={data.current_department_id ? t('Select Current Designation') : t('Select Department first')} />
+                            <SelectValue placeholder={data.current_department_id ? t('Select Designation') : t('Select Department first')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
                             {filteredDesignations?.map((designation: any) => (
@@ -166,8 +201,8 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                         const departmentDesignations = data.current_department_id ? designations.filter(desig => desig.department_id.toString() === data.current_department_id) : [];
                         return ((data.current_department_id && departmentDesignations.length === 0) || (!data.current_department_id && designations?.length === 0)) && auth?.user?.permissions?.includes('create-designations');
                     })() && (
-                        <p className="text-xs text-gray-500 mt-1">
-                            {t('Create designation here.')} <button type="button" onClick={() => router.get(route('hrm.designations.index'))} className="text-blue-600 hover:underline">{t('Create designation')}</button>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {t('Create designation here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.designations.index')); }} className="text-blue-600 dark:text-blue-400 hover:underline dark:hover:text-blue-300">{t('Create designation')}</button>
                         </p>
                     )}
                 </div>
@@ -178,7 +213,6 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                         value={data.effective_date}
                         onChange={(date) => setData('effective_date', date)}
                         placeholder={t('Select Effective Date')}
-                        required
                     />
                     <InputError message={errors.effective_date} />
                 </div>
@@ -201,18 +235,30 @@ export default function Create({ onSuccess }: CreatePromotionProps) {
                 </div>
 
                 <div>
-                    <MediaPicker
-                        id="document"
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document')}
-                        showPreview={true}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border border-gray-200 dark:border-gray-700 rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
-
-
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

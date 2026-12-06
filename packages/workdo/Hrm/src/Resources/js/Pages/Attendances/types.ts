@@ -22,22 +22,50 @@ export interface User {
 }
 
 export interface Attendance {
-    id: number;
+    id: number | null;
     employee_id: number;
     shift_id: number;
     date: string;
-    clock_in: string;
-    clock_out?: string;
-    break_hour?: number;
-    total_hour?: number;
-    overtime_hours?: number;
-    overtime_amount?: number;
+    clock_in: string | null;
+    clock_out: string | null;
+    break_hour: number;
+    total_hour: number;
+    overtime_hours: number;
+    overtime_amount: number;
     status: 'present' | 'half_day' | 'absent';
-    notes?: string;
+    notes: string | null;
+    is_late: boolean;
+    is_early: boolean;
+    is_pending: boolean;
     user?: User;
     employee?: Employee;
     shift?: Shift;
-    created_at: string;
+    created_at?: string;
+}
+
+export interface LeaveApplication {
+    id: number;
+    employee_id: number;
+    start_date: string;
+    end_date: string;
+    status: string;
+    is_half_day: boolean;
+    half_day_type?: string;
+    leave_type?: {
+        id: number;
+        name: string;
+    };
+    reason?: string;
+    total_days?: number;
+}
+
+export interface Holiday {
+    id: number;
+    name: string;
+    start_date: string;
+    end_date: string;
+    description?: string;
+    is_paid?: boolean;
 }
 
 export interface CreateAttendanceFormData {
@@ -74,6 +102,9 @@ export interface AttendancesIndexProps {
     auth: AuthContext;
     employees: any[];
     shifts: any[];
+    leaves: LeaveApplication[];
+    holidays: Holiday[];
+    workingDays: number[];
     [key: string]: unknown;
 }
 

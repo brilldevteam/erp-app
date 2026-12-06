@@ -1,621 +1,134 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { LineChart, PieChart, BarChart } from '@/components/charts';
-import CalendarView from "@/components/calendar-view";
-import { 
-    Users, 
-    UserCheck, 
-    UserX, 
-    Clock, 
-    Calendar, 
-    DollarSign, 
-    TrendingUp, 
-    TrendingDown,
-    Award,
-    AlertTriangle,
-    FileText,
-    Building,
-    Briefcase,
-    CalendarDays,
-    CreditCard,
-    ArrowUpRight,
-    ArrowDownRight,
-    MoreHorizontal,
-    User as UserIcon
-} from 'lucide-react';
-import { getImagePath,formatDate, formatTime,formatDateTime } from '@/utils/helpers';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import CalendarView from '@/components/calendar-view';
+import { getImagePath, formatCurrency, formatDate } from '@/utils/helpers';
+import { Award as AwardIcon, Banknote, Briefcase, Building, Cake, Calendar, CalendarDays, Clock, CreditCard, FileText, HandCoins, MessageSquareWarning, TrendingDown, TrendingUp, UserCheck, UserMinus, UserPlus, Users, UserX } from 'lucide-react';
 
 interface HrmProps {
     message: string;
     stats: {
-        total_employees: number;
-        present_today: number;
-        absent_today: number;
-        absent_yesterday: number;
-        on_leave: number;
-        pending_leaves: number;
-        total_branches: number;
-        total_departments: number;
-        total_promotions: number;
-        terminations: number;
-        department_distribution: Array<{
-            name: string;
-            value: number;
-        }>;
-        calendar_events: Array<{
-            id: number;
-            title: string;
-            startDate: string;
-            endDate: string;
-            time: string;
-            description: string;
-            type: string;
-            color: string;
-        }>;
-        recent_leave_applications: Array<{
-            id: number;
-            employee_name: string;
-            leave_type: string;
-            start_date: string;
-            end_date: string;
-            total_days: number;
-            status: string;
-            created_at: string;
-        }>;
-        recent_announcements: Array<{
-            id: number;
-            title: string;
-            description: string;
-            created_at: string;
-        }>;
-        employees_on_leave_today: Array<{
-            name: string;
-            leave_type: string;
-            days: number;
-            profile?: string;
-        }>;
-        employees_without_attendance: Array<{
-            name: string;
-            department: string;
-            profile?: string;
-        }>;
+        total_employees: number; present_today: number; absent_today: number; absent_yesterday: number; on_leave: number; pending_leaves: number;
+        total_branches: number; total_departments: number; total_promotions: number; terminations: number;
+        department_distribution: Array<{ name: string; value: number }>;
+        calendar_events: Array<{ id: number; title: string; startDate: string; endDate: string; time: string; description: string; type: string; color: string }>;
+        recent_leave_applications: Array<{ id: number; employee_name: string; leave_type: string; start_date: string; end_date: string; total_days: number; status: string; created_at: string }>;
+        recent_announcements: Array<{ id: number; title: string; description: string; created_at: string }>;
+        employees_on_leave_today: Array<{ name: string; leave_type: string; days: number; profile?: string }>;
+        employees_without_attendance: Array<{ employee_id?: string; name: string; department: string; profile?: string }>;
+        workforce_insights: { awards_this_month: number; warnings_this_month: number; open_complaints: number; pending_resignations: number; active_loans: number; active_loan_amount: number; total_shifts: number };
+        latest_payroll: null | { title: string; pay_date?: string; gross_pay: number; deductions: number; net_pay: number; employee_count: number; status: string; payment_status: string };
+        recent_employees: Array<{ name: string; avatar?: string; employee_id: string; department: string; designation: string; joining_date: string }>;
+        upcoming_birthdays: Array<{ name: string; avatar?: string; date: string }>;
     };
 }
 
-export default function HrmIndex({ message, stats }: HrmProps) {
+const badge: Record<string, string> = {
+    pending: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+    approved: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+    rejected: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+};
+
+export default function HrmIndex({ stats }: HrmProps) {
     const { t } = useTranslation();
-    
+    const attendanceRate = stats.total_employees ? (stats.present_today / stats.total_employees) * 100 : 0;
+    const absentChange = stats.absent_today - stats.absent_yesterday;
+    const maxDepartment = Math.max(1, ...stats.department_distribution.map((item) => item.value));
+    const go = (name: string) => router.visit(route(name));
+
+    const cards = [
+        { label: t('Employees'), value: stats.total_employees, icon: Users, footLabel: t('Departments'), footValue: stats.total_departments, route: 'hrm.employees.index', card: 'border-sky-200 bg-sky-50 hover:border-sky-300 dark:border-sky-900/60 dark:bg-sky-950/30', iconBox: 'bg-sky-500 shadow-sky-500/30', line: 'border-sky-200/80 dark:border-sky-900/60' },
+        { label: t('Present Today'), value: stats.present_today, icon: UserCheck, footLabel: t('Attendance Rate'), footValue: `${attendanceRate.toFixed(1)}%`, route: 'hrm.attendances.index', card: 'border-emerald-200 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-emerald-950/30', iconBox: 'bg-emerald-500 shadow-emerald-500/30', line: 'border-emerald-200/80 dark:border-emerald-900/60' },
+        { label: t('Absent Today'), value: stats.absent_today, icon: UserX, footLabel: t('From Yesterday'), footValue: `${absentChange > 0 ? '+' : ''}${absentChange}`, route: 'hrm.attendances.index', card: 'border-rose-200 bg-rose-50 hover:border-rose-300 dark:border-rose-900/60 dark:bg-rose-950/30', iconBox: 'bg-rose-500 shadow-rose-500/30', line: 'border-rose-200/80 dark:border-rose-900/60' },
+        { label: t('On Leave'), value: stats.on_leave, icon: Calendar, footLabel: t('Pending Requests'), footValue: stats.pending_leaves, route: 'hrm.leave-applications.index', card: 'border-violet-200 bg-violet-50 hover:border-violet-300 dark:border-violet-900/60 dark:bg-violet-950/30', iconBox: 'bg-violet-500 shadow-violet-500/30', line: 'border-violet-200/80 dark:border-violet-900/60' },
+    ];
+    const quickActions = [
+        { label: t('Add Employee'), icon: UserPlus, route: 'hrm.employees.create' }, { label: t('Attendance'), icon: Clock, route: 'hrm.attendances.index' },
+        { label: t('Leave Requests'), icon: Calendar, route: 'hrm.leave-applications.index' }, { label: t('Payroll'), icon: CreditCard, route: 'hrm.payrolls.index' },
+        { label: t('Promotions'), icon: TrendingUp, route: 'hrm.promotions.index' }, { label: t('Holidays'), icon: CalendarDays, route: 'hrm.holidays.index' },
+    ];
+
     return (
-        <AuthenticatedLayout
-            breadcrumbs={[{label: t('HRM Dashboard')}]}
-            pageTitle={t('HRM Dashboard')}
-        >
+        <AuthenticatedLayout breadcrumbs={[{ label: t('HRM Dashboard') }]} pageTitle={t('HRM Dashboard')}>
             <Head title={t('HRM Dashboard')} />
-            
-            <div className="space-y-6">
-                {/* Key Metrics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div onClick={() => window.location.href = route('hrm.employees.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-blue-700">{t('Total Employees')}</CardTitle>
-                                <Users className="h-5 w-5 text-blue-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-blue-900">{stats.total_employees}</div>
-                                <div className="flex items-center text-xs text-blue-600 mt-1">
-                                    <span>{t('Active employees')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.attendances.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-green-700">{t('Present Today')}</CardTitle>
-                                <UserCheck className="h-5 w-5 text-green-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-green-900">{stats.present_today}</div>
-                                <div className="flex items-center text-xs text-green-600 mt-1">
-                                    <span>{((stats.present_today / stats.total_employees) * 100).toFixed(1)}% {t('attendance rate')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.attendances.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-red-700">{t('Absent Today')}</CardTitle>
-                                <UserX className="h-5 w-5 text-red-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-red-900">{stats.absent_today}</div>
-                                <div className="flex items-center text-xs text-red-600 mt-1">
-                                    {stats.absent_today > stats.absent_yesterday ? (
-                                        <ArrowUpRight className="h-3 w-3 mr-1" />
-                                    ) : (
-                                        <ArrowDownRight className="h-3 w-3 mr-1" />
-                                    )}
-                                    <span>{stats.absent_today - stats.absent_yesterday > 0 ? '+' : ''}{stats.absent_today - stats.absent_yesterday} {t('from yesterday')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.leave-applications.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-purple-700">{t('On Leave')}</CardTitle>
-                                <Calendar className="h-5 w-5 text-purple-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-purple-900">{stats.on_leave}</div>
-                                <div className="flex items-center text-xs text-purple-600 mt-1">
-                                    <span>{stats.pending_leaves} {t('pending approvals')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
+            <div className="space-y-5 [&_[data-slot=card]]:rounded-2xl [&_[data-slot=card]]:border-border/60 [&_[data-slot=card]]:shadow-[0_6px_24px_rgba(15,23,42,0.05)] dark:[&_[data-slot=card]]:shadow-none">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {cards.map((card) => { const Icon = card.icon; return <button key={card.label} type="button" onClick={() => go(card.route)} className={`animate-fade-up rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${card.card}`}><span className={`flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md ${card.iconBox}`}><Icon className="h-4 w-4" /></span><p className="mb-3 mt-3 truncate text-base font-bold"><span className="tabular-nums">{card.value}</span> {card.label}</p><div className={`flex items-center justify-between gap-2 border-t pt-2.5 text-[11px] text-muted-foreground ${card.line}`}><span>{card.footLabel}</span><strong className="text-foreground">{card.footValue}</strong></div></button>; })}
                 </div>
 
-                {/* Secondary Metrics Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div onClick={() => window.location.href = route('hrm.branches.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-teal-50 to-teal-100 border-teal-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-teal-700">{t('Total Branch')}</CardTitle>
-                                <Building className="h-5 w-5 text-teal-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-teal-900">{stats.total_branches}</div>
-                                <div className="flex items-center text-xs text-teal-600 mt-1">
-                                    <span>{t('Active branches')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.departments.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-indigo-50 to-indigo-100 border-indigo-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-indigo-700">{t('Total Department')}</CardTitle>
-                                <Briefcase className="h-5 w-5 text-indigo-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-indigo-900">{stats.total_departments}</div>
-                                <div className="flex items-center text-xs text-indigo-600 mt-1">
-                                    <span>{t('Across all branches')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.promotions.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-emerald-700">{t('Total Promotions')}</CardTitle>
-                                <TrendingUp className="h-5 w-5 text-emerald-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-emerald-900">{stats.total_promotions}</div>
-                                <div className="flex items-center text-xs text-emerald-600 mt-1">
-                                    <span>{t('This Month')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                    
-                    <div onClick={() => window.location.href = route('hrm.terminations.index')} className="cursor-pointer">
-                        <Card className="bg-gradient-to-r from-rose-50 to-rose-100 border-rose-200">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-semibold text-rose-700">{t('Terminations')}</CardTitle>
-                                <TrendingDown className="h-5 w-5 text-rose-600" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold text-rose-900">{stats.terminations}</div>
-                                <div className="flex items-center text-xs text-rose-600 mt-1">
-                                    <span>{t('This month')}</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
+                <Card><CardContent className="grid grid-cols-2 p-0 sm:grid-cols-4 [&>:nth-child(even)]:border-s [&>:nth-child(n+3)]:border-t sm:[&>:nth-child(n+3)]:border-t-0 sm:[&>:not(:first-child)]:border-s">
+                    {[{ label: t('Branches'), value: stats.total_branches, icon: Building, route: 'hrm.branches.index' }, { label: t('Departments'), value: stats.total_departments, icon: Briefcase, route: 'hrm.departments.index' }, { label: t('Promotions This Month'), value: stats.total_promotions, icon: TrendingUp, route: 'hrm.promotions.index' }, { label: t('Terminations This Month'), value: stats.terminations, icon: TrendingDown, route: 'hrm.terminations.index' }].map((item) => { const Icon = item.icon; return <button key={item.label} type="button" onClick={() => go(item.route)} className="flex items-center gap-3 p-4 text-start transition hover:bg-muted/40"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted"><Icon className="h-4 w-4" /></span><span className="min-w-0"><strong className="block text-xl tabular-nums">{item.value}</strong><small className="block truncate text-xs text-muted-foreground">{item.label}</small></span></button>; })}
+                </CardContent></Card>
+
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                    <Card className="xl:col-span-5"><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Building className="h-5 w-5" />{t('Department Distribution')}</CardTitle></CardHeader><CardContent className="max-h-[330px] space-y-4 overflow-y-auto">
+                        {stats.department_distribution.length ? stats.department_distribution.map((dept, index) => <div key={`${dept.name}-${index}`}><div className="mb-1.5 flex justify-between gap-3 text-sm"><span className="truncate font-medium">{dept.name}</span><strong>{dept.value}</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${dept.value / maxDepartment * 100}%`, opacity: Math.max(.45, 1 - index * .08) }} /></div></div>) : <Empty icon={Briefcase} text={t('No departments found')} />}
+                    </CardContent></Card>
+                    <Card className="xl:col-span-3"><CardHeader><CardTitle className="text-lg">{t('Quick Actions')}</CardTitle></CardHeader><CardContent className="grid grid-cols-2 gap-2">
+                        {quickActions.map((action) => { const Icon = action.icon; return <button key={action.label} type="button" onClick={() => go(action.route)} className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/40"><span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span><span className="text-xs font-semibold leading-tight">{action.label}</span></button>; })}
+                    </CardContent></Card>
+                    <Card className="xl:col-span-4"><CardHeader><CardTitle className="flex items-center justify-between text-lg"><span>{t('Attendance Overview')}</span><UserCheck className="h-5 w-5 text-emerald-500" /></CardTitle></CardHeader><CardContent className="space-y-4">
+                        <AttendanceBar label={t('Present')} value={stats.present_today} total={stats.total_employees} color="bg-emerald-500" />
+                        <AttendanceBar label={t('Absent')} value={stats.absent_today} total={stats.total_employees} color="bg-rose-500" />
+                        <AttendanceBar label={t('On Leave')} value={stats.on_leave} total={stats.total_employees} color="bg-violet-500" />
+                        <div className="grid grid-cols-2 gap-3 pt-2"><div className="rounded-xl border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('Missing Attendance')}</p><strong className="mt-1 block text-xl">{stats.employees_without_attendance.length}</strong></div><div className="rounded-xl border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{t('Pending Leaves')}</p><strong className="mt-1 block text-xl">{stats.pending_leaves}</strong></div></div>
+                    </CardContent></Card>
                 </div>
 
-                {/* Attendance Trends Chart */}
-                {/* <Card>
-                    <CardHeader>
-                        <CardTitle>{t('Attendance Trends')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <LineChart
-                            data={[
-                                { month: 'Jan', present: 230, absent: 17, leave: 15 },
-                                { month: 'Feb', present: 235, absent: 12, leave: 18 },
-                                { month: 'Mar', present: 240, absent: 7, leave: 20 },
-                                { month: 'Apr', present: 238, absent: 9, leave: 16 },
-                                { month: 'May', present: 242, absent: 5, leave: 14 },
-                                { month: 'Jun', present: 234, absent: 13, leave: 18 },
-                                { month: 'Jul', present: 245, absent: 8, leave: 12 },
-                                { month: 'Aug', present: 241, absent: 6, leave: 16 },
-                                { month: 'Sep', present: 239, absent: 11, leave: 19 },
-                                { month: 'Oct', present: 243, absent: 4, leave: 15 },
-                                { month: 'Nov', present: 237, absent: 10, leave: 17 },
-                                { month: 'Dec', present: 234, absent: 13, leave: 18 }
-                            ]}
-                            height={300}
-                            showTooltip={true}
-                            showGrid={true}
-                            lines={[
-                                { dataKey: 'present', color: '#10b981', name: 'Present' },
-                                { dataKey: 'absent', color: '#ef4444', name: 'Absent' },
-                                { dataKey: 'leave', color: '#f59e0b', name: 'On Leave' }
-                            ]}
-                            xAxisKey="month"
-                            showLegend={true}
-                        />
-                    </CardContent>
-                </Card> */}
+                <Card><CardHeader><CardTitle className="text-lg">{t('Workforce Insights')}</CardTitle></CardHeader><CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">
+                    {[
+                        { label: t('Awards This Month'), value: stats.workforce_insights.awards_this_month, icon: AwardIcon },
+                        { label: t('Warnings This Month'), value: stats.workforce_insights.warnings_this_month, icon: MessageSquareWarning },
+                        { label: t('Open Complaints'), value: stats.workforce_insights.open_complaints, icon: FileText },
+                        { label: t('Pending Resignations'), value: stats.workforce_insights.pending_resignations, icon: UserMinus },
+                        { label: t('Active Loans'), value: stats.workforce_insights.active_loans, icon: HandCoins },
+                        { label: t('Loan Amount'), value: formatCurrency(stats.workforce_insights.active_loan_amount), icon: Banknote },
+                        { label: t('Work Shifts'), value: stats.workforce_insights.total_shifts, icon: Clock },
+                    ].map((item) => { const Icon = item.icon; return <div key={item.label} className="rounded-xl border bg-muted/15 p-3 transition hover:bg-muted/35"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span><strong className="mt-3 block truncate text-lg tabular-nums">{item.value}</strong><p className="mt-0.5 text-xs text-muted-foreground">{item.label}</p></div>; })}
+                </CardContent></Card>
 
-                {/* Charts and Analytics */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Department Distribution */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Building className="h-5 w-5" />
-                                {t('Department Distribution')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-4 pr-2">
-                                {stats.department_distribution && stats.department_distribution.length > 0 ? (
-                                    stats.department_distribution.map((dept, index) => {
-                                        const maxValue = Math.max(...stats.department_distribution.map(d => d.value));
-                                        const percentage = (dept.value / maxValue) * 100;
-                                        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#f97316', '#84cc16'];
-                                        
-                                        return (
-                                            <div key={index} className="space-y-2">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-gray-700">{dept.name}</span>
-                                                    <span className="text-sm font-bold text-gray-900">{dept.value}</span>
-                                                </div>
-                                                <div className="w-full bg-gray-200 rounded-full h-2">
-                                                    <div 
-                                                        className="h-2 rounded-full transition-all duration-300" 
-                                                        style={{ 
-                                                            width: `${percentage}%`, 
-                                                            backgroundColor: colors[index % 8] 
-                                                        }}
-                                                    ></div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
-                                        <div className="text-center">
-                                            <Briefcase className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                                            <p className="text-sm">{t('No departments found')}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-
-
-                    {/* Quick Actions */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Briefcase className="h-5 w-5" />
-                                {t('Quick Actions')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-3 pr-2">
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.employees.create')}
-                                >
-                                    <Users className="h-4 w-4 mr-2" />
-                                    {t('Add New Employee')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.attendances.index')}
-                                >
-                                    <Clock className="h-4 w-4 mr-2" />
-                                    {t('Mark Attendance')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.leave-applications.index')}
-                                >
-                                    <Calendar className="h-4 w-4 mr-2" />
-                                    {t('Apply for Leave')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.payrolls.index')}
-                                >
-                                    <CreditCard className="h-4 w-4 mr-2" />
-                                    {t('Process Payroll')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.promotions.index')}
-                                >
-                                    <TrendingUp className="h-4 w-4 mr-2" />
-                                    {t('Create Promotion')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.resignations.index')}
-                                >
-                                    <TrendingDown className="h-4 w-4 mr-2" />
-                                    {t('Create Resignation')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.holidays.index')}
-                                >
-                                    <CalendarDays className="h-4 w-4 mr-2" />
-                                    {t('Create Holiday')}
-                                </Button>
-                                <Button 
-                                    className="w-full justify-start" 
-                                    variant="outline"
-                                    onClick={() => window.location.href = route('hrm.warnings.index')}
-                                >
-                                    <AlertTriangle className="h-4 w-4 mr-2" />
-                                    {t('Create Warning')}
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                    <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Banknote className="h-5 w-5" />{t('Latest Payroll')}</CardTitle></CardHeader><CardContent>{stats.latest_payroll ? <div className="space-y-3"><div className="rounded-xl bg-primary/5 p-4"><div className="flex items-center justify-between gap-3"><div><p className="font-semibold">{stats.latest_payroll.title}</p><p className="text-xs text-muted-foreground">{stats.latest_payroll.pay_date ? formatDate(stats.latest_payroll.pay_date) : '-'}</p></div><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${stats.latest_payroll.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{t(stats.latest_payroll.payment_status)}</span></div></div><Summary label={t('Gross Pay')} value={formatCurrency(stats.latest_payroll.gross_pay || 0)} /><Summary label={t('Deductions')} value={formatCurrency(stats.latest_payroll.deductions || 0)} /><Summary label={t('Net Pay')} value={formatCurrency(stats.latest_payroll.net_pay || 0)} strong /><Summary label={t('Employees')} value={stats.latest_payroll.employee_count || 0} /></div> : <Empty icon={Banknote} text={t('No payroll processed yet')} />}</CardContent></Card>
+                    <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><UserPlus className="h-5 w-5" />{t('Recent Employees')}</CardTitle></CardHeader><CardContent className="divide-y p-0">{stats.recent_employees.length ? stats.recent_employees.map((employee) => <PersonRow key={employee.employee_id} name={employee.name} avatar={employee.avatar} detail={`${employee.designation} · ${employee.department}`} value={formatDate(employee.joining_date)} />) : <Empty icon={Users} text={t('No employees found')} />}</CardContent></Card>
+                    <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Cake className="h-5 w-5" />{t('Birthdays This Month')}</CardTitle></CardHeader><CardContent className="divide-y p-0">{stats.upcoming_birthdays.length ? stats.upcoming_birthdays.map((employee, index) => <PersonRow key={`${employee.name}-${index}`} name={employee.name} avatar={employee.avatar} detail={t('Upcoming birthday')} value={formatDate(employee.date)} />) : <Empty icon={Cake} text={t('No birthdays this month')} />}</CardContent></Card>
                 </div>
 
-                {/* Employee Status Sections */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Employees on Leave Today */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <Calendar className="h-5 w-5" />
-                                {t('Employees on Leave')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-3 pr-2">
-                                {stats.employees_on_leave_today && stats.employees_on_leave_today.length > 0 ? (
-                                    stats.employees_on_leave_today.map((employee, index) => {
-                                        const colors = ['bg-purple-500', 'bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-pink-500'];
-                                        return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex-shrink-0">
-                                                        {employee.profile ? (
-                                                            <img
-                                                                src={getImagePath(employee.profile)}
-                                                                alt={employee.name}
-                                                                className="w-full h-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <div className={`w-full h-full ${colors[index % 5]} flex items-center justify-center text-white text-sm font-medium`}>
-                                                                {employee.name.charAt(0).toUpperCase()}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm font-medium text-gray-900">{employee.name}</p>
-                                                        <p className="text-xs text-gray-500">{employee.leave_type}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="text-xs text-gray-600">
-                                                    {employee.days} {t('days')}
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
-                                        <div className="text-center">
-                                            <Calendar className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                                            <p className="text-sm">{t('No employees on leave today')}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Employees Without Attendance */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <UserX className="h-5 w-5" />
-                                {t('Missing Attendance Today')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-3 pr-2">
-                                {stats.employees_without_attendance && stats.employees_without_attendance.length > 0 ? (
-                                    stats.employees_without_attendance.map((employee, index) => {
-                                        const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-pink-500', 'bg-rose-500'];
-                                        return (
-                                            <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex-shrink-0">
-                                                        {employee.profile ? (
-                                                            <img
-                                                                src={getImagePath(employee.profile)}
-                                                                alt={employee.name}
-                                                                className="w-full h-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <div className={`w-full h-full ${colors[index % 5]} flex items-center justify-center text-white text-sm font-medium`}>
-                                                                {employee.name.charAt(0).toUpperCase()}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-sm font-medium text-gray-900">{employee.name}</p>
-                                                        <p className="text-xs text-gray-500">{employee.employee_id}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                ) : (
-                                    <div className="flex items-center justify-center h-40 text-gray-500">
-                                        <div className="text-center">
-                                            <UserCheck className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                                            <p className="text-sm">{t('All employees marked attendance')}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                    <EmployeeList title={t('Employees on Leave Today')} icon={Calendar} rows={stats.employees_on_leave_today.map((employee) => ({ name: employee.name, avatar: employee.profile, detail: employee.leave_type, value: `${employee.days} ${t('days')}` }))} empty={t('No employees on leave today')} />
+                    <EmployeeList title={t('Missing Attendance Today')} icon={UserX} rows={stats.employees_without_attendance.map((employee) => ({ name: employee.name, avatar: employee.profile, detail: employee.department, value: employee.employee_id || '' }))} empty={t('All employees marked attendance')} />
                 </div>
 
-                {/* Calendar and Recent Activities */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {/* Calendar View */}
-                    <Card className="lg:col-span-8">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                <CalendarDays className="h-5 w-5" />
-                                {t('Events & Holidays Calendar')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <CalendarView
-                                events={stats.calendar_events}
-                                height={400}
-                            />
-                        </CardContent>
-                    </Card>
-
-                    {/* Recent Activities & Notifications */}
-                    <div className="lg:col-span-4 space-y-6">
-                        {/* Recent Leave Applications */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                    <Calendar className="h-5 w-5" />
-                                    {t('Recent Leave Applications')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-3">
-                                    {stats.recent_leave_applications && stats.recent_leave_applications.length > 0 ? (
-                                        stats.recent_leave_applications.map((leave, index) => {
-                                            const getStatusColor = (status: string) => {
-                                                switch (status.toLowerCase()) {
-                                                    case 'pending': return { icon: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
-                                                    case 'approved': return { icon: 'bg-green-500', badge: 'bg-green-100 text-green-800 border-green-200' };
-                                                    case 'rejected': return { icon: 'bg-red-500', badge: 'bg-red-100 text-red-800 border-red-200' };
-                                                    default: return { icon: 'bg-blue-500', badge: 'bg-blue-100 text-blue-800 border-blue-200' };
-                                                }
-                                            };
-                                            const colors = getStatusColor(leave.status);
-                                            return (
-                                                <div key={index} className="flex items-start justify-between p-3 bg-white rounded-lg border border-gray-200">
-                                                    <div className="flex items-start space-x-3">
-                                                        <div className={`${colors.icon} rounded-full p-1.5`}>
-                                                            <Calendar className="h-3 w-3 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm font-medium">{leave.employee_name} - {leave.leave_type}</p>
-                                                            <p className="text-xs text-gray-600">
-                                                                {leave.start_date === leave.end_date 
-                                                                    ? `${formatDate(leave.start_date)} (${leave.total_days} ${t('day')}${leave.total_days > 1 ? 's' : ''})`
-                                                                    : `${formatDate(leave.start_date)} - ${formatDate(leave.end_date)} (${leave.total_days} ${t('day')}${leave.total_days > 1 ? 's' : ''})`
-                                                                }
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                    <span className={`px-2 py-1 rounded-full text-sm ${colors.badge}`}>
-                                                        {t(leave.status.charAt(0).toUpperCase() + leave.status.slice(1))}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })
-                                    ) : (
-                                        <div className="flex items-center justify-center h-40 text-gray-500">
-                                            <div className="text-center">
-                                                <Calendar className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                                                <p className="text-sm">{t('No recent leave applications')}</p>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Recent Announcements */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                    <FileText className="h-5 w-5" />
-                                    {t('Announcements')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 space-y-3">
-                                    {stats.recent_announcements && stats.recent_announcements.length > 0 ? (
-                                        stats.recent_announcements.map((announcement, index) => {
-                                            const colors = ['bg-purple-500', 'bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-red-500', 'bg-indigo-500'];
-                                            const timeAgo = formatDate(announcement.created_at);
-                                            return (
-                                                <div key={index} className="flex items-start space-x-3 p-3 bg-white rounded-lg border border-gray-200">
-                                                    <div className={`${colors[index % 6]} rounded-full p-1.5`}>
-                                                        <FileText className="h-3 w-3 text-white" />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <p className="text-sm font-medium">{announcement.title}</p>
-                                                        <p className="text-xs text-gray-600">{announcement.description}</p>
-                                                        <p className="text-xs text-gray-500">{timeAgo}</p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    ) : (
-                                        <div className="flex items-center justify-center h-40 text-gray-500">
-                                            <div className="text-center">
-                                                <FileText className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                                                <p className="text-sm">{t('No active announcements')}</p>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
-
-
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                    <Card className="xl:col-span-8"><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="h-5 w-5" />{t('Events & Holidays Calendar')}</CardTitle></CardHeader><CardContent><CalendarView events={stats.calendar_events} /></CardContent></Card>
+                    <div className="flex min-h-0 flex-col gap-5 xl:col-span-4 xl:h-0 xl:min-h-full">
+                        <Card className="flex min-h-0 flex-col overflow-hidden xl:flex-1"><CardHeader className="shrink-0"><CardTitle className="text-lg">{t('Recent Leave Applications')}</CardTitle></CardHeader><CardContent className="max-h-80 min-h-0 divide-y overflow-y-auto overscroll-contain p-0 xl:max-h-none xl:flex-1">{stats.recent_leave_applications.length ? stats.recent_leave_applications.map((leave) => <div key={leave.id} className="px-6 py-3"><div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">{leave.employee_name}</p><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${badge[leave.status] || 'bg-muted text-muted-foreground'}`}>{t(leave.status)}</span></div><p className="mt-1 text-xs text-muted-foreground">{leave.leave_type} · {formatDate(leave.start_date)} · {leave.total_days} {t('days')}</p></div>) : <Empty icon={Calendar} text={t('No recent leave applications')} />}</CardContent></Card>
+                        <Card className="flex min-h-0 flex-col overflow-hidden xl:flex-1"><CardHeader className="shrink-0"><CardTitle className="text-lg">{t('Announcements')}</CardTitle></CardHeader><CardContent className="max-h-80 min-h-0 divide-y overflow-y-auto overscroll-contain p-0 xl:max-h-none xl:flex-1">{stats.recent_announcements.length ? stats.recent_announcements.slice(0, 5).map((announcement) => <div key={announcement.id} className="flex gap-3 px-6 py-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><FileText className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-sm font-semibold">{announcement.title}</p><p className="line-clamp-2 text-xs text-muted-foreground">{announcement.description}</p><p className="mt-1 text-[10px] text-muted-foreground">{formatDate(announcement.created_at)}</p></div></div>) : <Empty icon={FileText} text={t('No active announcements')} />}</CardContent></Card>
                     </div>
                 </div>
-
-
             </div>
         </AuthenticatedLayout>
     );
+}
+
+function AttendanceBar({ label, value, total, color }: { label: string; value: number; total: number; color: string }) {
+    const percentage = total ? Math.min(100, value / total * 100) : 0;
+    return <div><div className="mb-1.5 flex justify-between text-sm"><span className="text-muted-foreground">{label}</span><strong>{value} <small className="font-normal text-muted-foreground">({percentage.toFixed(1)}%)</small></strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${color}`} style={{ width: `${percentage}%` }} /></div></div>;
+}
+
+function EmployeeList({ title, icon: Icon, rows, empty }: { title: string; icon: typeof Calendar; rows: Array<{ name: string; avatar?: string; detail: string; value: string }>; empty: string }) {
+    return <Card><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Icon className="h-5 w-5" />{title}<span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-xs">{rows.length}</span></CardTitle></CardHeader><CardContent className="max-h-80 divide-y overflow-y-auto p-0">{rows.length ? rows.map((row, index) => <div key={`${row.name}-${index}`} className="flex items-center gap-3 px-6 py-3"><Avatar className="h-9 w-9 border"><AvatarImage src={getImagePath(row.avatar || 'avatar.png')} alt={row.name} /><AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{row.name.charAt(0).toUpperCase()}</AvatarFallback></Avatar><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.name}</p><p className="truncate text-xs text-muted-foreground">{row.detail}</p></div><span className="text-xs font-medium text-muted-foreground">{row.value}</span></div>) : <Empty icon={Icon} text={empty} />}</CardContent></Card>;
+}
+
+function Empty({ icon: Icon, text }: { icon: typeof Calendar; text: string }) {
+    return <div className="grid min-h-32 place-items-center p-6 text-center text-muted-foreground"><div><Icon className="mx-auto mb-2 h-8 w-8 opacity-40" /><p className="text-sm">{text}</p></div></div>;
+}
+
+function Summary({ label, value, strong = false }: { label: string; value: React.ReactNode; strong?: boolean }) {
+    return <div className="flex items-center justify-between border-b pb-2 text-sm last:border-0 last:pb-0"><span className="text-muted-foreground">{label}</span><span className={strong ? 'font-bold text-emerald-600' : 'font-semibold'}>{value}</span></div>;
+}
+
+function PersonRow({ name, avatar, detail, value }: { name: string; avatar?: string; detail: string; value: string }) {
+    return <div className="flex items-center gap-3 px-6 py-3"><Avatar className="h-9 w-9 border"><AvatarImage src={getImagePath(avatar || 'avatar.png')} alt={name} /><AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{name.charAt(0).toUpperCase()}</AvatarFallback></Avatar><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{name}</p><p className="truncate text-xs text-muted-foreground">{detail}</p></div><span className="shrink-0 text-xs text-muted-foreground">{value}</span></div>;
 }

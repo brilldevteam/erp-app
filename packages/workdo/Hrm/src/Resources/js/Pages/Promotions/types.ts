@@ -22,34 +22,22 @@ export interface Promotion {
 
 export interface CreatePromotionFormData {
     employee_id: any;
-    previous_branch_id: any;
-    previous_department_id: any;
-    previous_designation_id: any;
     current_branch_id: any;
     current_department_id: any;
     current_designation_id: any;
     effective_date: any;
     reason: any;
-    document: any;
-    status: any;
-    approved: string;
-    rejected: string;
+    document_file: File | null;
 }
 
 export interface EditPromotionFormData {
     employee_id: any;
-    previous_branch_id: any;
-    previous_department_id: any;
-    previous_designation_id: any;
     current_branch_id: any;
     current_department_id: any;
     current_designation_id: any;
     effective_date: any;
     reason: any;
-    document: any;
-    status: any;
-    approved: string;
-    rejected: string;
+    document_file: File | null;
 }
 
 export interface PromotionFilters {

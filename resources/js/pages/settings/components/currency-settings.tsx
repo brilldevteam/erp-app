@@ -219,7 +219,7 @@ export default function CurrencySettings({ userSettings = {}, auth }: CurrencySe
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                     <div className="space-y-3">
                         <Label>{t('Default Currency')}</Label>
                         <Select

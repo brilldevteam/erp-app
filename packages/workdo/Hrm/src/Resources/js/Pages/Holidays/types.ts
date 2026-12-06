@@ -8,6 +8,7 @@ export interface Holiday {
     start_date: string;
     end_date: string;
     holiday_type_id: number;
+    holiday_type?: { holiday_type: string };
     description?: string;
     is_paid: boolean; 
     created_at: string;
@@ -60,5 +61,24 @@ export interface EditHolidayProps {
 
 export interface HolidayShowProps {
     holiday: Holiday;
+    [key: string]: unknown;
+}
+
+export interface CalendarHoliday {
+    id: number;
+    title: string;
+    startDate: string;
+    endDate: string;
+    description: string;
+    type: string;
+    color: string;
+    is_paid: boolean;
+    holidayTypeId: number;
+}
+
+export interface HolidaysCalendarProps {
+    holidays: CalendarHoliday[];
+    auth: AuthContext;
+    holidayTypes: any[];
     [key: string]: unknown;
 }

@@ -29,7 +29,7 @@ export default function Features({ data, getSectionData, updateSectionData, upda
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Features Content')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Manage your product features')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Manage your product features')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -82,6 +82,9 @@ export default function Features({ data, getSectionData, updateSectionData, upda
                     
                     <div className="space-y-4">
                         <Label>{t('Features List')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('Note: In Feature Description, write <br> to start a new point. The text before the first <br> is shown as the main line, and each part after a <br> is shown as a separate point with a check mark.')}
+                        </p>
                         <Repeater
                             fields={[
                                 { name: 'title', label: t('Feature Title'), type: 'text', placeholder: t('Feature title'), required: true },
@@ -96,7 +99,8 @@ export default function Features({ data, getSectionData, updateSectionData, upda
                                         { value: 'Users', label: 'Users' },
                                         { value: 'CreditCard', label: 'Credit Card' },
                                         { value: 'UserCheck', label: 'User Check' },
-                                        { value: 'FolderOpen', label: 'Folder' }
+                                        { value: 'FolderOpen', label: 'Folder' },
+                                        { value: 'Package', label: 'Package' }
                                     ],
                                     required: true
                                 }

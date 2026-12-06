@@ -38,21 +38,21 @@ export default function CustomerBalance({ financialYear }: any) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
+            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-slate-800 dark:border-slate-700">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('As Of Date')}</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('As Of Date')}</label>
                         <DatePicker value={asOfDate} onChange={setAsOfDate} placeholder={t('Select date')} />
                     </div>
                     <div className="flex items-end">
-                        <label className="flex items-center gap-2 cursor-pointer mb-2">
+                        <label className="flex items-center gap-2 cursor-pointer mb-2 dark:text-gray-300">
                             <Checkbox checked={showZeroBalances} onCheckedChange={setShowZeroBalances} />
                             <span className="text-sm">{t('Show Zero Balances')}</span>
                         </label>
                     </div>
                     <div className="flex items-end gap-2">
                         <Button onClick={fetchData} disabled={loading} size="sm">
-                            {loading ? t('Loading...') : t('Generate')}
+                            {loading ? t('Loading...') : t('Filter')}
                         </Button>
                         {data && auth.user?.permissions?.includes('print-customer-balance') && (
                             <Button variant="outline" size="sm" onClick={() => window.open(route('account.reports.customer-balance.print') + `?as_of_date=${asOfDate}&show_zero_balances=${showZeroBalances}&download=pdf`, '_blank')} className="gap-2">
@@ -67,49 +67,49 @@ export default function CustomerBalance({ financialYear }: any) {
             <CardContent className="p-0">
                 {data && data.customers.length > 0 ? (
                     <>
-                        <div className="p-4 bg-gray-50 border-b">
-                            <h3 className="font-semibold text-lg">{t('Customer Balance Summary')}</h3>
-                            <p className="text-sm text-gray-600">{t('As of')} {formatDate(data.as_of_date)}</p>
-                            <p className="text-sm font-semibold mt-2">{t('Total Outstanding')}: {formatCurrency(data.total_balance)}</p>
+                        <div className="p-4 bg-gray-50 dark:bg-slate-700 border-b dark:border-slate-600">
+                            <h3 className="font-semibold text-lg dark:text-white">{t('Customer Balance Summary')}</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('As of')} {formatDate(data.as_of_date)}</p>
+                            <p className="text-sm font-semibold mt-2 dark:text-gray-200">{t('Total Outstanding')}: {formatCurrency(data.total_balance)}</p>
                         </div>
 
                         <div className="overflow-y-auto max-h-[60vh]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-slate-700 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Customer')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Email')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Invoiced')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Returns & Credit Notes')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Paid')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Balance')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold dark:text-gray-200">{t('Customer')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold dark:text-gray-200">{t('Email')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Invoiced')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Returns & Credit Notes')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Paid')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Balance')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.customers.map((customer: any, idx: number) => (
-                                        <tr key={idx} className="border-t hover:bg-gray-50">
-                                            <td className="px-4 py-3">
+                                        <tr key={idx} className="border-t dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700/50">
+                                            <td className="px-4 py-3 dark:text-gray-200">
                                                 {auth.user?.permissions?.includes('view-customer-detail-report') ? (
-                                                    <Link href={route('account.reports.customer-detail', customer.customer_id)} className="text-blue-600 hover:text-blue-700">
+                                                    <Link href={route('account.reports.customer-detail', customer.customer_id)} className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                                                         {customer.customer_name}
                                                     </Link>
                                                 ) : (
                                                     customer.customer_name
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 text-sm text-gray-600">{customer.customer_email}</td>
-                                            <td className="px-4 py-3 text-right">{formatCurrency(customer.total_invoiced)}</td>
-                                            <td className="px-4 py-3 text-right text-red-600">{formatCurrency(customer.total_returns)}</td>
-                                            <td className="px-4 py-3 text-right">{formatCurrency(customer.total_paid)}</td>
-                                            <td className="px-4 py-3 text-right font-semibold">{formatCurrency(customer.balance)}</td>
+                                            <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{customer.customer_email}</td>
+                                            <td className="px-4 py-3 text-right dark:text-gray-200">{formatCurrency(customer.total_invoiced)}</td>
+                                            <td className="px-4 py-3 text-right text-red-600 dark:text-red-400">{formatCurrency(customer.total_returns)}</td>
+                                            <td className="px-4 py-3 text-right dark:text-gray-200">{formatCurrency(customer.total_paid)}</td>
+                                            <td className="px-4 py-3 text-right font-semibold dark:text-gray-200">{formatCurrency(customer.balance)}</td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-gray-200 font-bold border-t-4">
-                                        <td colSpan={2} className="px-4 py-4">{t('Total')}</td>
-                                        <td className="px-4 py-4 text-right">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_invoiced, 0))}</td>
-                                        <td className="px-4 py-4 text-right text-red-600">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_returns, 0))}</td>
-                                        <td className="px-4 py-4 text-right">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_paid, 0))}</td>
-                                        <td className="px-4 py-4 text-right">{formatCurrency(data.total_balance)}</td>
+                                    <tr className="bg-gray-200 dark:bg-slate-600 font-bold border-t-4 dark:border-slate-500">
+                                        <td colSpan={2} className="px-4 py-4 dark:text-gray-100">{t('Total')}</td>
+                                        <td className="px-4 py-4 text-right dark:text-gray-100">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_invoiced, 0))}</td>
+                                        <td className="px-4 py-4 text-right text-red-600 dark:text-red-400">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_returns, 0))}</td>
+                                        <td className="px-4 py-4 text-right dark:text-gray-100">{formatCurrency(data.customers.reduce((sum: number, c: any) => sum + c.total_paid, 0))}</td>
+                                        <td className="px-4 py-4 text-right dark:text-gray-100">{formatCurrency(data.total_balance)}</td>
                                     </tr>
                                 </tbody>
                             </table>

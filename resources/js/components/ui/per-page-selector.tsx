@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslation } from 'react-i18next';
+import { toolbarControlClass } from '@/components/ui/search-input';
+import { cn } from '@/lib/utils';
 
 export interface PerPageOption {
   value: string;
@@ -22,7 +24,7 @@ export function PerPageSelector({
   filters = {},
   defaultValue = '10',
   options,
-  className = 'w-32',
+  className = 'w-28 sm:w-32',
   onPageChange
 }: PerPageSelectorProps) {
   const { t } = useTranslation();
@@ -59,7 +61,7 @@ export function PerPageSelector({
 
   return (
     <Select value={perPage} onValueChange={handlePerPageChange}>
-      <SelectTrigger className={className}>
+      <SelectTrigger className={cn(toolbarControlClass, "focus:ring-2 focus:ring-primary/15", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -138,21 +138,23 @@ export default function PaypalSettings({ userSettings, auth }: PaypalSettingsPro
                   {/* PayPal Mode */}
                   <div className="space-y-3">
                     <Label>{t('PayPal Mode')}</Label>
-                    <RadioGroup
-                      value={settings.paypal_mode}
-                      onValueChange={(value) => handleSelectChange('paypal_mode', value)}
-                      disabled={!canEdit}
-                      className="flex gap-6"
-                    >
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="sandbox" id="paypal-sandbox" />
-                        <Label htmlFor="paypal-sandbox">{t('Sandbox')}</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="live" id="paypal-live" />
-                        <Label htmlFor="paypal-live">{t('Live')}</Label>
-                      </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup
+                        value={settings.paypal_mode}
+                        onValueChange={(value) => handleSelectChange('paypal_mode', value)}
+                        disabled={!canEdit}
+                        className="flex gap-6"
+                        >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="sandbox" id="paypal-sandbox" />
+                            <Label htmlFor="paypal-sandbox">{t('Sandbox')}</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="live" id="paypal-live" />
+                            <Label htmlFor="paypal-live">{t('Live')}</Label>
+                        </div>
+                        </RadioGroup>
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       {settings.paypal_mode === 'sandbox'
                         ? t('Use sandbox credentials for development and testing')

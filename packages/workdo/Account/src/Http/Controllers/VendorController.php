@@ -3,6 +3,7 @@
 namespace Workdo\Account\Http\Controllers;
 
 use App\Models\User;
+use App\Services\UserCreationService;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -57,23 +58,29 @@ class VendorController extends Controller
         if(Auth::user()->can('create-vendors')){
             $validated = $request->validated();
 
-            $vendor = new Vendor();
-            $vendor->user_id = $validated['user_id'] ?? null;
-            $vendor->company_name = $validated['company_name'];
-            $vendor->contact_person_name = $validated['contact_person_name'];
-            $vendor->contact_person_email = $validated['contact_person_email'] ?? null;
-            $vendor->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
-            $vendor->tax_number = $validated['tax_number'] ?? null;
-            $vendor->payment_terms = $validated['payment_terms'] ?? null;
-            $vendor->billing_address = $validated['billing_address'];
-            $vendor->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
-            $vendor->same_as_billing = $validated['same_as_billing'] ?? false;
-            $vendor->notes = $validated['notes'] ?? null;
-            $vendor->creator_id = Auth::id();
-            $vendor->created_by = creatorId();
-            $vendor->save();
+            try {
+                $userId = UserCreationService::isNewUser($request) ? UserCreationService::createFromRequest($request, 'vendor')->id : ($validated['user_id'] ?? null);
 
-            CreateVendor::dispatch($request, $vendor);
+                $vendor = new Vendor();
+                $vendor->user_id = $userId;
+                $vendor->company_name = $validated['company_name'];
+                $vendor->contact_person_name = $validated['name'];
+                $vendor->contact_person_email = $validated['email'];
+                $vendor->contact_person_mobile = $validated['mobile_no'] ?? null;
+                $vendor->tax_number = $validated['tax_number'] ?? null;
+                $vendor->payment_terms = $validated['payment_terms'] ?? null;
+                $vendor->billing_address = $validated['billing_address'];
+                $vendor->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
+                $vendor->same_as_billing = $validated['same_as_billing'] ?? false;
+                $vendor->notes = $validated['notes'] ?? null;
+                $vendor->creator_id = Auth::id();
+                $vendor->created_by = creatorId();
+                $vendor->save();
+
+                CreateVendor::dispatch($request, $vendor);
+            } catch (\Exception $e) {
+                return back()->with('error', $e->getMessage());
+            }
 
             return redirect()->route('account.vendors.index')->with('success', __('The vendor has been created successfully.'));
         }
@@ -86,9 +93,9 @@ class VendorController extends Controller
             $validated = $request->validated();
 
             $vendor->company_name = $validated['company_name'];
-            $vendor->contact_person_name = $validated['contact_person_name'];
-            $vendor->contact_person_email = $validated['contact_person_email'] ?? null;
-            $vendor->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
+            $vendor->contact_person_name = $validated['name'];
+            $vendor->contact_person_email = $validated['email'];
+            $vendor->contact_person_mobile = $validated['mobile_no'] ?? null;
             $vendor->tax_number = $validated['tax_number'] ?? null;
             $vendor->payment_terms = $validated['payment_terms'] ?? null;
             $vendor->billing_address = $validated['billing_address'];
@@ -96,6 +103,8 @@ class VendorController extends Controller
             $vendor->same_as_billing = $validated['same_as_billing'] ?? false;
             $vendor->notes = $validated['notes'] ?? null;
             $vendor->save();
+
+            UserCreationService::updateUser($vendor->user, $validated);
 
             UpdateVendor::dispatch($request, $vendor);
 

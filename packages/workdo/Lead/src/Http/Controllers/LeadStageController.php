@@ -71,27 +71,8 @@ class LeadStageController extends Controller
     public function update(UpdateLeadStageRequest $request, LeadStage $leadstage)
     {
         if(Auth::user()->can('edit-lead-stages')){
-            $validated = $request->validated();
 
-            $oldPipelineId = $leadstage->pipeline_id;
-            $newPipelineId = $validated['pipeline_id'];
-            $oldOrder = $leadstage->order;
-
-            if ($oldPipelineId != $newPipelineId) {
-                $maxOrder = LeadStage::where('pipeline_id', $newPipelineId)
-                    ->where('created_by', creatorId())
-                    ->max('order') ?? 0;
-                
-                $leadstage->order = $maxOrder + 1;
-                
-                LeadStage::where('pipeline_id', $oldPipelineId)
-                    ->where('created_by', creatorId())
-                    ->where('order', '>', $oldOrder)
-                    ->decrement('order');
-            }
-
-            $leadstage->name = $validated['name'];
-            $leadstage->pipeline_id = $newPipelineId;
+            $leadstage->name = $request->validated()['name'];
             $leadstage->save();
 
             UpdateLeadStage::dispatch($request, $leadstage);

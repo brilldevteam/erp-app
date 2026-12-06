@@ -5,11 +5,11 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Megaphone as MegaphoneIcon, Download, FileImage, Check, X } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Megaphone as MegaphoneIcon, Check, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -22,7 +22,7 @@ import EditAnnouncement from './Edit';
 import View from './View';
 import NoRecordsFound from '@/components/no-records-found';
 import { Announcement, AnnouncementsIndexProps, AnnouncementFilters, AnnouncementModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { formatDate } from '@/utils/helpers';
 
 export default function Index() {
     const { t } = useTranslation();
@@ -37,7 +37,7 @@ export default function Index() {
         announcement_category_id: urlParams.get('announcement_category_id') || '',
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
+    const [perPage] = useState(urlParams.get('per_page') || '12');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
     const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
@@ -139,7 +139,7 @@ export default function Index() {
         },
         {
             key: 'approved_by',
-            header: t('Approved By'),
+            header: t('Reviewed By'),
             sortable: false,
             render: (value: any, row: any) => row.approved_by?.name ? String(row.approved_by.name) : '-'
         },
@@ -282,7 +282,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
+                { label: t('HRM'), url: route('hrm.index') },
                 { label: t('Announcements') }
             ]}
             pageTitle={t('Manage Announcements')}
@@ -308,9 +308,9 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-3 min-[425px]:p-4 md:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+                        <div className="flex-1 min-w-0 w-full">
                             <SearchInput
                                 value={filters.title}
                                 onChange={(value) => setFilters({ ...filters, title: value })}
@@ -318,7 +318,7 @@ export default function Index() {
                                 placeholder={t('Search Announcements...')}
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 min-w-0">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="hrm.announcements.index"
@@ -327,6 +327,8 @@ export default function Index() {
                             <PerPageSelector
                                 routeName="hrm.announcements.index"
                                 filters={{ ...filters, view: viewMode }}
+                                defaultValue="8"
+                                options={[8, 12, 16, 32].map((n) => ({ value: String(n), label: t('{{count}} per page', { count: n }) }))}
                             />
                             <div className="relative">
                                 <FilterButton
@@ -348,8 +350,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-4 md:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Category')}</label>
                                 <Select value={filters.announcement_category_id} onValueChange={(value) => setFilters({ ...filters, announcement_category_id: value })}>
@@ -398,7 +400,7 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
+                            <div className="flex flex-wrap items-end gap-2">
                                 <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
                                 <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
                             </div>
@@ -409,72 +411,70 @@ export default function Index() {
                 {/* Table Content */}
                 <CardContent className="p-0">
                     {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={announcements?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={MegaphoneIcon}
-                                            title={t('No Announcements found')}
-                                            description={t('Get started by creating your first Announcement.')}
-                                            hasFilters={!!(filters.title || filters.description || filters.priority || filters.status || filters.announcement_category_id)}
-                                            onClearFilters={clearFilters}
-                                            createPermission="create-announcements"
-                                            onCreateClick={() => openModal('add')}
-                                            createButtonText={t('Create Announcement')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
+                        <div className="overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                            <DataTable
+                                data={announcements?.data || []}
+                                columns={tableColumns}
+                                onSort={handleSort}
+                                sortKey={sortField}
+                                sortDirection={sortDirection as 'asc' | 'desc'}
+                                className="rounded-none"
+                                emptyState={
+                                    <NoRecordsFound
+                                        icon={MegaphoneIcon}
+                                        title={t('No Announcements found')}
+                                        description={t('Get started by creating your first Announcement.')}
+                                        hasFilters={!!(filters.title || filters.description || filters.priority || filters.status || filters.announcement_category_id)}
+                                        onClearFilters={clearFilters}
+                                        createPermission="create-announcements"
+                                        onCreateClick={() => openModal('add')}
+                                        createButtonText={t('Create Announcement')}
+                                        className="h-auto"
+                                    />
+                                }
+                            />
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-4 md:p-6">
                             {announcements?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-4">
                                     {announcements?.data?.map((announcement) => (
                                         <Card key={announcement.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
                                             {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <MegaphoneIcon className="h-5 w-5 text-primary" />
+                                            <div className="p-3 md:p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
+                                                <div className="flex items-center gap-2 md:gap-3">
+                                                    <div className="p-2 bg-primary/10 rounded-lg flex-shrink-0">
+                                                        <MegaphoneIcon className="h-4 md:h-5 w-4 md:w-5 text-primary" />
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 line-clamp-2">{announcement.title}</h3>
+                                                        <h3 className="font-semibold text-xs md:text-sm text-gray-900 line-clamp-2">{announcement.title}</h3>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="grid grid-cols-2 gap-4">
+                                            <div className="p-3 md:p-4 flex-1 min-h-0">
+                                                <div className="grid grid-cols-1 gap-3 md:gap-4">
+                                                    <div className="grid grid-cols-2 gap-3 md:gap-4">
                                                         <div className="text-xs min-w-0">
                                                             <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Start Date')}</p>
-                                                            <p className="font-medium text-xs">{announcement.start_date ? formatDate(announcement.start_date) : '-'}</p>
+                                                            <p className="font-medium text-xs truncate">{announcement.start_date ? formatDate(announcement.start_date) : '-'}</p>
                                                         </div>
                                                         <div className="text-xs min-w-0">
                                                             <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('End Date')}</p>
-                                                            <p className={`font-medium text-xs ${announcement.end_date && new Date(announcement.end_date) < new Date() ? 'text-red-600' : ''}`}>{announcement.end_date ? formatDate(announcement.end_date) : '-'}</p>
+                                                            <p className={`font-medium text-xs truncate ${announcement.end_date && new Date(announcement.end_date) < new Date() ? 'text-red-600' : ''}`}>{announcement.end_date ? formatDate(announcement.end_date) : '-'}</p>
                                                         </div>
                                                     </div>
 
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Category')}</p>
-                                                        <p className="font-medium text-xs">{announcement.announcement_category?.announcement_category || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{announcement.announcement_category?.announcement_category || '-'}</p>
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved By')}</p>
-                                                        <p className="font-medium text-xs">{announcement.approved_by?.name || '-'}</p>
+                                                        <p className="font-medium text-xs truncate">{announcement.approved_by?.name || '-'}</p>
                                                     </div>
-                                                    <div className="grid grid-cols-2 gap-4">
+                                                    <div className="grid grid-cols-2 gap-3 md:gap-4">
                                                         <div className="text-xs min-w-0">
                                                             <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Priority')}</p>
                                                             <span dangerouslySetInnerHTML={{ __html: announcement.priority ? getPriorityBadge(announcement.priority) : '-' }} />
@@ -487,14 +487,14 @@ export default function Index() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex justify-end items-center gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <div className="flex gap-1">
+                                            <div className="flex justify-end items-center gap-1 md:gap-2 p-2 md:p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
+                                                <div className="flex gap-0.5 md:gap-1">
                                                     <TooltipProvider>
                                                         {auth.user?.permissions?.includes('view-announcements') && (
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(announcement)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
-                                                                        <Eye className="h-4 w-4" />
+                                                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(announcement)} className="h-7 md:h-8 w-7 md:w-8 p-0 text-green-600 hover:text-green-700">
+                                                                        <Eye className="h-3.5 md:h-4 w-3.5 md:w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
@@ -505,8 +505,8 @@ export default function Index() {
                                                         {auth.user?.permissions?.includes('edit-announcements') && (
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', announcement)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
-                                                                        <EditIcon className="h-4 w-4" />
+                                                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', announcement)} className="h-7 md:h-8 w-7 md:w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                        <EditIcon className="h-3.5 md:h-4 w-3.5 md:w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
@@ -521,9 +521,9 @@ export default function Index() {
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         onClick={() => openDeleteDialog(announcement.id)}
-                                                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                                                        className="h-7 md:h-8 w-7 md:w-8 p-0 text-destructive hover:text-destructive"
                                                                     >
-                                                                        <Trash2 className="h-4 w-4" />
+                                                                        <Trash2 className="h-3.5 md:h-4 w-3.5 md:w-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
@@ -554,7 +554,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 min-[425px]:px-4 md:px-6 py-2 border-t bg-gray-50/30">
                     <Pagination
                         data={announcements || { data: [], links: [], meta: {} }}
                         routeName="hrm.announcements.index"

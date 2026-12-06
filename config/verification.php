@@ -2,5 +2,5 @@
 
 return [
     'system' => 'WorkDo Dash SaaS',
-    'system_version' => '7.5',
+    'system_version' => '8.7',
 ];

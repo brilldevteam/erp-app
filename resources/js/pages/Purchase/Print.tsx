@@ -24,6 +24,17 @@ export default function Print() {
     });
 
     const customFields = useFormFields('getCustomFields', { ...invoice, module: 'General', sub_module: 'Purchase Invoice', id: invoice.id, isPrint: true }, () => {}, {}, 'view', t);
+
+    const paidAmount = (invoice as any).paid_amount !== undefined && (invoice as any).paid_amount !== null
+        ? invoice.paid_amount
+        : 0;
+
+    const dueAmount = (invoice as any).due_amount !== undefined && (invoice as any).due_amount !== null
+        ? (invoice as any).due_amount
+        : (invoice.balance_amount !== undefined && invoice.balance_amount !== null
+            ? invoice.balance_amount
+            : ((Number(invoice.total_amount) || 0) - Number(paidAmount)));
+
     useEffect(() => {
         if (customFields && customFields.length >= 0) {
             setFieldsLoaded(true);
@@ -151,6 +162,14 @@ export default function Print() {
                     </div>
                 )}
 
+                {/* Notes */}
+                {invoice.notes && (
+                    <div className="mb-8 p-4 bg-gray-50 border border-gray-200 rounded">
+                        <h3 className="font-bold mb-2">{t('NOTES')}</h3>
+                        <p className="text-sm whitespace-pre-wrap text-gray-700">{invoice.notes}</p>
+                    </div>
+                )}
+
                 {/* Items Table */}
                 <div className="mb-8">
                     <table className="w-full table-fixed">
@@ -230,10 +249,18 @@ export default function Print() {
                                         <span>{formatCurrency(invoice.tax_amount)}</span>
                                     </div>
                                 )}
-                                <div className="border-t border-gray-400 pt-2 mt-2">
+                                <div className="border-t border-gray-400 pt-2 mt-2 space-y-2">
                                     <div className="flex justify-between font-bold text-lg">
-                                        <span>{t('TOTAL')}:</span>
+                                        <span>{t('Total Amount')}:</span>
                                         <span>{formatCurrency(invoice.total_amount)}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span>{t('Paid Amount')}:</span>
+                                        <span>{formatCurrency(paidAmount)}</span>
+                                    </div>
+                                    <div className="flex justify-between font-bold">
+                                        <span>{t('Due Amount')}:</span>
+                                        <span>{formatCurrency(dueAmount)}</span>
                                     </div>
                                 </div>
                             </div>

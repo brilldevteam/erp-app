@@ -35,7 +35,7 @@ export default function Edit({ call, userDeals, onSuccess }: EditCallProps) {
     };
 
     return (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{t('Edit Call')}</DialogTitle>
             </DialogHeader>
@@ -45,7 +45,7 @@ export default function Edit({ call, userDeals, onSuccess }: EditCallProps) {
                     <Input id="subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder={t('Enter call subject')} />
                     <InputError message={errors.subject} />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="call_type" required>{t('Call Type')}</Label>
                         <Select value={form.call_type} onValueChange={(v) => setForm({ ...form, call_type: v })}>
@@ -85,7 +85,7 @@ export default function Edit({ call, userDeals, onSuccess }: EditCallProps) {
                     <RichTextEditor content={form.call_result} onChange={(v) => setForm({ ...form, call_result: v })} placeholder={t('Enter call result')} className="mt-1" />
                     <InputError message={errors.call_result} />
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>{t('Cancel')}</Button>
                     <Button type="submit" disabled={loading}>{loading ? t('Updating...') : t('Update')}</Button>
                 </div>

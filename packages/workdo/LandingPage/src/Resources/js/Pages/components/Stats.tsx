@@ -1,127 +1,138 @@
-interface StatsProps {
-    settings?: any;
+import { useEffect, useState } from 'react';
+import { Scope, useReveal, reducedMotion, WRAP } from './Header';
+import { cn } from '@/lib/utils';
+
+// "10,000+", "99.9%" count up from 0 when run turns true; anything else (e.g. "24/7") is shown as is
+function CountUp({ value, run }: { value: string; run: boolean }) {
+    const [text, setText] = useState(value);
+    useEffect(() => {
+        const m = String(value).match(/^(\D*)([\d,.]+)(.*)$/);
+        if (!run || !m || reducedMotion() || /^\d+\/\d+$/.test(String(value))) { setText(value); return; }
+        const raw = m[2], comma = raw.includes(','), num = parseFloat(raw.replace(/,/g, ''));
+        if (isNaN(num)) { setText(value); return; }
+        const dec = (raw.split('.')[1] || '').length, t0 = performance.now();
+        let frame = 0;
+        const step = (t: number) => {
+            const p = Math.min((t - t0) / 1600, 1), v = num * (1 - Math.pow(1 - p, 3));
+            setText(m[1] + (comma ? Math.round(v).toLocaleString('en-US') : v.toFixed(dec)) + m[3]);
+            if (p < 1) frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(frame);
+    }, [value, run]);
+    return <>{text}</>;
 }
 
-const STATS_VARIANTS = {
-    stats1: {
-        section: 'py-16',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-2 md:grid-cols-4 gap-8 text-center',
-        statValue: 'text-4xl md:text-5xl font-bold text-white mb-2',
-        statLabel: 'text-blue-100 text-sm md:text-base',
-        layout: 'colored'
-    },
-    stats2: {
-        section: 'bg-gray-50 py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8',
-        statValue: 'text-4xl md:text-5xl font-bold mb-3',
-        statLabel: 'text-slate-700 text-sm md:text-base font-medium',
-        layout: 'cards'
-    },
-    stats3: {
-        section: 'bg-white py-16',
-        container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12',
-        statValue: 'text-3xl md:text-4xl font-bold text-slate-900 mb-2',
-        statLabel: 'text-slate-700 text-sm md:text-base font-medium',
-        layout: 'minimal'
-    },
-    stats4: {
-        section: 'bg-gray-900 py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-2 md:grid-cols-4 gap-8',
-        statValue: 'text-xl md:text-2xl font-bold text-white',
-        statLabel: 'text-gray-300 text-xs md:text-sm font-medium',
-        layout: 'circular'
-    },
-    stats5: {
-        section: 'py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        grid: 'grid grid-cols-2 md:grid-cols-4 gap-8 text-center',
-        statValue: 'text-4xl md:text-5xl font-bold text-white mb-2',
-        statLabel: 'text-white text-sm md:text-base opacity-90',
-        layout: 'gradient'
-    }
+const COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' };
+
+// Circular: how much of the ring is filled; a percentage fills that much, any other value a full ring
+const ringFill = (value: string) => {
+    const m = String(value).match(/^([\d.]+)\s*%/);
+    return m ? Math.min(100, parseFloat(m[1])) : 100;
 };
 
-export default function Stats({ settings }: StatsProps) {
-    const sectionData = settings?.config_sections?.sections?.stats || {};
-    const variant = sectionData.variant || 'stats1';
-    const config = STATS_VARIANTS[variant as keyof typeof STATS_VARIANTS] || STATS_VARIANTS.stats1;
-    
-    const colors = settings?.config_sections?.colors || { primary: '#10b981', secondary: '#059669', accent: '#f59e0b' };
-    
-    const defaultStats = [
-        { label: 'Businesses Trust Us', value: '10,000+' },
-        { label: 'Uptime Guarantee', value: '99.9%' },
-        { label: 'Customer Support', value: '24/7' },
-        { label: 'Countries Worldwide', value: '50+' }
-    ];
-    
-    const stats = sectionData.stats?.length > 0 ? sectionData.stats : defaultStats;
+function Ring({ value, run }: { value: string; run: boolean }) {
+    const r = 52, length = 2 * Math.PI * r;
+    const fill = run ? ringFill(value) : 0;
+    return (
+        <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--tint)" strokeWidth="8" />
+            <circle
+                cx="60" cy="60" r={r} fill="none" stroke="var(--p)" strokeWidth="8" strokeLinecap="round"
+                strokeDasharray={length} strokeDashoffset={length * (1 - fill / 100)}
+                className="transition-[stroke-dashoffset] duration-[1600ms] ease-out motion-reduce:transition-none"
+            />
+        </svg>
+    );
+}
 
-    const getBackgroundStyle = () => {
-        if (config.layout === 'colored') {
-            return { backgroundColor: colors.primary };
-        }
-        if (config.layout === 'gradient') {
-            return { background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary}, ${colors.accent})` };
-        }
-        return {};
-    };
+export default function Stats({ settings }: { settings?: any }) {
+    const data = settings?.config_sections?.sections?.stats || {};
+    const stats: any[] = data.stats || [];
+    const r = useReveal<HTMLDivElement>();
+    if (stats.length === 0) return null;
+    // Stats > Stats Variant: stats1 Colored Background, stats2 Cards, stats3 Minimal, stats4 Circular, stats5 Gradient
+    const variant: string = ['stats2', 'stats3', 'stats4', 'stats5'].includes(data.variant) ? data.variant : 'stats1';
+    const cols = COLS[Math.min(stats.length, 4)];
+    const count = (s: any) => <CountUp value={String(s.value)} run={r.seen} />;
 
-    const renderStat = (stat: any, index: number) => {
-        if (config.layout === 'cards') {
-            return (
-                <div key={index} className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 text-center border border-gray-100 hover:border-gray-200 transform hover:-translate-y-1">
-                    <div className={config.statValue} style={{ color: colors.primary }}>{stat.value}</div>
-                    <div className={config.statLabel}>{stat.label}</div>
-                    <div className="mt-4 w-12 h-1 mx-auto rounded-full transition-all duration-300" style={{ backgroundColor: colors.primary, opacity: 0.3 }}></div>
-                </div>
-            );
-        }
-
-        if (config.layout === 'minimal') {
-            return (
-                <div key={index} className="text-center group">
-                    <div className={`${config.statValue} transition-all duration-300 group-hover:scale-105`} style={{ color: colors.primary }}>{stat.value}</div>
-                    <div className={config.statLabel}>{stat.label}</div>
-                    <div className="mt-3 w-8 h-0.5 mx-auto rounded-full transition-all duration-300 opacity-0 group-hover:opacity-100" style={{ backgroundColor: colors.primary }}></div>
-                </div>
-            );
-        }
-
-        if (config.layout === 'circular') {
-            return (
-                <div key={index} className="text-center group">
-                    <div className="relative w-28 h-28 mx-auto mb-6">
-                        <div className="absolute inset-0 rounded-full border-4 border-white/20 transition-all duration-300 group-hover:border-white/40"></div>
-                        <div className="absolute inset-2 rounded-full flex items-center justify-center transition-all duration-300 group-hover:scale-105" style={{ backgroundColor: `${colors.primary}20` }}>
-                            <div className={config.statValue}>{stat.value}</div>
-                        </div>
+    let body: React.ReactNode;
+    if (variant === 'stats2') {
+        // Cards: one white card per number with a brand line on top
+        body = (
+            <div className={cn('grid grid-cols-2 gap-4', cols)}>
+                {stats.map((s, i) => (
+                    <div key={i} className="relative overflow-hidden rounded-[18px] border border-[#e6e8f0] bg-white px-5 py-7 text-center shadow-[0_14px_34px_-24px_rgba(15,23,42,.35)] transition-transform duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[linear-gradient(90deg,var(--p),var(--a))] before:content-[''] hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                        <strong className="block text-4xl font-extrabold text-[var(--p)]">{count(s)}</strong>
+                        <span className="mt-1 block text-sm font-medium text-[#5b6678]">{s.label}</span>
                     </div>
-                    <div className={config.statLabel}>{stat.label}</div>
-                </div>
-            );
-        }
-
-        // Default layout (colored/gradient)
-        return (
-            <div key={index}>
-                <div className={config.statValue}>{stat.value}</div>
-                <div className={config.statLabel}>{stat.label}</div>
+                ))}
             </div>
         );
-    };
-
-    return (
-        <section className={config.section} style={getBackgroundStyle()}>
-            <div className={config.container}>
-                <div className={config.grid}>
-                    {stats.map((stat, index) => renderStat(stat, index))}
+    } else if (variant === 'stats3') {
+        // Minimal: plain numbers split by thin lines
+        body = (
+            <div className={cn('grid grid-cols-2 border-y border-[#e6e8f0]', cols)}>
+                {stats.map((s, i) => (
+                    <div key={i} className="border-[#e6e8f0] px-5 py-8 text-center max-md:[&:nth-child(-n+2)]:border-b max-md:odd:border-e md:border-e md:last:border-e-0">
+                        <strong className="block text-[44px] font-extrabold leading-none tracking-tight text-slate-900">{count(s)}</strong>
+                        <span className="mt-2.5 block text-sm font-medium uppercase tracking-[0.08em] text-[#5b6678]">{s.label}</span>
+                    </div>
+                ))}
+            </div>
+        );
+    } else if (variant === 'stats4') {
+        // Circular: each number inside a ring that draws itself in
+        body = (
+            <div className={cn('grid grid-cols-2 gap-x-4 gap-y-8', cols)}>
+                {stats.map((s, i) => (
+                    <div key={i} className="flex flex-col items-center text-center">
+                        <div className="relative grid h-32 w-32 place-items-center md:h-36 md:w-36">
+                            <Ring value={String(s.value)} run={r.seen} />
+                            <strong className="relative text-2xl font-extrabold text-slate-900 md:text-[26px]">{count(s)}</strong>
+                        </div>
+                        <span className="mt-3 text-sm font-medium text-[#5b6678]">{s.label}</span>
+                    </div>
+                ))}
+            </div>
+        );
+    } else if (variant === 'stats5') {
+        // Gradient: a brand gradient band with glass tiles
+        body = (
+            <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(120deg,var(--p),var(--s)_55%,var(--a))] p-3 sm:p-4">
+                <div className="pointer-events-none absolute -end-20 -top-20 h-64 w-64 rounded-full bg-white/10" aria-hidden />
+                <div className="pointer-events-none absolute -bottom-24 -start-16 h-56 w-56 rounded-full bg-white/10" aria-hidden />
+                <div className={cn('relative grid grid-cols-2 gap-3 sm:gap-4', cols)}>
+                    {stats.map((s, i) => (
+                        <div key={i} className="rounded-[18px] border border-white/20 bg-white/10 px-5 py-7 text-center text-white backdrop-blur-sm transition-colors hover:bg-white/[.16]">
+                            <strong className="block text-4xl font-extrabold">{count(s)}</strong>
+                            <span className="text-sm font-medium text-white/90">{s.label}</span>
+                        </div>
+                    ))}
                 </div>
             </div>
-        </section>
+        );
+    } else {
+        // Colored Background: one brand-coloured strip split into cells
+        body = (
+            <div className={cn('grid grid-cols-2 overflow-hidden rounded-[18px] bg-[var(--p)] text-white', cols)}>
+                {stats.map((s, i) => (
+                    <div key={i} className="border-b border-e border-white/[.14] px-5 py-7 text-center transition-colors hover:bg-white/[.07] max-md:even:border-e-0 md:border-b-0 md:last:border-e-0">
+                        <strong className="block text-4xl font-extrabold">{count(s)}</strong>
+                        <span className="text-sm font-medium text-white/90">{s.label}</span>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    return (
+        <Scope settings={settings}>
+            <div className="mt-11">
+                <div className={WRAP}>
+                    <div ref={r.ref} className={r.className} style={r.style}>{body}</div>
+                </div>
+            </div>
+        </Scope>
     );
 }

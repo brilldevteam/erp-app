@@ -3,10 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { User, Calendar } from "lucide-react";
-import { Badge } from '@/components/ui/badge';
 import { getImagePath } from '@/utils/helpers';
-import { Plus, Edit, Trash2, Key, Users as UsersIcon, User as UserIcon, UserCheck, History, Lock } from "lucide-react";
+import { User as UserIcon } from "lucide-react";
 
 interface LeaveBalanceData {
     employee_id: number;
@@ -37,19 +35,22 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Hrm'), url: route('hrm.index') },
-                {label: t('Leave Management')},
-                {label: t('Leave Balance')}
+                { label: t('HRM'), url: route('hrm.index') },
+                { label: t('Leave Management') },
+                { label: t('Leave Balance') }
             ]}
             pageTitle={t('Leave Balance')}
         >
             <Head title={t('Leave Balance')} />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 xl:gap-5">
                 {leaveBalances?.map((employee) => (
-                    <Card key={employee.employee_id} className="hover:shadow-md transition-shadow">
+                    <Card
+                        key={employee.employee_id}
+                        className="min-w-0 overflow-hidden hover:shadow-md transition-shadow"
+                    >
                         <CardHeader className="pb-3">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border flex-shrink-0">
                                     {employee.user?.avatar ? (
                                         <img
@@ -63,36 +64,63 @@ export default function Index() {
                                         </div>
                                     )}
                                 </div>
-                                <div>
-                                    <h3 className="font-semibold text-lg">{employee.employee_name}</h3>
+
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="font-semibold text-lg truncate">
+                                        {employee.employee_name}
+                                    </h3>
                                 </div>
                             </div>
                         </CardHeader>
-                        <CardContent className="space-y-2">
+
+                        <CardContent className="space-y-2 min-w-0">
                             {/* Table Header */}
-                            <div className="flex items-center justify-between p-2 border-b border-gray-200">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-medium text-sm text-muted-foreground">{t('Leave Type')}</span>
+                            <div className="grid grid-cols-[minmax(0,1fr)_48px_48px_64px] items-center gap-1 px-2 py-2 border-b border-gray-200 dark:border-zinc-700">
+                                <div className="min-w-0">
+                                    <span className="font-medium text-sm text-muted-foreground dark:text-gray-400">
+                                        {t('Leave Type')}
+                                    </span>
                                 </div>
-                                <div className="flex items-center gap-8 text-xs font-medium text-muted-foreground">
-                                    <span className="w-12 text-center">{t('Total')}</span>
-                                    <span className="w-12 text-center">{t('Used')}</span>
-                                    <span className="w-16 text-center">{t('Available')}</span>
-                                </div>
+
+                                <span className="text-center text-xs font-medium text-muted-foreground dark:text-gray-400">
+                                    {t('Total')}
+                                </span>
+
+                                <span className="text-center text-xs font-medium text-muted-foreground dark:text-gray-400">
+                                    {t('Used')}
+                                </span>
+
+                                <span className="text-center text-xs font-medium text-muted-foreground dark:text-gray-400">
+                                    {t('Available')}
+                                </span>
                             </div>
 
                             {/* Leave Type Rows */}
                             {employee.leave_types.map((leaveType, index) => (
-                                <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                                    <div className="flex items-center gap-2">
+                                <div
+                                    key={index}
+                                    className="grid grid-cols-[minmax(0,1fr)_48px_48px_64px] items-center gap-1 px-2 py-2 bg-gray-50 dark:bg-slate-700 rounded-lg"
+                                >
+                                    <div className="min-w-0">
+                                        <span
+                                            className="font-medium text-sm block truncate dark:text-gray-100"
+                                            title={leaveType.leave_type_name}
+                                        >
+                                            {leaveType.leave_type_name}
+                                        </span>
+                                    </div>
 
-                                        <span className="font-medium text-sm">{leaveType.leave_type_name}</span>
-                                    </div>
-                                    <div className="flex items-center gap-8 text-xs">
-                                        <span className="w-12 text-center font-medium text-gray-800">{leaveType.total_days}</span>
-                                        <span className="w-12 text-center font-medium text-red-600">{leaveType.used_days}</span>
-                                        <span className="w-16 text-center font-medium text-green-600">{leaveType.available_days}</span>
-                                    </div>
+                                    <span className="text-center text-xs font-medium text-gray-800 dark:text-gray-100">
+                                        {leaveType.total_days}
+                                    </span>
+
+                                    <span className="text-center text-xs font-medium text-red-600 dark:text-red-400">
+                                        {leaveType.used_days}
+                                    </span>
+
+                                    <span className="text-center text-xs font-medium text-green-600 dark:text-green-400">
+                                        {leaveType.available_days}
+                                    </span>
                                 </div>
                             ))}
                         </CardContent>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, Play } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, Play, CalendarDays } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -24,21 +24,25 @@ import View from './View';
 import StatusUpdate from './StatusUpdate';
 import NoRecordsFound from '@/components/no-records-found';
 import { LeaveApplication, LeaveApplicationsIndexProps, LeaveApplicationFilters, LeaveApplicationModalState } from './types';
-import { DatePicker } from '@/components/ui/date-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
 import { usePageButtons } from '@/hooks/usePageButtons';
 
 export default function Index() {
     const { t } = useTranslation();
-    const { leaveapplications, auth, users, leavetypes, employees } = usePage<LeaveApplicationsIndexProps>().props;
+    const { leaveapplications, auth, users, leavetypes, employees, filters: initialFilters } = usePage<LeaveApplicationsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<LeaveApplicationFilters>({
-        reason: urlParams.get('reason') || '',
-        status: urlParams.get('status') || '',
-        employee_id: urlParams.get('employee_id') || '',
-        start_date: urlParams.get('start_date') || '',
-        end_date: urlParams.get('end_date') || '',
+        reason: initialFilters?.reason || '',
+        status: initialFilters?.status || '',
+        employee_id: initialFilters?.employee_id || '',
+        is_paid: initialFilters?.is_paid || '',
+        date_range: (() => {
+            const fromDate = urlParams.get('date_from');
+            const toDate = urlParams.get('date_to');
+            return (fromDate && toDate) ? `${fromDate} - ${toDate}` : '';
+        })()
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
@@ -55,9 +59,15 @@ export default function Index() {
 
     const [showFilters, setShowFilters] = useState(false);
 
-
-
-    useFlashMessages();
+    // Auto-show filters panel when filters are applied from URL
+    useEffect(() => {
+        const hasFilters = urlParams.get('employee_id') || urlParams.get('date_from') || urlParams.get('date_to');
+        if (hasFilters) {
+            setShowFilters(true);
+        }
+    }, []);
+    const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Leave', settingKey: 'GoogleDrive Leave' });
+    const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Leave', settingKey: 'OneDrive Leave' });
     const dropboxButtons = usePageButtons('dropboxBtn', { module: 'Leave', settingKey: 'Dropbox Leave' });
     const boxButtons = usePageButtons('boxBtn', { module: 'Leave', settingKey: 'Box Leave' });
 
@@ -67,7 +77,17 @@ export default function Index() {
     });
 
     const handleFilter = () => {
-        router.get(route('hrm.leave-applications.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
+        const filterParams = {...filters};
+
+        // Convert date_range to date_from and date_to for backend
+        if (filters.date_range) {
+            const [fromDate, toDate] = filters.date_range.split(' - ');
+            filterParams.date_from = fromDate;
+            filterParams.date_to = toDate;
+        }
+        delete filterParams.date_range;
+
+        router.get(route('hrm.leave-applications.index'), {...filterParams, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
             preserveState: true,
             replace: true
         });
@@ -88,8 +108,8 @@ export default function Index() {
             reason: '',
             status: '',
             employee_id: '',
-            start_date: '',
-            end_date: '',
+            is_paid: '',
+            date_range: '',
         });
         router.get(route('hrm.leave-applications.index'), { per_page: perPage, view: viewMode });
     };
@@ -276,12 +296,32 @@ export default function Index() {
             pageActions={
                 <div className="flex gap-2">
                     <TooltipProvider>
+                        {googleDriveButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
                         {dropboxButtons.map((button) => (
                             <div key={button.id}>{button.component}</div>
                         ))}
                         {boxButtons.map((button) => (
                             <div key={button.id}>{button.component}</div>
                         ))}
+                        <Tooltip delayDuration={0}>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => router.get(route('hrm.leave-applications.calendar'))}
+                                >
+                                    <CalendarDays className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{t('Calendar')}</p>
+                            </TooltipContent>
+                        </Tooltip>
                         {auth.user?.permissions?.includes('create-leave-applications') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
@@ -303,39 +343,42 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.reason}
-                                onChange={(value) => setFilters({ ...filters, reason: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Leave Applications...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="hrm.leave-applications.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="hrm.leave-applications.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 xl:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.reason}
+                                    onChange={(value) => setFilters({ ...filters, reason: value })}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Leave Type...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status, filters.employee_id, filters.start_date, filters.end_date].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="hrm.leave-applications.index"
+                                    filters={{ ...filters, per_page: perPage }}
+                                />
+                                <PerPageSelector
+                                    routeName="hrm.leave-applications.index"
+                                    filters={{ ...filters, view: viewMode }}
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.status, filters.employee_id, filters.date_range, filters.is_paid].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -343,8 +386,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <CardContent className="p-3 sm:p-4 xl:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4">
                             {auth.user?.permissions?.includes('manage-employees') && (
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">{t('Employee')}</label>
@@ -376,24 +419,28 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Start Date')}</label>
-                                <DatePicker
-                                    value={filters.start_date}
-                                    onChange={(value) => setFilters({ ...filters, start_date: value })}
-                                    placeholder={t('Filter by Start Date')}
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <DateRangePicker
+                                    value={filters.date_range}
+                                    onChange={(value) => setFilters({...filters, date_range: value})}
+                                    placeholder={t('Select date range')}
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('End Date')}</label>
-                                <DatePicker
-                                    value={filters.end_date}
-                                    onChange={(value) => setFilters({ ...filters, end_date: value })}
-                                    placeholder={t('Filter by End Date')}
-                                />
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Is Paid')}</label>
+                                <Select value={filters.is_paid} onValueChange={(value) => setFilters({ ...filters, is_paid: value })}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t('Filter by Is Paid')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="paid">{t('Paid')}</SelectItem>
+                                        <SelectItem value="unpaid">{t('Unpaid')}</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -416,7 +463,7 @@ export default function Index() {
                                             icon={FileTextIcon}
                                             title={t('No Leave Applications found')}
                                             description={t('Get started by creating your first Leave Application.')}
-                                            hasFilters={!!(filters.reason || filters.status || filters.employee_id || filters.start_date || filters.end_date)}
+                                            hasFilters={!!(filters.reason || filters.status || filters.employee_id || filters.date_range || filters.is_paid)}
                                             onClearFilters={clearFilters}
                                             createPermission="create-leave-applications"
                                             onCreateClick={() => openModal('add')}
@@ -430,7 +477,7 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {leaveapplications?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                                     {leaveapplications?.data?.map((leaveapplication) => (
                                         <Card key={leaveapplication.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
                                             {/* Header */}
@@ -568,7 +615,7 @@ export default function Index() {
                                     icon={FileTextIcon}
                                     title={t('No Leave Applications found')}
                                     description={t('Get started by creating your first Leave Application.')}
-                                    hasFilters={!!(filters.reason || filters.status || filters.employee_id || filters.start_date || filters.end_date)}
+                                    hasFilters={!!(filters.reason || filters.status || filters.employee_id || filters.date_range || filters.is_paid)}
                                     onClearFilters={clearFilters}
                                     createPermission="create-leave-applications"
                                     onCreateClick={() => openModal('add')}
@@ -580,7 +627,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={leaveapplications || { data: [], links: [], meta: {} }}
                         routeName="hrm.leave-applications.index"

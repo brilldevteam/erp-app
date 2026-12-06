@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { MessageSquareWarning } from 'lucide-react';
+import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'; 
 import { Complaint } from './types';
-import { formatDate, getImagePath } from '@/utils/helpers';
+import { formatDate } from '@/utils/helpers';
 
 interface ShowComplaintProps {
     complaint: Complaint;
@@ -16,9 +15,6 @@ export default function Show({ complaint, onClose }: ShowComplaintProps) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                        <MessageSquareWarning className="h-5 w-5 text-primary" />
-                    </div>
                     <div>
                         <DialogTitle className="text-xl font-semibold">{t('Complaint Details')}</DialogTitle>
                     </div>

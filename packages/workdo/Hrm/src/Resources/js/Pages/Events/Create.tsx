@@ -12,25 +12,39 @@ import { TimePicker } from '@/components/ui/time-picker';
 import { MultiSelectEnhanced } from '@/components/ui/multi-select-enhanced';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateEventProps, CreateEventFormData } from './types';
-import { usePage,router } from '@inertiajs/react';
-
-
+import { usePage, router } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 export default function Create({ onSuccess }: CreateEventProps) {
-    const { eventtypes, users, departments,auth } = usePage<any>().props;
+    const { eventtypes, users, departments, auth } = usePage<any>().props;
     const { t } = useTranslation();
-    const { data, setData, post, processing, errors } = useForm<CreateEventFormData>({
+    
+    // Convert date to YYYY-MM-DD format for input field
+    const convertToInputFormat = (dateStr: string) => {
+        if (!dateStr) return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return '';
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+    
+    const initialData: CreateEventFormData = {
         title: '',
         event_type_id: '',
-        start_date: new Date().toISOString().split('T')[0],
-        end_date: new Date().toISOString().split('T')[0],
+        start_date: convertToInputFormat(new Date().toISOString()),
+        end_date: convertToInputFormat(new Date().toISOString()),
         start_time: '',
         end_time: '',
         location: '',
         description: '',
         departments: [],
         color: '#3b82f6'
-    });
+    };
+
+    const { data, setData, post, processing, errors, reset: formReset } = useForm<CreateEventFormData>(initialData);
 
     // AI hooks for title and description fields
     const titleAI = useFormFields('aiField', data, setData, errors, 'create', 'title', 'Title', 'hrm', 'event');
@@ -39,10 +53,16 @@ export default function Create({ onSuccess }: CreateEventProps) {
     // Calendar sync fields
     const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Hrm');
 
+    // Reset form when component mounts
+    useEffect(() => {
+        formReset();
+    }, []);
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.events.store'), {
             onSuccess: () => {
+                formReset();
                 onSuccess();
             }
         });
@@ -57,7 +77,7 @@ export default function Create({ onSuccess }: CreateEventProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="title" required>{t('Title')}</Label>
+                            <Label htmlFor="title">{t('Title')}</Label>
                             <Input
                                 id="title"
                                 type="text"
@@ -87,7 +107,7 @@ export default function Create({ onSuccess }: CreateEventProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.event_type_id} />
-                    {eventtypes?.length === 0 && auth?.user?.permissions?.includes('create-event-types') && (
+                    {auth?.user?.permissions?.includes('create-event-types') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create event type here.')} <button type="button" onClick={() => router.get(route('hrm.event-types.index'))} className="text-blue-600 hover:underline">{t('Create event type')}</button>
                         </p>
@@ -107,7 +127,7 @@ export default function Create({ onSuccess }: CreateEventProps) {
                         searchable={true}
                     />
                     <InputError message={errors.departments} />
-                    {departments?.length === 0 && auth?.user?.permissions?.includes('create-departments') && (
+                    {auth?.user?.permissions?.includes('create-departments') && (
                         <p className="text-xs text-gray-500 mt-1">
                             {t('Create department here.')} <button type="button" onClick={() => router.get(route('hrm.departments.index'))} className="text-blue-600 hover:underline">{t('Create department')}</button>
                         </p>
@@ -119,9 +139,8 @@ export default function Create({ onSuccess }: CreateEventProps) {
                         <Label required>{t('Start Date')}</Label>
                         <DatePicker
                             value={data.start_date}
-                            onChange={(date) => setData('start_date', date)}
+                            onChange={(date) => setData('start_date', convertToInputFormat(date))}
                             placeholder={t('Select Start Date')}
-                            required
                         />
                         <InputError message={errors.start_date} />
                     </div>
@@ -130,9 +149,8 @@ export default function Create({ onSuccess }: CreateEventProps) {
                         <Label required>{t('End Date')}</Label>
                         <DatePicker
                             value={data.end_date}
-                            onChange={(date) => setData('end_date', date)}
+                            onChange={(date) => setData('end_date', convertToInputFormat(date))}
                             placeholder={t('Select End Date')}
-                            required
                         />
                         <InputError message={errors.end_date} />
                     </div>
@@ -145,7 +163,6 @@ export default function Create({ onSuccess }: CreateEventProps) {
                             value={data.start_time}
                             onChange={(time) => setData('start_time', time)}
                             placeholder={t('Select Start Time')}
-                            required
                         />
                         <InputError message={errors.start_time} />
                     </div>
@@ -156,20 +173,20 @@ export default function Create({ onSuccess }: CreateEventProps) {
                             value={data.end_time}
                             onChange={(time) => setData('end_time', time)}
                             placeholder={t('Select End Time')}
-                            required
                         />
                         <InputError message={errors.end_time} />
                     </div>
                 </div>
 
                 <div>
-                    <Label htmlFor="location" required>{t('Location')}</Label>
+                    <Label htmlFor="location">{t('Location')}</Label>
                     <Input
                         id="location"
                         type="text"
                         value={data.location}
                         onChange={(e) => setData('location', e.target.value)}
                         placeholder={t('Enter Location')}
+                        required
                     />
                     <InputError message={errors.location} />
                 </div>
@@ -213,7 +230,7 @@ export default function Create({ onSuccess }: CreateEventProps) {
                 ))}
 
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onSuccess}>
+                    <Button type="button" variant="outline" onClick={() => onSuccess()}>
                         {t('Cancel')}
                     </Button>
                     <Button type="submit" disabled={processing}>

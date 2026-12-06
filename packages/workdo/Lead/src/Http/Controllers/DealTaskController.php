@@ -40,12 +40,8 @@ class DealTaskController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
-                ->when(request('priority'), fn($q) => $q->where('priority', request('priority')))
-                ->when(request('status'), fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+                ->latest()
+                ->get();
 
             return Inertia::render('Lead/DealTasks/Index', [
                 'tasks' => $tasks,
@@ -73,7 +69,7 @@ class DealTaskController extends Controller
                 $dealTask->date       = $validated['date'];
                 $dealTask->time       = $validated['time'];
                 $dealTask->priority   = $validated['priority'];
-                $dealTask->status     = $validated['status'];
+                $dealTask->status     = 'On Going';
                 $dealTask->created_by = creatorId();
                 $dealTask->creator_id = Auth::id();
                 $dealTask->save();
@@ -105,7 +101,6 @@ class DealTaskController extends Controller
             $task->date     = $validated['date'];
             $task->time     = $validated['time'];
             $task->priority = $validated['priority'];
-            $task->status   = $validated['status'];
             $task->save();
 
             UpdateDealTask::dispatch($request, $task);
@@ -124,6 +119,18 @@ class DealTaskController extends Controller
             DestroyDealTask::dispatch($task);
             $task->delete();
             return back()->with('success', __('The task has been deleted.'));
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function complete(DealTask $task)
+    {
+        if(Auth::user()->can('edit-deal-tasks')){
+            $task->status = 'Complete';
+            $task->save();
+            return back()->with('success', __('The task has been marked as complete.'));
         }
         else{
             return back()->with('error', __('Permission denied'));

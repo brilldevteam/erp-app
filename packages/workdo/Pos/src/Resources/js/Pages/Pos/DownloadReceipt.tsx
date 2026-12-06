@@ -2,6 +2,13 @@ import html2pdf from 'html2pdf.js';
 import { formatCurrency, formatDate, formatTime } from '@/utils/helpers';
 
 export const downloadReceiptPDF = async (completedSale: any, globalSettings: any) => {
+    const isDarkMode = document.documentElement.classList.contains('dark');
+    const textColor = isDarkMode ? '#e5e7eb' : '#000';
+    const borderColor = isDarkMode ? '#4b5563' : '#000';
+    const separatorColor = isDarkMode ? '#4b5563' : '#000';
+    const backgroundColor = isDarkMode ? '#1f2937' : '#fff';
+    const discountColor = isDarkMode ? '#86efac' : '#16a34a';
+    
     const receiptHTML = `
         <div class="receipt">
             <div class="header">
@@ -39,17 +46,27 @@ export const downloadReceiptPDF = async (completedSale: any, globalSettings: any
             <div class="items-section">
                 ${completedSale.items.map((item: any) => {
                     const itemSubtotal = item.price * item.quantity;
+                    const itemDiscount = item.item_discount_amount || 0;
+                    const discountedSubtotal = itemSubtotal - itemDiscount;
                     let itemTaxAmount = 0;
                     let taxDisplay = '';
                     if (item.taxes && item.taxes.length > 0) {
                         const taxNames = item.taxes.map((tax: any) => {
-                            itemTaxAmount += (itemSubtotal * tax.rate) / 100;
+                            itemTaxAmount += (discountedSubtotal * tax.rate) / 100;
                             return `${tax.name} (${tax.rate}%)`;
                         });
                         taxDisplay = taxNames.join(', ');
                     } else {
                         taxDisplay = 'No Tax';
                     }
+                    
+                    const discountRow = itemDiscount > 0 
+                        ? `<div class="total-row" style="color: ${discountColor};">
+                                <span>Discount:</span>
+                                <span>-${formatCurrency(itemDiscount, { companyAllSetting: globalSettings })}</span>
+                            </div>`
+                        : '';
+                    
                     return `
                         <div class="item">
                             <div class="item-name">${item.name}</div>
@@ -59,12 +76,17 @@ export const downloadReceiptPDF = async (completedSale: any, globalSettings: any
                                     <span>Price: ${formatCurrency(item.price, { companyAllSetting: globalSettings })}</span>
                                 </div>
                                 <div class="total-row">
+                                    <span>Subtotal:</span>
+                                    <span>${formatCurrency(itemSubtotal, { companyAllSetting: globalSettings })}</span>
+                                </div>
+                                ${discountRow}
+                                <div class="total-row">
                                     <span>Tax: ${taxDisplay}</span>
                                     <span>Tax Amount: ${formatCurrency(itemTaxAmount, { companyAllSetting: globalSettings })}</span>
                                 </div>
                                 <div class="total-row" style="font-weight: bold;">
-                                    <span>Subtotal:</span>
-                                    <span>${formatCurrency(itemSubtotal + itemTaxAmount, { companyAllSetting: globalSettings })}</span>
+                                    <span>Total:</span>
+                                    <span>${formatCurrency(discountedSubtotal + itemTaxAmount, { companyAllSetting: globalSettings })}</span>
                                 </div>
                             </div>
                         </div>
@@ -72,13 +94,7 @@ export const downloadReceiptPDF = async (completedSale: any, globalSettings: any
                 }).join('')}
             </div>
             
-            <div class="separator"></div>
-            
             <div class="totals">
-                <div class="total-row">
-                    <span>Discount:</span>
-                    <span>-${formatCurrency(completedSale.discount, { companyAllSetting: globalSettings })}</span>
-                </div>
                 <div class="final-total">
                     <span>TOTAL:</span>
                     <span>${formatCurrency(completedSale.total, { companyAllSetting: globalSettings })}</span>
@@ -94,18 +110,19 @@ export const downloadReceiptPDF = async (completedSale: any, globalSettings: any
         </div>
         
         <style>
-            .receipt { max-width: 400px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif; }
+            body { background-color: ${backgroundColor}; color: ${textColor}; }
+            .receipt { max-width: 400px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif; background-color: ${backgroundColor}; color: ${textColor}; }
             .header { text-align: center; margin-bottom: 20px; }
-            .company-name { font-size: 20px; font-weight: bold; margin-bottom: 10px; }
-            .company-info { font-size: 12px; line-height: 1.4; }
-            .separator { border-top: 1px dashed #000; margin: 15px 0; }
-            .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
-            .item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dotted #ccc; }
-            .item-name { font-weight: bold; margin-bottom: 8px; }
-            .item-details { font-size: 12px; }
-            .total-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
-            .final-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 16px; border-top: 2px solid #000; padding-top: 10px; margin-top: 10px; }
-            .footer { text-align: center; margin-top: 20px; font-size: 12px; }
+            .company-name { font-size: 20px; font-weight: bold; margin-bottom: 10px; color: ${textColor}; }
+            .company-info { font-size: 12px; line-height: 1.4; color: ${textColor}; }
+            .separator { border-top: 1px dashed ${separatorColor}; margin: 15px 0; }
+            .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; color: ${textColor}; }
+            .item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dotted ${borderColor}; }
+            .item-name { font-weight: bold; margin-bottom: 8px; color: ${textColor}; }
+            .item-details { font-size: 12px; color: ${textColor}; }
+            .total-row { display: flex; justify-content: space-between; margin-bottom: 5px; color: ${textColor}; }
+            .final-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 16px; border-top: 2px solid ${borderColor}; padding-top: 10px; margin-top: 10px; color: ${textColor}; }
+            .footer { text-align: center; margin-top: 20px; font-size: 12px; color: ${textColor}; }
         </style>
     `;
     

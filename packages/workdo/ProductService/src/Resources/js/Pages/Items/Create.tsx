@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, useForm, usePage } from "@inertiajs/react";
+import { Head, useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useFormFields } from '@/hooks/useFormFields';
@@ -16,11 +16,12 @@ import { Dialog } from "@/components/ui/dialog";
 import MediaPicker from "@/components/MediaPicker";
 import InputError from "@/components/ui/input-error";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ArrowLeft } from "lucide-react";
 import { CreateItemPageProps, ItemFormData } from './types';
 
 export default function Create() {
     const { t } = useTranslation();
-    const { taxes, categories, units, warehouses } = usePage<CreateItemPageProps>().props;
+    const { taxes, categories, units, warehouses, auth } = usePage<CreateItemPageProps>().props;
     const [activeTab, setActiveTab] = useState('details');
 
     useFlashMessages();
@@ -110,11 +111,11 @@ export default function Create() {
             }
         });
     };
-
     return (
         <Dialog>
             <AuthenticatedLayout
                 breadcrumbs={[
+                    { label: t('Product & Service') },
                     {label: t('Items'), url: route('product-service.items.index')},
                     {label: t('Create')}
                 ]}
@@ -122,6 +123,16 @@ export default function Create() {
                     <div className="flex items-center justify-between">
                         <span>{t('Create Item')}</span>
                     </div>
+                }
+                pageActions={
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.visit(route('product-service.items.index'))}
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        {t('Back')}
+                    </Button>
                 }
             >
                 <Head title={t('Create Item')} />
@@ -197,6 +208,11 @@ export default function Create() {
                                                 onValueChange={(value) => setData('tax_ids', value)}
                                                 placeholder={t('Select Taxes')}
                                             />
+                                            {auth.user?.permissions?.includes('create-product-service-item') && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t('Create tax here.')} <button type="button" onClick={() => router.get(route('product-service.taxes.index'))} className="text-blue-600 hover:underline">{t('Create tax')}</button>
+                                                </p>
+                                            )}
                                             <InputError message={errors.tax_ids} />
                                         </div>
                                         <div>
@@ -213,6 +229,11 @@ export default function Create() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            {auth.user?.permissions?.includes('create-product-service-categories') && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t('Create category here.')} <button type="button" onClick={() => router.get(route('product-service.item-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                                                </p>
+                                            )}
                                             <InputError message={errors.category_id} />
                                         </div>
                                     </div>
@@ -317,6 +338,11 @@ export default function Create() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            {auth.user?.permissions?.includes('create-product-service-item') && (
+                                                <p className="text-xs text-gray-500 mt-1">
+                                                    {t('Create unit here.')} <button type="button" onClick={() => router.get(route('product-service.units.index'))} className="text-blue-600 hover:underline">{t('Create unit')}</button>
+                                                </p>
+                                            )}
                                             <InputError message={errors.unit} />
                                         </div>
                                         {data.type !== 'service' && (
@@ -411,6 +437,11 @@ export default function Create() {
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
+                                                {auth.user?.permissions?.includes('create-product-service-item') && (
+                                                    <p className="text-xs text-gray-500 mt-1">
+                                                        {t('Create warehouse here.')} <button type="button" onClick={() => router.get(route('warehouses.index'))} className="text-blue-600 hover:underline">{t('Create warehouse')}</button>
+                                                    </p>
+                                                )}
                                                 <InputError message={errors.warehouse_id} />
                                             </div>
                                         </div>

@@ -27,34 +27,6 @@ export default function Footer({ data, getSectionData, updateSectionData, update
     
     const navigationSections = getSectionData('footer').navigation_sections || [];
     
-    const addSection = () => {
-        const newSections = [...navigationSections, { title: '', links: [] }];
-        updateSectionData('footer', { navigation_sections: newSections });
-    };
-    
-    const updateSection = (sectionIndex: number, field: string, value: any) => {
-        const newSections = [...navigationSections];
-        newSections[sectionIndex] = { ...newSections[sectionIndex], [field]: value };
-        updateSectionData('footer', { navigation_sections: newSections });
-    };
-    
-    const removeSection = (sectionIndex: number) => {
-        const newSections = navigationSections.filter((_: any, i: number) => i !== sectionIndex);
-        updateSectionData('footer', { navigation_sections: newSections });
-    };
-    
-    const addLink = (sectionIndex: number) => {
-        const newSections = [...navigationSections];
-        newSections[sectionIndex].links = [...(newSections[sectionIndex].links || []), { text: '', href: '', type: 'link' }];
-        updateSectionData('footer', { navigation_sections: newSections });
-    };
-    
-    const removeLink = (sectionIndex: number, linkIndex: number) => {
-        const newSections = [...navigationSections];
-        newSections[sectionIndex].links = newSections[sectionIndex].links.filter((_: any, i: number) => i !== linkIndex);
-        updateSectionData('footer', { navigation_sections: newSections });
-    };
-
     return (
         <div className="space-y-6">
             <Card>
@@ -66,7 +38,7 @@ export default function Footer({ data, getSectionData, updateSectionData, update
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Footer Content')}</CardTitle>
-                                <p className="text-sm text-gray-500">{t('Footer information and links')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Footer information and links')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -145,6 +117,41 @@ export default function Footer({ data, getSectionData, updateSectionData, update
                         </div>
                     </div>
                     
+                    <div className="space-y-3">
+                        <Label>{t('Social Links')}</Label>
+                        <Repeater
+                            fields={[
+                                {
+                                    name: 'platform',
+                                    label: t('Platform'),
+                                    type: 'select',
+                                    options: [
+                                        { value: 'facebook', label: 'Facebook' },
+                                        { value: 'x', label: 'X (Twitter)' },
+                                        { value: 'instagram', label: 'Instagram' },
+                                        { value: 'linkedin', label: 'LinkedIn' },
+                                        { value: 'youtube', label: 'YouTube' },
+                                        { value: 'github', label: 'GitHub' },
+                                        { value: 'dribbble', label: 'Dribbble' },
+                                        { value: 'whatsapp', label: 'WhatsApp' },
+                                        { value: 'website', label: t('Website') }
+                                    ],
+                                    required: true
+                                },
+                                { name: 'url', label: t('URL'), type: 'text', placeholder: 'https://', required: true }
+                            ]}
+                            value={(getSectionData('footer').social_links || []).map((item: any, index: number) => ({
+                                id: `social-${index}`,
+                                platform: item.platform || 'facebook',
+                                url: item.url || ''
+                            }))}
+                            onChange={(items) => updateSectionData('footer', { social_links: items.map(({ id, ...item }) => item) })}
+                            addButtonText={t('Add Social Link')}
+                            deleteTooltipText={t('Delete Social Link')}
+                            minItems={0}
+                        />
+                    </div>
+
                     <div className="space-y-6">
                         <Label>{t('Navigation Sections')}</Label>
                         <Repeater
@@ -165,8 +172,8 @@ export default function Footer({ data, getSectionData, updateSectionData, update
                             addButtonText={t('Add Navigation Section')}
                             deleteTooltipText={t('Delete Navigation Section')}
                             minItems={0}
-                            renderCustomField={(item, index, updateItem) => (
-                                <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                            renderCustomField={(_item, index) => (
+                                <div className="mt-4 p-4 bg-muted/50 rounded-lg">
                                     <Label className="text-sm font-medium">{t('Section Links')}</Label>
                                     <div className="mt-2">
                                         <Repeater

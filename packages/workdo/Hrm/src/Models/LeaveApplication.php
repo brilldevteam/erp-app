@@ -25,6 +25,8 @@ class LeaveApplication extends Model
         'approved_by',
         'creator_id',
         'created_by',
+        'is_half_day',
+        'half_day_type',
     ];
 
     protected function casts(): array
@@ -33,7 +35,8 @@ class LeaveApplication extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'attachment' => 'string',
-            'approved_at' => 'datetime'
+            'approved_at' => 'datetime',
+            'is_half_day' => 'boolean',
         ];
     }
 

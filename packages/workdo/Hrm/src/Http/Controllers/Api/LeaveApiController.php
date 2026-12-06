@@ -204,7 +204,7 @@ class LeaveApiController extends Controller
                     'attachment'       => $leaveapplication->attachment ? getImageUrlPrefix() . '/' . $leaveapplication->attachment : '',
                     'created_by'       => $leaveapplication->created_by
                 ];
-                return $this->successResponse($data, 'Leave successfully created.');
+                return $this->successResponse($data, 'The leave application has been created successfully.');
             } else {
                 return $this->errorResponse('Permission denied');
             }

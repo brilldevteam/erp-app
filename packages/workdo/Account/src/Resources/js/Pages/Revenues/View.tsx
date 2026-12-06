@@ -1,7 +1,5 @@
-    import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useTranslation } from 'react-i18next';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 
 interface Revenue {
@@ -27,81 +25,78 @@ interface ShowRevenueProps {
 export default function Show({ revenue }: ShowRevenueProps) {
     const { t } = useTranslation();
 
-    const getStatusBadge = (status: string) => {
-        return (
-            <span className={`px-2 py-1 rounded-full text-sm ${
-                status === 'posted' ? 'bg-green-100 text-green-800' :
-                status === 'approved' ? 'bg-blue-100 text-blue-800' :
-                'bg-gray-100 text-gray-800'
-            }`}>
-                {status === 'posted' ? t('Posted') :
-                 status === 'approved' ? t('Approved') :
-                 t('Draft')}
-            </span>
-        );
-    };
-
     return (
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-                <DialogTitle>{t('Revenue Details')} - {revenue.revenue_number}</DialogTitle>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="pb-4 border-b">
+                <div className="flex items-center gap-3">
+                    <div>
+                        <DialogTitle className="text-xl font-semibold">{t('Revenue Details')}</DialogTitle>
+                    </div>
+                </div>
             </DialogHeader>
 
-            <div className="space-y-6 mt-3">
-                <Card>
-                    <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mt-4">
-                            <div>
-                                <span className="font-semibold">{t('Revenue Number')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.revenue_number}</p>
-                            </div>
-                            <div>
-                                <span className="font-semibold">{t('Revenue Date')}</span>
-                                <p className="mt-1 text-gray-500">{formatDate(revenue.revenue_date)}</p>
-                            </div>
-                            <div>
-                                <span className="font-semibold">{t('Category')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.category?.category_name || '-'}</p>
-                            </div>
-                            <div>
-                                <span className="font-semibold">{t('Bank Account')}</span>
-                                <p className="mt-1 text-gray-500">{revenue.bank_account?.account_name || '-'}</p>
-                            </div>
-                            {revenue.chart_of_account && (
-                                <div>
-                                    <span className="font-semibold">{t('Chart of Account')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
-                                </div>
-                            )}
-                            <div>
-                                <span className="font-semibold">{t('Amount')}</span>
-                                <p className="mt-1 text-lg font-bold text-green-600">{formatCurrency(revenue.amount)}</p>
-                            </div>
-                            <div>
-                                <span className="font-semibold">{t('Status')}</span>
-                                <div className="mt-1">{getStatusBadge(revenue.status)}</div>
-                            </div>
-                            {revenue.reference_number && (
-                                <div>
-                                    <span className="font-semibold">{t('Reference Number')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.reference_number}</p>
-                                </div>
-                            )}
-                            {revenue.approved_by && (
-                                <div>
-                                    <span className="font-semibold">{t('Approved By')}</span>
-                                    <p className="mt-1 text-gray-500">{revenue.approved_by.name}</p>
-                                </div>
-                            )}
+            <div className="overflow-y-auto flex-1 p-4 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Revenue Number')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.revenue_number}</p>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Revenue Date')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatDate(revenue.revenue_date)}</p>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Category')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.category?.category_name || '-'}</p>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Bank Account')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.bank_account?.account_name || '-'}</p>
+                    </div>
+                    {revenue.chart_of_account && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Chart of Account')}</label>
+                            <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.chart_of_account.account_code} - {revenue.chart_of_account.account_name}</p>
                         </div>
-                        {revenue.description && (
-                            <div className=" text-sm mt-4">
-                                <span className="font-semibold">{t('Description')}</span>
-                                <p className="mt-1 p-3 bg-gray-50 rounded text-sm">{revenue.description}</p>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                    )}
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Amount')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{formatCurrency(revenue.amount)}</p>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Status')}</label>
+                        <p className="text-sm text-gray-900 p-2">
+                            <span className={`px-2 py-1 rounded-full text-sm ${
+                                revenue.status === 'posted' ? 'bg-green-100 text-green-800' :
+                                revenue.status === 'approved' ? 'bg-blue-100 text-blue-800' :
+                                'bg-yellow-100 text-yellow-800'
+                            }`}>
+                                {revenue.status === 'posted' ? t('Posted') :
+                                 revenue.status === 'approved' ? t('Approved') :
+                                 t('Draft')}
+                            </span>
+                        </p>
+                    </div>
+                    {revenue.reference_number && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Reference Number')}</label>
+                            <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.reference_number}</p>
+                        </div>
+                    )}
+                    {revenue.approved_by && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-700">{t('Approved By')}</label>
+                            <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.approved_by.name}</p>
+                        </div>
+                    )}
+                </div>
+
+                {revenue.description && (
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">{t('Description')}</label>
+                        <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{revenue.description}</p>
+                    </div>
+                )}
             </div>
         </DialogContent>
     );

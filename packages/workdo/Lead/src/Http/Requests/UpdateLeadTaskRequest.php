@@ -18,7 +18,6 @@ class UpdateLeadTaskRequest extends FormRequest
             'date' => 'required|date',
             'time' => 'required',
             'priority' => 'required|in:Low,Medium,High',
-            'status' => 'required|in:On Going,Complete'
         ];
     }
 }

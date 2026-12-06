@@ -61,16 +61,31 @@ class WarningController extends Controller
         if (Auth::user()->can('create-warnings')) {
             $validated = $request->validated();
 
-
-
             $warning = new Warning();
             $warning->subject = $validated['subject'];
             $warning->severity = $validated['severity'];
             $warning->warning_date = $validated['warning_date'];
             $warning->description = $validated['description'];
-            $warning->document = basename($validated['document']);
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'warnings');
+                if($upload['flag'] == 1)
+                {
+                    $warning->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $warning->employee_id = $validated['employee_id'];
-            $warning->warning_by = $validated['warning_by'];
+            $warning->warning_by = Auth::id();
             $warning->warning_type_id = $validated['warning_type_id'];
 
             $warning->creator_id = Auth::id();
@@ -90,15 +105,33 @@ class WarningController extends Controller
         if (Auth::user()->can('edit-warnings')) {
             $validated = $request->validated();
 
-
-
             $warning->subject = $validated['subject'];
             $warning->severity = $validated['severity'];
             $warning->warning_date = $validated['warning_date'];
             $warning->description = $validated['description'];
-            $warning->document = basename($validated['document']);
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'warnings');
+                if($upload['flag'] == 1)
+                {
+                    if($warning->document){
+                        delete_file($warning->document);
+                    }
+                    
+                    $warning->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $warning->employee_id = $validated['employee_id'];
-            $warning->warning_by = $validated['warning_by'];
             $warning->warning_type_id = $validated['warning_type_id'];
 
             $warning->save();
@@ -115,6 +148,11 @@ class WarningController extends Controller
     {
         if (Auth::user()->can('delete-warnings')) {
             DestroyWarning::dispatch($warning);
+            
+            if($warning->document){
+                delete_file($warning->document);
+            }
+            
             $warning->delete();
 
             return redirect()->back()->with('success', __('The warning has been deleted.'));
@@ -127,12 +165,12 @@ class WarningController extends Controller
     {
         if (Auth::user()->can('manage-warning-response')) {
             $validated = request()->validate([
-                'warning_status' => 'required|string',
+                'status' => 'required|in:pending,approved,rejected',
                 'employee_response' => 'nullable|string',
             ]);
 
-            $warning->status = $validated['warning_status'];
-            $warning->employee_response = $validated['employee_response'];
+            $warning->status = $validated['status'];
+            $warning->employee_response = $validated['employee_response'] ?? null;
             $warning->save();
 
             if(company_setting('Warning Approval') == 'on') {
@@ -150,9 +188,9 @@ class WarningController extends Controller
                 }
             }
 
-            return redirect()->back()->with('success', __('The warning status has been updated successfully.'));
+            return back()->with('success', __('The warning status has been updated successfully.'));
         } else {
-            return redirect()->route('hrm.warnings.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 

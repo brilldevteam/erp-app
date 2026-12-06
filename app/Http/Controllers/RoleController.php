@@ -22,7 +22,7 @@ class RoleController extends Controller
                     $query->select('id', 'name')->limit(5);
                 }])
                 ->withCount('permissions')
-                ->paginate(request('per_page', 10))
+                ->paginate(in_array((int) request('per_page'), [8, 12, 16, 32]) ? (int) request('per_page') : 8)
                 ->withQueryString();
 
             return Inertia::render('roles/index', [
