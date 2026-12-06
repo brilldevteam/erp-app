@@ -179,3 +179,14 @@ Live notes: new permissions (company policies manage/any/own/view/create/edit/de
 - Smoke: 174 tests. POS tests updated for the required billing counter (counter in test setup; a counter without a bank refuses the sale even if the browser sends a bank). Sale server now always uses the counter's bank (browser bank ignored even when the counter has none).
 - 2 smoke failures not from the merge: WorkspaceDefaultTest uses user 1215 as "other company" but it is a client in this DB copy; WorkspacePhase2Test invoice is dated 40 days ago and no longer in the newest-6 list.
 - Behaviour change for the user: WorkDo replaced the cashier's manual sale discount with discount rules (POS > Discounts). The new sale screen has no manual discount box.
+
+## Addon 1 done: AIAssistant 5.1 -> 5.2 (2026-12-06)
+
+Method: 5.2 files committed on `vendor/workdo-8.7` (0e1e0a46f), then merged into `workdo-update-2026-12`.
+Taken: newer model lists (OpenAI gpt-4o/4.1/o3/o4-mini, Claude 4.5/4.6, Gemini 2.0/2.5), result picker with its own dark mode, max-height scroll, Anthropic/Google now return several different results (one call each), seeder prompt changes (sales invoice/order item prompts removed, support custom page title added), new translations.
+Kept ours: settings save keeps our secret audit (`recordSubmittedSecret`) and message.
+Fixes on WorkDo code:
+1. Two model names were glued into one string ('gpt-3.5-turbo, gpt-4o', 'claude-3-5-haiku-latest, claude-opus-4-8') -> split.
+2. Security/cost: result count came from the browser with no limit, and each result is now a separate paid API call -> limited to 1-5 on the server.
+Live notes: no migrations, no new permissions. Do not re-run AIPromptSeeder on live.
+Checks: tsc + build OK, smoke 172/174 (same 2 old test-data failures).
