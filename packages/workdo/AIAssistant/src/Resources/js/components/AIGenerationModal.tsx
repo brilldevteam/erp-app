@@ -34,6 +34,7 @@ export const AIGenerationModal = ({
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<string[]>([]);
+    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
     const [settings, setSettings] = useState({
         language: 'english',
@@ -45,6 +46,7 @@ export const AIGenerationModal = ({
 
     const handleGenerate = async () => {
         setLoading(true);
+        setSelectedIndex(null);
         try {
             // Module will be passed from the hook context
 
@@ -82,14 +84,14 @@ export const AIGenerationModal = ({
         }
     };
 
-    const handleSelectResult = (result: string) => {
-        onGenerate([result]);
+    const handleSelectResult = (index: number) => {
+        onGenerate([results[index]]);
         onClose();
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Sparkles className="h-5 w-5" />
@@ -165,6 +167,7 @@ export const AIGenerationModal = ({
                                 <SelectItem value="1">1</SelectItem>
                                 <SelectItem value="2">2</SelectItem>
                                 <SelectItem value="3">3</SelectItem>
+                                <SelectItem value="4">4</SelectItem>
                                 <SelectItem value="5">5</SelectItem>
                             </SelectContent>
                         </Select>
@@ -204,20 +207,39 @@ export const AIGenerationModal = ({
 
                     {/* Results Display */}
                     {results.length > 0 && (
-                        <div className="space-y-2">
-                            <Label>{t('Generated Results')} ({t('Click to select')}):</Label>
+                        <div>
+                            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">{t('Generated Results')} ({results.length})</h3>
+                            <div className="space-y-2 max-h-64 overflow-y-auto">
                             {results.map((result, index) => (
                                 <div
                                     key={index}
-                                    className="p-3 border rounded cursor-pointer hover:bg-gray-50"
-                                    onClick={() => handleSelectResult(result)}
+                                    className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                                        selectedIndex === index
+                                            ? 'bg-blue-50 border-blue-400 shadow-md dark:bg-blue-950/30 dark:border-blue-700'
+                                            : 'bg-white hover:bg-green-50 border-gray-200 hover:border-green-200/60 hover:shadow-sm dark:bg-gray-900 hover:dark:bg-gray-900/80 dark:border-gray-700 dark:hover:border-gray-500'
+                                    }`}
+                                    onClick={() => handleSelectResult(index)}
                                 >
-                                    <p className="text-sm">{result}</p>
-                                    <span className="text-xs text-gray-500">
+                                    <div className="flex items-start gap-3">
+                                        <div className={`flex-shrink-0 flex items-center justify-center ${
+                                            selectedIndex === index
+                                                ? 'bg-blue-500 border-blue-500 dark:bg-blue-600 dark:border-blue-600'
+                                                : 'bg-white border-gray-300 dark:bg-gray-800 dark:border-gray-600'
+                                        }`}>
+                                            {selectedIndex === index && (
+                                                <div className="w-2 h-2 bg-white rounded-full" />
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                    <p className="text-sm text-gray-900 dark:text-gray-100 break-words leading-relaxed">{result}</p>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 mt-2 block">
                                         {result.length} {t('characters')}
                                     </span>
+                                        </div>
+                                    </div>
                                 </div>
                             ))}
+                            </div>
                         </div>
                     )}
                 </div>

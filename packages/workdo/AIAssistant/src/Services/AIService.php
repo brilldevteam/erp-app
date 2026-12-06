@@ -61,6 +61,9 @@ class AIService
 
     private function callAnthropic($model, $apiKey, $prompt, $settings)
     {
+        $results = [];
+        
+        for ($i = 0; $i < $settings['resultCount']; $i++) {
         $response = Http::withHeaders([
             'x-api-key'         => $apiKey,
             'Content-Type'      => 'application/json',
@@ -76,18 +79,22 @@ class AIService
 
         if ($response->successful()) {
             $data    = $response->json();
-            $results = [];
-            for ($i = 0; $i < $settings['resultCount']; $i++) {
+                if (isset($data['content'][0]['text'])) {
                 $results[] = $data['content'][0]['text'] ?? '';
             }
-            return $results;
+            } else {
+                throw new \Exception(__('Anthropic API error: ') . $response->body());
+            }
         }
 
-        throw new \Exception(__('Anthropic API error: ') . $response->body());
+        return $results;
     }
 
     private function callGoogle($model, $apiKey, $prompt, $settings)
     {
+        $results = [];
+        
+        for ($i = 0; $i < $settings['resultCount']; $i++) {
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
         ])->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
@@ -112,9 +119,8 @@ class AIService
                 throw new \Exception(__('Google API error: ') . $data['error']['message']);
             }
 
-            $results = [];
             if (isset($data['candidates']) && !empty($data['candidates'])) {
-                foreach ($data['candidates'] as $candidate) {
+                    $candidate = $data['candidates'][0];
                     // Check if content was blocked
                     if (isset($candidate['finishReason']) && $candidate['finishReason'] === 'SAFETY') {
                         throw new \Exception(__('Content was blocked by safety filters'));
@@ -132,6 +138,10 @@ class AIService
                         $results[] = $text;
                     }
                 }
+            } else {
+                $errorBody = $response->body();
+                throw new \Exception(__('Google API HTTP error (' . $response->status() . '): ') . $errorBody);
+                }
             }
 
             if (empty($results)) {
@@ -139,10 +149,6 @@ class AIService
             }
 
             return $results;
-        }
-
-        $errorBody = $response->body();
-        throw new \Exception(__('Google API HTTP error (' . $response->status() . '): ') . $errorBody);
     }
 
     private function getTemperature($creativity)

@@ -27,7 +27,7 @@ class AIGeneratorController extends Controller
             return response()->json([
                 'success' => true,
                 'results' => $results,
-                'message' => __('Content generated successfully!')
+                'message' => __('The content has been generated successfully.')
             ]);
 
         } catch (\Exception $e) {

@@ -354,34 +354,6 @@ class AIPromptSeeder extends Seeder
             ],
             [
                 'module'          => 'sales',
-                'submodule'       => 'quote_item',
-                'field_type'      => 'description',
-                'prompt_template' => 'Write a detailed item description including product/service details, specifications, features, and relevant information for the quote line item.',
-                'description'     => 'Sales quote item description generation'
-            ],
-            [
-                'module'          => 'sales',
-                'submodule'       => 'invoice',
-                'field_type'      => 'name',
-                'prompt_template' => 'Generate a professional and descriptive invoice name that clearly identifies the billing document and its purpose.',
-                'description'     => 'Sales invoice name generation'
-            ],
-            [
-                'module'          => 'sales',
-                'submodule'       => 'invoice',
-                'field_type'      => 'description',
-                'prompt_template' => 'Write a comprehensive invoice description including billing details, services provided, payment terms, and relevant information.',
-                'description'     => 'Sales invoice description generation'
-            ],
-            [
-                'module'          => 'sales',
-                'submodule'       => 'invoice_item',
-                'field_type'      => 'description',
-                'prompt_template' => 'Write a detailed item description including product/service details, specifications, features, and relevant information for the invoice line item.',
-                'description'     => 'Sales invoice item description generation'
-            ],
-            [
-                'module'          => 'sales',
                 'submodule'       => 'order',
                 'field_type'      => 'name',
                 'prompt_template' => 'Generate a professional and descriptive sales order name that clearly identifies the order and its purpose.',
@@ -393,13 +365,6 @@ class AIPromptSeeder extends Seeder
                 'field_type'      => 'description',
                 'prompt_template' => 'Write a comprehensive sales order description including order details, delivery requirements, terms, and relevant information.',
                 'description'     => 'Sales order description generation'
-            ],
-            [
-                'module'          => 'sales',
-                'submodule'       => 'order_item',
-                'field_type'      => 'description',
-                'prompt_template' => 'Write a detailed item description including product/service details, specifications, features, and relevant information for the sales order line item.',
-                'description'     => 'Sales order item description generation'
             ],
 
             // Taskly
@@ -1288,6 +1253,13 @@ class AIPromptSeeder extends Seeder
                 'field_type'      => 'name',
                 'prompt_template' => 'Generate professional and descriptive category names for support ticket organization. Make them clear, standardized, and suitable for grouping related support issues effectively.',
                 'description'     => 'Support ticket category name generation'
+            ],
+            [
+                'module'          => 'supportticket',
+                'submodule'       => 'custom_page',
+                'field_type'      => 'title',
+                'prompt_template' => 'Generate a clear, concise, and engaging title for a support portal custom page. The title should accurately reflect the page content, be user-friendly, professional, and easy to understand.',
+                'description'     => 'Support custom page title generation'
             ],
             [
                 'module'          => 'supportticket',
