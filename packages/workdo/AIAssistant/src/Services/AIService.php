@@ -18,6 +18,9 @@ class AIService
         // Each result is a separate paid API call for some providers: keep the count between 1 and 5.
         $settings = is_array($settings) ? $settings : [];
         $settings['resultCount'] = min(max((int) ($settings['resultCount'] ?? 1), 1), 5);
+        // Same range as the length slider (50-500 characters); also stops oversized paid answers.
+        $settings['maxLength'] = min(max((int) ($settings['maxLength'] ?? 100), 50), 500);
+        $settings['creativity'] = in_array($settings['creativity'] ?? null, ['low', 'medium', 'high'], true) ? $settings['creativity'] : 'medium';
 
         $promptBuilder = new PromptBuilder();
         $prompt        = $promptBuilder->buildPrompt($fieldType, $settings, $context);
@@ -41,18 +44,26 @@ class AIService
 
     private function callOpenAI($model, $apiKey, $prompt, $settings)
     {
-        $response = Http::withHeaders([
-            'Authorization' => 'Bearer ' . $apiKey,
-            'Content-Type'  => 'application/json',
-        ])->post('https://api.openai.com/v1/chat/completions', [
+        $payload = [
             'model'       => $model,
             'messages'    => [
                 ['role' => 'user', 'content' => $prompt]
             ],
-            'max_tokens'  => $settings['maxLength'],
-            'temperature' => $this->getTemperature($settings['creativity']),
             'n'           => $settings['resultCount']
-        ]);
+        ];
+
+        // OpenAI reasoning models (o1, o3, o4-mini...) reject max_tokens and temperature.
+        if (preg_match('/^o\d/', (string) $model)) {
+            $payload['max_completion_tokens'] = max(2000, (int) $settings['maxLength']);
+        } else {
+            $payload['max_tokens'] = $settings['maxLength'];
+            $payload['temperature'] = $this->getTemperature($settings['creativity']);
+        }
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . $apiKey,
+            'Content-Type'  => 'application/json',
+        ])->post('https://api.openai.com/v1/chat/completions', $payload);
 
         if ($response->successful()) {
             $data = $response->json();

@@ -190,3 +190,9 @@ Fixes on WorkDo code:
 2. Security/cost: result count came from the browser with no limit, and each result is now a separate paid API call -> limited to 1-5 on the server.
 Live notes: no migrations, no new permissions. Do not re-run AIPromptSeeder on live.
 Checks: tsc + build OK, smoke 172/174 (same 2 old test-data failures).
+
+AIAssistant test pass (2026-12-06, user asked "test everything"):
+- More fixes: answer length from the browser had no limit (now 50-500 like the slider; a missing value crashed), creativity limited to low/medium/high, OpenAI o3/o4-mini (new in WorkDo's list) were always rejected (sent max_tokens + temperature) -> now max_completion_tokens.
+- New `tests/Smoke/AIAssistantTest.php` (11 tests, AI providers faked, no paid calls): own company key only (never another company's), result count max 5 and length max 500, missing settings, o-series fields, Anthropic max 5 calls, Google one result per call, no key -> clear error and no call, provider error -> message not crash, settings save keeps the stored key, unknown keys rejected, staff without permission cannot change the key, model list has no glued names and no key in the response.
+- Real call with company 4's saved key reached OpenAI but OpenAI rejected the key (old key in the local copy). Local PHP also has no SSL certificate bundle (needed -d curl.cainfo for the test). Customer keys (148, 664) not used.
+- Full smoke 183/185 (same 2 old test-data failures).
