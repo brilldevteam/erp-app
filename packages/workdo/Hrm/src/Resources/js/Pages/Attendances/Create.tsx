@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
-import { DateTimeRangePicker } from '@/components/ui/datetime-range-picker';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateAttendanceFormData, CreateAttendanceProps } from './types';
@@ -25,19 +25,13 @@ export default function Create({ onSuccess }: CreateAttendanceProps) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        
-        // Format the data before sending
-        const formattedData = {
-            ...data,
-            date: data.date ? new Date(data.date).toISOString().split('T')[0] : '',
-            clock_in: data.clock_in ? data.clock_in.substring(0, 16) : '',
-            clock_out: data.clock_out ? data.clock_out.substring(0, 16) : '',
-        };
-        
         post(route('hrm.attendances.store'), {
-            data: formattedData,
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
+            },
+            onError: (errors) => {
+                console.error('Form submission errors:', errors);
             }
         });
     };
@@ -64,14 +58,12 @@ export default function Create({ onSuccess }: CreateAttendanceProps) {
                             </SelectContent>
                         </Select>
                         <InputError message={errors.employee_id} />
-                        {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                        {auth?.user?.permissions?.includes('create-employees') && (
                             <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                                 {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                             </p>
                         )}
                     </div>
-
-
 
                     <div>
                         <Label required>{t('Date')}</Label>
@@ -79,36 +71,30 @@ export default function Create({ onSuccess }: CreateAttendanceProps) {
                             value={data.date}
                             onChange={(date) => setData('date', date)}
                             placeholder={t('Select Date')}
-                            required
+                            maxDate={new Date().toISOString().split('T')[0]}
                         />
                         <InputError message={errors.date} />
                     </div>
 
                     <div>
                         <Label htmlFor="clock_in" required>{t('Clock In Time')}</Label>
-                        <DateTimeRangePicker
+                        <TimePicker
                             value={data.clock_in}
                             onChange={(value) => setData('clock_in', value)}
-                            placeholder={t('Select Clock In Time')}
-                            mode="single"
-                            required
+                            placeholder={t('HH:mm')}
                         />
                         <InputError message={errors.clock_in} />
                     </div>
 
                     <div>
                         <Label htmlFor="clock_out" required>{t('Clock Out Time')}</Label>
-                        <DateTimeRangePicker
+                        <TimePicker
                             value={data.clock_out}
                             onChange={(value) => setData('clock_out', value)}
-                            placeholder={t('Select Clock Out Time')}
-                            mode="single"
-                            required
+                            placeholder={t('HH:mm')}
                         />
                         <InputError message={errors.clock_out} />
                     </div>
-
-
                 </div>
 
                 <div>

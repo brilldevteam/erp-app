@@ -15,7 +15,7 @@ class StoreBankTransferPaymentRequest extends FormRequest
     {
         return [
             'user_counter_input' => 'required|integer|min:0',
-            'storage_counter_input' => 'required|integer|min:0',
+            'storage_counter_input' => 'required|numeric|min:0',
             'userprice_input' => 'required|numeric|min:0',
             'storage_price_input' => 'required|numeric|min:0',
             'user_module_price_input' => 'required|numeric|min:0',

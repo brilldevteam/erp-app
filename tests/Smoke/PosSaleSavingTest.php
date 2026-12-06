@@ -11,6 +11,7 @@ use Tests\TestCase;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Pos\Events\CreatePos;
 use Workdo\Pos\Models\Pos;
+use Workdo\Pos\Models\PosBillingCounter;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\WarehouseStock;
 
@@ -22,6 +23,7 @@ class PosSaleSavingTest extends TestCase
     private User $company;
     private Warehouse $warehouse;
     private ProductServiceItem $latte;
+    private PosBillingCounter $counter;
 
     protected function setUp(): void
     {
@@ -39,16 +41,24 @@ class PosSaleSavingTest extends TestCase
         $this->latte = ProductServiceItem::create(['name' => 'Saving Test Latte', 'sku' => uniqid(), 'sale_price' => 20,
             'purchase_price' => 6, 'type' => 'product', 'is_active' => true, 'creator_id' => 950, 'created_by' => 950]);
         WarehouseStock::create(['product_id' => $this->latte->id, 'warehouse_id' => $this->warehouse->id, 'quantity' => 10]);
+
+        // Every sale is rung up on a billing counter; the counter decides the bank or cash account.
+        $bank = \Workdo\Account\Models\BankAccount::where('created_by', 950)->whereNotNull('gl_account_id')->firstOrFail();
+        $this->counter = $this->counter($bank->id);
+    }
+
+    private function counter(?int $bankAccountId): PosBillingCounter
+    {
+        return PosBillingCounter::create(['name' => 'Saving Test Counter', 'code' => 'ST' . uniqid(), 'status' => true,
+            'bank_account_id' => $bankAccountId, 'creator_id' => 950, 'created_by' => 950]);
     }
 
     private function sell()
     {
-        $bank = \Workdo\Account\Models\BankAccount::where('created_by', 950)->whereNotNull('gl_account_id')->firstOrFail();
-
         return $this->from('/pos/create')->post(route('pos.store'), [
-            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20', 'bank_account_id' => $bank->id,
+            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20', 'billing_counter_id' => $this->counter->id,
             'items' => [['id' => $this->latte->id, 'quantity' => 3, 'price' => 20, 'discount_amount' => 0, 'tax_amount' => 0]],
-            'tax_amount' => 0, 'discount' => 5,
+            'tax_amount' => 0, 'discount' => 0,
         ]);
     }
 
@@ -65,16 +75,17 @@ class PosSaleSavingTest extends TestCase
         $this->assertSame(7.0, $this->stock());
         $revenue = JournalEntry::where('reference_type', 'pos_sale')->where('reference_id', $sale->id)->first();
         $this->assertNotNull($revenue);
-        $this->assertEqualsWithDelta(55, (float) $revenue->total_debit, 0.001);
+        $this->assertEqualsWithDelta(60, (float) $revenue->total_debit, 0.001);
         $this->assertTrue(JournalEntry::where('reference_type', 'pos_sale_cogs')->where('reference_id', $sale->id)->exists());
     }
 
     public function test_sale_without_a_bank_account_asks_for_one_and_saves_nothing(): void
     {
         $this->from('/pos/create')->post(route('pos.store'), [
-            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20', 'bank_account_id' => null,
+            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20',
+            'billing_counter_id' => $this->counter(null)->id, 'bank_account_id' => $this->counter->bank_account_id,
             'items' => [['id' => $this->latte->id, 'quantity' => 1, 'price' => 20]], 'tax_amount' => 0, 'discount' => 0,
-        ])->assertSessionHasErrors(['bank_account_id' => 'Choose the bank or cash account for this sale.']);
+        ])->assertSessionHasErrors(['bank_account_id' => 'This billing counter has no bank or cash account. Set one on the billing counter first.']);
 
         $this->assertFalse(Pos::where('warehouse_id', $this->warehouse->id)->exists());
         $this->assertSame(10.0, $this->stock());

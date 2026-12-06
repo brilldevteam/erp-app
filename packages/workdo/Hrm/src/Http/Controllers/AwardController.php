@@ -21,9 +21,9 @@ class AwardController extends Controller
     public function index()
     {
         if (Auth::user()->can('manage-awards')) {
-            $awards = Award::with(['awardType:id,name', 'employee:id,name'])->where(function ($q) {
+            $awards = Award::with(['awardType:id,name', 'employee:id,name,email,avatar'])->where(function ($q) {
                 if (Auth::user()->can('manage-any-awards')) {
-                    $q->where('created_by', operator: creatorId());
+                    $q->where('created_by', creatorId());
                 } elseif (Auth::user()->can('manage-own-awards')) {
                     $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
                 } else {
@@ -33,11 +33,10 @@ class AwardController extends Controller
                 ->when(request('name'), function ($q) {
                     $q->whereHas('employee', function ($query) {
                         $query->where('name', 'like', '%' . request('name') . '%');
-                    });
+                    })->orWhere('description', 'like', '%' . request('name') . '%');
                 })
                 ->when(request('employee_id'), fn($q) => $q->where('employee_id', request('employee_id')))
                 ->when(request('award_type_id'), fn($q) => $q->where('award_type_id', request('award_type_id')))
-
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
@@ -79,7 +78,23 @@ class AwardController extends Controller
             $award->award_type_id = $validated['award_type_id'];
             $award->award_date = $validated['award_date'];
             $award->description = $validated['description'];
-            $award->certificate = basename($validated['certificate']);
+            
+            if ($request->hasFile('certificate_file')) {
+                $filenameWithExt = $request->file('certificate_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('certificate_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'certificate_file', $fileNameToStore, 'awards');
+                if($upload['flag'] == 1)
+                {
+                    $award->certificate = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $award->creator_id = Auth::id();
             $award->created_by = creatorId();
@@ -114,13 +129,31 @@ class AwardController extends Controller
         if (Auth::user()->can('edit-awards')) {
             $validated = $request->validated();
 
-
-
             $award->employee_id = $validated['employee_id'];
             $award->award_type_id = $validated['award_type_id'];
             $award->award_date = $validated['award_date'];
             $award->description = $validated['description'];
-            $award->certificate = basename($validated['certificate']);
+            
+            if($request->hasFile('certificate_file')){
+                $filenameWithExt = $request->file('certificate_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('certificate_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'certificate_file', $fileNameToStore, 'awards');
+                if($upload['flag'] == 1)
+                {
+                    if($award->certificate){
+                        delete_file($award->certificate);
+                    }
+                    
+                    $award->certificate = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $award->save();
 
@@ -136,6 +169,11 @@ class AwardController extends Controller
     {
         if (Auth::user()->can('delete-awards')) {
             DestroyAward::dispatch($award);
+            
+            if($award->certificate){
+                delete_file($award->certificate);
+            }
+            
             $award->delete();
 
             return redirect()->back()->with('success', __('The award has been deleted.'));

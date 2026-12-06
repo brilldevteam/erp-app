@@ -6,7 +6,7 @@ import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save } from 'lucide-react';
+import { Save, ArrowLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -90,20 +90,30 @@ export default function Edit() {
                 {label: t('Edit Notification Template')}
             ]}
             pageTitle={`${t('Edit Notification Template')} : ${notificationTemplate.action}`}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('notification-templates.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Edit Notification Template')} />
 
-            <div className="grid grid-cols-12 gap-6">
-                <div className="col-span-4 space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+                <div className="lg:col-span-4 space-y-4 sm:space-y-6">
                     <Card>
-                        <CardHeader className="p-3">
-                            <CardTitle className="text-lg">{t('Variables')}</CardTitle>
+                        <CardHeader className="p-2 sm:p-3">
+                            <CardTitle className="text-base sm:text-lg">{t('Variables')}</CardTitle>
                         </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 gap-3 text-sm">
+                        <CardContent className="p-2 sm:p-3">
+                            <div className="grid grid-cols-1 gap-2 sm:gap-3 text-xs sm:text-sm">
                                 {Object.entries(variables || {}).map(([key, value]) => (
-                                    <div key={key}>
-                                        <p>{key}: <span className="text-primary font-mono">{`{${value}}`}</span></p>
+                                    <div key={key} className="break-words">
+                                        <p><span className="font-medium">{key}:</span> <span className="text-primary font-mono text-xs">{`{${value}}`}</span></p>
                                     </div>
                                 ))}
                             </div>
@@ -113,16 +123,16 @@ export default function Edit() {
 
                 </div>
 
-                <div className="col-span-8 space-y-6">
+                <div className="lg:col-span-8 space-y-4 sm:space-y-6">
                     <Card>
-                        <CardHeader className="p-3 flex flex-row items-center justify-between">
-                            <CardTitle className="text-lg flex items-center gap-2">
-                                <span className="text-lg">{availableLanguages.find(l => l.code === activeLanguage)?.flag}</span>
-                                {t('Content for')} {availableLanguages.find(l => l.code === activeLanguage)?.name}
+                        <CardHeader className="p-2 sm:p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <CardTitle className="text-base sm:text-lg flex items-center gap-2 min-w-0">
+                                <span className="text-lg flex-shrink-0">{availableLanguages.find(l => l.code === activeLanguage)?.flag}</span>
+                                <span className="truncate">{t('Content for')} {availableLanguages.find(l => l.code === activeLanguage)?.name}</span>
                             </CardTitle>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-shrink-0">
                                 <Select value={activeLanguage} onValueChange={handleLanguageChange}>
-                                    <SelectTrigger className="w-48">
+                                    <SelectTrigger className="w-full sm:w-48">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -143,10 +153,10 @@ export default function Edit() {
                     </Card>
 
                     <Card>
-                        <CardContent className="space-y-6 p-3">
-                            <form onSubmit={handleContentSubmit} className="space-y-6">
+                        <CardContent className="space-y-4 sm:space-y-6 p-2 sm:p-3">
+                            <form onSubmit={handleContentSubmit} className="space-y-4 sm:space-y-6">
                                 <div className="space-y-2">
-                                    <Label htmlFor="subject" className="text-sm font-medium">{t('Subject')}</Label>
+                                    <Label htmlFor="subject" className="text-xs sm:text-sm font-medium">{t('Subject')}</Label>
                                     <Input
                                         id="subject"
                                         value={contentForm.data.subject}
@@ -154,10 +164,11 @@ export default function Edit() {
                                         placeholder={t('Enter notification subject')}
                                         required
                                         readOnly
+                                        className="text-sm"
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="content" className="text-sm font-medium">{t('Notification Message')}</Label>
+                                    <Label htmlFor="content" className="text-xs sm:text-sm font-medium">{t('Notification Message')}</Label>
                                     <Textarea
                                         id="content"
                                         value={contentForm.data.content || ''}
@@ -165,10 +176,11 @@ export default function Edit() {
                                         placeholder={t('Enter notification content with variables')}
                                         rows={10}
                                         required
+                                        className="text-sm"
                                     />
                                 </div>
                                 <div className="flex justify-end">
-                                    <Button type="submit" disabled={contentForm.processing} className="min-w-24">
+                                    <Button type="submit" disabled={contentForm.processing} className="w-full sm:w-auto">
                                          <Save className="h-4 w-4 mr-2" />
                                         {contentForm.processing ? t('Saving...') : t('Save Changes')}
                                     </Button>

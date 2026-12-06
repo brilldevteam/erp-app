@@ -18,7 +18,7 @@ class UpdateResignationRequest extends FormRequest
             'last_working_date' => 'required|date',
             'reason' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'document' => 'nullable|string',
+            'document_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ];
     }
 }

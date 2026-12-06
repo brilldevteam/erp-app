@@ -50,7 +50,7 @@ export default function Files({ lead }: FilesProps) {
                 />
             </div>
             {lead.files && lead.files.length > 0 ? (
-                <div className="space-y-2 flex-1 overflow-y-auto max-h-96 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 flex-1 overflow-y-auto max-h-96 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
                     {lead.files.map((file) => {
                         const imageUrl = getImagePath(file.file_path);
                         return (
@@ -72,7 +72,7 @@ export default function Files({ lead }: FilesProps) {
                                         {file.file_name.split('.').pop()?.toUpperCase()} file
                                     </p>
                                 </div>
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
                                     <TooltipProvider>
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>

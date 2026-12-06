@@ -1,51 +1,35 @@
-import { useState, useEffect } from 'react';
-import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { Card, CardContent } from '@/components/ui/card';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { CheckSquare, Edit, Plus, Trash2 } from 'lucide-react';
+import { CheckSquare, Edit, Trash2, Check } from 'lucide-react';
 import NoRecordsFound from '@/components/no-records-found';
 import { formatDate, formatTime } from '@/utils/helpers';
 import { Lead } from '../../types';
 import { LeadTask } from './types';
-import Create from './Create';
-import EditTask from './Edit';
+import TaskForm from './TaskForm';
 
 interface TasksProps {
     lead: Lead;
-    onRegisterAddHandler?: (handler: () => void) => void;
 }
 
-export default function Index({ lead, onRegisterAddHandler }: TasksProps) {
+export default function Index({ lead }: TasksProps) {
     const { t } = useTranslation();
     const { auth } = usePage<any>().props;
-    const [createOpen, setCreateOpen] = useState(false);
-    const [createKey, setCreateKey] = useState(0);
     const [editingTask, setEditingTask] = useState<LeadTask | null>(null);
-    const [sortKey, setSortKey] = useState('');
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+    const [completingTaskId, setCompletingTaskId] = useState<number | null>(null);
 
-    useEffect(() => {
-        onRegisterAddHandler?.(() => setCreateOpen(true));
-    }, [onRegisterAddHandler]);
-
-    const handleSort = (key: string) => {
-        const direction = sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortKey(key);
-        setSortDirection(direction);
+    const handleCompleteTask = (taskId: number) => {
+        setCompletingTaskId(taskId);
+        router.patch(route('lead.tasks.complete', taskId), {}, {
+            onSuccess: () => setCompletingTaskId(null),
+        });
     };
-
-    const sortedTasks = [...(lead.tasks || [])].sort((a: any, b: any) => {
-        if (!sortKey) return 0;
-        const aVal = a[sortKey] ?? '';
-        const bVal = b[sortKey] ?? '';
-        const cmp = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
-        return sortDirection === 'asc' ? cmp : -cmp;
-    });
 
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'lead.tasks.destroy',
@@ -70,15 +54,10 @@ export default function Index({ lead, onRegisterAddHandler }: TasksProps) {
     };
 
     const columns = [
-        {
-            key: 'name',
-            header: t('Name'),
-            sortable: true,
-        },
+        { key: 'name', header: t('Name') },
         {
             key: 'date',
             header: t('Date'),
-            sortable: true,
             render: (value: string, task: any) => {
                 if (!value) return '-';
                 const taskDate = new Date(value);
@@ -122,6 +101,16 @@ export default function Index({ lead, onRegisterAddHandler }: TasksProps) {
             render: (_: any, task: LeadTask) => (
                 <div className="flex gap-1">
                     <TooltipProvider>
+                        {auth?.user?.permissions?.includes('edit-lead-tasks') && task.status !== 'Complete' && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="sm" onClick={() => handleCompleteTask(task.id)} disabled={completingTaskId === task.id} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                        <Check className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>{t('Complete')}</p></TooltipContent>
+                            </Tooltip>
+                        )}
                         {auth?.user?.permissions?.includes('edit-lead-tasks') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
@@ -148,56 +137,70 @@ export default function Index({ lead, onRegisterAddHandler }: TasksProps) {
         }] : []),
     ];
 
+    const handleFormSuccess = () => {
+        setEditingTask(null);
+    };
+
+    const canCreate = auth?.user?.permissions?.includes('create-lead-tasks');
+    const canEdit = auth?.user?.permissions?.includes('edit-lead-tasks');
+    const showSideForm = canCreate || (canEdit && editingTask);
+
     return (
         <>
-            <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-medium">{t('Tasks')}</h3>
-                <TooltipProvider>
-                    {auth?.user?.permissions?.includes('create-lead-tasks') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => setCreateOpen(true)}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>{t('Create')}</p></TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
-            </div>
-            <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] w-full">
-                <div className="min-w-[600px]">
-                    <DataTable
-                        data={sortedTasks}
-                        columns={columns}
-                        onSort={handleSort}
-                        sortKey={sortKey}
-                        sortDirection={sortDirection}
-                        className="rounded-none"
-                        emptyState={
-                            <NoRecordsFound
-                                icon={CheckSquare}
-                                title={t('No Tasks found')}
-                                description={t('Get started by creating your first Task.')}
-                                createPermission="create-lead-tasks"
-                                onCreateClick={() => setCreateOpen(true)}
-                                createButtonText={t('Create Task')}
-                                className="h-auto"
-                            />
-                        }
-                    />
+            <div className="flex flex-col 2xl:flex-row gap-4 2xl:gap-6 h-full">
+                {/* Tasks List */}
+                <div className="flex-1 flex flex-col min-w-0">
+                    <div className="mb-6">
+                        <h3 className="text-lg font-medium text-gray-900">{t('Tasks')}</h3>
+                    </div>
+                    <Card className="shadow-sm flex-1 flex flex-col">
+                        <CardContent className="p-0 flex-1 flex flex-col">
+                            <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] w-full">
+                                <div className="overflow-x-auto w-full">
+                                    <div className="min-w-[600px]">
+                                        <DataTable
+                                            data={lead.tasks || []}
+                                            columns={columns}
+                                            className="rounded-none"
+                                            emptyState={
+                                                <NoRecordsFound
+                                                    icon={CheckSquare}
+                                                    title={t('No Tasks found')}
+                                                    description={t('Get started by creating your first Task.')}
+                                                    createPermission="create-lead-tasks"
+                                                    onCreateClick={() => {}}
+                                                    createButtonText={t('Create Task')}
+                                                    className="h-auto"
+                                                />
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
-            </div>
 
-            <Dialog open={createOpen} onOpenChange={(open) => { if (!open) setCreateKey(k => k + 1); setCreateOpen(open); }}>
-                <Create key={createKey} leadId={lead.id} onSuccess={() => setCreateOpen(false)} />
-            </Dialog>
-
-            <Dialog open={!!editingTask} onOpenChange={(open) => { if (!open) setEditingTask(null); }}>
-                {editingTask && (
-                    <EditTask task={editingTask} onSuccess={() => setEditingTask(null)} />
+                {/* Side Form - Always Visible */}
+                {showSideForm && (
+                    <div className="w-full 2xl:w-96 flex flex-col 2xl:pt-12">
+                        <Card className="shadow-sm flex-1 flex flex-col">
+                            <CardContent className="p-4 sm:p-6 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 flex flex-col">
+                                <h3 className="text-lg font-semibold text-gray-900 mb-6">
+                                    {editingTask ? t('Edit Task') : t('Create Task')}
+                                </h3>
+                                <TaskForm
+                                    key={editingTask ? `edit-${editingTask.id}` : 'create'}
+                                    leadId={lead.id}
+                                    editingTask={editingTask}
+                                    onSuccess={handleFormSuccess}
+                                    onCancelEdit={() => setEditingTask(null)}
+                                />
+                            </CardContent>
+                        </Card>
+                    </div>
                 )}
-            </Dialog>
+            </div>
 
             <ConfirmationDialog
                 open={deleteState.isOpen}

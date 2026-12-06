@@ -17,7 +17,7 @@ export interface CreateAwardFormData {
     award_type_id: any;
     award_date: any;
     description: any;
-    certificate: any;
+    certificate_file: File | null;
 }
 
 export interface EditAwardFormData {
@@ -25,11 +25,13 @@ export interface EditAwardFormData {
     award_type_id: any;
     award_date: any;
     description: any;
-    certificate: any;
+    certificate_file: File | null;
 }
 
 export interface AwardFilters {
     name: string;
+    employee_id: string;
+    award_type_id: string;
 }
 
 export type PaginatedAwards = PaginatedData<Award>;

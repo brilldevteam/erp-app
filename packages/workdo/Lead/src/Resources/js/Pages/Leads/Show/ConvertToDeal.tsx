@@ -29,11 +29,17 @@ interface ConvertToDealProps {
         is_active: boolean;
     };
     buttonClassName?: string;
+    // Controlled mode: opened from outside (e.g. a dropdown item), so no trigger button is rendered
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }
 
-export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertToDealProps) {
+export default function ConvertToDeal({ lead, deal, buttonClassName, open: controlledOpen, onOpenChange }: ConvertToDealProps) {
     const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
+    const [innerOpen, setInnerOpen] = useState(false);
+    const isControlled = controlledOpen !== undefined;
+    const open = isControlled ? controlledOpen : innerOpen;
+    const setOpen = isControlled ? (value: boolean) => onOpenChange?.(value) : setInnerOpen;
     const [clients, setClients] = useState<Client[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -45,7 +51,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
         client_name: lead.name,
         client_email: lead.email,
         client_password: '',
-        is_transfer: ['products', 'sources', 'files', 'discussion', 'notes', 'calls', 'emails']
+        is_transfer: ['products', 'sources', 'files', 'discussion', 'notes', 'calls', 'emails', 'tasks', 'users']
     });
 
     useEffect(() => {
@@ -70,6 +76,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
                 setOpen(false);
                 setErrors({});
                 setProcessing(false);
+                router.visit(route('lead.deals.index'));
             },
             onError: (errors) => {
                 setErrors(errors);
@@ -87,7 +94,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
         }));
     };
 
-    if (deal) {
+    if (deal && !isControlled) {
         return (
             <TooltipProvider>
                 <Tooltip delayDuration={0}>
@@ -108,7 +115,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <TooltipProvider>
+            {!isControlled && <TooltipProvider>
                 <Tooltip delayDuration={0}>
                     <TooltipTrigger asChild>
                         <DialogTrigger asChild>
@@ -121,13 +128,13 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
                         <span className="font-normal">{t('Convert to Deal')}</span>
                     </TooltipContent>
                 </Tooltip>
-            </TooltipProvider>
-            <DialogContent className="max-w-2xl">
+            </TooltipProvider>}
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t('Convert Lead to Deal')}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <Label htmlFor="name">{t('Deal Name')}</Label>
                             <Input
@@ -151,19 +158,21 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
 
                     <div className="space-y-3">
                         <Label>{t('Client Type')}</Label>
-                        <RadioGroup value={formData.client_check} onValueChange={(value) => setFormData(prev => ({ ...prev, client_check: value }))}>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="new" id="new_client" />
-                                <Label htmlFor="new_client">{t('New Client')}</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="exist" id="existing_client" />
-                                <Label htmlFor="existing_client">{t('Existing Client')}</Label>
-                            </div>
-                        </RadioGroup>
+                        <div className="flex items-center gap-2">
+                            <RadioGroup value={formData.client_check} onValueChange={(value) => setFormData(prev => ({ ...prev, client_check: value }))}>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="new" id="new_client" />
+                                    <Label htmlFor="new_client">{t('New Client')}</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="exist" id="existing_client" />
+                                    <Label htmlFor="existing_client">{t('Existing Client')}</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {formData.client_check === 'exist' ? (
                             <div>
                                 <Label htmlFor="clients">{t('Client')}</Label>
@@ -223,7 +232,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
 
                     <div>
                         <Label className="font-bold text-dark">{t('Copy To')}</Label>
-                        <div className="grid grid-cols-4 gap-2 mt-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 mt-2">
                             {[
                                 { key: 'products', label: 'Products' },
                                 { key: 'sources', label: 'Sources' },
@@ -231,9 +240,11 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
                                 { key: 'discussion', label: 'Discussion' },
                                 { key: 'notes', label: 'Notes' },
                                 { key: 'calls', label: 'Calls' },
-                                { key: 'emails', label: 'Emails' }
+                                { key: 'emails', label: 'Emails' },
+                                { key: 'tasks', label: 'Tasks' },
+                                { key: 'users', label: 'Users' }
                             ].map(item => (
-                                <div key={item.key} className="flex items-center space-x-2">
+                                <div key={item.key} className="flex items-center gap-2">
                                     <Checkbox
                                         id={`is_transfer_${item.key}`}
                                         checked={formData.is_transfer.includes(item.key)}
@@ -245,7 +256,7 @@ export default function ConvertToDeal({ lead, deal, buttonClassName }: ConvertTo
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-4">
+                    <div className="flex flex-wrap justify-end gap-2 pt-4">
                         <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                             {t('Cancel')}
                         </Button>

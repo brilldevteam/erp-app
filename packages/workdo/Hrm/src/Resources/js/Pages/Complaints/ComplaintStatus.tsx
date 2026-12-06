@@ -15,6 +15,7 @@ interface ComplaintStatusProps {
 export default function ComplaintStatus({ complaint, onSuccess }: ComplaintStatusProps) {
     const { t } = useTranslation();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const isResolved = complaint.status?.toLowerCase() === 'resolved';
 
     const { data, setData, put, errors, processing } = useForm({
         status: complaint.status || 'pending'
@@ -42,6 +43,24 @@ export default function ComplaintStatus({ complaint, onSuccess }: ComplaintStatu
             }
         });
     };
+
+    if (isResolved) {
+        return (
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('Update Complaint Status')}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                    <p className="text-sm text-gray-600">{t('This complaint is resolved and cannot be modified.')}</p>
+                    <div className="flex justify-end gap-3 pt-4">
+                        <Button type="button" onClick={onSuccess}>
+                            {t('Close')}
+                        </Button>
+                    </div>
+                </div>
+            </DialogContent>
+        );
+    }
 
     return (
         <DialogContent className="sm:max-w-md">

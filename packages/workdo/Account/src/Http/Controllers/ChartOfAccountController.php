@@ -60,7 +60,6 @@ class ChartOfAccountController extends Controller
         if(Auth::user()->can('create-chart-of-accounts')){
             $validated = $request->validated();
             $validated['is_active'] = $request->boolean('is_active', true);
-            $validated['is_active'] = $request->boolean('is_active', false);
 
             $chartofaccount = new ChartOfAccount();
             $chartofaccount->account_code = $validated['account_code'];
@@ -100,7 +99,6 @@ class ChartOfAccountController extends Controller
         if(Auth::user()->can('edit-chart-of-accounts')){
             $validated = $request->validated();
             $validated['is_active'] = $request->boolean('is_active', true);
-            $validated['is_active'] = $request->boolean('is_active', false);
 
             // Don't update account_code if it's a system account
             if ($chartofaccount->is_system_account != 1) {

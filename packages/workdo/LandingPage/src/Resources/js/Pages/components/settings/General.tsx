@@ -24,7 +24,7 @@ export default function General({ data, updateSectionData }: GeneralProps) {
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Company Information')}</CardTitle>
-                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Basic company details for your landing page')}</p>
+                            <p className="text-sm text-muted-foreground">{t('Basic company details for your landing page')}</p>
                         </div>
                     </div>
                 </CardHeader>

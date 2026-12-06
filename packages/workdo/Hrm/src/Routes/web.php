@@ -10,6 +10,7 @@ use Workdo\Hrm\Http\Controllers\LoanController;
 use Workdo\Hrm\Http\Controllers\AttendanceController;
 use Workdo\Hrm\Http\Controllers\AttendanceClockController;
 use Workdo\Hrm\Http\Controllers\ShiftController;
+use Workdo\Hrm\Http\Controllers\CompanyPolicyController;
 use Workdo\Hrm\Http\Controllers\LeaveApplicationController;
 use Workdo\Hrm\Http\Controllers\LeaveTypeController;
 use Workdo\Hrm\Http\Controllers\EventController;
@@ -46,7 +47,7 @@ use Workdo\Hrm\Http\Controllers\SetSalaryController;
 use Workdo\Hrm\Http\Controllers\WorkingDaysController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(function () {
-    Route::get('/hrm', [DashboardController::class, 'index'])->name('hrm.index');
+    Route::get('/hrm/dashboard', [DashboardController::class, 'index'])->name('hrm.index');
 
 
     Route::prefix('hrm/branches')->name('hrm.branches.')->group(function () {
@@ -85,6 +86,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
         Route::put('/{employee}', [EmployeeController::class, 'update'])->name('update');
         Route::delete('/{employee}', [EmployeeController::class, 'destroy'])->name('destroy');
         Route::get('/{employee}', [EmployeeController::class, 'show'])->name('show');
+        Route::get('/{id}/get-employee-details', [EmployeeController::class, 'getEmployeeDetails'])->name('get-employee-details');
     });
 
     // Delete employee document
@@ -155,6 +157,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
         Route::post('/', [ComplaintController::class, 'store'])->name('store');
         Route::put('/{complaint}', [ComplaintController::class, 'update'])->name('update');
         Route::put('/{complaint}/status', [ComplaintController::class, 'updateStatus'])->name('update-status');
+        Route::post('/{complaint}/recomplaint', [ComplaintController::class, 'recomplaint'])->name('recomplaint');
         Route::delete('/{complaint}', [ComplaintController::class, 'destroy'])->name('destroy');
     });
 
@@ -175,8 +178,6 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
         Route::delete('/{employeetransfer}', [EmployeeTransferController::class, 'destroy'])->name('destroy');
     });
 
-
-
     Route::prefix('hrm/holiday-types')->name('hrm.holiday-types.')->group(function () {
         Route::get('/', [HolidayTypeController::class, 'index'])->name('index');
         Route::post('/', [HolidayTypeController::class, 'store'])->name('store');
@@ -185,7 +186,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
     });
 
     Route::prefix('hrm/holidays')->name('hrm.holidays.')->group(function () {
-        Route::get('/', [HolidayController::class, 'index'])->name('index');
+        Route::get('/list-view', [HolidayController::class, 'index'])->name('index');
+        Route::get('/', [HolidayController::class, 'calendar'])->name('calendar');
         Route::post('/', [HolidayController::class, 'store'])->name('store');
         Route::put('/{holiday}', [HolidayController::class, 'update'])->name('update');
         Route::delete('/{holiday}', [HolidayController::class, 'destroy'])->name('destroy');
@@ -200,6 +202,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
 
     Route::prefix('hrm/documents')->name('hrm.documents.')->group(function () {
         Route::get('/', [HrmDocumentController::class, 'index'])->name('index');
+        Route::get('/folder/{documentCategory}', [HrmDocumentController::class, 'folderBrowser'])->name('folder-browser');
         Route::post('/', [HrmDocumentController::class, 'store'])->name('store');
         Route::put('/{hrmDocument}', [HrmDocumentController::class, 'update'])->name('update');
         Route::put('/{hrmDocument}/status', [HrmDocumentController::class, 'updateStatus'])->name('update-status');
@@ -237,8 +240,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
     });
 
     Route::prefix('hrm/events')->name('hrm.events.')->group(function () {
-        Route::get('/', [EventController::class, 'index'])->name('index');
-        Route::get('/event-calendar', [EventController::class, 'calendar'])->name('calendar');
+        Route::get('/list-view', [EventController::class, 'index'])->name('index');
+        Route::get('/', [EventController::class, 'calendar'])->name('calendar');
         Route::post('/', [EventController::class, 'store'])->name('store');
         Route::put('/{event}', [EventController::class, 'update'])->name('update');
         Route::put('/{event}/status-update', [EventController::class, 'statusUpdate'])->name('status-update');
@@ -255,7 +258,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
     });
 
     Route::prefix('hrm/leave-applications')->name('hrm.leave-applications.')->group(function () {
-        Route::get('/', [LeaveApplicationController::class, 'index'])->name('index');
+        Route::get('/list-view', [LeaveApplicationController::class, 'index'])->name('index');
+        Route::get('/', [LeaveApplicationController::class, 'calendar'])->name('calendar');
         Route::post('/', [LeaveApplicationController::class, 'store'])->name('store');
         Route::put('/{leaveapplication}', [LeaveApplicationController::class, 'update'])->name('update');
         Route::put('/{leaveapplication}/status', [LeaveApplicationController::class, 'updateStatus'])->name('updateStatus');
@@ -266,9 +270,17 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Hrm'])->group(fun
         Route::get('/', [LeaveBalanceController::class, 'index'])->name('index');
     });
 
+    Route::prefix('hrm/company-policies')->name('hrm.company-policies.')->group(function () {
+        Route::get('/', [CompanyPolicyController::class, 'index'])->name('index');
+        Route::post('/', [CompanyPolicyController::class, 'store'])->name('store');
+        Route::put('/{companyPolicy}', [CompanyPolicyController::class, 'update'])->name('update');
+        Route::delete('/{companyPolicy}', [CompanyPolicyController::class, 'destroy'])->name('destroy');
+    });
+
     // Dependent dropdown routes
     Route::get('hrm/users/{employee}/leave_types', [LeaveApplicationController::class, 'getLeaveTypesByEmployee'])->name('hrm.users.leave_types');
     Route::get('hrm/leave-balance/{employee}/{leaveType}', [LeaveApplicationController::class, 'getLeaveBalance'])->name('hrm.leave-balance');
+    Route::get('hrm/employee-shift/{employee}', [LeaveApplicationController::class, 'getEmployeeShift'])->name('hrm.employee-shift');
 
     Route::prefix('hrm/shifts')->name('hrm.shifts.')->group(function () {
         Route::get('/', [ShiftController::class, 'index'])->name('index');

@@ -17,6 +17,7 @@ export interface Shift {
     created_by?: string;
     creator?: User;
     created_at: string;
+    employees_count: number;
 }
 
 export interface CreateShiftFormData {

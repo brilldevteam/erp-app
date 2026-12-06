@@ -1,5 +1,6 @@
 import type { EmployeeAddressData } from './EmployeeAddressFields';
 import { PaginatedData, ModalState, AuthContext } from '@/types/common';
+import { NewUserFormData } from '@/components/new-user-fields';
 
 export interface Branch {
     id: number;
@@ -27,7 +28,7 @@ export interface Employee extends EmployeeAddressData {
     date_of_birth?: string;
     gender: string;
     shift_id?: number;
-    shift?: { id: number; shift_name: string; };
+    shift_name?: string;
     date_of_joining: string;
     employment_type: string;
     address_line_1?: string;
@@ -60,7 +61,8 @@ export interface Employee extends EmployeeAddressData {
     created_at: string;
 }
 
-export interface EmployeeFormData extends EmployeeAddressData {
+// Edit form, name / email / mobile_no are the linked user's fields
+export interface EmployeeFormData extends EmployeeAddressData, NewUserFormData {
     employee_id?: string;
     date_of_birth?: string;
     gender?: string;
@@ -93,7 +95,8 @@ export interface EmployeeFormData extends EmployeeAddressData {
     documents?: any[];
 }
 
-export interface CreateEmployeeFormData extends EmployeeAddressData {
+// Includes the "New Employee" option fields
+export interface CreateEmployeeFormData extends EmployeeAddressData, NewUserFormData {
     employee_id: string;
     date_of_birth: string;
     gender: string;

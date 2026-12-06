@@ -79,7 +79,7 @@ class ReportController extends Controller
         if (empty($data)) {
             $data = [
                 ['name' => 'Monday', 'value' => 0],
-                ['name' => 'Tuesday', 'value' => 1],
+                ['name' => 'Tuesday', 'value' => 0],
                 ['name' => 'Wednesday', 'value' => 0],
                 ['name' => 'Thursday', 'value' => 0],
                 ['name' => 'Friday', 'value' => 0],
@@ -270,7 +270,7 @@ class ReportController extends Controller
         if (empty($data)) {
             $data = [
                 ['name' => 'Monday', 'value' => 0],
-                ['name' => 'Tuesday', 'value' => 1],
+                ['name' => 'Tuesday', 'value' => 0],
                 ['name' => 'Wednesday', 'value' => 0],
                 ['name' => 'Thursday', 'value' => 0],
                 ['name' => 'Friday', 'value' => 0],

@@ -8,23 +8,24 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
+import { getImagePath } from '@/utils/helpers';
 import { useFormFields } from '@/hooks/useFormFields';
 import { EditWarningProps, EditWarningFormData } from './types';
 import { usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useState } from 'react';
 
 export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
     const { users, allUsers, warningtypes } = usePage<any>().props;
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<EditWarningFormData>({
+    const { data, setData, post, processing, errors } = useForm<EditWarningFormData>({
+        _method: 'PUT',
         subject: warning.subject ?? '',
         severity: warning.severity ?? 'Minor',
         warning_date: warning.warning_date || '',
         description: warning.description ?? '',
-        document: warning.document || '',
+        document_file: null,
         employee_id: warning.employee_id?.toString() || '',
-        warning_by: (warning.warning_by?.id || warning.warning_by)?.toString() || '',
         warning_type_id: warning.warning_type_id?.toString() || '',
     });
 
@@ -32,19 +33,12 @@ export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
     const subjectAI = useFormFields('aiField', data, setData, errors, 'edit', 'subject', 'Subject', 'hrm', 'warning');
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'edit', 'description', 'Description', 'hrm', 'warning');
 
-    const filteredWarningBies = allUsers?.filter((user: any) => 
-        user.id.toString() !== data.employee_id || user.id.toString() === data.warning_by
-    ) || [];
 
-    useEffect(() => {
-        if (data.employee_id && data.warning_by === data.employee_id && data.warning_by !== (warning.warning_by?.id || warning.warning_by)?.toString()) {
-            setData('warning_by', '');
-        }
-    }, [data.employee_id]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('hrm.warnings.update', warning.id), {
+        post(route('hrm.warnings.update', warning.id), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -75,37 +69,13 @@ export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
                 </div>
                 
                 <div>
-                    <Label htmlFor="warning_by" required>{t('Warning By')}</Label>
-                    <Select 
-                        value={data.warning_by?.toString() || ''} 
-                        onValueChange={(value) => setData('warning_by', value)}
-                        disabled={!data.employee_id}
-                        required
-                    >
-                        <SelectTrigger>
-                            <SelectValue placeholder={data.employee_id ? t('Select Warningby') : t('Select Employee first')} />
-                        </SelectTrigger>
-                        <SelectContent searchable={true}>
-                            {filteredWarningBies.map((item: any) => (
-                                <SelectItem key={item.id} value={item.id.toString()}>
-                                    {item.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.warning_by} />
-                </div>
-                
-                <div>
                     <Label htmlFor="warning_type_id" required>{t('Warning Type')}</Label>
                     <Select 
                         value={data.warning_type_id?.toString() || ''} 
                         onValueChange={(value) => setData('warning_type_id', value)}
-                        disabled={!data.warning_by}
-                        required
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder={data.warning_by ? t('Select Warningtype') : t('Select Warningby first')} />
+                            <SelectValue placeholder={t('Select Warning type')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
                             {warningtypes?.map((item: any) => (
@@ -121,7 +91,7 @@ export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="subject" required>{t('Subject')}</Label>
+                            <Label htmlFor="subject">{t('Subject')}</Label>
                             <Input
                                 id="subject"
                                 type="text"
@@ -158,7 +128,6 @@ export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
                         value={data.warning_date}
                         onChange={(date) => setData('warning_date', date)}
                         placeholder={t('Select Warning Date')}
-                        required
                     />
                     <InputError message={errors.warning_date} />
                 </div>
@@ -182,15 +151,48 @@ export default function EditWarning({ warning, onSuccess }: EditWarningProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {warning.document && !previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('Current file')}:</p>
+                            {warning.document.match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                                <img src={getImagePath(warning.document)} alt="Current document" className="max-w-xs max-h-20 object-contain border rounded" />
+                            ) : (
+                                <a href={getImagePath(warning.document)} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('View Current File')}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    {previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('New file preview')}:</p>
+                            {data.document_file?.type?.startsWith('image/') ? (
+                                <img src={previewFile} alt="Preview" className="max-w-xs max-h-32 object-contain border rounded" />
+                            ) : (
+                                <a href={previewFile} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('Preview File')}: {data.document_file?.name}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

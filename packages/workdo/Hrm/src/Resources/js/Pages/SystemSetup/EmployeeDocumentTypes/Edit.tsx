@@ -30,7 +30,7 @@ export default function Edit({ employeedocumenttype, onSuccess }: EditEmployeeDo
     return (
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>{t('Document Type')}</DialogTitle>
+                <DialogTitle>{t('Edit Document Type')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
                 <div>
@@ -58,7 +58,7 @@ export default function Edit({ employeedocumenttype, onSuccess }: EditEmployeeDo
                     <InputError message={errors.description} />
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_required"
                         checked={data.is_required || false}

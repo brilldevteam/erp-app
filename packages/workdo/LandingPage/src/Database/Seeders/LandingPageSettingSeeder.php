@@ -48,14 +48,18 @@ class LandingPageSettingSeeder extends Seeder
         return [
             'hero' => [
                 'variant' => 'hero1',
-                'title' => 'Transform Your Business with wazely.io',
+                'title' => 'Transform Your Business with *wazely.io*',
                 'subtitle' => 'The complete all-in-one business management solution that combines Project Management, Accounting, HRM, CRM, POS, and Product Management into a single powerful platform. Streamline operations, boost productivity, and grow your business with our integrated suite of tools.',
                 'primary_button_text' => 'Start Free Trial',
                 'primary_button_link' => route('register'),
                 'secondary_button_text' => 'Login',
                 'secondary_button_link' => route('login'),
-                'highlight_text' => 'wazely.io',
                 'image' => '/images/hero.png',
+                // tilted windows either side of the hero image; empty ones show a Gallery screenshot
+                'left_image' => '',
+                'right_image' => '',
+                // optional YouTube link; with it the image becomes the video cover with a play button
+                'video_url' => ''
             ],
             'header' => [
                 'variant' => 'header1',
@@ -65,6 +69,29 @@ class LandingPageSettingSeeder extends Seeder
                 'enable_pricing_link' => true,
                 'navigation_items' => [
                     ['text' => 'Home', 'href' => route('landing.page')]
+                ]
+            ],
+            // "Trusted by" strip under the hero; a logo without an image is shown as its name
+            'client_logos' => [
+                'title' => 'Trusted by 10,000+ businesses worldwide',
+                'logos' => [
+                    ['name' => 'Acme Corp', 'image' => ''],
+                    ['name' => 'Globex', 'image' => ''],
+                    ['name' => 'Initech', 'image' => ''],
+                    ['name' => 'Umbrella', 'image' => ''],
+                    ['name' => 'Stark Industries', 'image' => ''],
+                    ['name' => 'Wayne Enterprises', 'image' => '']
+                ]
+            ],
+            // customer reviews; a review without a photo shows the first letter of the name
+            'testimonials' => [
+                'variant' => 'testimonials1',
+                'title' => 'Loved by teams everywhere',
+                'subtitle' => 'See how businesses of every size run their work with wazely.io.',
+                'testimonials' => [
+                    ['name' => 'Sarah Johnson', 'role' => 'Operations Manager, Brightline', 'quote' => 'We replaced four separate tools with wazely.io. Projects, invoices and HR now live in one place and the team actually enjoys using it.', 'image' => '', 'rating' => 5],
+                    ['name' => 'Michael Chen', 'role' => 'Founder, Northwind Studio', 'quote' => 'Setup took an afternoon. The accounting and CRM modules talk to each other, so our month-end reporting went from days to minutes.', 'image' => '', 'rating' => 5],
+                    ['name' => 'Priya Patel', 'role' => 'HR Lead, Cedar Retail', 'quote' => 'Leave requests, payroll and attendance in a single dashboard. Our staff finds it simple and support has been quick every time we asked.', 'image' => '', 'rating' => 4]
                 ]
             ],
             'stats' => [
@@ -178,6 +205,12 @@ class LandingPageSettingSeeder extends Seeder
                 'show_monthly_yearly_toggle' => true,
                 'empty_message' => 'No plans available. Check back later for new pricing plans.'
             ],
+            // shown above the navigation on every landing page once the 'announcement' visibility below is switched on
+            'announcement' => [
+                'text' => 'Version 2.0 is here — new modules, one workspace.',
+                'cta_text' => 'See plans',
+                'cta_link' => route('pricing.page')
+            ],
             'footer' => [
                 'variant' => 'footer1',
                 'description' => 'The complete business management solution for modern enterprisesThe complete business management solution for modern enterprises.',
@@ -187,6 +220,13 @@ class LandingPageSettingSeeder extends Seeder
                 'newsletter_description' => 'We build modern web tools to help you jump-start your daily business work.',
                 'newsletter_button_text' => 'Subscribe',
                 'copyright_text' => '',
+                'social_links' => [
+                    ['platform' => 'facebook', 'url' => 'https://www.facebook.com/'],
+                    ['platform' => 'x', 'url' => 'https://x.com/'],
+                    ['platform' => 'instagram', 'url' => 'https://www.instagram.com/'],
+                    ['platform' => 'linkedin', 'url' => 'https://www.linkedin.com/'],
+                    ['platform' => 'youtube', 'url' => 'https://www.youtube.com/']
+                ],
                 'navigation_sections' => [
                     [
                         'title' => 'Product',
@@ -211,13 +251,14 @@ class LandingPageSettingSeeder extends Seeder
 
     private function getDefaultFeatures(): array
     {
+        // <br> separates the points: the first part is the main line, every later part a bullet on the card
         return [
-            ['title' => 'Project Management', 'description' => 'Organize and track projects efficiently. Manage tasks, milestones, and deadlines with team collaboration. Track progress with Gantt charts and Kanban boards.', 'icon' => 'FolderOpen'],
-            ['title' => 'Accounting', 'description' => 'Manage finances with ease and accuracy. Handle invoices, bills, and payments. Track income and expenses and generate detailed financial reports.', 'icon' => 'Calculator'],
-            ['title' => 'HRM', 'description' => 'Simplify employee management and payroll. Manage employee records and profiles, attendance and leave management, and payroll processing automation.', 'icon' => 'UserCheck'],
-            ['title' => 'CRM', 'description' => 'Strengthen customer relationships and improve sales. Manage leads and contacts, track sales pipeline, and handle deal and opportunity management.', 'icon' => 'Users'],
-            ['title' => 'POS', 'description' => 'Fast and reliable point-of-sale solution. Process transactions quickly, manage inventory in real-time, and handle multiple payment methods.', 'icon' => 'CreditCard'],
-            ['title' => 'Product & Service', 'description' => 'Manage your products and services catalog efficiently. Organize product categories, manage inventory levels, and implement pricing strategies.', 'icon' => 'Package']
+            ['title' => 'Project Management', 'description' => 'Organize and track projects efficiently.<br>Manage tasks, milestones, and deadlines with team collaboration<br>Track progress with Gantt charts and Kanban boards', 'icon' => 'FolderOpen'],
+            ['title' => 'Accounting', 'description' => 'Manage finances with ease and accuracy.<br>Handle invoices, bills, and payments<br>Track income and expenses and generate detailed financial reports', 'icon' => 'Calculator'],
+            ['title' => 'HRM', 'description' => 'Simplify employee management and payroll.<br>Manage employee records and profiles<br>Attendance and leave management<br>Payroll processing automation', 'icon' => 'UserCheck'],
+            ['title' => 'CRM', 'description' => 'Strengthen customer relationships and improve sales.<br>Manage leads and contacts<br>Track your sales pipeline<br>Handle deals and opportunities', 'icon' => 'Users'],
+            ['title' => 'POS', 'description' => 'Fast and reliable point-of-sale solution.<br>Process transactions quickly<br>Manage inventory in real-time<br>Accept multiple payment methods', 'icon' => 'CreditCard'],
+            ['title' => 'Product & Service', 'description' => 'Manage your products and services catalog efficiently.<br>Organize product categories<br>Manage inventory levels<br>Set pricing strategies', 'icon' => 'Package']
         ];
     }
 
@@ -226,21 +267,25 @@ class LandingPageSettingSeeder extends Seeder
         return [
             'header' => true,
             'hero' => true,
+            'client_logos' => true,
             'stats' => true,
             'features' => true,
             'modules' => true,
             'benefits' => true,
             'gallery' => true,
+            'testimonials' => true,
             'cta' => true,
             'footer' => true,
             'addons' => true,
-            'pricing' => true
+            'pricing' => true,
+            // opt-in banner: off until it is enabled in Landing Page Settings > Announcement
+            'announcement' => false
         ];
     }
 
     private function getDefaultOrder(): array
     {
-        return ['header', 'hero', 'stats', 'features', 'modules', 'benefits', 'gallery', 'cta', 'footer'];
+        return ['header', 'hero', 'client_logos', 'stats', 'features', 'modules', 'benefits', 'gallery', 'testimonials', 'pricing', 'cta', 'footer'];
     }
 
     private function getDefaultColors(): array

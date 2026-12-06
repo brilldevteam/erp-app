@@ -15,12 +15,8 @@ export default function View({ acknowledgment }: ViewProps) {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                        <FileCheck className="h-5 w-5 text-primary" />
-                    </div>
                     <div>
                         <DialogTitle className="text-xl font-semibold">{t('Acknowledgment Details')}</DialogTitle>
-                        <p className="text-sm text-muted-foreground">{acknowledgment.document?.title}</p>
                     </div>
                 </div>
             </DialogHeader>
@@ -37,6 +33,11 @@ export default function View({ acknowledgment }: ViewProps) {
                         <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{acknowledgment.assigned_by?.name || '-'}</p>
                     </div>
                     
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Document')}</label>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{acknowledgment.document?.title}</p>
+                    </div>
+
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Acknowledged At')}</label>
                         <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{acknowledgment.acknowledged_at ? formatDate(acknowledgment.acknowledged_at) : '-'}</p>

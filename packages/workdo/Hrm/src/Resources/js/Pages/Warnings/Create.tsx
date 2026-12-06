@@ -8,24 +8,23 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateWarningProps, CreateWarningFormData } from './types';
 import { usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
 
 export default function Create({ onSuccess }: CreateWarningProps) {
     const { users, allUsers, warningtypes, auth } = usePage<any>().props;
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateWarningFormData>({
         subject: '',
         severity: 'Minor',
         warning_date: '',
         description: '',
-        document: '',
+        document_file: null,
         employee_id: '',
-        warning_by: '',
         warning_type_id: '',
     });
 
@@ -33,17 +32,12 @@ export default function Create({ onSuccess }: CreateWarningProps) {
     const subjectAI = useFormFields('aiField', data, setData, errors, 'create', 'subject', 'Subject', 'hrm', 'warning');
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'hrm', 'warning');
 
-    const filteredWarningBies = allUsers?.filter((user: any) => user.id.toString() !== data.employee_id) || [];
 
-    useEffect(() => {
-        if (data.employee_id && data.warning_by === data.employee_id) {
-            setData('warning_by', '');
-        }
-    }, [data.employee_id]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.warnings.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -71,7 +65,7 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {users?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
@@ -79,37 +73,13 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                 </div>
                 
                 <div>
-                    <Label htmlFor="warning_by" required>{t('Warning By')}</Label>
-                    <Select 
-                        value={data.warning_by?.toString() || ''} 
-                        onValueChange={(value) => setData('warning_by', value)}
-                        disabled={!data.employee_id}
-                        required
-                    >
-                        <SelectTrigger>
-                            <SelectValue placeholder={data.employee_id ? t('Select Warningby') : t('Select Employee first')} />
-                        </SelectTrigger>
-                        <SelectContent searchable={true}>
-                            {filteredWarningBies.map((item: any) => (
-                                <SelectItem key={item.id} value={item.id.toString()}>
-                                    {item.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.warning_by} />
-                </div>
-                
-                <div>
                     <Label htmlFor="warning_type_id" required>{t('Warning Type')}</Label>
                     <Select 
                         value={data.warning_type_id?.toString() || ''} 
                         onValueChange={(value) => setData('warning_type_id', value)}
-                        disabled={!data.warning_by}
-                        required
                     >
                         <SelectTrigger>
-                            <SelectValue placeholder={data.warning_by ? t('Select Warningtype') : t('Select Warningby first')} />
+                            <SelectValue placeholder={t('Select Warning type')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
                             {warningtypes?.map((item: any) => (
@@ -120,7 +90,7 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.warning_type_id} />
-                    {warningtypes?.length === 0 && auth?.user?.permissions?.includes('create-warning-types') && (
+                    {auth?.user?.permissions?.includes('create-warning-types') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create warning type here.')} <button type="button" onClick={() => router.get(route('hrm.warning-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create warning type')}</button>
                         </p>
@@ -130,7 +100,7 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="subject" required>{t('Subject')}</Label>
+                            <Label htmlFor="subject">{t('Subject')}</Label>
                             <Input
                                 id="subject"
                                 type="text"
@@ -191,15 +161,29 @@ export default function Create({ onSuccess }: CreateWarningProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

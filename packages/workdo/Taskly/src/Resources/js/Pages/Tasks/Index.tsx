@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import React from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -8,14 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
-import { Plus, Package, Edit, Trash2, Eye, Kanban, User } from "lucide-react";
+import { Package, Edit, Plus, Trash2, Eye, Kanban, User, ArrowLeft, Calendar, BarChart3 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { FilterButton } from '@/components/ui/filter-button';
-import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Create from './Create';
 import NoRecordsFound from '@/components/no-records-found';
@@ -33,12 +31,13 @@ export default function Index() {
     const { t } = useTranslation();
     const { tasks, project, milestones, teamMembers, taskStages, auth } = usePage<ProjectTasksIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
+    const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'Taskly', submodule: 'Task' });
 
     const [filters, setFilters] = useState<ProjectTaskFilters>({
         title: urlParams.get('title') || '',
         priority: urlParams.get('priority') || '',
-        date_range: urlParams.get('date_range') || '',
-        user_id: urlParams.get('user_id') || ''
+        milestone_id: urlParams.get('milestone_id') || '',
+        stage_id: urlParams.get('stage_id') || ''
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
@@ -125,10 +124,16 @@ export default function Index() {
     };
 
     const handleFilter = () => {
-        const params = {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode};
+        const params = {
+            ...filters,
+            per_page: perPage,
+            sort: sortField,
+            direction: sortDirection,
+            view: viewMode
+        };
         if (project) params.project_id = project.id;
         router.get(route('project.tasks.index'), params, {
-            preserveState: true,
+            preserveState: false,
             replace: true
         });
     };
@@ -146,10 +151,13 @@ export default function Index() {
     };
 
     const clearFilters = () => {
-        setFilters({ title: '', priority: '', date_range: '', user_id: '' });
-        const params = {per_page: perPage, view: viewMode};
+        setFilters({ title: '', priority: '', milestone_id: '', stage_id: '' });
+        const params = { per_page: perPage, view: viewMode };
         if (project) params.project_id = project.id;
-        router.get(route('project.tasks.index'), params);
+        router.get(route('project.tasks.index'), params, {
+            preserveState: false,
+            replace: true
+        });
     };
 
     const openModal = (mode: 'add' | 'edit' | 'view', data: ProjectTask | null = null) => {
@@ -265,22 +273,24 @@ export default function Index() {
                 );
             }
         },
-        {
+        ...(auth.user?.permissions?.some((p: string) => ['view-project-task', 'edit-project-task', 'delete-project-task'].includes(p)) ? [{
             key: 'actions',
             header: t('Actions'),
             render: (_: any, task: ProjectTask) => (
                 <div className="flex gap-1">
                     <TooltipProvider>
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" onClick={() => openModal('view', task)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
-                                    <Eye className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('View')}</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        {auth.user?.permissions?.includes('view-project-task') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('view', task)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                        <Eye className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('View')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
                         {auth.user?.permissions?.includes('edit-project-task') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
@@ -313,7 +323,7 @@ export default function Index() {
                     </TooltipProvider>
                 </div>
             )
-        }
+        }] : [])
     ];
 
     const breadcrumbs = project
@@ -333,6 +343,19 @@ export default function Index() {
             pageTitle={pageTitle}
             pageActions={
                 <div className="flex gap-2">
+                    {project && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.visit(route('project.show', project.id))}
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            {t('Back')}
+                        </Button>
+                    )}
+                    {businessProcessMappingButtons?.map((button, index) => (
+                            <div key={button.id || index}>{button.component}</div>
+                        ))}
                     {googleDriveButtons.map((button) => (
                         <div key={button.id}>{button.component}</div>
                     ))}
@@ -361,7 +384,33 @@ export default function Index() {
                         {project && auth.user?.permissions?.includes('manage-project-task') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button size="sm"
+                                    <Button size="sm" variant="outline" onClick={() => router.get(route('project.tasks.calendar', project.id))}>
+                                        <Calendar className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Calendar View')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+
+                        {project && auth.user?.permissions?.includes('manage-project-task') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" variant="outline" onClick={() => router.get(route('project.gantt', project.id))}>
+                                        <BarChart3 className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Gantt Chart')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    
+                        {project && auth.user?.permissions?.includes('manage-project-task') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" variant="outline"
                                         onClick={() => router.get(route('project.tasks.kanban', project.id))}
                                     >
                                         <Kanban className="h-4 w-4" />
@@ -372,7 +421,6 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-
                     </TooltipProvider>
                 </div>
             }
@@ -380,47 +428,51 @@ export default function Index() {
             <Head title={t('Tasks')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.title}
-                                onChange={(value) => setFilters({...filters, title: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search tasks...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="project.tasks.index"
-                                filters={{...filters, per_page: perPage, ...(project && {project_id: project.id})}}
-                            />
-                            <PerPageSelector
-                                routeName="project.tasks.index"
-                                filters={{...filters, view: viewMode, ...(project && {project_id: project.id})}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.title}
+                                    onChange={(value) => setFilters({...filters, title: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search tasks...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.priority, filters.date_range, filters.user_id].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="project.tasks.index"
+                                    filters={{...filters, per_page: perPage, ...(project && {project_id: project.id})}}
+                                />
+                                <PerPageSelector
+                                    routeName="project.tasks.index"
+                                    filters={{...filters, view: viewMode, ...(project && {project_id: project.id})}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.priority, filters.milestone_id, filters.stage_id].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Priority')}</label>
                                 <Select value={filters.priority} onValueChange={(value) => setFilters({...filters, priority: value})}>
@@ -435,36 +487,38 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Date Range')}</label>
-                                <DatePicker
-                                    value={filters.date_range}
-                                    onChange={(value) => setFilters({...filters, date_range: value})}
-                                    placeholder={t('Select date range')}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
-                                <Select value={filters.user_id} onValueChange={(value) => setFilters({...filters, user_id: value})}>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Milestone')}</label>
+                                <Select value={filters.milestone_id} onValueChange={(value) => setFilters({...filters, milestone_id: value})}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by user')} />
+                                        <SelectValue placeholder={t('Filter by milestone')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {(() => {
-                                            const usersWithTasks = teamMembers.filter(user =>
-                                                tasks.data.some(task =>
-                                                    task.assignedUsers?.some(assignedUser => assignedUser.id === user.id)
-                                                )
-                                            );
-                                            return usersWithTasks.map((user) => (
-                                                <SelectItem key={user.id} value={user.id.toString()}>{user.name}</SelectItem>
-                                            ));
-                                        })()}
+                                        {milestones.map((milestone) => (
+                                            <SelectItem key={milestone.id} value={milestone.id.toString()}>
+                                                {milestone.title}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Stage')}</label>
+                                <Select value={filters.stage_id} onValueChange={(value) => setFilters({...filters, stage_id: value})}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t('Filter by stage')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {taskStages.map((stage) => (
+                                            <SelectItem key={stage.id} value={stage.id.toString()}>
+                                                {stage.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -486,7 +540,7 @@ export default function Index() {
                                             icon={Package}
                                             title={t('No tasks found')}
                                             description={t('Get started by creating your first task.')}
-                                            hasFilters={!!(filters.title || filters.priority)}
+                                            hasFilters={!!(filters.title || filters.priority || filters.milestone_id || filters.stage_id)}
                                             onClearFilters={clearFilters}
                                             createPermission="create-project-task"
                                             onCreateClick={() => auth.user?.permissions?.includes('create-project-task') && openModal('add')}
@@ -586,7 +640,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('view-project-task') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('view', task)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('view', task)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700">
                                                                             <Eye className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -598,7 +652,7 @@ export default function Index() {
                                                             {auth.user?.permissions?.includes('edit-project-task') && (
                                                                 <Tooltip delayDuration={300}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', task)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300">
+                                                                        <Button variant="ghost" size="sm" onClick={() => openModal('edit', task)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700">
                                                                             <Edit className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -614,7 +668,7 @@ export default function Index() {
                                                                             variant="ghost"
                                                                             size="sm"
                                                                             onClick={() => openDeleteDialog(task.id)}
-                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300"
+                                                                            className="h-8 w-8 p-0 text-red-600 dark:text-red-300 hover:text-destructive"
                                                                         >
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
@@ -636,7 +690,7 @@ export default function Index() {
                                     icon={Package}
                                     title={t('No tasks found')}
                                     description={t('Get started by creating your first task.')}
-                                    hasFilters={!!(filters.title || filters.priority)}
+                                    hasFilters={!!(filters.title || filters.priority || filters.milestone_id || filters.stage_id)}
                                     onClearFilters={clearFilters}
                                     createPermission="create-project-task"
                                     onCreateClick={() => auth.user?.permissions?.includes('create-project-task') && openModal('add')}
@@ -647,7 +701,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5 overflow-x-auto">
                     <Pagination
                         data={tasks}
                         routeName="project.tasks.index"
@@ -681,6 +735,10 @@ export default function Index() {
                 {modalState.mode === 'view' && modalState.data && (
                     <ViewTask
                         task={{ id: modalState.data.id }}
+                        project={project}
+                        milestones={milestones}
+                        teamMembers={teamMembers}
+                        taskStages={taskStages}
                         onClose={closeModal}
                     />
                 )}

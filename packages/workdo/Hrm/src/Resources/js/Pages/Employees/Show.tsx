@@ -121,7 +121,7 @@ export default function Show() {
                             <div className="flex gap-3"><Building2 className="h-4 w-4 text-muted-foreground" /><span>{employee.branch?.branch_name || t('No branch')}</span></div>
                             <div className="flex gap-3"><Users className="h-4 w-4 text-muted-foreground" /><span>{employee.department?.department_name || t('No department')}</span></div>
                             <div className="flex gap-3"><Briefcase className="h-4 w-4 text-muted-foreground" /><span>{employee.designation?.designation_name || t('No designation')}</span></div>
-                            <div className="flex gap-3"><Clock3 className="h-4 w-4 text-muted-foreground" /><span>{employee.shift?.shift_name || t('No shift assigned')}</span></div>
+                            <div className="flex gap-3"><Clock3 className="h-4 w-4 text-muted-foreground" /><span>{employee.shift_name || t('No shift assigned')}</span></div>
                             <div className="flex justify-between border-t pt-4"><span className="text-muted-foreground">{t('Employment type')}</span><strong>{type ? t(type) : t('Not set')}</strong></div>
                         </CardContent></Card>
                     </section>
@@ -145,7 +145,7 @@ export default function Show() {
                 {tab === 'employment' && <Card><CardHeader><CardTitle>{t('Employment')}</CardTitle><p className="text-sm text-muted-foreground">{t('Role, placement and working pattern')}</p></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     <Detail label={t('Employee ID')} value={employee.employee_id} /><Detail label={t('Employment type')} value={type ? t(type) : null} /><Detail label={t('Date of joining')} value={employee.date_of_joining ? formatDate(employee.date_of_joining) : null} />
                     <Detail label={t('Branch')} value={employee.branch?.branch_name} /><Detail label={t('Department')} value={employee.department?.department_name} /><Detail label={t('Designation')} value={employee.designation?.designation_name} />
-                    <Detail label={t('Shift')} value={employee.shift?.shift_name} /><Detail label={t('Date of birth')} value={employee.date_of_birth ? formatDate(employee.date_of_birth) : null} /><Detail label={t('Gender')} value={gender ? t(gender) : null} />
+                    <Detail label={t('Shift')} value={employee.shift_name} /><Detail label={t('Date of birth')} value={employee.date_of_birth ? formatDate(employee.date_of_birth) : null} /><Detail label={t('Gender')} value={gender ? t(gender) : null} />
                     {customFields.map((field: any, index: number) => <Detail key={index} label={field.label} value={field.component} />)}
                 </CardContent></Card>}
 

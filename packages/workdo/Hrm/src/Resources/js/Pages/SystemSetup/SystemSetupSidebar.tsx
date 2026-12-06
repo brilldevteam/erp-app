@@ -152,7 +152,7 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
     return (
         <div className="sticky top-4">
             <ScrollArea className="h-[calc(100vh-8rem)]">
-                <div className="pr-4 space-y-1">
+                <div className="pe-4 space-y-1">
                     {filteredItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = activeItem === item.key || currentRoute === item.route;
@@ -161,7 +161,7 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
                             <Button
                                 key={item.key}
                                 variant="ghost"
-                                className={cn('w-full justify-start', {
+                                className={cn('w-full justify-start min-w-0', {
                                     'bg-muted font-medium': isActive,
                                 })}
                                 onClick={() => {
@@ -169,8 +169,8 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
                                     onSectionChange?.(item.key);
                                 }}
                             >
-                                <Icon className="h-4 w-4 mr-2" />
-                                {item.label}
+                                <Icon className="h-4 w-4 me-2 flex-shrink-0" />
+                                <span className="truncate">{item.label}</span>
                             </Button>
                         );
                     })}

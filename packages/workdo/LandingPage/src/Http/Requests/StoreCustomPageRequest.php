@@ -17,6 +17,8 @@ class StoreCustomPageRequest extends FormRequest
             'title'            => 'required|string|max:255',
             'slug'             => 'nullable|string|unique:custom_pages,slug',
             'content'          => 'required|string',
+            'custom_css'       => 'nullable|string',
+            'custom_script'    => 'nullable|string',
             'meta_title'       => 'nullable|string|max:255',
             'meta_description' => 'nullable|string',
             'is_active'        => 'boolean',

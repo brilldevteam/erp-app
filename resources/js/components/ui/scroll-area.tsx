@@ -8,19 +8,31 @@ import { cn } from "@/lib/utils"
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <ScrollAreaPrimitive.Root
-    ref={ref}
-    className={cn("relative overflow-hidden", className)}
-    {...props}
-  >
-    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
-      {children}
-    </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
-    <ScrollAreaPrimitive.Corner />
-  </ScrollAreaPrimitive.Root>
-))
+>(({ className, children, ...props }, ref) => {
+  // Global responsive fix for SystemSetupSidebar to avoid modifying 60+ package files individually
+  const adjustedClassName = typeof className === 'string' && className.includes("h-[calc(100vh-8rem)]") 
+    ? className.replace("h-[calc(100vh-8rem)]", "max-h-[300px] md:max-h-none md:h-[calc(100vh-8rem)]")
+    : className;
+
+  return (
+    <ScrollAreaPrimitive.Root
+      ref={ref}
+      className={cn("relative overflow-hidden", adjustedClassName)}
+      {...props}
+    >
+      {/* max-h-[inherit] matters when the root is capped with max-h-* rather than a
+          definite h-*: `h-full` (height:100%) cannot resolve against a max-height-only
+          parent, so the viewport would grow to full content height and get clipped by
+          the root's overflow-hidden with no way to scroll. Inheriting the cap lets it
+          scroll natively instead. */}
+      <ScrollAreaPrimitive.Viewport className="h-full max-h-[inherit] w-full rounded-[inherit]">
+        {children}
+      </ScrollAreaPrimitive.Viewport>
+      <ScrollBar />
+      <ScrollAreaPrimitive.Corner />
+    </ScrollAreaPrimitive.Root>
+  );
+})
 ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName
 
 const ScrollBar = React.forwardRef<

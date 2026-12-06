@@ -3,6 +3,7 @@ import { PaginatedData, ModalState, AuthContext } from '@/types/common';
 export interface User {
     id: number;
     name: string;
+    avatar?: string;
 }
 
 export interface TerminationType {
@@ -29,7 +30,7 @@ export interface CreateTerminationFormData {
     termination_date: string;
     reason: string;
     description: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     termination_type_id: string;
 }
@@ -39,7 +40,7 @@ export interface EditTerminationFormData {
     termination_date: string;
     reason: string;
     description: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     termination_type_id: string;
 }

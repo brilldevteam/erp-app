@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePage } from '@inertiajs/react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -8,10 +9,10 @@ import interactionPlugin from '@fullcalendar/interaction'
 interface CalendarEvent {
   id: number
   title: string
-  startDate: string
-  endDate: string
+  startDate: string | null
+  endDate: string | null
   time: string
-  color: string
+  color: string | null
   [key: string]: any
 }
 
@@ -20,35 +21,59 @@ interface CalendarViewProps {
   onEventClick?: (event: CalendarEvent) => void
   onDateClick?: (date: Date) => void
   onMonthChange?: (month: string) => void
+  height?: number | string
 }
 
-export default function CalendarView({ events, onEventClick, onDateClick, onMonthChange }: CalendarViewProps) {
+function useLayoutDirection(): 'ltr' | 'rtl' {
+  let sharedDirection: string | undefined
+  try {
+    sharedDirection = (usePage().props as any)?.auth?.layout_direction
+  } catch {
+    sharedDirection = undefined
+  }
+
+  if (sharedDirection === 'rtl') return 'rtl'
+  if (sharedDirection === 'ltr') return 'ltr'
+
+  if (typeof document === 'undefined') return 'ltr'
+
+  const { documentElement: root, body } = document
+  const isRtl = root?.getAttribute('dir') === 'rtl'
+    || body?.getAttribute('dir') === 'rtl'
+    || root?.classList.contains('rtl')
+    || body?.classList.contains('rtl')
+
+  return isRtl ? 'rtl' : 'ltr'
+}
+
+export default function CalendarView({ events, onEventClick, onDateClick, onMonthChange, height = 'auto' }: CalendarViewProps) {
   const { t } = useTranslation()
+  const direction = useLayoutDirection()
   const [isInitialized, setIsInitialized] = useState(false)
 
 
 
   const calendarEvents = useMemo(() => {
-    return events.map(event => {
-      const startDate = new Date(event.startDate);
-      const endDate = new Date(event.endDate);
-      
-      // For FullCalendar, end date should be the day after the last day for proper spanning
-      const calendarEndDate = event.startDate !== event.endDate ? 
-        new Date(endDate.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0] : 
-        undefined;
-      
-      return {
-        id: event.id.toString(),
-        title: event.title,
-        start: event.startDate,
-        end: calendarEndDate,
-        allDay: true,
-        backgroundColor: event.color,
-        borderColor: event.color,
-        extendedProps: event
-      };
-    })
+    return events
+      .filter(event => event.startDate != null && event.endDate != null && event.color != null)
+      .map(event => {
+        const endDate = new Date(event.endDate!);
+
+        const calendarEndDate = event.startDate !== event.endDate
+          ? new Date(endDate.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+          : undefined;
+
+        return {
+          id: event.id.toString(),
+          title: event.title,
+          start: event.startDate ?? undefined,
+          end: calendarEndDate,
+          allDay: true,
+          backgroundColor: event.color ?? undefined,
+          borderColor: event.color ?? undefined,
+          extendedProps: event
+        };
+      })
   }, [events])
 
   const handleEventClick = (info: any) => {
@@ -64,13 +89,14 @@ export default function CalendarView({ events, onEventClick, onDateClick, onMont
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         initialView="dayGridMonth"
+        direction={direction}
         headerToolbar={{
           left: 'prev,next today',
           center: 'title',
           right: 'dayGridMonth,timeGridWeek,timeGridDay'
         }}
         events={calendarEvents}
-        height="auto"
+        height={height}
         eventClick={handleEventClick}
         dateClick={handleDateClick}
         datesSet={(info) => {
@@ -98,6 +124,38 @@ export default function CalendarView({ events, onEventClick, onDateClick, onMont
           border-radius: 0.5rem;
           overflow: visible !important;
           background: white;
+        }
+        
+        .dark .fullcalendar-container .fc {
+          background: hsl(var(--card));
+          border-color: hsl(var(--border));
+          color: hsl(var(--card-foreground));
+        }
+        
+        .dark .fullcalendar-container .fc-toolbar-title {
+          color: hsl(var(--card-foreground));
+        }
+        
+        .dark .fullcalendar-container .fc-col-header-cell {
+          background: hsl(var(--muted));
+          border-color: hsl(var(--border));
+          color: hsl(var(--muted-foreground));
+        }
+        
+        .dark .fullcalendar-container .fc-daygrid-day {
+          border-color: hsl(var(--border));
+        }
+        
+        .dark .fullcalendar-container .fc-daygrid-day:hover {
+          background: hsl(var(--muted));
+        }
+        
+        .dark .fullcalendar-container .fc-daygrid-day-number {
+          color: hsl(var(--muted-foreground));
+        }
+        
+        .dark .fullcalendar-container .fc-toolbar {
+          border-color: hsl(var(--border));
         }
         
         .fullcalendar-container .fc-toolbar {
@@ -275,17 +333,58 @@ export default function CalendarView({ events, onEventClick, onDateClick, onMont
         .fullcalendar-container .fc-popover {
           z-index: 9999 !important;
           max-height: 400px;
+          background: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 0.5rem;
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .fullcalendar-container .fc-popover {
+          background: hsl(var(--card));
+          border-color: hsl(var(--border));
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
         }
         
         .fullcalendar-container .fc-more-popover {
           z-index: 9999 !important;
           max-height: 400px;
+          background: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 0.5rem;
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .fullcalendar-container .fc-more-popover {
+          background: hsl(var(--card));
+          border-color: hsl(var(--border));
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        
+        .fullcalendar-container .fc-popover-header {
+          background: #f8fafc;
+          border-bottom: 1px solid #e2e8f0;
+          padding: 0.75rem;
+          font-weight: 600;
+          color: #1f2937;
+        }
+        
+        .dark .fullcalendar-container .fc-popover-header {
+          background: hsl(var(--muted));
+          border-bottom-color: hsl(var(--border));
+          color: hsl(var(--muted-foreground));
         }
         
         .fullcalendar-container .fc-popover-body {
           max-height: 350px;
           overflow-y: auto;
           overflow-x: hidden;
+          background: white;
+          color: #1f2937;
+        }
+        
+        .dark .fullcalendar-container .fc-popover-body {
+          background: hsl(var(--card));
+          color: hsl(var(--card-foreground));
         }
         
         .fullcalendar-container .fc-daygrid-event-harness {
@@ -308,13 +407,41 @@ export default function CalendarView({ events, onEventClick, onDateClick, onMont
           border-radius: 3px;
         }
         
+        .dark .fullcalendar-container .fc-popover-body::-webkit-scrollbar-track {
+          background: hsl(var(--muted));
+        }
+        
         .fullcalendar-container .fc-popover-body::-webkit-scrollbar-thumb {
           background: #888;
           border-radius: 3px;
         }
         
+        .dark .fullcalendar-container .fc-popover-body::-webkit-scrollbar-thumb {
+          background: hsl(var(--muted-foreground));
+        }
+        
         .fullcalendar-container .fc-popover-body::-webkit-scrollbar-thumb:hover {
           background: #555;
+        }
+        
+        .dark .fullcalendar-container .fc-popover-body::-webkit-scrollbar-thumb:hover {
+          background: hsl(var(--foreground));
+        }
+        
+        .fullcalendar-container .fc-popover .fc-event {
+          background: white;
+          border: 1px solid #e2e8f0;
+          color: #1f2937;
+        }
+        
+        .dark .fullcalendar-container .fc-popover .fc-event {
+          background: hsl(var(--muted));
+          border-color: hsl(var(--border));
+          color: hsl(var(--card-foreground));
+        }
+        
+        .fullcalendar-container .fc-popover .fc-event-title {
+          color: inherit;
         }
       
       `}</style>

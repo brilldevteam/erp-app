@@ -1,11 +1,12 @@
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { useState, useMemo } from 'react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Calendar as CalendarIcon, Clock, Users, List, Kanban } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Users, List, Kanban, ArrowLeft } from 'lucide-react';
 import CalendarView from '@/components/calendar-view';
 import { formatDate, formatTime } from '@/utils/helpers';
 
@@ -17,6 +18,7 @@ interface CalendarEvent {
   time: string;
   description: string;
   type: string;
+  priority: 'High' | 'Medium' | 'Low';
   color: string;
   attendees: string[];
 }
@@ -35,6 +37,25 @@ interface CalendarProps {
 export default function Calendar() {
   const { t } = useTranslation();
   const { project, events, auth } = usePage<CalendarProps>().props;
+  const [currentMonth, setCurrentMonth] = useState<string>(() => {
+    const now = new Date();
+    return now.toISOString().slice(0, 7);
+  });
+
+  const filteredEvents = useMemo(() => {
+    return events.filter(event => {
+      const eventMonth = event.startDate.slice(0, 7);
+      return eventMonth === currentMonth;
+    });
+  }, [events, currentMonth]);
+
+  const handleTaskClick = (event: CalendarEvent) => {
+    if (auth.user?.permissions?.includes('view-project-task')) {
+      router.get(route('project.tasks.index', { project_id: project.id }), {
+        view: 'list'
+      });
+    }
+  };
 
   return (
     <AuthenticatedLayout
@@ -46,11 +67,19 @@ export default function Calendar() {
       pageTitle={`${project.name} - ${t('Task Calendar')}`}
       pageActions={
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.visit(route('project.show', project.id))}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t('Back')}
+          </Button>
           <TooltipProvider>
             {auth.user?.permissions?.includes('manage-project-task') && (
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
-                  <Button size="sm" onClick={() => router.get(route('project.tasks.index', { project_id: project.id }))}>
+                  <Button size="sm" variant="outline" onClick={() => router.get(route('project.tasks.index', { project_id: project.id }))}>
                     <List className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
@@ -62,7 +91,7 @@ export default function Calendar() {
             {auth.user?.permissions?.includes('manage-project-task') && (
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
-                  <Button size="sm" onClick={() => router.get(route('project.tasks.kanban', project.id))}>
+                  <Button size="sm" variant="outline" onClick={() => router.get(route('project.tasks.kanban', project.id))}>
                     <Kanban className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
@@ -79,7 +108,7 @@ export default function Calendar() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <CalendarView events={events} />
+          <CalendarView events={events} onMonthChange={setCurrentMonth} />
         </div>
 
         <div className="space-y-4">
@@ -87,23 +116,27 @@ export default function Calendar() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Clock className="h-4 w-4" />
-                {t('All Tasks')}
+                {t('Current Month Tasks')}
               </CardTitle>
             </CardHeader>
             <CardContent className="max-h-[75vh] overflow-y-auto">
-              {events.length === 0 ? (
+              {filteredEvents.length === 0 ? (
                 <div className="text-center py-8 text-gray-500 dark:text-slate-400">
                   <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>{t('No Tasks')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {events.map(event => (
-                    <div key={event.id} className="border rounded-lg p-4">
+                  {filteredEvents.map(event => (
+                    <div
+                      key={event.id}
+                      className="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+                      onClick={() => handleTaskClick(event)}
+                    >
                       <div className="flex items-start justify-between mb-2">
                         <h4 className="font-medium">{event.title}</h4>
                         <Badge style={{ backgroundColor: `${event.color}1A`, color: event.color }}>
-                          {event.type}
+                          {event.priority}
                         </Badge>
                       </div>
 

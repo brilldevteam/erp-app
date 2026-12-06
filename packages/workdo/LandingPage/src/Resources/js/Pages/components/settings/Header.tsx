@@ -26,22 +26,6 @@ export default function Header({ data, getSectionData, updateSectionData, update
     
     const navigationItems = getSectionData('header').navigation_items || [];
     
-    const addNavigationItem = () => {
-        const newItems = [...navigationItems, { text: '', href: '', type: 'link' }];
-        updateSectionData('header', { navigation_items: newItems });
-    };
-    
-    const updateNavigationItem = (index: number, field: string, value: string) => {
-        const newItems = [...navigationItems];
-        newItems[index] = { ...newItems[index], [field]: value };
-        updateSectionData('header', { navigation_items: newItems });
-    };
-    
-    const removeNavigationItem = (index: number) => {
-        const newItems = navigationItems.filter((_: any, i: number) => i !== index);
-        updateSectionData('header', { navigation_items: newItems });
-    };
-
     return (
         <div className="space-y-6">
             <Card>
@@ -53,7 +37,7 @@ export default function Header({ data, getSectionData, updateSectionData, update
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Header Navigation')}</CardTitle>
-                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Logo and navigation menu')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Logo and navigation menu')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -105,14 +89,14 @@ export default function Header({ data, getSectionData, updateSectionData, update
                      <div className="space-y-4">
                         <Label>{t('Display Options')}</Label>
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                         checked={getSectionData('header').enable_addon_link !== false}
                                         onCheckedChange={(checked) => updateSectionData('header', { enable_addon_link: checked })}
                                         />
                                 <span className="text-sm">{t('Enable Addon Link')}</span>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     checked={getSectionData('header').enable_pricing_link !== false}
                                     onCheckedChange={(checked) => updateSectionData('header', { enable_pricing_link: checked })}

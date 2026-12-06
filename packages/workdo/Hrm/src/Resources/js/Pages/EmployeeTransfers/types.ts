@@ -50,7 +50,7 @@ export interface CreateEmployeeTransferFormData {
     effective_date: string;
     reason: string;
     status: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     from_branch_id: string;
     from_department_id: string;
@@ -66,7 +66,7 @@ export interface EditEmployeeTransferFormData {
     effective_date: string;
     reason: string;
     status: string;
-    document: string;
+    document_file: File | null;
     employee_id: string;
     from_branch_id: string;
     from_department_id: string;

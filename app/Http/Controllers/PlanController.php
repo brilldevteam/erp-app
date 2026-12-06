@@ -62,13 +62,17 @@ class PlanController extends Controller
                 ];
             }
 
+            $adminSettings = getAdminAllSetting();
+
             return Inertia::render('plans/index', [
                 'plans' => $plans,
-                'canCreate' => $user->can('create-plans'),
+                'canCreate' => ($user->can('create-plans') && $user->hasRole('superadmin')),
                 'activeModules' => $activeModules,
-                'bankTransferEnabled' => getAdminAllSetting()['bankTransferEnabled'] ?? false,
-                'bankTransferInstructions' => getAdminAllSetting()['instructions'] ?? '',
+                'bankTransferEnabled' => $adminSettings['bankTransferEnabled'] ?? false,
+                'bankTransferInstructions' => $adminSettings['instructions'] ?? '',
                 'userTrialInfo' => $userTrialInfo,
+                'createPackageEnabled' => ($adminSettings['create_package_enabled'] ?? 'on') === 'on',
+                'customDesignPackageEnabled' => ($adminSettings['custom_design_package_enabled'] ?? 'on') === 'on',
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -77,7 +81,7 @@ class PlanController extends Controller
 
     public function create()
     {
-        if (Auth::user()->can('create-plans')) {
+        if (Auth::user()->can('create-plans') && Auth::user()->hasRole('superadmin')) {
             $user = Auth::user();
 
             // Get all enabled addons
@@ -126,7 +130,7 @@ class PlanController extends Controller
 
     public function store(StorePlanRequest $request)
     {
-        if (Auth::user()->can('create-plans')) {
+        if (Auth::user()->can('create-plans') && Auth::user()->hasRole('superadmin')) {
             $validated = $request->validated();
             $plan = new Plan();
             $plan->name = $validated['name'];
@@ -158,7 +162,7 @@ class PlanController extends Controller
 
     public function edit(Plan $plan)
     {
-        if (Auth::user()->can('edit-plans')) {
+        if (Auth::user()->can('edit-plans') && (Auth::user()->hasRole('superadmin'))) {
             $user = Auth::user();
 
             // Get all enabled addons
@@ -212,7 +216,7 @@ class PlanController extends Controller
 
     public function update(UpdatePlanRequest $request, Plan $plan)
     {
-        if (Auth::user()->can('edit-plans')) {
+        if (Auth::user()->can('edit-plans') && Auth::user()->hasRole('superadmin')) {
             $validated = $request->validated();
 
             if ($plan->custom_plan) {
@@ -246,7 +250,7 @@ class PlanController extends Controller
 
     public function destroy(Plan $plan)
     {
-        if (Auth::user()->can('delete-plans')) {
+        if (Auth::user()->can('delete-plans') && Auth::user()->hasRole('superadmin')) {
             $userPlan = User::where('active_plan', $plan->id)->first();
             if ($userPlan != null) {
                 return redirect()->back()->with('error', __('The company has subscribed to this plan, so it cannot be deleted.'));
@@ -323,7 +327,7 @@ class PlanController extends Controller
         ]);
     }
 
-    public function subscribe(Plan $plan)
+    public function subscribe(Request $request, Plan $plan)
     {
         if (Auth::user()->can('view-plans')) {
             $user = Auth::user();
@@ -349,6 +353,28 @@ class PlanController extends Controller
                 ->pluck('module')
                 ->toArray();
 
+            $initialSelection = null;
+            $pendingSelection = $request->session()->get('landing_plan_selection');
+            if ($user->type === 'company' && (int) ($pendingSelection['plan_id'] ?? 0) === $plan->id) {
+                $request->session()->forget('landing_plan_selection');
+                if (!$plan->status) {
+                    return redirect()->route('plans.index')->with('error', __('Plan not found.'));
+                }
+                if (!$plan->free_plan || $plan->custom_plan) {
+                    $request->session()->put('landing_checkout_selection', $pendingSelection);
+                }
+            }
+            $checkoutSelection = $pendingSelection && (int) ($pendingSelection['plan_id'] ?? 0) === $plan->id
+                ? $pendingSelection : $request->session()->get('landing_checkout_selection');
+            if ($user->type === 'company' && (int) ($checkoutSelection['plan_id'] ?? 0) === $plan->id) {
+                $initialSelection = [
+                    'priceType' => $checkoutSelection['price_type'] === 'yearly' ? 'yearly' : 'monthly',
+                    'users' => (int) ($checkoutSelection['users'] ?? 0),
+                    'storage' => (float) ($checkoutSelection['storage'] ?? 0),
+                    'modules' => array_values(array_intersect($checkoutSelection['modules'] ?? [], array_column($activeModules, 'module'))),
+                ];
+            }
+
             return Inertia::render('plans/subscribe', [
                 'plan' => $plan,
                 'activeModules' => $activeModules,
@@ -356,6 +382,7 @@ class PlanController extends Controller
                 'bankTransferEnabled' => getAdminAllSetting()['bankTransferEnabled'] ?? false,
                 'bankTransferInstructions' => getAdminAllSetting()['instructions'] ?? '',
                 'planExpireDate' => $user->plan_expire_date,
+                'initialSelection' => $initialSelection,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -421,9 +448,27 @@ class PlanController extends Controller
             $order->receipt = null;
             $order->created_by = $user->id;
             $order->save();
-            return back()->with('success', __('Free plan has been assigned successfully.'));
+            return ($request->boolean('from_landing') ? redirect()->route('dashboard') : back())
+                ->with('success', __('Free plan has been assigned successfully.'));
         } else {
             return back()->with('error', $result['error'] ?? 'Failed to assign free plan.');
+        }
+    }
+
+    public function updatePackageSettings(Request $request)
+    {
+        if (Auth::user()->can('manage-plans') && Auth::user()->hasRole('superadmin')) {
+            $request->validate([
+                'create_package_enabled' => 'required|string|in:on,off',
+                'custom_design_package_enabled' => 'required|string|in:on,off',
+            ]);
+
+            setSetting('create_package_enabled', $request->input('create_package_enabled'), null, false);
+            setSetting('custom_design_package_enabled', $request->input('custom_design_package_enabled'), null, false);
+
+            return redirect()->back()->with('success', __('Package settings updated successfully.'));
+        } else {
+            return back()->with('error', __('Permission denied'));
         }
     }
 }

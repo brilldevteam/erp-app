@@ -143,14 +143,14 @@ export default function StorageSettings({ userSettings, auth }: StorageSettingsP
     <div className="space-y-2">
       <Label>{t("Allowed File Types")}</Label>
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <div className="flex flex-wrap gap-2">
+          <div className="relative flex-1 min-w-[160px]">
+            <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
               placeholder={t("Search file types...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="ps-10"
             />
           </div>
           <Button
@@ -170,7 +170,7 @@ export default function StorageSettings({ userSettings, auth }: StorageSettingsP
             {t("Unselect All")}
           </Button>
         </div>
-        <div className="grid grid-cols-4 gap-2 p-4 border rounded-md max-h-48 overflow-y-auto">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 p-4 border rounded-md max-h-48 overflow-y-auto">
           {filteredExtensions.map((ext) => (
             <div key={ext} className="flex gap-2 items-center">
               <Checkbox
@@ -434,7 +434,7 @@ export default function StorageSettings({ userSettings, auth }: StorageSettingsP
           </p>
         </div>
         {canEdit && (
-          <Button className="order-2 rtl:order-1" onClick={saveSettings} disabled={isLoading} size="sm">
+          <Button className="order-2 rtl:order-1 flex-shrink-0" onClick={saveSettings} disabled={isLoading} size="sm">
             <Save className="h-4 w-4 mr-2" />
             {isLoading ? t('Saving...') : t('Save Changes')}
           </Button>

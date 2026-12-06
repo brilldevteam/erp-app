@@ -8,32 +8,32 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateAwardProps, CreateAwardFormData } from './types';
 import { usePage } from '@inertiajs/react';
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 
 export default function Create({ onSuccess }: CreateAwardProps) {
     const { employees, awardTypes, auth } = usePage<any>().props;
 
     const { t } = useTranslation();
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { data, setData, post, processing, errors } = useForm<CreateAwardFormData>({
         employee_id: '',
         award_type_id: '',
         award_date: '',
         description: '',
-        certificate: '',
+        certificate_file: null,
     });
 
     // AI hooks for description field
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'hrm', 'award');
 
-
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.awards.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -61,7 +61,7 @@ export default function Create({ onSuccess }: CreateAwardProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
@@ -83,7 +83,7 @@ export default function Create({ onSuccess }: CreateAwardProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.award_type_id} />
-                    {awardTypes?.length === 0 && auth?.user?.permissions?.includes('create-award-types') && (
+                    {auth?.user?.permissions?.includes('create-award-types') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create award type here.')} <button type="button" onClick={() => router.get(route('hrm.award-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create award type')}</button>
                         </p>
@@ -96,7 +96,6 @@ export default function Create({ onSuccess }: CreateAwardProps) {
                         value={data.award_date}
                         onChange={(date) => setData('award_date', date)}
                         placeholder={t('Select Award Date')}
-                        required
                     />
                     <InputError message={errors.award_date} />
                 </div>
@@ -119,15 +118,29 @@ export default function Create({ onSuccess }: CreateAwardProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        id="certificate"
-                        label={t('Certificate')}
-                        value={data.certificate}
-                        onChange={(value) => setData('certificate', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Certificate')}
-                        showPreview={true}
+                    <Label htmlFor="certificate_file">{t('Certificate')}</Label>
+                    <Input
+                        id="certificate_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('certificate_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.certificate} />
+                    {previewFile && data.certificate_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.certificate_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

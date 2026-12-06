@@ -50,10 +50,6 @@ class MarketplaceController extends Controller
             $module = $request->get('module');
             $settings = null;
             
-            if ($module) {
-                $settings = MarketplaceSetting::where('module', $module)->first();
-            }
-            
             $activeModules = AddOn::where('is_enable', true)->get(['name', 'module', 'package_name'])->map(function($addon) {
                 return [
                     'module' => $addon->module,
@@ -62,6 +58,15 @@ class MarketplaceController extends Controller
                     'package_name' => $addon->package_name
                 ];
             });
+            
+            // If no module is provided, use the first active module
+            if (!$module && $activeModules->count() > 0) {
+                $module = $activeModules->first()['module'];
+            }
+            
+            if ($module) {
+                $settings = MarketplaceSetting::where('module', $module)->first();
+            }
         
             return Inertia::render('LandingPage/marketplace/Settings', [
                 'settings' => $settings ?: [
@@ -82,6 +87,11 @@ class MarketplaceController extends Controller
     {
         if(Auth::user()->can('manage-marketplace-settings')){
             $validated = $request->validated();
+
+            // The database title column is not nullable. Laravel converts an empty
+            // input to null, so keep the field optional in the UI and use the same
+            // fallback as the column default when it is left blank.
+            $validated['title'] = trim((string) ($validated['title'] ?? '')) ?: 'Marketplace';
 
             // Handle image paths - store only filename
             if (isset($validated['config_sections']['sections'])) {

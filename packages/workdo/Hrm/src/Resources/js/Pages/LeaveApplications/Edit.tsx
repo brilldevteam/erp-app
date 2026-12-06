@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormFields } from '@/hooks/useFormFields';
 import { EditLeaveApplicationProps, EditLeaveApplicationFormData } from './types';
@@ -14,10 +15,21 @@ import { usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
+const formatTime = (time: any) => {
+    if (!time) return '';
+    const timeStr = typeof time === 'string' ? time : time?.toString?.() || '';
+    if (!timeStr) return '';
+    const [hours, minutes] = timeStr.split(':');
+    if (!hours || !minutes) return '';
+    const hour = parseInt(hours);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour % 12 || 12;
+    return `${displayHour}:${minutes} ${ampm}`;
+};
 
 export default function EditLeaveApplication({ leaveapplication, onSuccess }: EditLeaveApplicationProps) {
     const { employees, leavetypes } = usePage<any>().props;
-
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<EditLeaveApplicationFormData>({
         employee_id: leaveapplication.employee_id?.toString() || '',
@@ -25,11 +37,15 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
         start_date: leaveapplication.start_date || '',
         end_date: leaveapplication.end_date || '',
         reason: leaveapplication.reason ?? '',
-        attachment: leaveapplication.attachment || ''
+        document_file: null,
+        is_half_day: leaveapplication.is_half_day ?? false,
+        half_day_type: leaveapplication.half_day_type ?? ''
     });
 
     const [leaveBalance, setLeaveBalance] = useState<any>(null);
     const [totalDays, setTotalDays] = useState(0);
+    const [shiftData, setShiftData] = useState<any>(null);
+    const [loadingShift, setLoadingShift] = useState(false);
 
     // AI hooks for reason field
     const reasonAI = useFormFields('aiField', data, setData, errors, 'edit', 'reason', 'Reason', 'hrm', 'leave_application');
@@ -41,11 +57,12 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
             const endDate = new Date(data.end_date);
             const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-            setTotalDays(diffDays);
+            const calculatedDays = data.is_half_day ? 0.5 : diffDays;
+            setTotalDays(calculatedDays);
         } else {
             setTotalDays(0);
         }
-    }, [data.start_date, data.end_date]);
+    }, [data.start_date, data.end_date, data.is_half_day]);
 
     // Get leave balance when employee and leave type are selected
     useEffect(() => {
@@ -64,7 +81,24 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
         }
     }, [data.employee_id, data.leave_type_id]);
 
-
+    // Get shift data when employee is selected
+    useEffect(() => {
+        if (data.employee_id) {
+            setLoadingShift(true);
+            axios.get(route('hrm.employee-shift', data.employee_id))
+                .then(response => {
+                    setShiftData(response.data);
+                })
+                .catch(() => {
+                    setShiftData(null);
+                })
+                .finally(() => {
+                    setLoadingShift(false);
+                });
+        } else {
+            setShiftData(null);
+        }
+    }, [data.employee_id]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -115,39 +149,100 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
                     <InputError message={errors.leave_type_id} />
                 </div>
                 
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id="is_half_day"
+                        checked={data.is_half_day}
+                        onCheckedChange={(checked) => {
+                            setData('is_half_day', checked === true);
+                            if (checked && data.start_date) {
+                                setData('end_date', data.start_date);
+                            }
+                            if (!checked) {
+                                setData('half_day_type', '');
+                            }
+                        }}
+                    />
+                    <Label htmlFor="is_half_day" className="cursor-pointer">
+                        {t('Half Day Leave')}
+                    </Label>
+                </div>
+                
                 <div>
                     <Label htmlFor="start_date" required>{t('Start Date')}</Label>
                     <DatePicker
                         id="start_date"
                         value={data.start_date}
-                        onChange={(date) => setData('start_date', date)}
+                        onChange={(date) => {
+                            setData('start_date', date);
+                            if (data.is_half_day) {
+                                setData('end_date', date);
+                            }
+                        }}
                         placeholder={t('Select Start Date')}
                         required
                     />
                     <InputError message={errors.start_date} />
                 </div>
                 
-                <div>
-                    <Label htmlFor="end_date" required>{t('End Date')}</Label>
-                    <DatePicker
-                        id="end_date"
-                        value={data.end_date}
-                        onChange={(date) => setData('end_date', date)}
-                        placeholder={t('Select End Date')}
-                        required
-                    />
-                    <InputError message={errors.end_date} />
-                </div>
+                {!data.is_half_day && (
+                    <div>
+                        <Label htmlFor="end_date" required>{t('End Date')}</Label>
+                        <DatePicker
+                            id="end_date"
+                            value={data.end_date}
+                            onChange={(date) => setData('end_date', date)}
+                            placeholder={t('Select End Date')}
+                            required
+                        />
+                        <InputError message={errors.end_date} />
+                    </div>
+                )}
+
+                {data.is_half_day && (
+                    <div>
+                        <Label htmlFor="half_day_type" required>{t('Half Day Type')}</Label>
+                        <Select value={data.half_day_type} onValueChange={(value) => setData('half_day_type', value)} required>
+                            <SelectTrigger>
+                                <SelectValue placeholder={loadingShift ? t('Loading...') : (shiftData ? t('Select Before or After') : t('Select employee first'))} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {loadingShift ? (
+                                    <SelectItem value="loading" disabled>{t('Loading shift...')}</SelectItem>
+                                ) : shiftData ? (
+                                    <>
+                                        <SelectItem value="before">
+                                            {`${t('Before')} (${formatTime(shiftData.start_time)} - ${formatTime(shiftData.break_start_time)})`}
+                                        </SelectItem>
+                                        <SelectItem value="after">
+                                            {`${t('After')} (${formatTime(shiftData.break_end_time)} - ${formatTime(shiftData.end_time)})`}
+                                        </SelectItem>
+                                    </>
+                                ) : (
+                                    <>
+                                        <SelectItem value="before">
+                                            {t('Before')}
+                                        </SelectItem>
+                                        <SelectItem value="after">
+                                            {t('After')}
+                                        </SelectItem>
+                                    </>
+                                )}
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.half_day_type} />
+                    </div>
+                )}
                 
                 {leaveBalance && (
-                    <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
-                        <div className="text-sm space-y-1">
-                            <p><strong>{t('Leave Balance')}:</strong></p>
-                            <p>{t('Total')}: {leaveBalance.total_leaves} {t('days')}</p>
-                            <p>{t('Used')}: {leaveBalance.used_leaves} {t('days')} </p>
-                            <p>{t('Available')}: {leaveBalance.available_leaves} {t('days')}</p>
+                    <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                        <div className="text-sm space-y-1.5 text-gray-700 dark:text-gray-300">
+                            <p className="font-semibold text-gray-900 dark:text-gray-100">{t('Leave Balance')}:</p>
+                            <p>{t('Total')}: <span className="font-medium text-gray-900 dark:text-gray-100">{leaveBalance.total_leaves}</span> {t('days')}</p>
+                            <p>{t('Used')}: <span className="font-medium text-gray-900 dark:text-gray-100">{leaveBalance.used_leaves}</span> {t('days')} </p>
+                            <p>{t('Available')}: <span className="font-medium text-gray-900 dark:text-gray-100">{leaveBalance.available_leaves}</span> {t('days')}</p>
                             {totalDays > 0 && (
-                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 dark:text-red-300 font-semibold' : 'text-green-600 dark:text-green-300'}>
+                                <p className={totalDays > leaveBalance.available_leaves ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-green-600 dark:text-green-400 font-medium'}>
                                     {t('Requesting')}: {totalDays} {t('days')}
                                 </p>
                             )}
@@ -174,15 +269,34 @@ export default function EditLeaveApplication({ leaveapplication, onSuccess }: Ed
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Attachment')}
-                        value={data.attachment}
-                        onChange={(value) => setData('attachment', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Attachment...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Attachment')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.attachment} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    {leaveapplication.document && !data.document_file && (
+                        <div className="mt-2 text-sm text-gray-600">
+                            {t('Current document')}: {leaveapplication.document}
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

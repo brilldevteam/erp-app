@@ -18,8 +18,10 @@ class UpdateLeaveApplicationRequest extends FormRequest
             'leave_type_id' => 'required|exists:leave_types,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+            'is_half_day' => 'boolean',
+            'half_day_type' => 'nullable|required_if:is_half_day,1|in:before,after',
             'reason' => 'required|string',
-            'attachment' => 'nullable|string',
+            'document_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:5120',
         ];
     }
 }

@@ -5,9 +5,69 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import { Zap } from 'lucide-react';
-import MediaPicker from '@/components/MediaPicker';
+import { useId, useRef, useState } from 'react';
+import { getImagePath } from '@/utils/helpers';
+import InputError from '@/components/ui/input-error';
+
+// Picks the CTA image from the computer and uploads it right away (into media/landing_page/cta); the returned path is kept as the image
+function ImageFile({ label, value, onChange }: { label: string; value?: string; onChange: (path: string) => void }) {
+    const { t } = useTranslation();
+    const id = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+    const [error, setError] = useState('');
+
+    // a rejected file is cleared from the input so it does not look chosen
+    const fail = (message: string) => {
+        setError(message);
+        if (inputRef.current) inputRef.current.value = '';
+    };
+
+    const upload = async (file?: File) => {
+        if (!file) return;
+        const body = new FormData();
+        body.append('image', file);
+        body.append('folder', 'cta');
+        setUploading(true);
+        setError('');
+        try {
+            const res = await fetch(route('landing-page.image.upload'), {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' },
+                body,
+            });
+            const json = await res.json();
+            if (res.ok && json.path) onChange(json.path);
+            else fail(json.errors?.image?.[0] || json.message || t('Upload failed'));
+        } catch {
+            fail(t('Upload failed'));
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    return (
+        <div>
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                id={id}
+                ref={inputRef}
+                type="file"
+                disabled={uploading}
+                onChange={(e) => upload(e.target.files?.[0])}
+                accept=".png,.jpg,.jpeg,.webp"
+            />
+            {uploading && <p className="mt-1 text-xs text-muted-foreground">{t('Uploading...')}</p>}
+            {value && !uploading && (
+                <div className="mt-2">
+                    <img src={value.startsWith('http') ? value : getImagePath(value)} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                </div>
+            )}
+            <InputError message={error} />
+        </div>
+    );
+}
 
 interface CTAProps {
     data: any;
@@ -30,7 +90,7 @@ export default function CTA({ data, getSectionData, updateSectionData, updateSec
                             </div>
                             <div>
                                 <CardTitle className="text-base">{t('Call to Action')}</CardTitle>
-                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('Final conversion section')}</p>
+                                <p className="text-sm text-muted-foreground">{t('Final conversion section')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -54,7 +114,8 @@ export default function CTA({ data, getSectionData, updateSectionData, updateSec
                                     <SelectValue placeholder={t('Select CTA Style')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="cta1">{t('Centered')}</SelectItem>
+                                    <SelectItem value="cta1">{t('Banner')}</SelectItem>
+                                    <SelectItem value="cta6">{t('Centered')}</SelectItem>
                                     <SelectItem value="cta2">{t('Split')}</SelectItem>
                                     <SelectItem value="cta3">{t('Card')}</SelectItem>
                                     <SelectItem value="cta4">{t('Gradient')}</SelectItem>
@@ -117,15 +178,7 @@ export default function CTA({ data, getSectionData, updateSectionData, updateSec
                         </div>
                     </div>
                     {getSectionData('cta').variant === 'cta2' && (
-                        <div>
-                            <Label>{t('CTA Image (Split Layout)')}</Label>
-                            <MediaPicker
-                                value={getSectionData('cta').image || ''}
-                                onChange={(value) => updateSectionData('cta', { image: value })}
-                                accept="image/*"
-                                placeholder={t('Select CTA Image')}
-                            />
-                        </div>
+                        <ImageFile label={t('CTA Image (Split Layout)')} value={getSectionData('cta').image} onChange={(path) => updateSectionData('cta', { image: path })} />
                     )}
                 </CardContent>
             </Card>

@@ -1,4 +1,4 @@
-import { PaginatedData, ModalState, AuthContext } from '@/types/common';
+import { ModalState, AuthContext } from '@/types/common';
 
 export interface ChartOfAccount {
     id: number;
@@ -67,11 +67,10 @@ export interface BankAccountFilters {
     is_active: string;
 }
 
-export type PaginatedBankAccounts = PaginatedData<BankAccount>;
 export type BankAccountModalState = ModalState<BankAccount>;
 
 export interface BankAccountsIndexProps {
-    bankaccounts: PaginatedBankAccounts;
+    bankaccounts: BankAccount[];
     auth: AuthContext;
     chartofaccounts: any[];
     [key: string]: unknown;

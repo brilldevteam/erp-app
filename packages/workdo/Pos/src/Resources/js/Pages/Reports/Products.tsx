@@ -4,7 +4,7 @@ import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/utils/helpers';
 import { Package, BarChart3, PieChart, TrendingUp } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Cell, Pie } from 'recharts';
+import { ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, Tooltip } from 'recharts';
 import { DataTable } from "@/components/ui/data-table";
 import NoRecordsFound from '@/components/no-records-found';
 import { PieChart as PieChartComponent } from '@/components/charts/PieChart';
@@ -38,54 +38,54 @@ export default function ProductsReport({ productData }: ProductsReportProps) {
             <div className="space-y-6">
                 {/* Summary Cards */}
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800">
                         <div className="absolute top-2 right-2">
-                            <Package className="h-5 w-5 text-blue-700 dark:text-blue-300 opacity-80" />
+                            <Package className="h-5 w-5 text-blue-700 dark:text-blue-400 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{productData?.length || 0}</div>
+                            <div className="text-2xl font-bold text-blue-700 dark:text-blue-400">{productData?.length || 0}</div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Total Products')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-400">{t('Total Products')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-green-50 to-green-100 border-green-200 dark:border-green-800/60">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
                         <div className="absolute top-2 right-2">
-                            <TrendingUp className="h-5 w-5 text-green-700 dark:text-green-300 opacity-80" />
+                            <TrendingUp className="h-5 w-5 text-green-700 dark:text-green-400 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
+                            <div className="text-2xl font-bold text-green-700 dark:text-green-400">
                                 {formatCurrency(productData?.reduce((sum, p) => sum + p.total_revenue, 0) || 0)}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Total Revenue')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-400">{t('Total Revenue')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800">
                         <div className="absolute top-2 right-2">
-                            <PieChart className="h-5 w-5 text-purple-700 dark:text-purple-300 opacity-80" />
+                            <PieChart className="h-5 w-5 text-purple-700 dark:text-purple-400 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
+                            <div className="text-2xl font-bold text-purple-700 dark:text-purple-400">
                                 {productData?.reduce((sum, p) => sum + p.total_quantity, 0) || 0}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Total Quantity')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-400">{t('Total Quantity')}</CardTitle>
                         </CardContent>
                     </Card>
-                    <Card className="relative overflow-hidden bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60">
+                    <Card className="relative overflow-hidden bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 border-orange-200 dark:border-orange-800">
                         <div className="absolute top-2 right-2">
-                            <BarChart3 className="h-5 w-5 text-orange-700 dark:text-orange-300 opacity-80" />
+                            <BarChart3 className="h-5 w-5 text-orange-700 dark:text-orange-400 opacity-80" />
                         </div>
                         <CardHeader className="text-center space-y-0 pb-1 pt-3">
-                            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
+                            <div className="text-2xl font-bold text-orange-700 dark:text-orange-400">
                                 {productData?.reduce((sum, p) => sum + p.total_orders, 0) || 0}
                             </div>
                         </CardHeader>
                         <CardContent className="text-center pt-1 pb-3">
-                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Total Orders')}</CardTitle>
+                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-400">{t('Total Orders')}</CardTitle>
                         </CardContent>
                     </Card>
                 </div>
@@ -103,24 +103,17 @@ export default function ProductsReport({ productData }: ProductsReportProps) {
                         <CardContent className="pt-0 pb-0 flex justify-center">
                             {productData?.length > 0 ? (
                                 <div className="w-full">
-                                    <ResponsiveContainer width="100%" height={400}>
-                                        <BarChart data={productData?.slice(0, 10).map(product => ({ 
+                                    <BarChartComponent
+                                        data={productData?.slice(0, 10).map(product => ({ 
                                             name: product.name.substring(0, 15), 
                                             value: Number(product.total_revenue) || 0
-                                        })) || []} margin={{ bottom: 60 }}>
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <XAxis 
-                                                dataKey="name" 
-                                                angle={-45} 
-                                                textAnchor="end" 
-                                                height={60}
-                                                interval={0}
-                                            />
-                                            <YAxis />
-                                            <Tooltip />
-                                            <Bar dataKey="value" fill="#3b82f6" />
-                                        </BarChart>
-                                    </ResponsiveContainer>
+                                        })) || []}
+                                        dataKey="value"
+                                        xAxisKey="name"
+                                        color="#3b82f6"
+                                        height={400}
+                                        showTooltip={true}
+                                    />
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center h-48 text-muted-foreground">
@@ -180,9 +173,9 @@ export default function ProductsReport({ productData }: ProductsReportProps) {
 
                 {/* Data Table */}
                 <Card className="shadow-sm">
-                    <CardHeader className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                        <CardTitle className="text-lg flex items-center gap-2">
-                            <Package className="h-5 w-5 text-blue-600 dark:text-blue-300" />
+                    <CardHeader className="p-6 border-b bg-gray-50/50">
+                        <CardTitle className="text-lg flex items-center gap-2 text-base">
+                            <Package className="h-5 w-5" />
                             {t('Product Performance Report')}
                         </CardTitle>
                     </CardHeader>

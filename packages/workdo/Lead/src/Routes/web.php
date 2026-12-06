@@ -14,7 +14,7 @@ use Workdo\Lead\Http\Controllers\DashboardController;
 use Workdo\Lead\Http\Controllers\ReportController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Lead'])->group(function () {
-    Route::get('/crm', [DashboardController::class, 'index'])->name('lead.index');
+    Route::get('/crm/dashboard', [DashboardController::class, 'index'])->name('lead.index');
 
     Route::resource('crm/pipelines', PipelineController::class)->names('lead.pipelines');
 
@@ -42,7 +42,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Lead'])->group(fu
     });
 
     Route::prefix('crm/sources')->name('lead.sources.')->group(function () {
-        Route::get('/', [SourceController::class, 'index'])->name('index');
+        Route::get('/', [SourceController::class, 'index'])->name('index'); 
         Route::post('/', [SourceController::class, 'store'])->name('store');
         Route::put('/{source}', [SourceController::class, 'update'])->name('update');
         Route::delete('/{source}', [SourceController::class, 'destroy'])->name('destroy');
@@ -72,6 +72,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Lead'])->group(fu
     Route::delete('crm/calls/{call}', [LeadController::class, 'callDestroy'])->name('lead.calls.destroy');
 
     Route::resource('crm/tasks', LeadTaskController::class)->names('lead.tasks');
+    Route::patch('crm/tasks/{task}/complete', [LeadTaskController::class, 'complete'])->name('lead.tasks.complete');
 
     Route::get('crm/stages/{pipeline}', [LeadController::class, 'getStagesByPipeline'])->name('lead.stages.by-pipeline');
 
@@ -80,17 +81,20 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Lead'])->group(fu
     Route::post('crm/deals/order', [DealController::class, 'order'])->name('lead.deals.order');
     Route::post('crm/deals/{deal}/change-status', [DealController::class, 'changeStatus'])->name('lead.deals.change-status');
     Route::patch('crm/deals/{deal}/labels', [DealController::class, 'updateLabels'])->name('lead.deals.update-labels');
+    Route::get('crm/deals/{deal}/available-users', [DealController::class, 'getAvailableUsers'])->name('lead.deals.available-users');
     Route::post('crm/deals/{deal}/assign-users', [DealController::class, 'assignUsers'])->name('lead.deals.assign-users');
     Route::delete('crm/deals/{deal}/users/{user}', [DealController::class, 'removeUser'])->name('lead.deals.remove-user');
     Route::post('crm/deals/{deal}/assign-products', [DealController::class, 'assignProducts'])->name('lead.deals.assign-products');
     Route::get('crm/deals/{deal}/available-products', [DealController::class, 'getAvailableProducts'])->name('lead.deals.available-products');
     Route::delete('crm/deals/{deal}/products/{product}', [DealController::class, 'removeProduct'])->name('lead.deals.remove-product');
+    Route::get('crm/deals/{deal}/available-sources', [DealController::class, 'getAvailableSources'])->name('lead.deals.available-sources');
     Route::post('crm/deals/{deal}/assign-sources', [DealController::class, 'assignSources'])->name('lead.deals.assign-sources');
     Route::delete('crm/deals/{deal}/sources/{source}', [DealController::class, 'removeSource'])->name('lead.deals.remove-source');
     Route::post('crm/deals/{deal}/emails', [DealController::class, 'storeEmail'])->name('lead.deals.store-email');
     Route::post('crm/deals/{deal}/discussions', [DealController::class, 'storeDiscussion'])->name('lead.deals.store-discussion');
     Route::post('crm/deals/{deal}/files', [DealController::class, 'storeFile'])->name('lead.deals.store-file');
     Route::delete('crm/deals/{deal}/files/{file}', [DealController::class, 'deleteFile'])->name('lead.deals.delete-file');
+    Route::get('crm/deals/{deal}/available-clients', [DealController::class, 'getAvailableClients'])->name('lead.deals.available-clients');
     Route::post('crm/deals/{deal}/assign-clients', [DealController::class, 'assignClients'])->name('lead.deals.assign-clients');
     Route::delete('crm/deals/{deal}/clients/{client}', [DealController::class, 'removeClient'])->name('lead.deals.remove-client');
     Route::post('deal/calls', [DealController::class, 'callStore'])->name('deal.calls.store');
@@ -98,6 +102,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Lead'])->group(fu
     Route::delete('deal/calls/{call}', [DealController::class, 'callDestroy'])->name('deal.calls.destroy');
 
     Route::resource('deal/tasks', DealTaskController::class)->names('deal.tasks');
+    Route::patch('deal/tasks/{task}/complete', [DealTaskController::class, 'complete'])->name('deal.tasks.complete');
 
     Route::prefix('crm/reports')->name('lead.reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');

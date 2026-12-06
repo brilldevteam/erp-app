@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
-import MediaPicker from '@/components/MediaPicker';
+import { getImagePath } from '@/utils/helpers';
 import { useFormFields } from '@/hooks/useFormFields';
 import { EditResignationProps, EditResignationFormData } from './types';
 import { usePage } from '@inertiajs/react';
@@ -19,12 +19,14 @@ export default function EditResignation({ resignation, onSuccess }: EditResignat
     const { employees, users, auth } = usePage<any>().props;
 
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<EditResignationFormData>({
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
+    const { data, setData, post, processing, errors } = useForm<EditResignationFormData>({
+        _method: 'PUT',
         employee_id: resignation.employee_id ?? '',
         last_working_date: resignation.last_working_date || '',
         reason: resignation.reason ?? '',
         description: resignation.description ?? '',
-        document: resignation.document ?? '',
+        document_file: null,
     });
 
     // AI hooks for description field
@@ -34,7 +36,8 @@ export default function EditResignation({ resignation, onSuccess }: EditResignat
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('hrm.resignations.update', resignation.id), {
+        post(route('hrm.resignations.update', resignation.id), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -59,9 +62,17 @@ export default function EditResignation({ resignation, onSuccess }: EditResignat
                                     {employee.name}
                                 </SelectItem>
                             ))}
+                            {resignation.employee_id && !employees?.some((e: any) => e.id === resignation.employee_id) && (
+                                <SelectItem value={resignation.employee_id.toString()}>
+                                    {resignation.employee?.name}
+                                </SelectItem>
+                            )}
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
+                    {resignation.status === 'accepted' && (
+                        <p className="text-xs text-amber-600 mt-1">{t('Employee cannot be changed after approval')}</p>
+                    )}
                 </div>
                 
                 <div>
@@ -70,9 +81,10 @@ export default function EditResignation({ resignation, onSuccess }: EditResignat
                         value={data.last_working_date}
                         onChange={(date) => setData('last_working_date', date)}
                         placeholder={t('Select Last Working Date')}
-                        required
+                        minDate={new Date()}
                     />
                     <InputError message={errors.last_working_date} />
+                    
                 </div>
                 
                 <div>
@@ -106,13 +118,48 @@ export default function EditResignation({ resignation, onSuccess }: EditResignat
                 </div>
                 
                 <div>
-                    <Label htmlFor="document">{t('Document')}</Label>
-                    <MediaPicker
-                        value={data.document}
-                        onChange={(value) => setData('document', value)}
-                        placeholder={t('Select Document')}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {resignation.document && !previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('Current file')}:</p>
+                            {resignation.document.match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                                <img src={getImagePath(resignation.document)} alt="Current document" className="max-w-xs max-h-20 object-contain border rounded" />
+                            ) : (
+                                <a href={getImagePath(resignation.document)} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('View Current File')}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    {previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('New file preview')}:</p>
+                            {data.document_file?.type?.startsWith('image/') ? (
+                                <img src={previewFile} alt="Preview" className="max-w-xs max-h-32 object-contain border rounded" />
+                            ) : (
+                                <a href={previewFile} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('Preview File')}: {data.document_file?.name}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

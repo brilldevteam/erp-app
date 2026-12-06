@@ -51,8 +51,10 @@ export interface EditEventFormData {
     start_time: string;
     end_time: string;
     location: string;
-    status: string;
-    approved_by: string;
+    status?: string;
+    approved_by?: string;
+    departments: string[];
+    color: string;
 }
 
 export interface EventFilters {
@@ -78,7 +80,7 @@ export interface CreateEventProps {
 }
 
 export interface EditEventProps {
-    event: Event;
+    event: any;
     onSuccess: () => void;
 }
 

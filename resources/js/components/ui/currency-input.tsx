@@ -60,7 +60,7 @@ export function CurrencyInput({
         <div>
             {label && <Label htmlFor={id} required={required}>{label}</Label>}
             <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+                <span className="pointer-events-none absolute start-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                     {currencySymbol}
                 </span>
                 <Input
@@ -69,7 +69,7 @@ export function CurrencyInput({
                     value={displayValue}
                     onChange={handleChange}
                     placeholder={placeholder}
-                    className={`${currencySymbol && currencySymbol.length > 1 ? 'pl-14' : 'pl-8'} ${className || ''}`}
+                    className={`${currencySymbol && currencySymbol.length > 1 ? 'ps-14' : 'ps-8'} ${className || ''}`}
                     required={required}
                     disabled={disabled}
                 />

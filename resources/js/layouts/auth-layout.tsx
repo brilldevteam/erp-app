@@ -12,6 +12,7 @@ export default function AuthLayout({
     title: string;
     description: string;
     variant?: 'login' | 'register' | 'default';
+    eyebrow?: string;
 }) {
     return (
         <BrandProvider>

@@ -1,11 +1,51 @@
-/* RTL Support */
+/* RTL Support - Minimal Configuration */
 [dir="rtl"] {
   text-align: right;
 }
 
-[dir="rtl"] .sidebar {
+/* ===== SIDEBAR: exempt from the generic left-0/right-0 flip below ===== */
+/* The sidebar already computes left-0 vs right-0 in JS from the real
+   layout direction (see effectiveSide in components/ui/sidebar.tsx and
+   the side prop on the mobile Sheet it renders). Letting the generic
+   [dir="rtl"] .left-0/.right-0 rules flip those again re-inverts an
+   already-correct value and puts the panel on the wrong side. These
+   compound selectors are more specific than the generic single-class
+   rules further down, so they win without needing !important. */
+[dir="rtl"] .fixed.inset-y-0.z-10.hidden.md\:flex.left-0 {
+  left: 0;
+  right: auto;
+}
+
+[dir="rtl"] .fixed.inset-y-0.z-10.hidden.md\:flex.right-0 {
   right: 0;
   left: auto;
+}
+
+[dir="rtl"] .fixed.inset-y-0.h-full.left-0 {
+  left: 0;
+  right: auto;
+}
+
+[dir="rtl"] .fixed.inset-y-0.h-full.right-0 {
+  right: 0;
+  left: auto;
+}
+
+/* ===== GLOBAL UTILITIES ===== */
+/* Margin utilities */
+[dir="rtl"] .ml-1 {
+  margin-left: 0;
+  margin-right: 0.25rem;
+}
+
+[dir="rtl"] .ml-2 {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .ml-3 {
+  margin-left: 0;
+  margin-right: 0.75rem;
 }
 
 [dir="rtl"] .ml-4 {
@@ -13,9 +53,66 @@
   margin-right: 1rem;
 }
 
+[dir="rtl"] .ml-6 {
+  margin-left: 0;
+  margin-right: 1.5rem;
+}
+
+[dir="rtl"] .ml-8 {
+  margin-left: 0;
+  margin-right: 2rem;
+}
+
+[dir="rtl"] .-ml-1 {
+  margin-left: 0;
+  margin-right: -0.25rem;
+}
+
+[dir="rtl"] .mr-2 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
 [dir="rtl"] .mr-4 {
   margin-right: 0;
   margin-left: 1rem;
+}
+
+[dir="rtl"] .ml-auto {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+[dir="rtl"] .mr-auto {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+/* Logical margin utilities (me-* = margin-end, ms-* = margin-start) */
+[dir="rtl"] .me-2 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+[dir="rtl"] .me-4 {
+  margin-right: 0;
+  margin-left: 1rem;
+}
+
+[dir="rtl"] .ms-2 {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .ms-auto {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+/* Padding utilities */
+[dir="rtl"] .pl-2 {
+  padding-left: 0;
+  padding-right: 0.5rem;
 }
 
 [dir="rtl"] .pl-4 {
@@ -23,15 +120,742 @@
   padding-right: 1rem;
 }
 
+[dir="rtl"] .pl-6 {
+  padding-left: 0;
+  padding-right: 1.5rem;
+}
+
+[dir="rtl"] .pl-8 {
+  padding-left: 0;
+  padding-right: 2rem;
+}
+
+[dir="rtl"] .pr-2 {
+  padding-right: 0;
+  padding-left: 0.5rem;
+}
+
 [dir="rtl"] .pr-4 {
   padding-right: 0;
   padding-left: 1rem;
 }
 
+[dir="rtl"] .pr-6 {
+  padding-right: 0;
+  padding-left: 1.5rem;
+}
+
+/* Logical padding utilities (ps-* = padding-start, pe-* = padding-end) */
+[dir="rtl"] .ps-1 {
+  padding-right: 0.25rem;
+  padding-left: 0;
+}
+
+[dir="rtl"] .ps-2 {
+  padding-right: 0.5rem;
+  padding-left: 0;
+}
+
+[dir="rtl"] .ps-8 {
+  padding-right: 2rem;
+  padding-left: 0;
+}
+
+[dir="rtl"] .pe-2 {
+  padding-left: 0.5rem;
+  padding-right: 0;
+}
+
+/* Flex utilities */
 [dir="rtl"] .flex-row {
+  flex-direction: row;
+}
+
+[dir="rtl"] .flex-row-reverse {
   flex-direction: row-reverse;
 }
 
+/* Justify utilities */
+[dir="rtl"] .justify-start {
+  justify-content: flex-start;
+  direction: rtl;
+}
+
 [dir="rtl"] .justify-between {
+  justify-content: space-between;
+}
+
+/* Text alignment */
+[dir="rtl"] .text-left {
+  text-align: right;
+}
+
+[dir="rtl"] .text-right {
+  text-align: left;
+}
+
+/* Positioning */
+[dir="rtl"] .left-0 {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .right-0 {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .left-1 {
+  left: auto;
+  right: 0.25rem;
+}
+
+[dir="rtl"] .left-2 {
+  left: auto;
+  right: 0.5rem;
+}
+
+[dir="rtl"] .left-4 {
+  left: auto;
+  right: 1rem;
+}
+
+[dir="rtl"] .right-1 {
+  right: auto;
+  left: 0.25rem;
+}
+
+[dir="rtl"] .right-2 {
+  right: auto;
+  left: 0.5rem;
+}
+
+[dir="rtl"] .right-3 {
+  right: auto;
+  left: 0.75rem;
+}
+
+[dir="rtl"] .right-4 {
+  right: auto;
+  left: 1rem;
+}
+
+/* Logical positioning (start/end) */
+[dir="rtl"] .start-2 {
+  right: 0.5rem;
+  left: auto;
+}
+
+[dir="rtl"] .start-4 {
+  right: 1rem;
+  left: auto;
+}
+
+[dir="rtl"] .end-2 {
+  left: 0.5rem;
+  right: auto;
+}
+
+[dir="rtl"] .end-4 {
+  left: 1rem;
+  right: auto;
+}
+
+/* Transform origin */
+[dir="rtl"] .origin-left {
+  transform-origin: right;
+}
+
+[dir="rtl"] .origin-right {
+  transform-origin: left;
+}
+
+/* Translate utilities */
+[dir="rtl"] .translate-x-full {
+  transform: translateX(-100%);
+}
+
+[dir="rtl"] .-translate-x-full {
+  transform: translateX(100%);
+}
+
+/* Border radius */
+[dir="rtl"] .rounded-l {
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+
+[dir="rtl"] .rounded-r {
+  border-radius: 0.25rem 0 0 0.25rem;
+}
+
+[dir="rtl"] .rounded-l-lg {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+[dir="rtl"] .rounded-r-lg {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+/* Divide utilities */
+[dir="rtl"] .divide-x {
+  border-right-width: 1px;
+  border-left-width: 0;
+}
+
+[dir="rtl"] .divide-x-reverse {
+  border-left-width: 1px;
+  border-right-width: 0;
+}
+
+/* Absolute positioning */
+[dir="rtl"] .absolute.top-0.right-0 {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .absolute.top-0.left-0 {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .absolute.bottom-0.right-0 {
+  right: auto;
+  left: 0;
+}
+
+[dir="rtl"] .absolute.bottom-0.left-0 {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .-top-2.-end-2 {
+  top: -0.5rem;
+  right: -0.5rem;
+  left: auto;
+}
+
+/* Badge positioning - Item card badges */
+[dir="rtl"] .absolute.top-1\.5.left-1\.5 {
+  left: auto;
+  right: 0.375rem;
+}
+
+[dir="rtl"] .absolute.top-1\.5.right-1\.5 {
+  right: auto;
+  left: 0.375rem;
+}
+
+/* Card footers - action buttons alignment */
+[dir="rtl"] .card-footer,
+[dir="rtl"] .project-card-footer,
+[dir="rtl"] [class*="footer"] {
   flex-direction: row-reverse;
+}
+
+/* Action buttons container in RTL */
+[dir="rtl"] .flex.items-center.gap-1.ml-auto {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+/* Action buttons with justify-end - keep right alignment */
+[dir="rtl"] .flex.items-center.justify-end {
+  justify-content: flex-end;
+}
+
+/* Form elements */
+[dir="rtl"] input[type="text"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="password"],
+[dir="rtl"] input[type="search"],
+[dir="rtl"] textarea,
+[dir="rtl"] select {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Telephone inputs need LTR direction for numbers but right alignment for RTL UI */
+[dir="rtl"] input[type="tel"] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* Search icon positioning */
+[dir="rtl"] .absolute\[left\:0\.625rem\] {
+  left: auto;
+  right: 0.625rem;
+}
+
+[dir="rtl"] .absolute\[right\:0\.625rem\] {
+  right: auto;
+  left: 0.625rem;
+}
+
+[dir="rtl"] .breadcrumb-separator {
+  transform: none;
+}
+
+/* Table utilities */
+[dir="rtl"] table {
+  direction: rtl;
+}
+
+[dir="rtl"] th,
+[dir="rtl"] td {
+  text-align: right;
+}
+
+/* List utilities */
+/* :not([data-sidebar]) excludes the sidebar's own <ul>s (SidebarMenu,
+   SidebarMenuSub) - those are flex layout containers with intentionally
+   zero padding, not bulleted content lists. Applying list padding to
+   them eats most of the available width in the collapsed (icon-only)
+   state and forces a horizontal scrollbar. */
+[dir="rtl"] ul:not([data-sidebar]),
+[dir="rtl"] ol:not([data-sidebar]) {
+  padding-right: 1.5rem;
+  padding-left: 0;
+}
+
+/* Sidebar submenu tree dots: logical `start` positioning can leave the dot
+   just outside the tree line in RTL, where the rounded menu card clips it. */
+[dir="rtl"] [data-sidebar="menu-sub"] {
+  overflow: visible;
+}
+
+/* Keep the RTL tree line inside the rounded group card. Physical margins are
+   intentional here: competing mx/ms/me utilities can otherwise resolve with
+   the line flush against the card's right edge. */
+[dir="rtl"] .sidebar-submenu-tree {
+  margin-right: 1.375rem !important;
+  margin-left: 0.5rem !important;
+  border-right-width: 1px;
+  border-left-width: 0;
+  padding-right: 0.625rem;
+  padding-left: 0.625rem;
+  transform: translateX(-1px);
+}
+
+[dir="rtl"] .sidebar-submenu-tree.sidebar-submenu-nested {
+  margin-right: 0.875rem !important;
+}
+
+[dir="rtl"] [data-sidebar="menu-sub-item"] {
+  position: relative;
+  overflow: visible;
+}
+
+[dir="rtl"] [data-sidebar="menu-sub-item"]::before {
+  right: -0.75rem !important;
+  left: auto !important;
+  z-index: 2;
+}
+
+/* Checkbox and radio */
+[dir="rtl"] input[type="checkbox"],
+[dir="rtl"] input[type="radio"] {
+  margin-right: 0.5rem;
+  margin-left: 0;
+}
+
+/* Label positioning */
+[dir="rtl"] label {
+  text-align: right;
+}
+
+/* Floating elements */
+[dir="rtl"] .float-left {
+  float: right;
+}
+
+[dir="rtl"] .float-right {
+  float: left;
+}
+
+/* Header and navigation */
+[dir="rtl"] header {
+  direction: rtl;
+}
+
+[dir="rtl"] nav {
+  direction: rtl;
+}
+
+/* Dropdown menu items - icon and text alignment */
+[dir="rtl"] [role="menuitem"] {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Dropdown menu content positioning */
+[dir="rtl"] [role="menu"] {
+  direction: rtl;
+}
+
+/* ===== SELECT COMPONENT RTL SUPPORT ===== */
+/* Select trigger - reverse flex direction for RTL */
+[dir="rtl"] [role="combobox"] {
+  flex-direction: row-reverse;
+}
+
+/* Select items - fix padding and icon positioning */
+[dir="rtl"] [role="option"] {
+  padding-left: 0.5rem;
+  padding-right: 2rem;
+  text-align: right;
+  direction: rtl;
+}
+
+/* Select item check icon - position on right side in RTL */
+[dir="rtl"] [role="option"] span.absolute.left-2 {
+  left: auto;
+  right: 0.5rem;
+}
+
+/* ===== SIDEBAR RAIL RTL FIX ===== */
+/* Fix sidebar rail positioning in RTL to prevent overlap with header */
+[dir="rtl"] [data-sidebar="rail"] {
+  left: auto;
+  right: -1rem;
+}
+
+/* Order utilities - removed to prevent conflicts with inline order classes */
+/* Order is handled inline in the component */
+[dir="rtl"] .order-1 {
+  order: 1;
+}
+
+[dir="rtl"] .order-2 {
+  order: 2;
+}
+
+[dir="rtl"] .order-3 {
+  order: 3;
+}
+
+
+/* ===== BRAND SETTINGS RTL SUPPORT ===== */
+/* Tab buttons container - reverse flex direction */
+[dir="rtl"] .flex.space-x-2 {
+  flex-direction: row-reverse;
+}
+
+/* Space-x utilities in RTL */
+[dir="rtl"] .space-x-2>*+* {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .space-x-4>*+* {
+  margin-left: 0;
+  margin-right: 1rem;
+}
+
+[dir="rtl"] .space-x-6>*+* {
+  margin-left: 0;
+  margin-right: 1.5rem;
+}
+
+[dir="rtl"] .space-x-8>*+* {
+  margin-left: 0;
+  margin-right: 2rem;
+}
+
+/* Icon margins in buttons */
+[dir="rtl"] button .h-4.w-4.mr-2,
+[dir="rtl"] button .h-5.w-5.mr-2 {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
+/* Flex containers with gap - ensure proper RTL alignment */
+[dir="rtl"] .flex.flex-col.gap-3,
+[dir="rtl"] .flex.flex-col.gap-2,
+[dir="rtl"] .flex.gap-2,
+[dir="rtl"] .flex.gap-3,
+[dir="rtl"] .flex.gap-4 {
+  direction: rtl;
+}
+
+/* Grid layouts - ensure proper RTL alignment */
+[dir="rtl"] .grid.grid-cols-1,
+[dir="rtl"] .grid.grid-cols-2,
+[dir="rtl"] .grid.grid-cols-3,
+[dir="rtl"] .grid.grid-cols-6 {
+  direction: rtl;
+}
+
+/* Flex items center with gap */
+[dir="rtl"] .flex.items-center.gap-2 {
+  direction: rtl;
+}
+
+/* Color picker button group */
+[dir="rtl"] .grid.grid-cols-6.gap-2 {
+  direction: rtl;
+}
+
+/* Sidebar variant and style buttons */
+[dir="rtl"] .grid.grid-cols-3.gap-3 {
+  direction: rtl;
+}
+
+/* Theme mode buttons */
+[dir="rtl"] .grid.grid-cols-3.gap-2 {
+  direction: rtl;
+}
+
+/* Button with icon and text - ensure icon is on correct side */
+[dir="rtl"] button .h-4.w-4.ml-2 {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+/* Flex row reverse for proper RTL alignment */
+[dir="rtl"] .flex.flex-row {
+  flex-direction: row-reverse;
+}
+
+/* Sticky positioning for preview section */
+[dir="rtl"] .sticky.top-20 {
+  direction: rtl;
+}
+
+/* Border and padding for preview boxes */
+[dir="rtl"] .border.rounded-md.p-4 {
+  direction: rtl;
+}
+
+/* Text preview alignment */
+[dir="rtl"] .text-xs.mb-2.text-muted-foreground {
+  text-align: right;
+}
+
+/* Logo preview containers */
+[dir="rtl"] .border.rounded-md.p-4.flex.items-center.justify-center {
+  direction: rtl;
+}
+
+/* Flex column with items center */
+[dir="rtl"] .flex.flex-col.items-center.gap-2 {
+  direction: rtl;
+}
+
+/* Input with color picker */
+[dir="rtl"] .flex.gap-2>input[type="text"] {
+  text-align: right;
+  direction: rtl;
+}
+
+/* Absolute positioned color picker overlay */
+[dir="rtl"] .relative>input[type="color"].absolute.inset-0 {
+  direction: rtl;
+}
+
+/* ===== PAYMENT GATEWAY SETTINGS RTL SUPPORT ===== */
+/* Card header with flex row - reverse for RTL */
+[dir="rtl"] .flex.flex-row.items-center.justify-between {
+  flex-direction: row-reverse;
+}
+
+/* Settings tab layout: ensure the CardHeader keeps its natural `row` in RTL so
+ * the section title stays right and Save Changes stays left.
+ *
+ * The generic rule above forces row-reverse to compensate for the Radix
+ * ScrollArea stamping dir="ltr" in the DESKTOP settings layout. Inside the tab
+ * layout there is no ScrollArea, direction is still rtl, so that compensation
+ * double-reverses and flips title/button. These selectors cancel it.
+ *
+ * `.xl\:hidden` is the settings tab container (pages/settings/index.tsx) and
+ * MUST stay in sync with it - it was `.lg\:hidden` until the layout split moved
+ * from lg to xl, and the stale selector silently stopped matching, which flipped
+ * the button at 768 and 1024. `.lg\:hidden` is kept for any other page still
+ * using that wrapper.
+ */
+[dir="rtl"] .xl\:hidden .flex.flex-row.items-center.justify-between,
+[dir="rtl"] .xl\:hidden .flex.flex-row.flex-wrap.items-start.justify-between,
+[dir="rtl"] .xl\:hidden [role="tabpanel"] .flex.flex-row.items-center.justify-between,
+[dir="rtl"] .xl\:hidden [role="tabpanel"] .flex.flex-row.flex-wrap.items-start.justify-between,
+[dir="rtl"] .lg\:hidden .flex.flex-row.items-center.justify-between,
+[dir="rtl"] .lg\:hidden .flex.flex-row.flex-wrap.items-start.justify-between,
+[dir="rtl"] .lg\:hidden [role="tabpanel"] .flex.flex-row.items-center.justify-between,
+[dir="rtl"] .lg\:hidden [role="tabpanel"] .flex.flex-row.flex-wrap.items-start.justify-between,
+[dir="rtl"] [data-radix-tabs-content] .flex.flex-row.items-center.justify-between,
+[dir="rtl"] [data-radix-tabs-content] .flex.flex-row.flex-wrap.items-start.justify-between {
+  flex-direction: row !important;
+}
+
+/* Settings desktop layout (>= 1280px): Save Changes button icon.
+ * The Radix ScrollArea stamps dir="ltr" on its root, so the button's contents
+ * lay out LTR (icon left of text) while the RTL `.mr-2` / `.me-2` overrides
+ * above move the icon gap to margin-left - the outer side - leaving the icon
+ * flush against the text. Restore RTL flow on the header button only so it
+ * matches the tab layout used below 1280px (icon right, gap towards the text).
+ */
+[dir="rtl"] [data-radix-scroll-area-viewport] .flex.flex-row.items-center.justify-between > button {
+  direction: rtl;
+}
+
+/* ===== SUMMARY CARD RTL SUPPORT ===== */
+/* Summary Cards in dashboards - CardHeader with title and icon */
+[dir="rtl"] .flex.flex-row.items-center.justify-between.space-y-0 {
+  flex-direction: row-reverse;
+}
+
+/* Toggle/Switch container - flex items-center justify-between
+ *
+ * Scoped to >=1280px on purpose, and MUST stay in sync with the breakpoint
+ * of the desktop settings layout in pages/settings/index.tsx (`hidden xl:flex`).
+ * That layout wraps its content in a Radix ScrollArea, whose Root stamps
+ * `dir="ltr"` on itself (Radix reads direction from its own context, which
+ * defaults to ltr with no DirectionProvider). That kills RTL for every
+ * descendant, so the row needs row-reverse to look mirrored again.
+ *
+ * Below that breakpoint the tab layout renders outside the ScrollArea and
+ * keeps `dir=rtl`, so it mirrors natively. Applying row-reverse there
+ * double-reverses it and pushes the switch to the wrong side - which is what
+ * broke the 768-1023 band before (mobile <768 only looked right because the
+ * `max-width:767.98px` block below cancels this rule with !important).
+ *
+ * If the settings layout breakpoint ever moves again, move this one with it.
+ */
+@media (min-width: 1280px) {
+  [dir="rtl"] .flex.items-center.justify-between.p-4.border.rounded-lg {
+    flex-direction: row-reverse;
+  }
+}
+
+/* Toggle label and description container */
+[dir="rtl"] .flex.items-center.justify-between.p-4.border.rounded-lg>div {
+  text-align: right;
+}
+
+/* Grid layouts for settings forms */
+[dir="rtl"] .grid.grid-cols-1.lg\:grid-cols-3.gap-8 {
+  direction: rtl;
+}
+
+/* Form field spacing */
+[dir="rtl"] .space-y-3 {
+  direction: rtl;
+}
+
+/* Input field with icon button (password toggle) */
+[dir="rtl"] .relative>input[type="password"],
+[dir="rtl"] .relative>input[type="text"] {
+  padding-left: 2.5rem;
+  padding-right: 0.75rem;
+  text-align: right;
+  direction: rtl;
+}
+
+/* Eye/EyeOff icon button positioning in RTL */
+[dir="rtl"] .absolute.right-0.top-0.h-full.px-3.py-2 {
+  right: auto;
+  left: 0;
+}
+
+/* Space-x-2 in RTL for radio items */
+[dir="rtl"] .flex.items-center.space-x-2>*+* {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+/* Guide/Info section background and text */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Guide/Info box heading */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 h4 {
+  text-align: right;
+}
+
+/* Guide/Info box list items container */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 .space-y-2 {
+  direction: rtl;
+}
+
+/* Guide/Info box numbered list item row - Native RTL flow */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 .flex.items-start.gap-2 {
+  flex-direction: row;
+}
+
+/* Reset any previously messed up order */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 .flex.items-start.gap-2>span {
+  order: 0;
+}
+
+/* Guide/Info Link */
+[dir="rtl"] .border.rounded-lg.p-4.bg-blue-50.dark\:bg-blue-950\/20 a {
+  direction: rtl;
+}
+
+/* ===== SWITCH COMPONENT RTL SUPPORT ===== */
+/* Switch root - Radix UI Switch component */
+[dir="rtl"] [role="switch"] {
+  direction: rtl;
+}
+
+/* Switch thumb - reverse translate direction in RTL */
+/* When checked: translate-x-5 becomes -translate-x-5 in RTL */
+[dir="rtl"] [role="switch"] [data-state="checked"] {
+  transform: translateX(-1.25rem);
+}
+
+/* When unchecked: translate-x-0 stays at 0 */
+[dir="rtl"] [role="switch"] [data-state="unchecked"] {
+  transform: translateX(0);
+}
+
+/* Ensure switch track maintains proper flex direction in RTL */
+[dir="rtl"] [role="switch"] {
+  flex-direction: row;
+}
+
+
+/* ===== MOBILE VIEW FIX (max-width: 767.98px) ===== */
+/*
+ * ROOT CAUSE FIX: Changed from max-width:768px → max-width:767.98px
+ *
+ * Tailwind's `md:` breakpoint = min-width:768px.
+ * The old max-width:768px caused this block to fire at EXACTLY 768px too,
+ * which is the tablet viewport width where the desktop sidebar layout
+ * (hidden md:flex) is already active.
+ *
+ * At 768px both conditions were true simultaneously:
+ *   - Desktop layout visible  (md:flex  = min-width:768px)
+ *   - Mobile RTL fix active   (max-width:768px includes 768px)
+ *
+ * The mobile fix forced `flex-direction:row !important` on CardHeaders,
+ * cancelling the `row-reverse` that correctly positions Save Changes button
+ * on the LEFT in RTL → button landed on the RIGHT at tablet width.
+ *
+ * With max-width:767.98px the mobile block is strictly "below md" and
+ * never interferes with the tablet/desktop layout.
+ */
+@media (max-width: 767.98px) {
+
+  /* Keep save changes button and toggle button in correct position on mobile */
+  [dir="rtl"] .flex.items-center.gap-2:not(.md\:flex):not([class*="flex-col"]) {
+    flex-direction: row !important;
+  }
+
+  [dir="rtl"] .flex.items-center.gap-3:not(.md\:flex):not([class*="flex-col"]) {
+    flex-direction: row !important;
+  }
+
+  [dir="rtl"] .flex.items-center.gap-4:not(.md\:flex):not([class*="flex-col"]) {
+    flex-direction: row !important;
+  }
+
+  [dir="rtl"] .flex.items-center.justify-between:not(.md\:flex):not([class*="flex-col"]) {
+    flex-direction: row !important;
+  }
+
+  /* Mobile header title and buttons */
+  [dir="rtl"] .flex.items-center.justify-between.p-4:not(.md\:flex):not([class*="flex-col"]) {
+    flex-direction: row !important;
+  }
 }

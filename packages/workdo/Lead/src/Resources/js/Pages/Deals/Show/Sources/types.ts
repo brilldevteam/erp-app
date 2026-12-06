@@ -3,3 +3,9 @@ export interface CreateSourceProps {
     onSuccess: () => void;
     availableSources: { value: string; label: string }[];
 }
+
+export interface SourceFormProps {
+    dealId: number;
+    availableSources: { value: string; label: string }[];
+    onSuccess: () => void;
+}

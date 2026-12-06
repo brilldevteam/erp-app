@@ -14,21 +14,39 @@ import { useFormFields } from '@/hooks/useFormFields';
 import { EditEventProps, EditEventFormData } from './types';
 import { usePage } from '@inertiajs/react';
 
-
-
 export default function EditEvent({ event, onSuccess }: EditEventProps) {
     const { eventtypes, users, departments } = usePage<any>().props;
     const { t } = useTranslation();
+    
+    // Handle departments - can be array of IDs or objects with id property
+    const deptArray = Array.isArray(event.departments) 
+        ? event.departments.map((dept: any) => typeof dept === 'object' ? dept.id?.toString() : dept.toString())
+        : [];
+    
+    // Convert date to YYYY-MM-DD format for input field
+    const convertToInputFormat = (dateStr: string) => {
+        if (!dateStr) return '';
+        // If already in YYYY-MM-DD format, return as is
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
+        // Parse the date and convert to YYYY-MM-DD
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return '';
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+    
     const { data, setData, put, processing, errors } = useForm<EditEventFormData>({
         title: event.title ?? '',
-        event_type_id: event.event_type_id ?? '',
-        start_date: event.start_date || '',
-        end_date: event.end_date || '',
-        start_time: event.start_time ? event.start_time.substring(0, 5) : '',
-        end_time: event.end_time ? event.end_time.substring(0, 5) : '',
+        event_type_id: event.eventTypeId?.toString() || event.event_type_id?.toString() || '',
+        start_date: convertToInputFormat(event.startDate || event.start_date || ''),
+        end_date: convertToInputFormat(event.endDate || event.end_date || ''),
+        start_time: (event.time || event.start_time) ? (event.time || event.start_time).substring(0, 5) : '',
+        end_time: (event.endTime || event.end_time) ? (event.endTime || event.end_time).substring(0, 5) : '',
         location: event.location ?? '',
         description: event.description ?? '',
-        departments: event.departments?.map((dept: any) => dept.id.toString()) || [],
+        departments: deptArray,
         color: event.color ?? '#3b82f6',
     });
 
@@ -106,9 +124,8 @@ export default function EditEvent({ event, onSuccess }: EditEventProps) {
                         <Label required>{t('Start Date')}</Label>
                         <DatePicker
                             value={data.start_date}
-                            onChange={(date) => setData('start_date', date)}
+                            onChange={(date) => setData('start_date', convertToInputFormat(date))}
                             placeholder={t('Select Start Date')}
-                            required
                         />
                         <InputError message={errors.start_date} />
                     </div>
@@ -117,9 +134,8 @@ export default function EditEvent({ event, onSuccess }: EditEventProps) {
                         <Label required>{t('End Date')}</Label>
                         <DatePicker
                             value={data.end_date}
-                            onChange={(date) => setData('end_date', date)}
+                            onChange={(date) => setData('end_date', convertToInputFormat(date))}
                             placeholder={t('Select End Date')}
-                            required
                         />
                         <InputError message={errors.end_date} />
                     </div>
@@ -132,7 +148,6 @@ export default function EditEvent({ event, onSuccess }: EditEventProps) {
                             value={data.start_time}
                             onChange={(time) => setData('start_time', time)}
                             placeholder={t('Select Start Time')}
-                            required
                         />
                         <InputError message={errors.start_time} />
                     </div>
@@ -143,14 +158,13 @@ export default function EditEvent({ event, onSuccess }: EditEventProps) {
                             value={data.end_time}
                             onChange={(time) => setData('end_time', time)}
                             placeholder={t('Select End Time')}
-                            required
                         />
                         <InputError message={errors.end_time} />
                     </div>
                 </div>
 
                 <div>
-                    <Label htmlFor="location" required>{t('Location')}</Label>
+                    <Label htmlFor="location">{t('Location')}</Label>
                     <Input
                         id="location"
                         type="text"
@@ -193,10 +207,8 @@ export default function EditEvent({ event, onSuccess }: EditEventProps) {
                     <InputError message={errors.description} />
                 </div>
 
-
-
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onSuccess}>
+                    <Button type="button" variant="outline" onClick={() => onSuccess()}>
                         {t('Cancel')}
                     </Button>
                     <Button type="submit" disabled={processing}>

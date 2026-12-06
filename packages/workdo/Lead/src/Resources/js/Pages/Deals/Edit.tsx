@@ -76,14 +76,14 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
     };
 
     return (
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{t('Edit Deal')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                             <Label htmlFor="name">{t('Deal Name')}</Label>
                             <Input
                                 id="name"
@@ -94,7 +94,11 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                             />
                             <InputError message={errors.name} />
                         </div>
-                        {dealNameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        {dealNameAI.length > 0 && (
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                                {dealNameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                            </div>
+                        )}
                     </div>
 
                     <div>
@@ -108,7 +112,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <Label htmlFor="pipeline_id">{t('Pipeline')}</Label>
                         <Select value={data.pipeline_id} onValueChange={(value) => setData('pipeline_id', value)}>
@@ -148,7 +152,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <Label>{t('Sources')}</Label>
                         <MultiSelectEnhanced
@@ -160,6 +164,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                             onValueChange={(value) => setData('sources', value)}
                             placeholder={t('Select Sources...')}
                             searchable={true}
+                            className="min-h-[2.5rem] h-auto py-1.5"
                         />
                         <InputError message={errors.sources} />
                     </div>
@@ -175,6 +180,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                             onValueChange={(value) => setData('products', value)}
                             placeholder={t('Select Products...')}
                             searchable={true}
+                            className="min-h-[2.5rem] h-auto py-1.5"
                         />
                         <InputError message={errors.products} />
                     </div>
@@ -191,6 +197,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                         onValueChange={(value) => setData('clients', value)}
                         placeholder={t('Select Clients')}
                         searchable={true}
+                        className="min-h-[2.5rem] h-auto py-1.5"
                     />
                     <InputError message={errors.clients} />
                 </div>
@@ -223,7 +230,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
 
                 {customFields.length > 0 && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             {customFields.map((field) => (
                                 <div key={field.id}>
                                     {field.component}
@@ -233,7 +240,7 @@ export default function EditDeal({ deal, onSuccess }: EditDealProps) {
                     </div>
                 )}
 
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
                         {t('Cancel')}
                     </Button>

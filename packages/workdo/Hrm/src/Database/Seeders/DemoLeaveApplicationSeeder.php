@@ -61,22 +61,32 @@ class DemoLeaveApplicationSeeder extends Seeder
         ];
 
         $statuses = ['pending', 'approved', 'rejected'];
-        $months = [7, 8, 9, 10]; // July, August, September, October
-        $year = 2025;
+        
+        // Get current month and year
+        $currentMonth = Carbon::now()->month;
+        $currentYear = Carbon::now()->year;
+        $months = [$currentMonth]; // Only current month
+        $year = $currentYear;
+        
+        $totalLeaves = 0;
+        $maxLeaves = 35;
 
-        // Create 5 leaves per employee for each of the 4 months (month-wise storage)
+        // Create maximum 30-35 leave applications
         foreach ($months as $monthIndex => $month) {
-            // Get days in month to avoid invalid dates
+            if ($totalLeaves >= $maxLeaves) break;
+            
             $daysInMonth = Carbon::create($year, $month, 1)->daysInMonth;
 
             foreach ($employees as $employeeIndex => $employee) {
-                // Skip if employee user doesn't exist
+                if ($totalLeaves >= $maxLeaves) break;
+                
                 if (!$employee->user_id || !$employee->user) {
                     continue;
                 }
 
-                // Create 5 leave applications per month (3 unpaid + 2 paid)
-                for ($leaveIndex = 0; $leaveIndex < 5; $leaveIndex++) {
+                $leavesPerEmployee = ($monthIndex == 0) ? 2 : 1;
+                for ($leaveIndex = 0; $leaveIndex < $leavesPerEmployee; $leaveIndex++) {
+                    if ($totalLeaves >= $maxLeaves) break;
                     // First 3 leaves are unpaid, last 2 are paid
                     $isPaidLeave = $leaveIndex >= 3;
                     $selectedLeaveTypes = $isPaidLeave ? $paidLeaveTypes : $unpaidLeaveTypes;
@@ -93,91 +103,72 @@ class DemoLeaveApplicationSeeder extends Seeder
                         continue; // Skip invalid dates
                     }
 
-                    // Ensure start date is not weekend (Saturday=6, Sunday=0)
-                    while ($startDate->dayOfWeek == 0 || $startDate->dayOfWeek == 6) {
+                    while (in_array($startDate->dayOfWeek, [0, 6])) {
                         $startDate->addDay();
-                        // Skip if we go beyond month end
                         if ($startDate->month != $month) {
-                            continue 2; // Skip this leave application
+                            continue 2;
                         }
                     }
 
-                    // Leave duration: 1-3 days (only weekdays)
                     $maxDuration = min(3, $daysInMonth - $startDate->day + 1);
                     $duration = 1 + ($leaveIndex % $maxDuration);
                     $endDate = $startDate->copy();
                     $daysAdded = 0;
                     
-                    // Add only weekdays for duration
                     while ($daysAdded < $duration - 1) {
                         $endDate->addDay();
-                        // Skip weekends
-                        if ($endDate->dayOfWeek != 0 && $endDate->dayOfWeek != 6) {
+                        if (!in_array($endDate->dayOfWeek, [0, 6])) {
                             $daysAdded++;
                         }
-                        // Stop if we go beyond month end
                         if ($endDate->month != $month) {
                             break;
                         }
                     }
 
-                    // Dynamic status and reason rotation
-                    $statusIndex = ($employeeIndex + $leaveIndex + $monthIndex) % count($statuses);
-                    $status = $statuses[$statusIndex];
+                    $status = $statuses[($employeeIndex + $leaveIndex + $monthIndex) % count($statuses)];
+                    $reason = $reasons[($employeeIndex + $leaveIndex + $monthIndex) % count($reasons)];
 
-                    $reasonIndex = ($employeeIndex + $leaveIndex + $monthIndex) % count($reasons);
-                    $reason = $reasons[$reasonIndex];
-
+                    $isHalfDay = ($leaveIndex % 5 == 0); // Every 5th leave is half-day
+                    
                     $leaveApplication = [
+                        'employee_id' => $employee->user_id,
                         'leave_type_id' => $leaveType->id,
                         'start_date' => $startDate->format('Y-m-d'),
-                        'end_date' => $endDate->format('Y-m-d'),
-                        'total_days' => $duration,
+                        'end_date' => $isHalfDay ? $startDate->format('Y-m-d') : $endDate->format('Y-m-d'),
+                        'total_days' => $isHalfDay ? 0.5 : $duration,
                         'reason' => $reason,
                         'attachment' => 'leave-application.png',
                         'status' => $status,
+                        'is_half_day' => $isHalfDay,
+                        'half_day_type' => $isHalfDay ? ($leaveIndex % 2 == 0 ? 'before' : 'after') : null,
                         'creator_id' => $userId,
                         'created_by' => $userId,
                     ];
 
-                    // Add approval details for approved/rejected applications
                     if ($status !== 'pending' && !$approvers->isEmpty()) {
-                        $approverIndex = ($employeeIndex + $leaveIndex) % $approvers->count();
-                        $approver = $approvers[$approverIndex];
+                        $approver = $approvers[($employeeIndex + $leaveIndex) % $approvers->count()];
                         $leaveApplication['approved_by'] = $approver->id;
-                        $leaveApplication['approved_at'] = $startDate->subDays(2)->format('Y-m-d H:i:s');
-
+                        $leaveApplication['approved_at'] = $startDate->copy()->subDays(2)->format('Y-m-d H:i:s');
+                        
                         if ($status === 'approved') {
-                            $approverComments = [
-                                'Leave approved. Enjoy your time off.',
-                                'Approved as per company policy.',
-                                'Leave granted. Please ensure work handover.',
-                                'Approved. Have a good break.'
-                            ];
-                            $commentIndex = ($employeeIndex + $leaveIndex) % count($approverComments);
-                            $leaveApplication['approver_comment'] = $approverComments[$commentIndex];
+                            $approverComments = ['Leave approved. Enjoy your time off.', 'Approved as per company policy.', 'Leave granted. Please ensure work handover.', 'Approved. Have a good break.'];
                         } else {
-                            $rejectionComments = [
-                                'Leave rejected due to project deadlines.',
-                                'Cannot approve due to staff shortage.',
-                                'Please reschedule for a later date.',
-                                'Rejected as per department requirements.'
-                            ];
-                            $commentIndex = ($employeeIndex + $leaveIndex) % count($rejectionComments);
-                            $leaveApplication['approver_comment'] = $rejectionComments[$commentIndex];
+                            $approverComments = ['Leave rejected due to project deadlines.', 'Cannot approve due to staff shortage.', 'Please reschedule for a later date.', 'Rejected as per department requirements.'];
                         }
+                        $leaveApplication['approver_comment'] = $approverComments[($employeeIndex + $leaveIndex) % count($approverComments)];
                     }
 
-                    // Use updateOrCreate with comprehensive unique key to prevent duplicates
                     LeaveApplication::updateOrCreate(
                         [
                             'employee_id' => $employee->user_id,
                             'start_date' => $startDate->format('Y-m-d'),
-                            'end_date' => $endDate->format('Y-m-d'),
+                            'end_date' => $isHalfDay ? $startDate->format('Y-m-d') : $endDate->format('Y-m-d'),
                             'created_by' => $userId
                         ],
                         $leaveApplication
                     );
+                    
+                    $totalLeaves++;
                 }
             }
         }

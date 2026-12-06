@@ -15,10 +15,9 @@ interface PricingProps {
     updateSectionVisibility: (key: string, visible: boolean) => void;
 }
 
-export default function Pricing({ data, getSectionData, updateSectionData, updateSectionVisibility }: PricingProps) {
+export default function Pricing({ getSectionData, updateSectionData }: PricingProps) {
     const { t } = useTranslation();
     const sectionData = getSectionData('pricing') || {};
-    const isVisible = data.config_sections?.section_visibility?.pricing !== false;
 
     useEffect(() => {
         // Initialize pricing settings with default values if they don't exist
@@ -34,7 +33,7 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
         };
         
         // Only update if pricing section is empty or missing keys
-        const currentData = getSectionData('pricing');
+        const currentData = getSectionData('pricing') || {};
         const hasAllKeys = Object.keys(defaultSettings).every(key => key in currentData);
         
         if (!hasAllKeys) {
@@ -52,7 +51,7 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Pricing Page Settings')}</CardTitle>
-                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Configure the pricing and subscription plans page')}</p>
+                            <p className="text-sm text-muted-foreground">{t('Configure the pricing and subscription plans page')}</p>
                         </div>
                     </div>
                 </CardHeader>
@@ -130,7 +129,7 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
                     <div className="space-y-4">
                         <Label>{t('Display Options')}</Label>
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-pre-package"
                                     checked={sectionData.show_pre_package !== false}
@@ -138,7 +137,7 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
                                 />
                                 <Label htmlFor="show-pre-package">{t('Show Pre Package Subscription')}</Label>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-usage-subscription"
                                     checked={sectionData.show_usage_subscription !== false}
@@ -146,7 +145,7 @@ export default function Pricing({ data, getSectionData, updateSectionData, updat
                                 />
                                 <Label htmlFor="show-usage-subscription">{t('Show Usage Subscription')}</Label>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-monthly-yearly-toggle"
                                     checked={sectionData.show_monthly_yearly_toggle !== false}

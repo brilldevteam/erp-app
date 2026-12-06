@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,6 +70,13 @@ class RegisteredUserController extends Controller
 
             Auth::login($user);
 
+            $redirectTo = route('dashboard', absolute: false);
+            if ($request->session()->has('landing_plan_selection') && Route::has('pricing.continue')) {
+                $redirectTo = route('pricing.continue');
+                if ($enableEmailVerification === 'on') {
+                    $request->session()->put('url.intended', $redirectTo);
+                }
+            }
             if ($enableEmailVerification === 'on') {
                 // Apply dynamic mail configuration
                 SetConfigEmail($adminUser->id);
@@ -76,7 +84,7 @@ class RegisteredUserController extends Controller
                 return redirect(route('verification.notice'))->with('status', 'verification-link-sent');
             }
 
-            return redirect(route('dashboard', absolute: false));
+            return redirect($redirectTo);
 
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Registration failed. Please try again.']);

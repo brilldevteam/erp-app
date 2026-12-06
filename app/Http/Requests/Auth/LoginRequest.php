@@ -37,8 +37,8 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string'],
         ];
 
-        // Add reCAPTCHA validation if enabled
-        if (admin_setting('recaptcha_enabled') === 'on') {
+        // Add reCAPTCHA validation if enabled and add-on is active
+        if (admin_setting('recaptcha_enabled') === 'on' && Module_is_active('GoogleCaptcha')) {
             $rules['recaptcha_token'] = ['required', 'recaptcha'];
         }
 

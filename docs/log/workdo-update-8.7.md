@@ -1,0 +1,181 @@
+# WorkDo Dash update 7.5 -> 8.7 (started 2026-12-06)
+
+Source files (local PC): `E:\Doha Workplace\ERP\Update\`
+- `ZIP/main-file` = core 8.7 (app, resources, core addons Account, Hrm, LandingPage, Lead, Paypal, Pos, ProductService, Stripe, Taskly)
+- `Update/` = 20 addon updates (AIAssistant 5.1 -> 5.2 checked first)
+- `Zero addons/` = 5 addons we do not have (install only if the user wants)
+
+## Method (keep both our custom code and WorkDo changes)
+
+1. UI work committed locally on `country-dropdown-2026-12-04` (e192a6d0a), not pushed.
+2. Local branch `workdo-update-2026-12` made from it. Not pushed until the user says the update is finished.
+3. Vendor branch `vendor/workdo-8.7` (worktree `E:\Doha Workplace\GIT\erp-vendor-wt`) = original base commit 1c846a5a5 (7.5) + clean 8.7 files (commit 3b30c353b). Excluded: vendor/, node_modules/, public/, storage/, .env. `.gitignore` kept.
+4. `git merge --no-commit vendor/workdo-8.7` into `workdo-update-2026-12`: git keeps both sides where they do not overlap; only real clashes are left.
+5. Every clash resolved by hand: keep our custom behaviour + security fixes, add WorkDo's change.
+6. Security pass on every WorkDo change we take (raw orderBy/whereRaw with input, `$request->all()` mass assignment, missing permission/company scope checks, secrets sent to the browser, `dangerouslySetInnerHTML`, phpinfo, old package versions). Fix before it lands; list fixes for Codex.
+7. Keep our package versions (jspdf 4, html2pdf 0.14, tiptap 3.31, dompurify, fonts); add only new WorkDo packages (x-data-spreadsheet). Rebuild package-lock.json.
+8. Never re-run PermissionRoleSeeder / DefultSetting on live; add only new permissions/settings.
+9. tsc + build + smoke tests + browser checks per area; then the 20 addons the same way.
+
+## Status
+
+- Merge result: 360 clashing files, 1,207 clash spots. Auto-resolved 209 safe spots (only our dark-mode classes or whitespace differ). 348 files still open.
+- Open by type: about 674 real logic/UI clashes, 214 WorkDo small change + our dark mode, 58 translation clashes, 6 files WorkDo deleted but we changed (Hrm EmployeeTransfers/StatusModal, HrmDocuments/View, Hrm Pages/Index, LandingPage AddonCard, Lead Leads/View, Stripe StripePayment), package-lock.json.
+- New migrations from WorkDo: users.layout_direction, sales_proposals.type (both guarded with hasColumn).
+- Area order: app/routes/config -> resources (core screens) -> Account -> Pos -> ProductService -> Taskly -> Lead -> Hrm -> LandingPage -> Stripe/Paypal -> translations.
+
+## Area 1 done: app / routes / config / database (2026-12-06)
+
+Kept ours (custom or safer):
+- Web login (`LoginRequest`): kept our rate limit, portal party checks, generic error. WorkDo 8.7 login loops users with the same email, drops the rate limit and says "This email doesn't match" (user enumeration). Took only: captcha only when GoogleCaptcha add-on is active.
+- Email stays unique across all companies (StoreUser/UpdateUser requests, `UserCreationService::rules`), to match our login.
+- Registration: no welcome email with the password in plain text (we removed it before). Took WorkDo's redirect to the chosen plan after sign-up.
+- Sales Invoice / Purchase Invoice / Proposal / Warehouse / Users lists: kept our list methods (new list UI, Zoho overdue rules). WorkDo's list dashboards (customer summaries, stock value, kanban board) not taken.
+- Purchase invoice product picker keeps services (bills buy services / expense lines). WorkDo hides services.
+- Proposal: item quantity stays required (WorkDo made it nullable but multiplies it). Convert-to-invoice keeps our warehouse (WorkDo falls back to warehouse 1, which may be another company's).
+- `x-data-spreadsheet` stays removed (removed in our vulnerable-dependency update); package-lock = ours.
+- `config/verification.php`: name `wazely.io`, version 8.7.
+
+Taken from WorkDo (merged with ours):
+- Proposal type product/service (`type` nullable, default product; warehouse optional; services list endpoint).
+- API login: one token per module/device name + our token version check.
+- Plan assignment: total_user logic + our job-based plan setup + client/vendor excluded from user limits.
+- New settings: fontFamily, login page text (authHeadline etc.), per-user layout_direction; translation cache; user admin hub, toggle status, assign plan; order receipt; messenger unread count; plan package settings; PermissionRoleSeeder `view-admin-hub` (do not re-run the seeder on live; add the permission only).
+
+Security fixes applied to WorkDo code:
+1. `routes/web.php`: removed public `/storage-link` route (anyone could run storage:unlink/link).
+2. `SettingController::updateAuthPageSettings`: saved any submitted key -> now known keys only (`auth_page` list + Arr::only).
+3. `UserController::adminHub`: super admin only + sort whitelist (raw orderBy from request).
+4. `UserController::toggleStatus`: cannot disable yourself or the company owner; int company check.
+5. `OrderController::receipt`: sent all company settings to the browser -> BrowserSettingsPayloadService::shared(); company check by creatorId().
+6. `PasswordResetLinkController`: WorkDo dropped the ValidationException import but still throws it (crash) -> import restored.
+7. New browser-safe keys added to BrowserSettingsPayloadService (fontFamily, auth*), new setting keys added to SETTING_KEYS whitelist.
+
+Codex FYI (pre-existing, not changed): API login does not check is_enable_login / is_disable.
+
+## Area 2 done: resources (core screens) (2026-12-06)
+
+Kept ours (custom design or custom logic):
+- Login page + auth layout (our design, password eye, social login, flash error). WorkDo's new login design and "Auth Page Settings" (headline/stats text) not used, so that settings menu item is left out. Other WorkDo auth pages can still pass `eyebrow` (ignored).
+- Sidebar menu look (nav-main), user menu, header layout (workspace menu, app switcher, AI agent button).
+- Our new list pages: Sales/Purchase invoices, Proposals, Invoice/Purchase returns, Transfers, Warehouses, Users (company). Our create pages for Sales/Purchase invoices and warehouses.
+- View pages: Sales/Purchase invoices, both returns, proposals (ours have payment dialog, status history, revert, multi-currency, contact email). WorkDo's View redesign not taken.
+- Invoice/Bill print pages (our document templates).
+- Pusher settings (secret is never sent back, clear option). Helpdesk ticket statuses/requester.
+- Page loader removed (we removed it before); profile page without the password card (password lives in Security Settings).
+- Date picker keeps our date-only parsing (plus WorkDo's UTC normalise).
+
+Taken from WorkDo:
+- Header: messenger unread count, recent pages, calculator, fullscreen button (inside our header).
+- "/" key focuses the menu search; Escape clears it.
+- UI kit: password show/hide on every password field, dialog open animation, table/card fade-in, RTL fixes (start/end), select search keeps focus, sidebar RTL + remembers open state; our colours kept on top.
+- New toast style, progress bar uses the theme colour, chart tooltip dark mode, list toolbar CSS, settings/setup sidebar CSS.
+- Proposal product/service type on Create/Edit (warehouse shown only for product; product wise still lists all products as before).
+- Brand settings: font family; layout direction moved to the user (users.layout_direction), `<html dir>` set from it.
+- Responsive list toolbars on small pages (categories, templates, coupons, bank transfer, login history, roles, modules, media library) with our dark-mode classes re-added.
+- SuperAdmin dashboard and Messenger page: WorkDo version (ours only had dark-mode classes).
+
+Security check on WorkDo frontend code: no new unsafe HTML (icon-picker uses fixed SVG strings; ticket and plan HTML already go through sanitizeHtml). `messenger.unread-count` checks `manage-messenger` and only counts the user's own messages.
+
+## Area 3 done: Account (2026-12-06)
+
+Kept ours:
+- Bank accounts / transactions, customers, vendors (our portal-access model; WorkDo's user-linked customers via UserCreationService not taken), all our list pages, payments create pages, credit/debit notes, invoice aging, chart of accounts, customer/vendor detail reports, company/staff dashboards.
+- Account URL stays `/account` (WorkDo moved it to `/account/dashboard`; workspace `module-rules.json` uses `/account`).
+- JournalService: our petty cash, payroll bank check, array_merge fixes.
+
+Taken from WorkDo:
+- ~30 extra BankAccountFieldUpdate events, UpdateUser -> UpdateUserListener (contact sync).
+- Project payment journal (Dr Bank, Cr 4200 Service Revenue) + bank entry; POS return journal/refund + COGS; POS sale journal total = subtotal - discount + tax.
+- Vendor dashboard: total expenses + debit notes. Client/Vendor dashboards: WorkDo design.
+- Migrations only got hasTable guards; permission name fixes for categories (already in seeder).
+
+Security fixes on WorkDo code:
+1. `UpdateUserListener`: does not copy `@import.local` placeholder emails onto the customer/vendor contact; mobile updated only when filled.
+
+## Area 4 done: POS (2026-12-06)
+
+New from WorkDo: billing counters (each has its bank/cash account), POS discounts (per product or category, % or fixed, min qty, dates), POS returns (draft -> approved (refund + journal) -> completed (stock back)), new POS sale screen (own dark mode), dashboards with counter stats, reports with discount/return tabs.
+
+Kept ours: sale saved in one DB transaction, prices from the product (not the browser), void sale (stock + money + journals back), dashboard counts completed sales by sale date, sales report filters/summary/sales list tab, Raw Material + COGS reports, PosOrder/Show (void button, customer contact) + new item discount column, error toast on failed sale, `@import.local` emails hidden in the customer list.
+
+How it fits together:
+- A billing counter is now required on every sale. The sale's bank/cash account is taken from the counter on the server. Accounting on -> the counter must have an account.
+- Payment row: discount = sum of item discounts, bank amount = net total (journal uses subtotal - discount + tax).
+
+Security fixes on WorkDo code:
+1. Sale: item discount was taken from the browser -> worked out again on the server from the active discount rules.
+2. Sale: billing counter must be this company's active counter; bank account comes from the counter (browser value ignored).
+3. Billing counters: bank account must be this company's (could point sales at another company's account); counter code unique per company (was global); sort direction + page size limited.
+4. Discounts: product/category IDs limited to this company (also in the fixed-price check); sort/page size limited.
+5. Returns: sale must be this company's, completed and (for clients) their own; product, price and quantity taken from the original sale (browser sent its own price, no quantity limit); total returned cannot exceed sold; created in one transaction; approve/complete now check company + access (had no company check); approve/complete run in a transaction; tax lookups company-scoped; voided sales not offered for return.
+6. Void sale refuses when a non-cancelled return exists (would refund twice).
+7. Print sale: added company check (any company's sale could be printed by ID).
+8. `pos_returns.return_number`: unique per company (was global while numbers restart per company -> 2nd company's first return would fail).
+
+Live notes: new POS permissions (billing counters, discounts, returns: manage/create/edit/delete/view, approve/complete, manage-any/own-pos-returns) must be added without re-running the seeders. Each company must create a billing counter (with its bank/cash account) before the next POS sale.
+
+## Area 5 done: ProductService (2026-12-06)
+
+Kept ours: Products/Services split pages (Index/Create/Edit/Show), stock page (list-kit, adjust stock, movements), recipes routes, purchase picker keeps services. WorkDo's grid cards, stock sidebar and back buttons not taken.
+Taken: SKU unique inside the company (only when filled; services can have none). Items API returns warehouse stocks.
+Removed: WorkDo's extra "all products" load on the stock page (our page does not use it).
+
+## Area 6 done: Taskly (2026-12-06)
+
+Kept ours: video production access + Production buttons, project categories/property info, contractors, milestone Ongoing status, "create here" links only when the list is empty.
+Taken: new dashboards (WorkDo dark mode, our neumorphic class), project grid cards, task/bug/milestone counts and cost-over-budget badge, Gantt chart + calendar buttons, milestone view, project payments (new), responsive list toolbars, project date-range filter (ours sent `date`, server reads date_from/date_to), Reports pages, bug Kanban.
+Fixes: Tasks page Create button was shown twice (kept one); Calendar/Gantt buttons crashed on the all-tasks list (no project) -> only shown inside a project; "Create user" link button no longer submits the form.
+
+Security fixes on WorkDo code:
+1. Projects list: sort column whitelisted (raw orderBy from the URL), page size limited.
+2. Project payments: delete and post had no company check (post would write journals for another company's payment) -> company + access check; post runs in a transaction.
+3. Project payments: project, customer, bank account limited to this company; milestones must belong to the chosen project.
+4. Project payments: milestone lookup only for this company's projects (leaked other companies' milestones); sort/page size limited.
+
+Live notes: new permissions for project payments (manage/create/edit/delete/view/post, manage-any/own-project-payments) to add without the seeder.
+
+## Area 7 done: Lead / CRM (2026-12-06)
+
+Taken: WorkDo pages with their own dark mode (our dark classes added where theirs had none), new dashboards (our neumorphic class kept), dashboard stats from WorkDo plus our user/client counts.
+Kept ours: LeadController (company-scoped lookups). Removed: Leads/View.tsx (WorkDo deleted it, nothing uses it).
+
+Security fixes on WorkDo code:
+1. Deals and Leads lists: sort column whitelisted (raw orderBy from the URL), direction only asc/desc, page size limited.
+
+## Area 8 done: Stripe / PayPal (2026-12-06)
+
+Kept our Stripe button text ("Credit/Debit Card"). PayPal: WorkDo + our dark classes. Removed StripePayment.tsx (unused).
+
+## Area 9 done: LandingPage (2026-12-06)
+
+Taken: WorkDo pages (+ our dark classes), hero left/right image + video fields. Rebrand kept: 'WorkDo Dash' -> 'wazely.io', workdodash.com -> wazely.io; seeder title 'Transform Your Business with *wazely.io*', our hero image. Removed AddonCard.tsx (unused).
+
+Security fixes on WorkDo code:
+1. Image upload: SVG no longer allowed (can carry script); file extension taken from the real file type and whitelisted, not the uploaded name; `.svg` removed from 6 settings file pickers.
+
+## Area 10 done: Hrm (2026-12-06)
+
+Kept ours: all 20 list pages, StatusModal + HrmDocuments/View (our lists use them), Employees/Show (attendance history), our staff time clock (AttendanceController, Attendance model intervals/corrections/action logs, attendance permissions), HRM dashboards (time clock card, today's attendance), Events calendar, Promotions view, Award summary cards, HRM documents list.
+Taken: new employee form "New user" option (creates the login in the same transaction), HR edit syncs the user's name/email/mobile, employee address block (ours) inside WorkDo's form, company policies (new), leave half-day, leave/holiday/event calendar pages (calendar is now the main URL, list moved to /list-view, route names unchanged), payroll moved into WorkDo's PayrollCalculationService, payslip leave breakdown + signature buttons, document folder browser, resignation/termination pickers hide people who already have one (HR staff still shown).
+Fixes: WorkDo renamed the Employee `shift` relation to `shiftData` -> our attendance code and Employees/Show updated (manual attendance now stores the shift id, not the shift object). POS dashboard keeps today/week/month sales. HRM documents list rebuilt from ours (merged version crashed).
+
+Not taken (danger): WorkDo migration `2026_01_15_000000_modify_attendances_table_time_only` drops clock_in/clock_out and re-adds them as TIME -> would wipe every recorded clock time and break night shifts. File kept as a no-op so it is marked as run.
+
+Security fixes on WorkDo code:
+1. Company policies: edit/delete had no company check (any company's policy by ID) -> company + any/own check; branch limited to this company; sort whitelisted, direction asc/desc, page size limited.
+2. Complaint re-open (`recomplaint`): no company check -> 404 for other companies.
+3. Document folder browser: category must be this company's.
+4. Employee requests: shift, user, branch, department, designation, document type IDs limited to this company.
+5. Removed 2 WorkDo routes that point to methods that do not exist (promotions get-employee-details, hrm-documents category) -> were 500 errors.
+
+Live notes: new permissions (company policies manage/any/own/view/create/edit/delete, reopen-complaints) to add without the seeder. New migrations: leave half-day, company_policies, payroll unpaid-holiday + leave breakdown (all additive).
+
+## Checks after all areas (2026-12-06)
+
+- 0 conflict markers; 282 changed PHP files lint clean; app boots, 1404 routes, every route has a method (only old resource create/show/edit stubs).
+- tsc clean (fixed 3 type errors from the core merge); build OK (fixed Taskly Project/View missing `async`).
+- Local migrations ran (20, all additive; attendance one is a no-op).
+- Smoke: 174 tests. POS tests updated for the required billing counter (counter in test setup; a counter without a bank refuses the sale even if the browser sends a bank). Sale server now always uses the counter's bank (browser bank ignored even when the counter has none).
+- 2 smoke failures not from the merge: WorkspaceDefaultTest uses user 1215 as "other company" but it is a client in this DB copy; WorkspacePhase2Test invoice is dated 40 days ago and no longer in the newest-6 list.
+- Behaviour change for the user: WorkDo replaced the cashier's manual sale discount with discount rules (POS > Discounts). The new sale screen has no manual discount box.

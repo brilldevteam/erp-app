@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use App\Models\User;
 use Workdo\Hrm\Models\LeaveType;
 use Workdo\Hrm\Models\Employee;
+use Workdo\Hrm\Models\Attendance;
 use Workdo\Hrm\Events\CreateLeaveApplication;
 use Workdo\Hrm\Events\UpdateLeaveApplication;
 use Workdo\Hrm\Events\DestroyLeaveApplication;
@@ -21,7 +22,7 @@ use App\Models\EmailTemplate;
 
 class LeaveApplicationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         if (Auth::user()->can('manage-leave-applications')) {
             $leaveapplications = LeaveApplication::query()
@@ -50,8 +51,14 @@ class LeaveApplicationController extends Controller
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('employee_id'), fn($q) => $q->where('employee_id', request('employee_id')))
                 ->when(request('leave_type_id'), fn($q) => $q->where('leave_type_id', request('leave_type_id')))
-                ->when(request('start_date'), fn($q) => $q->whereDate('start_date', '>=', request('start_date')))
-                ->when(request('end_date'), fn($q) => $q->whereDate('end_date', '<=', request('end_date')))
+                ->when(request('date_from'), fn($q) => $q->whereDate('start_date', '>=', request('date_from')))
+                ->when(request('date_to'), fn($q) => $q->whereDate('end_date', '<=', request('date_to')))
+                ->when(request('is_paid'), function ($q) {
+                    $isPaid = request('is_paid') === 'paid' ? true : false;
+                    $q->whereHas('leave_type', function ($query) use ($isPaid) {
+                        $query->where('is_paid', $isPaid);
+                    });
+                })
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
@@ -79,6 +86,7 @@ class LeaveApplicationController extends Controller
                 'summary' => $summary,
                 'employees' => $this->getFilteredEmployees(),
                 'leavetypes' => LeaveType::where('created_by', creatorId())->select('id', 'name')->get(),
+                'filters' => $request->only(['reason', 'status', 'employee_id', 'is_paid'])
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -90,10 +98,16 @@ class LeaveApplicationController extends Controller
         if (Auth::user()->can('create-leave-applications')) {
             $validated = $request->validated();
 
-            // Calculate total days automatically
+            if ($validated['is_half_day'] ?? false) {
+                $validated['end_date'] = $validated['start_date'];
+            }
+
+            // Calculate total days
             $startDate = new \DateTime($validated['start_date']);
             $endDate = new \DateTime($validated['end_date']);
-            $totalDays = $startDate->diff($endDate)->days + 1;
+            $calendarDays = $startDate->diff($endDate)->days + 1;
+            
+            $totalDays = $validated['is_half_day'] ?? false ? 0.5 : $calendarDays;
 
             // Get leave type details
             $leaveType = LeaveType::where('created_by', creatorId())->find($validated['leave_type_id']);
@@ -103,23 +117,62 @@ class LeaveApplicationController extends Controller
                     ->withErrors(['leave_type_id' => __('Invalid leave type selected.')]);
             }
             // Validate working day, leave, and holiday
-            $date = \Carbon\Carbon::today();
-
+            // Get working days configuration
             $workingDays = getCompanyAllSetting(creatorId())['working_days'] ?? '';
             $workingDaysArray = json_decode($workingDays, true) ?? [];
-            $isWorkingDay = in_array($date->dayOfWeek, $workingDaysArray);
+            
+            $leaveStartDate = \Carbon\Carbon::parse($validated['start_date']);
+            $leaveEndDate = \Carbon\Carbon::parse($validated['end_date']);
+            
+            // Calculate total working days (excluding non-working days and holidays)
+            $totalDays = 0;
+            $currentCheckDate = $leaveStartDate->copy();
+            $nonWorkingDates = [];
+            $holidayDates = [];
+            
+            while ($currentCheckDate <= $leaveEndDate) {
+                $dayOfWeek = $currentCheckDate->dayOfWeek;
+                $dateString = $currentCheckDate->format('Y-m-d');
                 
-            $isHoliday = Holiday::where('created_by', creatorId())
-                ->where('start_date', '<=', $date)
-                ->where('end_date', '>=', $date)
-                ->exists();
-
-            if (!$isWorkingDay) {
-                return redirect()->back()->with('error', __('Leave cannot be created for non-working days.'));
+                // Check if this day is a working day
+                $isWorkingDay = in_array($dayOfWeek, $workingDaysArray);
+                
+                if (!$isWorkingDay) {
+                    $nonWorkingDates[] = $currentCheckDate->format('l, M d');
+                    $currentCheckDate->addDay();
+                    continue;
+                }
+                
+                // Check if this day is a holiday
+                $isHoliday = Holiday::where('created_by', creatorId())
+                    ->where('start_date', '<=', $dateString)
+                    ->where('end_date', '>=', $dateString)
+                    ->exists();
+                
+                if ($isHoliday) {
+                    $holidayDates[] = $currentCheckDate->format('l, M d');
+                    $currentCheckDate->addDay();
+                    continue;
+                }
+                
+                // This is a working day, count it
+                $totalDays++;
+                $currentCheckDate->addDay();
             }
-        
-            if ($isHoliday) {
-                return redirect()->back()->with('error', __('Leave cannot be created on holidays.'));
+            
+            // If no working days found, return error
+            if ($totalDays === 0) {
+                $errorMsg = __('The selected date range contains no working days.');
+                if (!empty($nonWorkingDates)) {
+                    $errorMsg .= ' ' . __('Non-working days: :days', ['days' => implode(', ', $nonWorkingDates)]);
+                }
+                if (!empty($holidayDates)) {
+                    $errorMsg .= ' ' . __('Holidays: :days', ['days' => implode(', ', $holidayDates)]);
+                }
+                
+                return redirect()
+                    ->back()
+                    ->withErrors(['start_date' => $errorMsg]);
             }
             // Get current year
             $currentYear = date('Y');
@@ -169,23 +222,41 @@ class LeaveApplicationController extends Controller
             }
 
             $leaveapplication = new LeaveApplication();
+            $leaveapplication->employee_id = (int) $validated['employee_id'];
+            $leaveapplication->leave_type_id = (int) $validated['leave_type_id'];
             $leaveapplication->start_date = $validated['start_date'];
             $leaveapplication->end_date = $validated['end_date'];
             $leaveapplication->total_days = $totalDays;
             $leaveapplication->reason = $validated['reason'];
-            $leaveapplication->attachment = basename($validated['attachment']) ?? null;
-            $leaveapplication->employee_id = $validated['employee_id'];
-            $leaveapplication->leave_type_id = $validated['leave_type_id'];
+            $leaveapplication->is_half_day = $validated['is_half_day'] ?? false;
+            $leaveapplication->half_day_type = $validated['half_day_type'] ?? null;
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
 
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'leave_applications');
+                if($upload['flag'] == 1)
+                {
+                    $leaveapplication->attachment = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $leaveapplication->creator_id = Auth::id();
             $leaveapplication->created_by = creatorId();
             $leaveapplication->save();
 
             CreateLeaveApplication::dispatch($request, $leaveapplication);
 
-            return redirect()->route('hrm.leave-applications.index')->with('success', __('The leave application has been created successfully.'));
+            return redirect()->back()->with('success', __('The leave application has been created successfully.'));
         } else {
-            return redirect()->route('hrm.leave-applications.index')->with('error', __('Permission denied'));
+            return redirect()->back()->with('error', __('Permission denied'));
         }
     }
 
@@ -194,10 +265,16 @@ class LeaveApplicationController extends Controller
         if (Auth::user()->can('edit-leave-applications')) {
             $validated = $request->validated();
 
-            // Calculate total days automatically
+            if ($validated['is_half_day'] ?? false) {
+                $validated['end_date'] = $validated['start_date'];
+            }
+
+            // Calculate total days
             $startDate = new \DateTime($validated['start_date']);
             $endDate = new \DateTime($validated['end_date']);
-            $totalDays = $startDate->diff($endDate)->days + 1;
+            $calendarDays = $startDate->diff($endDate)->days + 1;
+            
+            $totalDays = $validated['is_half_day'] ?? false ? 0.5 : $calendarDays;
 
             // Get leave type details
             $leaveType = LeaveType::where('created_by', creatorId())->find($validated['leave_type_id']);
@@ -206,24 +283,62 @@ class LeaveApplicationController extends Controller
                     ->back()
                     ->withErrors(['leave_type_id' => __('Invalid leave type selected.')]);
             }
-            // Validate working day, leave, and holiday
-            $date = \Carbon\Carbon::today();
-
+            // Get working days configuration
             $workingDays = getCompanyAllSetting(creatorId())['working_days'] ?? '';
             $workingDaysArray = json_decode($workingDays, true) ?? [];
-            $isWorkingDay = in_array($date->dayOfWeek, $workingDaysArray);
+            
+            $leaveStartDate = \Carbon\Carbon::parse($validated['start_date']);
+            $leaveEndDate = \Carbon\Carbon::parse($validated['end_date']);
+            
+            // Calculate total working days (excluding non-working days and holidays)
+            $totalDays = 0;
+            $currentCheckDate = $leaveStartDate->copy();
+            $nonWorkingDates = [];
+            $holidayDates = [];
+            
+            while ($currentCheckDate <= $leaveEndDate) {
+                $dayOfWeek = $currentCheckDate->dayOfWeek;
+                $dateString = $currentCheckDate->format('Y-m-d');
                 
-            $isHoliday = Holiday::where('created_by', creatorId())
-                ->where('start_date', '<=', $date)
-                ->where('end_date', '>=', $date)
-                ->exists();
-
-            if (!$isWorkingDay) {
-                return redirect()->back()->with('error', __('Leave cannot be created for non-working days.'));
+                // Check if this day is a working day
+                $isWorkingDay = in_array($dayOfWeek, $workingDaysArray);
+                
+                if (!$isWorkingDay) {
+                    $nonWorkingDates[] = $currentCheckDate->format('l, M d');
+                    $currentCheckDate->addDay();
+                    continue;
+                }
+                
+                // Check if this day is a holiday
+                $isHoliday = Holiday::where('created_by', creatorId())
+                    ->where('start_date', '<=', $dateString)
+                    ->where('end_date', '>=', $dateString)
+                    ->exists();
+                
+                if ($isHoliday) {
+                    $holidayDates[] = $currentCheckDate->format('l, M d');
+                    $currentCheckDate->addDay();
+                    continue;
+                }
+                
+                // This is a working day, count it
+                $totalDays++;
+                $currentCheckDate->addDay();
             }
-        
-            if ($isHoliday) {
-                return redirect()->back()->with('error', __('Leave cannot be created on holidays.'));
+            
+            // If no working days found, return error
+            if ($totalDays === 0) {
+                $errorMsg = __('The selected date range contains no working days.');
+                if (!empty($nonWorkingDates)) {
+                    $errorMsg .= ' ' . __('Non-working days: :days', ['days' => implode(', ', $nonWorkingDates)]);
+                }
+                if (!empty($holidayDates)) {
+                    $errorMsg .= ' ' . __('Holidays: :days', ['days' => implode(', ', $holidayDates)]);
+                }
+                
+                return redirect()
+                    ->back()
+                    ->withErrors(['start_date' => $errorMsg]);
             }
             // Get current year
             $currentYear = date('Y');
@@ -277,14 +392,36 @@ class LeaveApplicationController extends Controller
                     ]);
             }
 
-            $leaveapplication->employee_id = $validated['employee_id'];
-            $leaveapplication->leave_type_id = $validated['leave_type_id'];
+            $leaveapplication->employee_id = (int) $validated['employee_id'];
+            $leaveapplication->leave_type_id = (int) $validated['leave_type_id'];
             $leaveapplication->start_date = $validated['start_date'];
             $leaveapplication->end_date = $validated['end_date'];
             $leaveapplication->total_days = $totalDays;
             $leaveapplication->reason = $validated['reason'];
-            $leaveapplication->attachment = basename($validated['attachment']) ?? null;
+            $leaveapplication->is_half_day = $validated['is_half_day'] ?? false;
+            $leaveapplication->half_day_type = $validated['half_day_type'] ?? null;
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
 
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'leave_applications');
+                if($upload['flag'] == 1)
+                {
+                    if($leaveapplication->document){
+                        delete_file($leaveapplication->document);
+                    }
+                    
+                    $leaveapplication->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $leaveapplication->save();
 
             UpdateLeaveApplication::dispatch($request, $leaveapplication);
@@ -324,6 +461,7 @@ class LeaveApplicationController extends Controller
             }
 
             $leaveapplication->save();
+
             UpdateLeaveStatus::dispatch($request, $leaveapplication);
             if(company_setting('Leave Status') == 'on') {
                 $emailData = [
@@ -390,6 +528,126 @@ class LeaveApplicationController extends Controller
             return response()->json($leave_types);
         } else {
             return response()->json([], 403);
+        }
+    }
+
+    public function getEmployeeShift($employeeId)
+    {
+        if (Auth::user()->can('view-leave-applications')) {
+            $employee = Employee::with('shiftData')->where('user_id', $employeeId)->where('created_by', creatorId())->first();
+            
+            if (!$employee) {
+                return response()->json(['error' => 'Employee not found'], 404);
+            }
+            
+            if ($employee->shiftData) {
+                return response()->json([
+                    'start_time' => $employee->shiftData->start_time ?? '',
+                    'end_time' => $employee->shiftData->end_time ?? '',
+                    'break_start_time' => $employee->shiftData->break_start_time ?? '',
+                    'break_end_time' => $employee->shiftData->break_end_time ?? '',
+                ]);
+            }
+            
+            return response()->json(['error' => 'Employee has no shift assigned'], 404);
+        } else {
+            return response()->json(['error' => 'Permission denied'], 403);
+        }
+    }
+
+    public function calendar()
+    {
+        if (Auth::user()->can('manage-leave-applications')) {
+            $leaveapplications = LeaveApplication::query()
+                ->with(['employee', 'leave_type', 'approved_by'])
+                ->where(function ($q) {
+                    if (Auth::user()->can('manage-any-leave-applications')) {
+                        $q->where('created_by', creatorId());
+                    } elseif (Auth::user()->can('manage-own-leave-applications')) {
+                        $q->where('creator_id', Auth::id())->orWhere('employee_id', Auth::id());
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                })
+                ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
+                ->when(request('employee_id'), fn($q) => $q->where('employee_id', request('employee_id')))
+                ->when(request('leave_type_id'), fn($q) => $q->where('leave_type_id', request('leave_type_id')))
+                ->when(request('month'), function ($q) {
+                    $month = request('month');
+                    if (str_contains($month, '-')) {
+                        [$year, $monthNum] = explode('-', $month);
+                        $startOfMonth = $year . '-' . $monthNum . '-01';
+                        $endOfMonth = date('Y-m-t', strtotime($startOfMonth));
+                        $q->whereDate('start_date', '<=', $endOfMonth)
+                          ->whereDate('end_date', '>=', $startOfMonth);
+                    }
+                })
+                ->orderBy('start_date', 'desc')
+                ->get()
+                ->map(function ($leave) {
+                    $statusColors = [
+                        'pending' => '#fbbf24',
+                        'approved' => '#34d399',
+                        'rejected' => '#f87171'
+                    ];
+                    $color = $leave->leave_type->color ?? '#3b82f6';
+                    $borderColor = $statusColors[$leave->status] ?? '#3b82f6';
+
+                    $title = ($leave->employee->name ?? 'Unknown') . ' - ' . ($leave->leave_type->name ?? '-');
+
+                    $approvedByData = null;
+                    if ($leave->approved_by) {
+                        if (is_object($leave->approved_by)) {
+                            $approvedByData = ['id' => $leave->approved_by->id, 'name' => $leave->approved_by->name];
+                        } else {
+                            $approver = User::find($leave->approved_by);
+                            $approvedByData = $approver ? ['id' => $approver->id, 'name' => $approver->name] : null;
+                        }
+                    }
+
+                    return [
+                        'id' => $leave->id,
+                        'title' => $title,
+                        'startDate' => $leave->start_date->format('Y-m-d'),
+                        'endDate' => $leave->end_date->format('Y-m-d'),
+                        'time' => '',
+                        'color' => $borderColor,
+                        'borderColor' => $borderColor,
+                        'status' => $leave->status,
+                        'leaveType' => $leave->leave_type->name ?? '-',
+                        'leaveTypeColor' => $color,
+                        'totalDays' => $leave->total_days,
+                        'reason' => $leave->reason,
+                        'isPaid' => $leave->leave_type->is_paid ?? false,
+                        'employeeName' => $leave->employee->name ?? 'Unknown',
+                        'approvedBy' => $approvedByData,
+                        'approvedAt' => $leave->approved_at,
+                        'approverComment' => $leave->approver_comment,
+                        'createdAt' => $leave->created_at,
+                        'attachment' => $leave->attachment,
+                        'employeeId' => $leave->employee_id,
+                        'leaveTypeId' => $leave->leave_type_id,
+                        'isHalfDay' => $leave->is_half_day ?? false,
+                        'halfDayType' => $leave->half_day_type ?? null,
+                    ];
+                });
+
+            $stats = [
+                'total' => $leaveapplications->count(),
+                'pending' => $leaveapplications->where('status', 'pending')->count(),
+                'approved' => $leaveapplications->where('status', 'approved')->count(),
+                'rejected' => $leaveapplications->where('status', 'rejected')->count(),
+                'upcoming' => $leaveapplications->where('startDate', '>=', now()->format('Y-m-d'))->where('status', 'approved')->count(),
+            ];
+
+            return Inertia::render('Hrm/LeaveApplications/Calendar', [
+                'leaveEvents' => $leaveapplications,
+                'employees' => $this->getFilteredEmployees(),
+                'leavetypes' => LeaveType::where('created_by', creatorId())->select('id', 'name', 'color')->get(),
+                'stats' => $stats,
+            ]);
+        } else {
+            return back()->with('error', __('Permission denied'));
         }
     }
 

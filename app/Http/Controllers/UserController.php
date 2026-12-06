@@ -11,9 +11,15 @@ use App\Http\Requests\ChangePasswordRequest;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Events\CreateUser;
+use App\Events\UpdateUser;
 use App\Models\EmailTemplate;
 use App\Models\HelpdeskTicket;
 use App\Services\AuthSessionService;
+use App\Models\Order;
+use App\Models\AddOn;
+use App\Models\UserActiveModule;
+use Carbon\Carbon;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +29,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\Vendor;
+use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
@@ -31,9 +38,9 @@ class UserController extends Controller
         if(Auth::user()->can('manage-users')){
             $visibleUsers = fn () => User::query()->where(function($q) {
                 if(Auth::user()->can('manage-any-users')) {
-                    $q->where('created_by', creatorId());
+                    $q->where('users.created_by', creatorId());
                 } elseif(Auth::user()->can('manage-own-users')) {
-                    $q->where('creator_id', Auth::id());
+                    $q->where('users.creator_id', Auth::id());
                 } else {
                     $q->whereRaw('1 = 0');
                 }
@@ -88,7 +95,7 @@ class UserController extends Controller
             $roles = Role::where('created_by', creatorId())->pluck('label', 'id');
             $createRoles = Role::where('created_by', creatorId())->whereNotIn('name', ['client', 'vendor'])->pluck('label', 'id');
 
-            return Inertia::render('users/index', [
+            $props = [
                 'users' => $users,
                 'summary' => [
                     'total' => $visibleUsers()->count(),
@@ -115,7 +122,79 @@ class UserController extends Controller
                             'package_price_yearly',
                         ])
                     : [],
-            ]);
+            ];
+
+            if (Auth::user()->type === 'superadmin') {
+                $pageUsers = $users->getCollection();
+                $userIds = $pageUsers->pluck('id');
+                $assignedPlans = Plan::whereIn('id', $pageUsers->pluck('active_plan')->filter()->unique())
+                    ->get(['id', 'name', 'free_plan'])->keyBy('id');
+                $memberCounts = User::whereIn('created_by', $userIds)
+                    ->selectRaw('created_by, COUNT(*) as total, SUM(CASE WHEN is_disable = 0 THEN 1 ELSE 0 END) as active')
+                    ->groupBy('created_by')->get()->keyBy('created_by');
+                $addonCounts = UserActiveModule::whereIn('user_id', $userIds)
+                    ->whereNotIn('module', User::$superadmin_activated_module)
+                    ->selectRaw('user_id, COUNT(DISTINCT module) as total')
+                    ->groupBy('user_id')->pluck('total', 'user_id');
+                $lastLogins = LoginHistory::whereIn('user_id', $userIds)
+                    ->selectRaw('user_id, MAX(created_at) as last_login_at')
+                    ->groupBy('user_id')->pluck('last_login_at', 'user_id');
+                $storageUsage = Media::whereIn('created_by', $userIds)
+                    ->selectRaw('created_by, SUM(size) as total')
+                    ->groupBy('created_by')->pluck('total', 'created_by');
+                $latestOrders = Order::whereIn('id', Order::whereIn('created_by', $userIds)
+                    ->where('payment_status', 'succeeded')
+                    ->selectRaw('MAX(id)')->groupBy('created_by', 'plan_id'))
+                    ->get(['id', 'created_by', 'plan_id', 'price', 'currency', 'created_at'])
+                    ->keyBy(fn ($order) => $order->created_by . ':' . $order->plan_id);
+                $today = now()->startOfDay();
+                $todayString = $today->toDateString();
+
+                $summary = $visibleUsers()->where('users.type', 'company')
+                    ->leftJoin('plans as subscription_plan', 'users.active_plan', '=', 'subscription_plan.id')
+                    ->selectRaw('COUNT(*) as total_companies')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN subscription_plan.id IS NOT NULL AND (users.plan_expire_date IS NULL OR users.plan_expire_date >= ?) THEN 1 ELSE 0 END), 0) as active_subscriptions', [$todayString])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN subscription_plan.id IS NOT NULL AND users.plan_expire_date BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) as expiring_soon', [$todayString, $today->copy()->addDays(30)->toDateString()])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN subscription_plan.id IS NOT NULL AND users.plan_expire_date < ? THEN 1 ELSE 0 END), 0) as expired_plans', [$todayString])
+                    ->first();
+                $props['companySummary'] = [
+                    'total_companies' => (int) $summary->total_companies,
+                    'active_subscriptions' => (int) $summary->active_subscriptions,
+                    'expiring_soon' => (int) $summary->expiring_soon,
+                    'expired_plans' => (int) $summary->expired_plans,
+                ];
+
+                $pageUsers->each(function ($user) use ($assignedPlans, $memberCounts, $addonCounts, $lastLogins, $storageUsage, $latestOrders, $today, $todayString) {
+                    $plan = $assignedPlans->get($user->active_plan);
+                    $user->plan_name = $plan?->name;
+                    $user->subscription_status = !$plan ? 'No Plan'
+                        : ($user->plan_expire_date && $user->plan_expire_date < $todayString ? 'Expired'
+                        : ((int) $user->is_trial_done === 2 ? 'Trial' : ($plan->free_plan ? 'Free' : 'Active')));
+                    $user->company_users_count = (int) ($memberCounts->get($user->id)?->total ?? 0);
+                    $user->active_users_count = (int) ($memberCounts->get($user->id)?->active ?? 0);
+                    $user->active_addons_count = (int) ($addonCounts->get($user->id) ?? 0);
+                    $user->last_login_at = $lastLogins->get($user->id);
+                    $user->storage_used_bytes = (int) ($storageUsage->get($user->id) ?? 0);
+                    $user->plan_days_remaining = $plan && $user->plan_expire_date
+                        ? (int) $today->diffInDays(Carbon::parse($user->plan_expire_date)->startOfDay(), false) : null;
+                    $lastOrder = $latestOrders->get($user->id . ':' . $user->active_plan);
+                    $user->last_payment = $lastOrder ? [
+                        'amount' => $lastOrder->price,
+                        'currency' => $lastOrder->currency,
+                        'date' => $lastOrder->created_at->toDateString(),
+                    ] : null;
+                });
+
+                $props['plans'] = Plan::where('status', 1)->get();
+                $props['activeModules'] = AddOn::where('is_enable', 1)->where('for_admin', false)
+                    ->whereNotIn('module', User::$superadmin_activated_module)
+                    ->select('module', 'name', 'image')
+                    ->get();
+
+                return Inertia::render('users/superadmin-index', $props);
+            }
+
+            return Inertia::render('users/company-index', $props);
         }
         else{
             return back()->with('error', __('Permission denied'));
@@ -232,6 +311,9 @@ class UserController extends Controller
                     return back()->with('error', $result['error'] ?? __('The package could not be assigned.'));
                 }
             }
+
+            // Dispatch event for packages to handle their fields
+            UpdateUser::dispatch($request, $user);
 
             return back()->with('success', __('The user details are updated successfully.'));
         }
@@ -351,6 +433,154 @@ class UserController extends Controller
         $authSessions->initializeWebSession(request());
 
         return redirect()->route($returnRoute)->with('success', __('You have stopped login as user'));
+    }
+
+    public function adminHub(User $user)
+    {
+        if(Auth::user()->can('view-admin-hub') && Auth::user()->type === 'superadmin'){
+            if($user->type !== 'company') {
+                return back()->with('error', __('Invalid user type'));
+            }
+
+            $companyUsers = User::query()
+                ->where('created_by', $user->id)
+                ->where('id', '!=', $user->id)
+                ->when(request('name'), function($q) {
+                    $q->where(function($query) {
+                        $query->where('name', 'like', '%' . request('name') . '%');
+                        $query->orWhere('email', 'like', '%' . request('name') . '%');
+                        $query->orWhere('mobile_no', 'like', '%' . request('name') . '%');
+                    });
+                })
+                ->when(
+                    in_array(request('sort'), ['name', 'email', 'type', 'is_enable_login', 'created_at'], true),
+                    fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'),
+                    fn($q) => $q->latest()
+                )
+                ->get();
+
+            $totalActiveUsers = User::where('created_by', $user->id)
+                ->where('id', '!=', $user->id)
+                ->where('is_enable_login', true)
+                ->count();
+
+            $totalInactiveUsers = User::where('created_by', $user->id)
+                ->where('id', '!=', $user->id)
+                ->where('is_enable_login', false)
+                ->count();
+
+            $roles = Role::where('created_by', $user->id)->pluck('label', 'id');
+            $activePlan = Plan::find($user->active_plan);
+
+            return Inertia::render('users/admin-hub', [
+                'company' => $user,
+                'companyUsers' => $companyUsers,
+                'totalActiveUsers' => $totalActiveUsers,
+                'totalInactiveUsers' => $totalInactiveUsers,
+                'roles' => $roles,
+                'activePlanName' => $activePlan?->name ?? '-',
+            ]);
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function toggleStatus(User $user)
+    {
+        if(Auth::user()->can('toggle-status-users')){
+            if(Auth::user()->type !== 'superadmin' && (int) $user->created_by !== (int) creatorId()) {
+                return back()->with('error', __('Permission denied'));
+            }
+            // Nobody can lock out their own account or the company owner from here.
+            if((int) $user->id === (int) Auth::id() || (int) $user->id === (int) creatorId()) {
+                return back()->with('error', __('Permission denied'));
+            }
+
+            $user->is_enable_login = !$user->is_enable_login;
+            $user->is_disable = $user->is_enable_login ? 0 : 1;
+            $user->save();
+
+            return back()->with('success', __('User status updated successfully.'));
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function assignPlan(Request $request, User $user)
+    {
+        if(Auth::user()->can('view-upgrade-plan') && Auth::user()->type === 'superadmin'){
+            $request->validate([
+                'plan_id' => 'nullable|exists:plans,id',
+                'duration' => 'nullable|in:Month,Year,Trial',
+            ]);
+
+            $isCustomAddons = $request->has('modules') && is_array($request->modules);
+            
+            $plan = null;
+            if ($request->plan_id) {
+                $plan = Plan::find($request->plan_id);
+            } else {
+                $plan = Plan::where('free_plan', 1)->first();
+            }
+
+            if (!$plan) {
+                return back()->with('error', __('Plan not found.'));
+            }
+
+            $duration = $request->duration ?: 'Month';
+
+            // If custom modules are provided, use them; otherwise use plan's default modules
+            if ($isCustomAddons) {
+                $modules = implode(',', $request->modules);
+            } else {
+                $modules = is_array($plan->modules) ? implode(',', $plan->modules) : ($plan->modules ?? '');
+            }
+
+            // Build counter array - only pass custom values when custom add-ons are selected
+            $counter = null;
+            if ($isCustomAddons) {
+                $counter = [
+                    'user_counter' => (int)$request->user_counter,
+                    'storage_limit' => (int)$request->storage_limit,
+                ];
+            }
+
+            $result = assignPlan($plan->id, $duration, $modules, $counter, $user->id);
+
+            if ($result['is_success']) {
+                if ($isCustomAddons) {
+                    User::where('id', $user->id)->update(['active_plan' => 1]);
+                }
+
+                $orderID = strtoupper(substr(uniqid(), -12));
+                $order = new Order();
+                $order->order_id = $orderID;
+                $order->name = $user->name;
+                $order->email = $user->email;
+                $order->card_number = null;
+                $order->card_exp_month = null;
+                $order->card_exp_year = null;
+                $order->plan_name = $plan->name;
+                $order->plan_id = $isCustomAddons ? 1 : $plan->id;
+                $order->price = 0;
+                $order->currency = admin_setting('defaultCurrency') ?? 'USD';
+                $order->txn_id = '';
+                $order->payment_type = '-';
+                $order->payment_status = 'succeeded';
+                $order->receipt = null;
+                $order->created_by = $user->id;
+                $order->save();
+
+                return back()->with('success', __('Plan assigned successfully to :name.', ['name' => $user->name]));
+            } else {
+                return back()->with('error', $result['error'] ?? __('Failed to assign plan.'));
+            }
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
     }
 
     public function loginHistory()

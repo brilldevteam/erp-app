@@ -18,6 +18,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarInput,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import {Link, usePage} from "@inertiajs/react";
 import {PageProps} from "@/types";
@@ -39,6 +40,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const menuItems = allMenuItems();
     const workspace = mode === 'workspace';
     const scrollRef = React.useRef<HTMLDivElement>(null);
+    const searchRef = React.useRef<HTMLInputElement>(null);
+    const { isMobile, state, setOpen, setOpenMobile } = useSidebar();
+
+    // Focus the menu search, opening the sidebar first when it is collapsed or
+    // (on mobile) closed; the input only exists once the sidebar has opened.
+    const focusSearch = React.useCallback(() => {
+        const needsOpen = isMobile || state === 'collapsed';
+        if (isMobile) setOpenMobile(true);
+        else if (state === 'collapsed') setOpen(true);
+        setTimeout(() => searchRef.current?.focus(), needsOpen ? 250 : 0);
+    }, [isMobile, state, setOpen, setOpenMobile]);
+
+    // "/" focuses the menu search from anywhere except while typing (classic menu only)
+    React.useEffect(() => {
+        if (workspace) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            // defaultPrevented: a widget such as the header calculator already used the key
+            if (e.key !== '/' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+            const target = e.target as HTMLElement;
+            if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+            e.preventDefault();
+            focusSearch();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [focusSearch, workspace]);
 
     // Preserve scroll position on navigation
     React.useEffect(() => {
@@ -117,9 +144,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-data-[collapsible=icon]:hidden" />
             <SidebarInput
-              placeholder="Search menu..."
+              ref={searchRef}
+              placeholder={t("Search menu...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setSearchQuery('');
+                  e.currentTarget.blur();
+                }
+              }}
               className="h-10 rounded-xl border-slate-200 bg-slate-50/80 pl-9 text-sm shadow-none placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 group-data-[collapsible=icon]:hidden dark:border-slate-800 dark:bg-slate-900/70"
             />
           </div>

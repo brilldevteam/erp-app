@@ -204,7 +204,7 @@ class LeadApiController extends Controller
                         );
                     }
                 }
-                return $this->successResponse('', 'Lead created successfully');
+                return $this->successResponse('', 'The lead has been created successfully.');
             } else {
                 return $this->errorResponse('error', __('Permission denied'));
             }
@@ -257,7 +257,7 @@ class LeadApiController extends Controller
                 $lead->labels      = $request->input('labels', $lead->labels);
                 $lead->save();
 
-                return $this->successResponse('', 'Lead updated successfully');
+                return $this->successResponse('', 'The lead details are updated successfully.');
             } else {
                 return $this->errorResponse('error', __('Permission denied'));
             }
@@ -393,7 +393,7 @@ class LeadApiController extends Controller
 
                 $lead->delete();
 
-                return $this->successResponse('', 'Lead Deleted successfully');
+                return $this->successResponse('', 'The lead has been deleted.');
             } else {
                 return $this->errorResponse('error', __('Permission denied'));
             }

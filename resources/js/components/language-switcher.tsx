@@ -22,7 +22,8 @@ const getCountryFlag = (countryCode: string): string => {
     return String.fromCodePoint(...codePoints);
 };
 
-export function LanguageSwitcher() {
+// compact: below md only the globe and flag show, to fit the mobile header
+export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     const { i18n, t } = useTranslation();
     const { auth, availableLanguages } = usePage().props as any;
     const [currentLanguage, setCurrentLanguage] = useState(auth?.lang || i18n.language || 'en');
@@ -64,7 +65,7 @@ export function LanguageSwitcher() {
         setCurrentLanguage(languageCode);
         i18n.changeLanguage(languageCode);
 
-        if (auth?.user.roles) {
+        if (auth?.user?.roles) {
             router.post(route('languages.change'), { lang: languageCode }, { preserveState: true });
         }
     };
@@ -98,16 +99,16 @@ export function LanguageSwitcher() {
                             {(isSuperAdmin && hasCreatePermission) && (
                                 <SelectItem value="create_language">
                                     <div className="flex items-center gap-2">
-                                        <Plus className="h-4 w-4" />
                                         <span>{t('Create Language')}</span>
+                                        <Plus className="h-4 w-4" />
                                     </div>
                                 </SelectItem>
                             )}
                             {(isSuperAdmin && hasManagePermission) && (
                                 <SelectItem value="manage_languages">
                                     <div className="flex items-center gap-2">
-                                        <Settings className="h-4 w-4" />
                                         <span>{t('Manage Languages')}</span>
+                                        <Settings className="h-4 w-4" />
                                     </div>
                                 </SelectItem>
                             )}

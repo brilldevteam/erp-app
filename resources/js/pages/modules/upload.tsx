@@ -5,7 +5,7 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Upload, X, FileArchive } from "lucide-react";
+import { Upload, X, FileArchive, ArrowLeft } from "lucide-react";
 
 export default function UploadPackages() {
     const { t } = useTranslation();
@@ -49,6 +49,16 @@ export default function UploadPackages() {
                 {label: t('Upload')}
             ]}
             pageTitle={t('Upload Add-ons')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('add-ons.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Upload Add-ons')} />
 

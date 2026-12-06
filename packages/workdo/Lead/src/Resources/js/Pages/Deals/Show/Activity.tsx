@@ -13,13 +13,13 @@ export default function Activity({ deal }: ActivityProps) {
 
     return (
         <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] rounded-none w-full">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 sm:gap-4">
                 {deal.activities && deal.activities.length > 0 ? (
                     deal.activities.map((activity: any, index: number) => (
-                        <div key={index} className="bg-white dark:bg-card border rounded-lg p-4 shadow-sm">
+                        <div key={index} className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg p-3.5 sm:p-4 shadow-sm min-w-0">
                             <div className="flex items-start gap-3">
                                 <div className="flex-shrink-0">
-                                    <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                                    <div className="w-8 h-8 bg-primary/10 dark:bg-primary/20 rounded-full flex items-center justify-center">
                                         {(() => {
                                             const remark = activity.remark || '';
                                             if (remark.includes('task') || remark.includes('Task')) return <CheckSquare className="h-4 w-4 text-primary" />;
@@ -33,7 +33,7 @@ export default function Activity({ deal }: ActivityProps) {
                                     </div>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="text-sm text-gray-900 dark:text-slate-100 mb-1">
+                                    <div className="text-sm text-gray-900 dark:text-gray-100 mb-1 break-words">
                                         {(() => {
                                             try {
                                                 const parsed = JSON.parse(activity.remark || '{}');

@@ -498,6 +498,27 @@ class MessengerController extends Controller
         return response()->json($pinnedIds);
     }
 
+    /**
+     * Unique unread conversations for the logged-in user, shown in the header.
+     */
+    public function unreadCount()
+    {
+        if (!Auth::user()->can('manage-messenger')) {
+            return response()->json(['count' => 0]);
+        }
+
+        return response()->json([
+            'count' => Message::where('to_id', Auth::id())
+                ->where('seen', 0)
+                ->where(function ($query) {
+                    $query->where('deleted_by_receiver', false)
+                        ->orWhereNull('deleted_by_receiver');
+                })
+                ->distinct()
+                ->count('from_id'),
+        ]);
+    }
+
     public function checkNewMessages()
     {
         $lastCheck = request('last_check', now()->subMinutes(1));

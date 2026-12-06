@@ -18,15 +18,6 @@ class DealStage extends Model
         'created_by',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            
-        ];
-    }
-
-
-
     public function pipeline()
     {
         return $this->belongsTo(Pipeline::class);

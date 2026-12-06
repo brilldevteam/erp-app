@@ -81,7 +81,7 @@ export function ModuleCard({
 
     if (compact && selectable) {
         return (
-            <div className="flex items-center space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded">
+            <div className="flex items-center space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-muted/50 rounded">
                 <input
                     type="checkbox"
                     id={module.module}
@@ -101,8 +101,8 @@ export function ModuleCard({
                         }}
                     />
                     <Package className="h-5 w-5 text-gray-400 hidden" />
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{module.alias}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                    <span className="text-sm font-medium text-gray-900 dark:!text-foreground">{module.alias}</span>
+                    <span className="text-xs text-gray-500 dark:!text-muted-foreground">
                         +{formatAdminCurrency(pricingPeriod === 'monthly' ? monthlyPrice : yearlyPrice)}/{pricingPeriod === 'monthly' ? 'mo' : 'yr'}
                     </span>
                 </label>
@@ -112,7 +112,7 @@ export function ModuleCard({
 
     return (
         <>
-            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3 hover:shadow-md transition-all duration-200">
+            <div className="bg-white dark:!bg-card rounded-lg border border-gray-200 dark:border-border p-3 hover:shadow-md transition-all duration-200">
                 <div className="flex flex-col space-y-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2 min-w-0 flex-1">
@@ -130,7 +130,7 @@ export function ModuleCard({
                                 <Package className="h-8 w-8 text-gray-400 hidden" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <h4 className="font-bold text-gray-900 dark:text-white text-sm truncate">
+                                <h4 className="font-bold text-gray-900 dark:!text-foreground text-sm truncate">
                                     {getPackageAlias(module.module)}
                                 </h4>
                             </div>
@@ -167,12 +167,12 @@ export function ModuleCard({
                     </div>
 
                     {showPricing && (
-                        <div key={`${pricingPeriod}-${monthlyPrice}-${yearlyPrice}`} className="text-center p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                        <div key={`${pricingPeriod}-${monthlyPrice}-${yearlyPrice}`} className="text-center p-2 bg-gray-50 dark:!bg-muted/50 rounded">
                             <div className="flex items-baseline justify-center space-x-1">
-                                <span className="text-sm font-black text-gray-900 dark:text-white">
+                                <span className="text-sm font-black text-gray-900 dark:!text-foreground">
                                     {formatAdminCurrency(pricingPeriod === 'monthly' ? monthlyPrice : yearlyPrice)}
                                 </span>
-                                <span className="text-xs text-gray-500 dark:text-gray-400 font-semibold">
+                                <span className="text-xs text-gray-500 dark:!text-muted-foreground font-semibold">
                                     /{pricingPeriod === 'monthly' ? t('monthly') : t('yearly')}
                                 </span>
                             </div>

@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Calendar, Edit, Trash2, MoreVertical, Users, List, Eye, User } from 'lucide-react';
+import { Plus, Calendar, Edit, Trash2, MoreVertical, BarChart3, List, Eye, User, ArrowLeft } from 'lucide-react';
 import { getImagePath } from '@/utils/helpers';
 import KanbanBoard, { KanbanTask, KanbanColumn } from '@/components/kanban-board';
 import Create from './Create';
@@ -223,7 +223,7 @@ export default function Kanban() {
                                                             className="h-full w-full object-cover"
                                                         />
                                                     ) : (
-                                                        <User className="h-3 w-3 text-gray-400" />
+                                                        <User className="h-3 w-3 text-gray-400 dark:text-gray-500" />
                                                     )}
                                                 </div>
                                             </TooltipTrigger>
@@ -240,7 +240,7 @@ export default function Kanban() {
                                 )}
                             </div>
                         ) : (
-                            <span className="text-xs text-gray-400">{t('Unassigned')}</span>
+                            <span className="text-xs text-gray-400 dark:text-gray-500">{t('Unassigned')}</span>
                         )}
                     </div>
 
@@ -265,6 +265,85 @@ export default function Kanban() {
         );
     };
 
+    const actionButtons = (
+        <>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.visit(route('project.show', project.id))}
+            >
+                <ArrowLeft className="h-4 w-4" />
+                {t('Back')}
+            </Button>
+            {googleDriveButtons.map((button) => (
+                <div key={button.id}>{button.component}</div>
+            ))}
+            {oneDriveButtons.map((button) => (
+                <div key={button.id}>{button.component}</div>
+            ))}
+            {dropboxBtn.map((button) => (
+                <div key={button.id}>{button.component}</div>
+            ))}
+            {boxBtn.map((button) => (
+                <div key={button.id}>{button.component}</div>
+            ))}
+            <TooltipProvider>
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" variant="outline" onClick={() => router.get(route('project.tasks.calendar', project.id))}>
+                                <Calendar className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Calendar View')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" variant="outline" onClick={() => router.get(route('project.gantt', project.id))}>
+                                <BarChart3 className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Gantt Chart')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+            
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" variant="outline"
+                                onClick={() => router.get(route('project.tasks.index', { project_id: project.id }))}
+                            >
+                                <List className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('List View')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+                {auth.user?.permissions?.includes('create-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={() => openModal('add')}>
+                                <Plus className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Create')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+            </TooltipProvider>
+        </>
+    );
+
     return (
         <AuthenticatedLayout
             breadcrumbs={[
@@ -275,51 +354,16 @@ export default function Kanban() {
             ]}
             pageTitle={`${project.name} - ${t('Task Kanban')}`}
             pageActions={
-                <div className="flex gap-2">
-                    {googleDriveButtons.map((button) => (
-                        <div key={button.id}>{button.component}</div>
-                    ))}
-                    {oneDriveButtons.map((button) => (
-                        <div key={button.id}>{button.component}</div>
-                    ))}
-                    {dropboxBtn.map((button) => (
-                        <div key={button.id}>{button.component}</div>
-                    ))}
-                    {boxBtn.map((button) => (
-                        <div key={button.id}>{button.component}</div>
-                    ))}
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('manage-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm"
-                                        onClick={() => router.get(route('project.tasks.index', { project_id: project.id }))}
-                                    >
-                                        <List className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('List View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('create-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => openModal('add')}>
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Create')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
+                <div className="hidden sm:flex gap-2">
+                    {actionButtons}
                 </div>
             }
         >
             <Head title={t('Task Kanban')} />
+
+            <div className="flex sm:hidden flex-wrap gap-2 mb-4 w-full">
+                {actionButtons}
+            </div>
 
             <KanbanBoard
                 tasks={currentTasks}

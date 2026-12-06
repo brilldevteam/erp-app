@@ -104,16 +104,18 @@ export default function EditChartOfAccount({ chartofaccount, onSuccess }: EditCh
 
                 <div>
                     <Label>{t('Normal Balance')}</Label>
-                    <RadioGroup value={data.normal_balance || 'debit'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="debit" id="normal_balance_debit" />
-                            <Label htmlFor="normal_balance_debit" className="cursor-pointer">{t('Debit')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="credit" id="normal_balance_credit" />
-                            <Label htmlFor="normal_balance_credit" className="cursor-pointer">{t('Credit')}</Label>
-                        </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup value={data.normal_balance || 'debit'} onValueChange={(value) => setData('normal_balance', value)} className="flex gap-6 mt-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="debit" id="normal_balance_debit" />
+                                <Label htmlFor="normal_balance_debit" className="cursor-pointer">{t('Debit')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="credit" id="normal_balance_credit" />
+                                <Label htmlFor="normal_balance_credit" className="cursor-pointer">{t('Credit')}</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
                     <InputError message={errors.normal_balance} />
                 </div>
 
@@ -138,7 +140,7 @@ export default function EditChartOfAccount({ chartofaccount, onSuccess }: EditCh
                 </div>
 
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2">
                         <Switch
                             id="is_active"
                             checked={data.is_active || false}
@@ -148,7 +150,7 @@ export default function EditChartOfAccount({ chartofaccount, onSuccess }: EditCh
                         <Label htmlFor="is_active" className="cursor-pointer">{t('Is Active')}</Label>
                         <InputError message={errors.is_active} />
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2">
                         <Checkbox
                             id="is_sub_account"
                             checked={isSubAccount}

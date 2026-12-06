@@ -12,15 +12,11 @@ export default function View({ announcement }: ViewProps) {
     const { t } = useTranslation();
 
     return (
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="pb-4 border-b">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-slate-900 dark:border-zinc-700">
+            <DialogHeader className="pb-4 border-b dark:border-zinc-700">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                        <Megaphone className="h-5 w-5 text-primary" />
-                    </div>
                     <div>
-                        <DialogTitle className="text-xl font-semibold">{t('Announcement Details')}</DialogTitle>
-                        <p className="text-sm text-muted-foreground">{announcement.title}</p>
+                        <DialogTitle className="text-xl font-semibold dark:text-gray-100">{t('Announcement Details')}</DialogTitle>
                     </div>
                 </div>
             </DialogHeader>
@@ -29,23 +25,28 @@ export default function View({ announcement }: ViewProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Category')}</label>
-                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{announcement.announcement_category?.announcement_category || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('Title')}</label>
+                        <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-slate-800 p-2 rounded">{announcement.title || '-'}</p>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('Category')}</label>
+                        <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-slate-800 p-2 rounded">{announcement.announcement_category?.announcement_category || '-'}</p>
                     </div>
                     
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Start Date')}</label>
-                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{announcement.start_date ? formatDate(announcement.start_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('Start Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-slate-800 p-2 rounded">{announcement.start_date ? formatDate(announcement.start_date) : '-'}</p>
                     </div>
                     
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('End Date')}</label>
-                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{announcement.end_date ? formatDate(announcement.end_date) : '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('End Date')}</label>
+                        <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-slate-800 p-2 rounded">{announcement.end_date ? formatDate(announcement.end_date) : '-'}</p>
                     </div>
                     
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Approved By')}</label>
-                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{announcement.approved_by?.name || '-'}</p>
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('Approved By')}</label>
+                        <p className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-slate-800 p-2 rounded">{announcement.approved_by?.name || '-'}</p>
                     </div>
                     
                     

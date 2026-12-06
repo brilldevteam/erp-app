@@ -19,6 +19,7 @@ interface PosItem {
     price: number;
     subtotal: number;
     discount_amount: number;
+    item_discount_amount?: number;
     tax_amount: number;
     total_amount: number;
     product: {
@@ -221,6 +222,7 @@ export default function Show() {
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax Amount')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
@@ -240,6 +242,11 @@ export default function Show() {
                                             </td>
                                             <td className="px-4 py-4 text-right">{item.quantity}</td>
                                             <td className="px-4 py-4 text-right">{formatCurrency(item.price)}</td>
+                                            <td className="px-4 py-4 text-right">
+                                                {Number(item.item_discount_amount || 0) > 0 ? (
+                                                    <span className="text-red-600 dark:text-red-300">-{formatCurrency(item.item_discount_amount)}</span>
+                                                ) : '-'}
+                                            </td>
                                             <td className="px-4 py-4 text-right">
                                                 {item.taxes && item.taxes.length > 0 ? (
                                                     <div className="flex flex-wrap gap-1 justify-end">

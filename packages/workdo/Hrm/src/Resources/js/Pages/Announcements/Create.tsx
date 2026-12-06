@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router, usePage as usePageInertia } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,7 @@ import { CreateAnnouncementProps, CreateAnnouncementFormData } from './types';
 import { usePage } from '@inertiajs/react';
 
 export default function Create({ onSuccess }: CreateAnnouncementProps) {
-    const { announcementcategories, departments } = usePage<any>().props;
+    const { announcementcategories, departments, auth} = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateAnnouncementFormData>({
         title: '',
@@ -79,6 +79,11 @@ export default function Create({ onSuccess }: CreateAnnouncementProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.announcement_category_id} />
+                    {auth?.user?.permissions?.includes('create-announcement-categories') && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create announcement category here.')} <button type="button" onClick={() => router.get(route('hrm.announcement-categories.index'))} className="text-blue-600 hover:underline">{t('Create announcement category')}</button>
+                        </p>
+                    )}
                 </div>
                 
                 <div>
@@ -91,6 +96,11 @@ export default function Create({ onSuccess }: CreateAnnouncementProps) {
                         searchable={true}
                     />
                     <InputError message={errors.departments} />
+                    {auth?.user?.permissions?.includes('create-departments') && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create department here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.departments.index')); }} className="text-blue-600 hover:underline">{t('Create department')}</button>
+                        </p>
+                    )}
                 </div>
                 
                 <div>
@@ -109,14 +119,13 @@ export default function Create({ onSuccess }: CreateAnnouncementProps) {
                     <InputError message={errors.priority} />
                 </div>
                 
-
-                
                 <div>
                     <Label required>{t('Start Date')}</Label>
                     <DatePicker
                         value={data.start_date}
                         onChange={(date) => setData('start_date', date)}
                         placeholder={t('Select Start Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.start_date} />
                 </div>
@@ -127,6 +136,7 @@ export default function Create({ onSuccess }: CreateAnnouncementProps) {
                         value={data.end_date}
                         onChange={(date) => setData('end_date', date)}
                         placeholder={t('Select End Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.end_date} />
                 </div>
@@ -143,7 +153,8 @@ export default function Create({ onSuccess }: CreateAnnouncementProps) {
                         value={data.description}
                         onChange={(e) => setData('description', e.target.value)}
                         placeholder={t('Enter Description')}
-                        rows={3} required
+                        rows={3} 
+                        required
                     />
                     <InputError message={errors.description} />
                 </div>

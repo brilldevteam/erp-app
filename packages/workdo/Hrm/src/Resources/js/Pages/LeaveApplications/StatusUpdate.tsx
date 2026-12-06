@@ -1,11 +1,11 @@
+import React from 'react';
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LeaveApplication } from './types';
 
 interface StatusUpdateProps {
@@ -13,22 +13,34 @@ interface StatusUpdateProps {
     onSuccess: () => void;
 }
 
-interface StatusUpdateFormData {
-    status: string;
-    approver_comment: string;
-}
-
 export default function StatusUpdate({ leaveapplication, onSuccess }: StatusUpdateProps) {
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<StatusUpdateFormData>({
-        status: leaveapplication.status || 'pending',
-        approver_comment: leaveapplication.approver_comment || '',
+    const [activeButton, setActiveButton] = React.useState<'approve' | 'reject' | null>(null);
+    const { data, setData, processing, errors } = useForm({
+        approver_comment: '',
     });
 
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        put(route('hrm.leave-applications.updateStatus', leaveapplication.id), {
+    const handleApprove = () => {
+        setActiveButton('approve');
+        router.put(route('hrm.leave-applications.updateStatus', leaveapplication.id), {
+            status: 'approved',
+            approver_comment: data.approver_comment,
+        }, {
             onSuccess: () => {
+                setActiveButton(null);
+                onSuccess();
+            }
+        });
+    };
+
+    const handleReject = () => {
+        setActiveButton('reject');
+        router.put(route('hrm.leave-applications.updateStatus', leaveapplication.id), {
+            status: 'rejected',
+            approver_comment: data.approver_comment,
+        }, {
+            onSuccess: () => {
+                setActiveButton(null);
                 onSuccess();
             }
         });
@@ -39,22 +51,7 @@ export default function StatusUpdate({ leaveapplication, onSuccess }: StatusUpda
             <DialogHeader>
                 <DialogTitle>{t('Update Leave Status')}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="status">{t('Status')}</Label>
-                    <Select value={data.status} onValueChange={(value) => setData('status', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select Status')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="pending">{t('Pending')}</SelectItem>
-                            <SelectItem value="approved">{t('Approved')}</SelectItem>
-                            <SelectItem value="rejected">{t('Rejected')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.status} />
-                </div>
-                
+            <div className="space-y-4">
                 <div>
                     <Label htmlFor="approver_comment">{t('Comment')}</Label>
                     <Textarea
@@ -68,14 +65,21 @@ export default function StatusUpdate({ leaveapplication, onSuccess }: StatusUpda
                 </div>
                 
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onSuccess}>
-                        {t('Cancel')}
+                    <Button
+                        onClick={handleReject}
+                        disabled={processing}
+                        variant="destructive"
+                    >
+                        {activeButton === 'reject' ? t('Rejecting...') : t('Reject')}
                     </Button>
-                    <Button type="submit" disabled={processing}>
-                        {processing ? t('Updating...') : t('Update Status')}
+                    <Button
+                        onClick={handleApprove}
+                        disabled={processing}
+                    >
+                        {activeButton === 'approve' ? t('Approving...') : t('Approve')}
                     </Button>
                 </div>
-            </form>
+            </div>
         </DialogContent>
     );
 }

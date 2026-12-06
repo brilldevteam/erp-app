@@ -102,7 +102,7 @@ export default function View({ payment }: VendorPaymentViewProps) {
                                         payment.status === 'pending' ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300' :
                                         'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                                     }`}>
-                                        {t(payment.status)}
+                                        {t(payment.status).charAt(0).toUpperCase() + t(payment.status).slice(1)}
                                     </span>
                                 </div>
                             </div>

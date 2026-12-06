@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Head, usePage, useForm, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
-import { useDeleteHandler } from '@/hooks/useDeleteHandler';
+import { useFlashMessages } from '@/hooks/useFlashMessages'; 
 import { usePageButtons } from '@/hooks/usePageButtons';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
@@ -19,7 +18,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatCurrency, formatDate, downloadFile } from '@/utils/helpers';
 import { getImagePath } from '@/utils/helpers';
-import { Plus, Trash2, Edit, FolderKanban, Kanban, List, Bug, CheckSquare, Calendar, Activity, Image, File, FileText, Video, Music, Download, Eye, HardHat, MapPin, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Edit, FolderKanban, Kanban, List, Bug, CheckSquare, Calendar, Activity, Image, File, FileText, Video, Music, Download, Eye, HardHat, MapPin, ExternalLink, BarChart3, ArrowLeft } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { DataTable } from "@/components/ui/data-table";
 import NoRecordsFound from '@/components/no-records-found';
@@ -27,7 +26,6 @@ import InputError from '@/components/ui/input-error';
 import { LineChart } from '@/components/charts/LineChart';
 
 import MediaPicker from "@/components/MediaPicker";
-import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
 import { LocationQrCode } from '@/components/location-qr-code';
 import { formatCountryAddressLines } from '@/types/address';
@@ -35,6 +33,7 @@ import { ProjectPropertyFields } from './ProjectPropertyFields';
 import { ProjectPropertyInformation, emptyProjectPropertyInformation } from './types';
 import { ProjectCategory } from './types';
 import { ProjectCategoryField } from './ProjectCategoryField';
+import MilestoneView from './MilestoneView';
 
 
 
@@ -109,6 +108,7 @@ interface ShowProps {
 
 export default function Show() {
     const { t } = useTranslation();
+    const isRTL = typeof window !== 'undefined' && document.documentElement.dir === 'rtl';
     const { project, teamMembers, available_clients, projectStats, chartData, chartLines, activityLogs, projectFiles, projectContracts, auth } = usePage<ShowProps>().props;
     const videoHubButtons = usePageButtons('projectShowButtons', { project });
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Projects', id: project.id });
@@ -128,6 +128,7 @@ export default function Show() {
     const [deleteClientState, setDeleteClientState] = useState({ isOpen: false, clientId: null as number | null, clientName: '' });
 
     const [milestoneDeleteState, setMilestoneDeleteState] = useState({ isOpen: false, milestoneId: null as number | null });
+    const [viewingMilestoneId, setViewingMilestoneId] = useState<number | null>(null);
 
     const customFields = useFormFields('getCustomFields', { ...project, module: 'Taskly', sub_module: 'Projects', id: project.id }, () => {}, {}, 'view', t);
 
@@ -137,6 +138,14 @@ export default function Show() {
 
     const closeMilestoneDeleteDialog = () => {
         setMilestoneDeleteState({ isOpen: false, milestoneId: null });
+    };
+
+    const openViewMilestone = (milestoneId: number) => {
+        setViewingMilestoneId(milestoneId);
+    };
+
+    const closeViewMilestone = () => {
+        setViewingMilestoneId(null);
     };
 
     const confirmMilestoneDelete = () => {
@@ -330,6 +339,99 @@ export default function Show() {
         }
     };
 
+    const actionButtons = (
+        <>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.visit(route('project.index'))}
+            >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('Back')}</span>
+            </Button>
+            {project.category === 'production' && auth.user?.permissions?.some(permission => [
+                'view-video-production',
+                'view-video-production-dashboard',
+                'manage-video-production',
+                'manage-video-production-settings',
+            ].includes(permission)) && (
+                <Button size="sm" onClick={() => router.get(route('video-production.dashboard', project.id))}>
+                    <Video className="h-4 w-4" />
+                    {t('Production')}
+                </Button>
+            )}
+            <TooltipProvider>
+                {videoHubButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+                {spreadsheetButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+                {businessProcessMappingButtons.map((button) => (
+                    <div key={button.id} className="flex-shrink-0">
+                        {button.component}
+                    </div>
+                ))}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm"  variant="outline" onClick={() => router.get(route('project.tasks.calendar', project.id))} className="flex-shrink-0">
+                                <Calendar className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Calendar View')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" variant="outline" onClick={() => router.get(route('project.gantt', project.id))} className="flex-shrink-0">
+                                <BarChart3 className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Gantt Chart')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-task') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={() => router.get(route('project.tasks.kanban', project.id))} className="flex-shrink-0">
+                                <Kanban className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Task Kanban')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+
+                {auth.user?.permissions?.includes('manage-project-bug') && (
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={() => router.get(route('project.bugs.kanban', project.id))} className="flex-shrink-0">
+                                <Bug className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('Bug')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
+            </TooltipProvider>
+        </>
+    );
+
     return (
         <AuthenticatedLayout
             breadcrumbs={[
@@ -339,79 +441,16 @@ export default function Show() {
             ]}
             pageTitle={project.name}
             pageActions={
-                <div className="flex gap-2">
-                    {project.category === 'production' && auth.user?.permissions?.some(permission => [
-                        'view-video-production',
-                        'view-video-production-dashboard',
-                        'manage-video-production',
-                        'manage-video-production-settings',
-                    ].includes(permission)) && (
-                        <Button size="sm" onClick={() => router.get(route('video-production.dashboard', project.id))}>
-                            <Video className="h-4 w-4" />
-                            {t('Production')}
-                        </Button>
-                    )}
-                    <TooltipProvider>
-                        {videoHubButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-                        {spreadsheetButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-                        {businessProcessMappingButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
-                        ))}
-
-
-                        {auth.user?.permissions?.includes('manage-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.tasks.kanban', project.id))}>
-                                        <Kanban className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Task Kanban')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-project-bug') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.bugs.kanban', project.id))}>
-                                        <Bug className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Bug')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-
-                        {auth.user?.permissions?.includes('manage-project-task') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button size="sm" onClick={() => router.get(route('project.tasks.calendar', project.id))}>
-                                        <Calendar className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Calendar View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
+                <div className="hidden sm:flex gap-2 overflow-x-auto overflow-y-hidden pb-1 scrollbar-hide">
+                    {actionButtons}
                 </div>
             }
         >
             <Head title={project.name} />
+
+            <div className="flex sm:hidden flex-wrap gap-2 mb-4 w-full">
+                {actionButtons}
+            </div>
 
             {/* Project Summary */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -423,7 +462,8 @@ export default function Show() {
                                 {t('Project Details')}
                             </div>
                             <TooltipProvider>
-                                <Tooltip delayDuration={0}>
+                                {auth.user?.permissions?.includes('edit-project') && (
+                                    <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
                                         <Button
                                             size="sm"
@@ -439,6 +479,7 @@ export default function Show() {
                                         <p>{t('Edit')}</p>
                                     </TooltipContent>
                                 </Tooltip>
+                                )}
                             </TooltipProvider>
                         </CardTitle>
                     </CardHeader>
@@ -595,7 +636,10 @@ export default function Show() {
 
             <div className="grid grid-cols-1 md:grid-cols-9 gap-6">
                 <Card className="md:col-span-3">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader 
+                        className="flex flex-row items-center justify-between"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Team Members')}</CardTitle>
                         {auth.user?.permissions?.includes('invite-project-member') && (
                         <TooltipProvider>
@@ -646,7 +690,10 @@ export default function Show() {
                 </Card>
 
                 <Card className="md:col-span-3">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader 
+                        className="flex flex-row items-center justify-between"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Clients')}</CardTitle>
                         {auth.user?.permissions?.includes('invite-project-client') && (
                         <TooltipProvider>
@@ -789,7 +836,10 @@ export default function Show() {
 
             {(auth.user?.permissions?.includes('manage-project-milestone')) && (
                 <Card className="mt-6 shadow-sm">
-                    <CardHeader className="flex flex-row items-center justify-between p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <CardHeader
+                        className="flex flex-row items-center justify-between p-6 border-b bg-gray-50/50 dark:bg-white/5"
+                        style={isRTL ? { flexDirection: 'row' } : undefined}
+                    >
                         <CardTitle className="text-xl">{t('Milestones')}</CardTitle>
                         {auth.user?.permissions?.includes('create-project-milestone') && (
                             <TooltipProvider>
@@ -875,6 +925,18 @@ export default function Show() {
                                             header: t('Action'),
                                             render: (_: any, milestone: any) => (
                                                 <div className="flex gap-1">
+                                                    {auth.user?.permissions?.includes('manage-project-milestone') && (
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openViewMilestone(milestone.id)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                    <Eye className="h-4 w-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t('View')}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
                                                     {auth.user?.permissions?.includes('edit-project-milestone') && (
                                                         <Tooltip delayDuration={0}>
                                                             <TooltipTrigger asChild>
@@ -1509,6 +1571,15 @@ export default function Show() {
             </Dialog>
 
 
+
+            <Dialog open={viewingMilestoneId !== null} onOpenChange={(open) => !open && closeViewMilestone()}>
+                {viewingMilestoneId !== null && (
+                    <MilestoneView
+                        milestone={{ id: viewingMilestoneId }}
+                        onClose={closeViewMilestone}
+                    />
+                )}
+            </Dialog>
 
         </AuthenticatedLayout>
     );

@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
 import { EditDealStageProps, DealStageFormData } from './types';
 
 export default function Edit({ dealstage, onSuccess, pipelines }: EditDealStageProps) {
@@ -43,23 +41,6 @@ export default function Edit({ dealstage, onSuccess, pipelines }: EditDealStageP
                         required
                     />
                     <InputError message={errors.name} />
-                </div>                           
-                
-                <div>
-                    <Label htmlFor="pipeline_id">{t('Pipeline')}</Label>
-                    <Select value={data.pipeline_id?.toString() || ''} onValueChange={(value) => setData('pipeline_id', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select Pipeline')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {pipelines.map((item: any) => (
-                                <SelectItem key={item.id} value={item.id.toString()}>
-                                    {item.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.pipeline_id} />
                 </div>
 
                 <div className="flex justify-end gap-2">

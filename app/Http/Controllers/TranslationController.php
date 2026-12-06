@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Setting;
 use App\Models\AddOn;
+use App\Services\TranslationCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Cookie;
@@ -34,20 +35,26 @@ class TranslationController extends Controller
             $locale = 'en';
         }
 
-        // $layoutDirection = in_array($locale, ['ar', 'he']) ? 'rtl' : 'ltr';
         $layoutDirection = in_array($locale, ['ar', 'he']) ? 'rtl' : 'ltr';
 
-        $translations = json_decode(File::get($path), true) ?? [];
+        // Main translations + enabled package translations, cached until any of these files change
+        $packageLangFiles = AddOn::where('is_enable', true)->pluck('module')
+            ->map(fn ($packageName) => base_path("packages/workdo/{$packageName}/src/Resources/lang/{$locale}.json"))
+            ->all();
 
-        // Merge enabled package translations
-        $enabledPackages = AddOn::where('is_enable', true)->pluck('module');
-        foreach ($enabledPackages as $packageName) {
-            $packageLangFile = base_path("packages/workdo/{$packageName}/src/Resources/lang/{$locale}.json");
-            if (File::exists($packageLangFile)) {
-                $packageTranslations = json_decode(File::get($packageLangFile), true) ?? [];
-                $translations = array_merge($translations, $packageTranslations);
+        $translations = TranslationCache::remember('frontend-' . $locale, array_merge([$path], $packageLangFiles), function () use ($path, $packageLangFiles) {
+            $translations = json_decode(File::get($path), true) ?? [];
+
+            // Merge enabled package translations
+            foreach ($packageLangFiles as $packageLangFile) {
+                if (File::exists($packageLangFile)) {
+                    $packageTranslations = json_decode(File::get($packageLangFile), true) ?? [];
+                    $translations = array_merge($translations, $packageTranslations);
+                }
             }
-        }
+
+            return $translations;
+        });
 
         if (empty($translations)) {
             return response()->json(['error' => __('Invalid translation file')], 500);
@@ -57,7 +64,7 @@ class TranslationController extends Controller
 
         return response()->json([
             'translations' => $translations,
-            'layoutDirection' => null,
+            'layoutDirection' => $layoutDirection,
             'locale' => $locale
         ]);
     }
@@ -403,9 +410,10 @@ class TranslationController extends Controller
         ]);
 
         $locale = strtolower($request->input('lang'));
-        // $layoutDirection = in_array($locale, ['ar', 'he']) ? 'rtl' : 'ltr';
+        $layoutDirection = in_array($locale, ['ar', 'he']) ? 'rtl' : 'ltr';
 
         auth()->user()->update(['lang' => $locale]);
+        auth()->user()->update(['layout_direction' => $layoutDirection]);
 
         // when company's user change then update company setting
         // setSetting('layoutDirection', $layoutDirection);

@@ -18,8 +18,6 @@ class Vendor extends Model
         'contact_person_name',
         'contact_person_email',
         'contact_person_mobile',
-        'primary_email',
-        'primary_mobile',
         'tax_number',
         'cr_number',
         'payment_terms',
@@ -28,7 +26,6 @@ class Vendor extends Model
         'billing_address',
         'shipping_address',
         'same_as_billing',
-        'is_active',
         'notes',
         'creator_id',
         'created_by',
@@ -40,7 +37,6 @@ class Vendor extends Model
             'billing_address' => 'array',
             'shipping_address' => 'array',
             'same_as_billing' => 'boolean',
-            'is_active' => 'boolean',
             'credit_limit' => 'decimal:2',
         ];
     }

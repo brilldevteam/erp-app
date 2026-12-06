@@ -66,40 +66,42 @@ export function MultiSelectEnhanced({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className={cn("w-full justify-between", className)}
+          className={cn("w-full justify-between rtl:!flex-row", className)}
         >
-          {value.length > 0 ? (
-            <div className="flex flex-wrap gap-1 pointer-events-none">
-              {selectedOptions.slice(0, 2).map(option => (
-                <Badge key={option.value} variant="secondary" className="mr-1">
-                  {option.label}
-                  <div
-                    className="ml-1 h-auto p-0 pointer-events-auto cursor-pointer hover:bg-gray-100 rounded"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      handleRemove(option.value)
-                    }}
-                  >
-                    <X className="h-3 w-3" />
-                  </div>
-                </Badge>
-              ))}
-              {value.length > 2 && (
-                <Badge variant="secondary">+{value.length - 2} {t('more')}</Badge>
-              )}
-            </div>
-          ) : (
-            <span className="text-muted-foreground">{placeholder || t('Select...')}</span>
-          )}
-          <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <div className="flex flex-wrap gap-1 pointer-events-none flex-1 text-left rtl:text-right">
+            {value.length > 0 ? (
+              <>
+                {selectedOptions.slice(0, 2).map(option => (
+                  <Badge key={option.value} variant="secondary" className="mr-1 rtl:mr-0 rtl:ml-1">
+                    {option.label}
+                    <div
+                      className="ml-1 rtl:ml-0 rtl:mr-1 h-auto p-0 pointer-events-auto cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded inline-flex items-center"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        handleRemove(option.value)
+                      }}
+                    >
+                      <X className="h-3 w-3" />
+                    </div>
+                  </Badge>
+                ))}
+                {value.length > 2 && (
+                  <Badge variant="secondary">+{value.length - 2} {t('more')}</Badge>
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">{placeholder || t('Select...')}</span>
+            )}
+          </div>
+          <ChevronDown className="ml-2 rtl:ml-0 rtl:mr-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
         <div className="flex flex-col">
           {searchable && (
             <div className="flex items-center border-b px-3 py-2">
-              <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+              <Search className="mr-2 rtl:mr-0 rtl:ml-2 h-4 w-4 shrink-0 opacity-50" />
               <Input
                 placeholder={t('Search...')}
                 value={search}
@@ -135,7 +137,7 @@ export function MultiSelectEnhanced({
                   >
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4",
+                        "mr-2 rtl:mr-0 rtl:ml-2 h-4 w-4",
                         isSelected ? "opacity-100" : "opacity-0"
                       )}
                     />

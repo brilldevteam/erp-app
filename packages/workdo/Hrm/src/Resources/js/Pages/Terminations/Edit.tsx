@@ -7,24 +7,26 @@ import InputError from '@/components/ui/input-error';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getImagePath } from '@/utils/helpers';
 import { useFormFields } from '@/hooks/useFormFields';
 import { EditTerminationProps, EditTerminationFormData } from './types';
 import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { useState } from 'react';
+
 
 export default function EditTermination({ termination, onSuccess }: EditTerminationProps) {
     const { users, terminationtypes } = usePage<any>().props;
     const [filteredTerminationTypes, setFilteredTerminationTypes] = useState(terminationtypes || []);
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<EditTerminationFormData>({
+    const { data, setData, post, processing, errors } = useForm<EditTerminationFormData>({
+        _method: 'PUT',
         notice_date: termination.notice_date || '',
         termination_date: termination.termination_date || '',
         reason: termination.reason ?? '',
         description: termination.description ?? '',
-        document: termination.document || '',
+        document_file: null,
         employee_id: termination.employee_id?.toString() || '',
         termination_type_id: termination.termination_type_id?.toString() || '',
     });
@@ -37,7 +39,8 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('hrm.terminations.update', termination.id), {
+        post(route('hrm.terminations.update', termination.id), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -52,8 +55,13 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
             <form onSubmit={submit} className="space-y-4">
                 <div>
                     <Label htmlFor="employee_id" required>{t('Employee')}</Label>
-                    <Select value={data.employee_id?.toString() || ''} onValueChange={(value) => setData('employee_id', value)} required>
-                        <SelectTrigger>
+                    <Select 
+                        value={data.employee_id?.toString() || ''} 
+                        onValueChange={(value) => setData('employee_id', value)} 
+                        required
+                        disabled={termination.status === 'approved'}
+                    >
+                        <SelectTrigger className={termination.status === 'approved' ? 'opacity-50 cursor-not-allowed' : ''}>
                             <SelectValue placeholder={t('Select Employee')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
@@ -62,9 +70,17 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
                                     {item.name}
                                 </SelectItem>
                             ))}
+                            {termination.employee_id && !users?.some((e: any) => e.id === termination.employee_id) && (
+                                <SelectItem value={termination.employee_id.toString()}>
+                                    {termination.employee?.name}
+                                </SelectItem>
+                            )}
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
+                    {termination.status === 'approved' && (
+                        <p className="text-xs text-amber-600 mt-1">{t('Employee cannot be changed after approval')}</p>
+                    )}
                 </div>
                 
                 <div>
@@ -90,7 +106,6 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
                         value={data.notice_date}
                         onChange={(date) => setData('notice_date', date)}
                         placeholder={t('Select Notice Date')}
-                        required
                     />
                     <InputError message={errors.notice_date} />
                 </div>
@@ -101,7 +116,7 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
                         value={data.termination_date}
                         onChange={(date) => setData('termination_date', date)}
                         placeholder={t('Select Termination Date')}
-                        required
+                        minDate={new Date()}
                     />
                     <InputError message={errors.termination_date} />
                 </div>
@@ -109,7 +124,7 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="reason" required>{t('Reason')}</Label>
+                            <Label htmlFor="reason">{t('Reason')}</Label>
                             <Input
                                 id="reason"
                                 type="text"
@@ -142,15 +157,48 @@ export default function EditTermination({ termination, onSuccess }: EditTerminat
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {termination.document && !previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('Current file')}:</p>
+                            {termination.document.match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                                <img src={getImagePath(termination.document)} alt="Current document" className="max-w-xs max-h-20 object-contain border rounded" />
+                            ) : (
+                                <a href={getImagePath(termination.document)} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('View Current File')}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    {previewFile && (
+                        <div className="mt-2">
+                            <p className="text-xs text-gray-500 mb-1">{t('New file preview')}:</p>
+                            {data.document_file?.type?.startsWith('image/') ? (
+                                <img src={previewFile} alt="Preview" className="max-w-xs max-h-32 object-contain border rounded" />
+                            ) : (
+                                <a href={previewFile} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 text-sm">
+                                    {t('Preview File')}: {data.document_file?.name}
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

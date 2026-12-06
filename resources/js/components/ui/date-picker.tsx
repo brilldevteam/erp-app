@@ -52,6 +52,32 @@ export function DatePicker({
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false)
 
+  // Normalize the value to YYYY-MM-DD format on mount and when value changes
+  React.useEffect(() => {
+    if (value && typeof value === 'string' && (value.includes('T') || value.includes('Z'))) {
+      const normalized = normalizeDate(value)
+      if (normalized !== value) {
+        onChange(normalized)
+      }
+    }
+  }, [value])
+
+  const normalizeDate = (val: string): string => {
+    if (!val || typeof val !== 'string') return ''
+    
+    // If it's a UTC timestamp from backend
+    if (val.includes('T') && val.includes('Z')) {
+      const utcDate = new Date(val)
+      const year = utcDate.getFullYear()
+      const month = String(utcDate.getMonth() + 1).padStart(2, '0')
+      const day = String(utcDate.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+    
+    // Already in YYYY-MM-DD format
+    return val.split('T')[0]
+  }
+
   const parseValue = (val?: string): Date | null => {
     if (!val) return null
     const [year, month, day] = val.slice(0, 10).split('-').map(Number)
@@ -73,6 +99,7 @@ export function DatePicker({
 
   const handleChange = (date: Date | null) => {
     if (date) {
+      // Always use local date parts to avoid timezone issues
       const year = date.getFullYear()
       const month = String(date.getMonth() + 1).padStart(2, '0')
       const day = String(date.getDate()).padStart(2, '0')

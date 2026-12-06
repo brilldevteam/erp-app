@@ -63,7 +63,7 @@ export default function IncomeStatement({ financialYear }: any) {
                     </div>
                     <div className="flex items-end gap-2">
                         <Button onClick={fetchData} disabled={loading} size="sm">
-                            {loading ? t('Loading...') : t('Generate')}
+                            {loading ? t('Loading...') : t('Filter')}
                         </Button>
                         {data && (
                             <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="gap-2">
@@ -88,39 +88,39 @@ export default function IncomeStatement({ financialYear }: any) {
                         <div className="overflow-y-auto max-h-[60vh]">
                             <table className="w-full">
                                 <tbody>
-                                    <tr className="bg-blue-50 dark:bg-blue-950/40">
-                                        <td className="px-4 py-3 font-semibold">{t('Revenue')}</td>
+                                    <tr className="bg-blue-50 dark:bg-blue-900/20">
+                                        <td className="px-4 py-3 font-semibold dark:text-blue-300">{t('Revenue')}</td>
                                         <td className="px-4 py-3 text-right"></td>
                                     </tr>
                                     {data.revenue.map((item, idx) => (
-                                        <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
-                                            <td className="px-8 py-2">{item.category}</td>
-                                            <td className="px-4 py-2 text-right">{formatCurrency(item.amount)}</td>
+                                        <tr key={idx} className="border-t dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700/50">
+                                            <td className="px-8 py-2 dark:text-gray-200">{item.category}</td>
+                                            <td className="px-4 py-2 text-right dark:text-gray-200">{formatCurrency(item.amount)}</td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-gray-100 dark:bg-white/5 font-semibold border-t-2">
-                                        <td className="px-4 py-3">{t('Total Revenue')}</td>
-                                        <td className="px-4 py-3 text-right">{formatCurrency(data.total_revenue)}</td>
+                                    <tr className="bg-gray-100 dark:bg-slate-600 font-semibold border-t-2 dark:border-slate-500">
+                                        <td className="px-4 py-3 dark:text-gray-100">{t('Total Revenue')}</td>
+                                        <td className="px-4 py-3 text-right dark:text-gray-100">{formatCurrency(data.total_revenue)}</td>
                                     </tr>
 
-                                    <tr className="bg-blue-50 dark:bg-blue-950/40">
-                                        <td className="px-4 py-3 font-semibold">{t('Expenses')}</td>
+                                    <tr className="bg-blue-50 dark:bg-blue-900/20">
+                                        <td className="px-4 py-3 font-semibold dark:text-blue-300">{t('Expenses')}</td>
                                         <td className="px-4 py-3 text-right"></td>
                                     </tr>
                                     {data.expenses.map((item, idx) => (
-                                        <tr key={idx} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
-                                            <td className="px-8 py-2">{item.category}</td>
-                                            <td className="px-4 py-2 text-right">{formatCurrency(item.amount)}</td>
+                                        <tr key={idx} className="border-t dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700/50">
+                                            <td className="px-8 py-2 dark:text-gray-200">{item.category}</td>
+                                            <td className="px-4 py-2 text-right dark:text-gray-200">{formatCurrency(item.amount)}</td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-gray-100 dark:bg-white/5 font-semibold border-t-2">
-                                        <td className="px-4 py-3">{t('Total Expenses')}</td>
-                                        <td className="px-4 py-3 text-right">{formatCurrency(data.total_expenses)}</td>
+                                    <tr className="bg-gray-100 dark:bg-slate-600 font-semibold border-t-2 dark:border-slate-500">
+                                        <td className="px-4 py-3 dark:text-gray-100">{t('Total Expenses')}</td>
+                                        <td className="px-4 py-3 text-right dark:text-gray-100">{formatCurrency(data.total_expenses)}</td>
                                     </tr>
 
-                                    <tr className={`font-bold border-t-4 ${data.net_income >= 0 ? 'bg-green-50 dark:bg-green-950/40' : 'bg-red-50 dark:bg-red-950/40'}`}>
-                                        <td className="px-4 py-4 text-lg">{t('Net Income')}</td>
-                                        <td className="px-4 py-4 text-lg text-right">{formatCurrency(data.net_income)}</td>
+                                    <tr className={`font-bold border-t-4 ${data.net_income >= 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}>
+                                        <td className={`px-4 py-4 text-lg ${data.net_income >= 0 ? 'dark:text-green-300' : 'dark:text-red-300'}`}>{t('Net Income')}</td>
+                                        <td className={`px-4 py-4 text-lg text-right ${data.net_income >= 0 ? 'dark:text-green-300' : 'dark:text-red-300'}`}>{formatCurrency(data.net_income)}</td>
                                     </tr>
                                 </tbody>
                             </table>

@@ -147,7 +147,8 @@ class SalesProposalController extends Controller
             $proposal->proposal_date = $request->invoice_date;
             $proposal->due_date = $request->due_date;
             $proposal->customer_id = $request->customer_id;
-            $proposal->warehouse_id = $request->filled('warehouse_id') ? $request->warehouse_id : null;
+            $proposal->type = in_array($request->type, ['product', 'service'], true) ? $request->type : 'product';
+            $proposal->warehouse_id = $proposal->type === 'product' && $request->filled('warehouse_id') ? $request->warehouse_id : null;
             $proposal->payment_terms = $request->payment_terms;
             $proposal->notes = $request->notes;
             $proposal->subtotal = $totals['subtotal'];
@@ -228,7 +229,7 @@ class SalesProposalController extends Controller
             $salesProposal->proposal_date = $request->invoice_date;
             $salesProposal->due_date = $request->due_date;
             $salesProposal->customer_id = $request->customer_id;
-            $salesProposal->warehouse_id = $request->filled('warehouse_id') ? $request->warehouse_id : null;
+            $salesProposal->warehouse_id = $salesProposal->type !== 'service' && $request->filled('warehouse_id') ? $request->warehouse_id : null;
             $salesProposal->payment_terms = $request->payment_terms;
             $salesProposal->notes = $request->notes;
             $salesProposal->subtotal = $totals['subtotal'];
@@ -283,6 +284,7 @@ class SalesProposalController extends Controller
                 $invoice = new SalesInvoice();
                 $invoice->customer_id = $salesProposal->customer_id;
                 $invoice->warehouse_id = $salesProposal->warehouse_id;
+                $invoice->type = $salesProposal->type ?? 'product';
                 $invoice->invoice_date = now();
                 $invoice->due_date = $salesProposal->due_date;
                 $invoice->subtotal = $salesProposal->subtotal;
@@ -436,6 +438,38 @@ class SalesProposalController extends Controller
                     return $productData;
                 });
             return response()->json($products);
+        }
+        else{
+            return response()->json([], 403);
+        }
+    }
+
+    public function getServices(Request $request)
+    {
+        if(Auth::user()->can('create-sales-proposals') || Auth::user()->can('edit-sales-proposals')){
+            $services = ProductServiceItem::select('id', 'name', 'sku', 'sale_price', 'tax_ids', 'unit', 'type')
+                ->where('is_active', true)
+                ->where('type', 'service')
+                ->where('created_by', creatorId())
+                ->get()
+                ->map(function ($service) {
+                    return [
+                        'id' => $service->id,
+                        'name' => $service->name,
+                        'sku' => $service->sku,
+                        'sale_price' => $service->sale_price,
+                        'unit' => $service->unit,
+                        'type' => $service->type,
+                        'taxes' => $service->taxes->map(function ($tax) {
+                            return [
+                                'id' => $tax->id,
+                                'tax_name' => $tax->tax_name,
+                                'rate' => $tax->rate
+                            ];
+                        })
+                    ];
+                });
+            return response()->json($services);
         }
         else{
             return response()->json([], 403);

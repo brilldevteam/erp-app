@@ -9,14 +9,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
-import { EditDocumentProps, EditDocumentFormData } from './types';
+import { EditDocumentProps } from './types';
 import { usePage } from '@inertiajs/react';
 
 export default function EditDocument({ document, onSuccess }: EditDocumentProps) {
-    const { documentcategories, users } = usePage<any>().props;
+    const { documentcategories } = usePage<any>().props;
 
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<EditDocumentFormData>({
+    const { data, setData, put, processing, errors } = useForm({
         title: document.title ?? '',
         description: document.description ?? '',
         document_category_id: document.document_category_id ?? '',
@@ -26,8 +26,6 @@ export default function EditDocument({ document, onSuccess }: EditDocumentProps)
     // AI hooks for title and description fields
     const titleAI = useFormFields('aiField', data, setData, errors, 'edit', 'title', 'Title', 'hrm', 'document');
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'edit', 'description', 'Description', 'hrm', 'document');
-
-
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -69,11 +67,17 @@ export default function EditDocument({ document, onSuccess }: EditDocumentProps)
                             <SelectValue placeholder={t('Select Document Category')} />
                         </SelectTrigger>
                         <SelectContent searchable={true}>
-                            {documentcategories?.map((item: any) => (
-                                <SelectItem key={item.id} value={item.id.toString()}>
-                                    {item.document_type}
+                            {documentcategories && documentcategories.length > 0 ? (
+                                documentcategories.map((item: any) => (
+                                    <SelectItem key={item.id} value={item.id.toString()}>
+                                        {item.document_type}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                <SelectItem value="" disabled>
+                                    {t('No categories available')}
                                 </SelectItem>
-                            ))}
+                            )}
                         </SelectContent>
                     </Select>
                     <InputError message={errors.document_category_id} />

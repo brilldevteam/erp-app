@@ -5,20 +5,17 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
+import { Card, CardContent } from "@/components/ui/card"; 
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Plus, Edit, Trash2, Tag } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"; 
 
 import Create from './Create';
 import EditLabel from './Edit';
 import NoRecordsFound from '@/components/no-records-found';
 import { Label, LabelsIndexProps, LabelModalState } from './types';
-import SystemSetupSidebar from "../SystemSetupSidebar";
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import SystemSetupSidebar from "../SystemSetupSidebar"; 
 
 export default function Index() {
     const { t } = useTranslation();
@@ -123,7 +120,7 @@ export default function Index() {
                         <SystemSetupSidebar activeItem="labels" />
                     </div>
 
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                         <Card className="shadow-sm">
                             <CardContent className="p-6">
                                 <div className="flex justify-between items-center mb-6">
@@ -166,7 +163,7 @@ export default function Index() {
                                         })}
                                     </div>
                                 )}
-                                <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] rounded-none w-full">
+                                <div className="overflow-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[75vh] rounded-none w-full">
                                     {filteredLabels.length > 0 ? (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                             {filteredLabels.map((label: Label) => (

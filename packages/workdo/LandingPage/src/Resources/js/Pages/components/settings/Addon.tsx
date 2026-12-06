@@ -15,10 +15,9 @@ interface AddonProps {
     updateSectionVisibility: (key: string, visible: boolean) => void;
 }
 
-export default function Addon({ data, getSectionData, updateSectionData, updateSectionVisibility }: AddonProps) {
+export default function Addon({ getSectionData, updateSectionData }: AddonProps) {
     const { t } = useTranslation();
     const sectionData = getSectionData('addons') || {};
-    const isVisible = data.config_sections?.section_visibility?.addons !== false;
 
     useEffect(() => {
         // Initialize addon settings with default values if they don't exist
@@ -54,7 +53,7 @@ export default function Addon({ data, getSectionData, updateSectionData, updateS
                         </div>
                         <div>
                             <CardTitle className="text-base">{t('Add-Ons Page Settings')}</CardTitle>
-                            <p className="text-sm text-gray-500 dark:text-slate-400">{t('Configure the add-ons listing page appearance and filters')}</p>
+                            <p className="text-sm text-muted-foreground">{t('Configure the add-ons listing page appearance and filters')}</p>
                         </div>
                     </div>
                 </CardHeader>
@@ -149,7 +148,7 @@ export default function Addon({ data, getSectionData, updateSectionData, updateS
                     <div className="space-y-4">
                         <Label>{t('Filter Options')}</Label>
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-search"
                                     checked={sectionData.show_search !== false}
@@ -157,7 +156,7 @@ export default function Addon({ data, getSectionData, updateSectionData, updateS
                                 />
                                 <Label htmlFor="show-search">{t('Show Search')}</Label>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-price"
                                     checked={sectionData.show_price !== false}
@@ -165,7 +164,7 @@ export default function Addon({ data, getSectionData, updateSectionData, updateS
                                 />
                                 <Label htmlFor="show-price">{t('Show Price Filter')}</Label>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                                 <Switch
                                     id="show-sort"
                                     checked={sectionData.show_sort !== false}

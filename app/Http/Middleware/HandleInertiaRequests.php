@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use App\Classes\Module;
 use App\Services\SocialAuthSettingsService;
@@ -40,8 +41,16 @@ class HandleInertiaRequests extends Middleware
         if (!$this->isInstalled()) {
             return [];
         }
-        $locale = $request->user()->lang ?? $this->getSuperAdminLang();
+        
+        // Get locale and layout direction
+        $locale = $request->user() ? ($request->user()->lang ?? $this->getSuperAdminLang()) : $this->getSuperAdminLang();
         app()->setLocale($locale);
+        
+        // Get layout direction from user or auto-detect for guests
+        $rtlLanguages = ['ar', 'he'];
+        $layoutDirection = $request->user() && $request->user()->layout_direction
+            ? $request->user()->layout_direction
+            : (in_array($locale, $rtlLanguages) ? 'rtl' : 'ltr');
 
         // language file
         $languageFile = resource_path('lang/language.json');
@@ -53,6 +62,7 @@ class HandleInertiaRequests extends Middleware
 
         $socialAuthSettings = app(SocialAuthSettingsService::class);
         $browserSettings = app(BrowserSettingsPayloadService::class);
+        $activatedPackages = ActivatedModule();
 
         return [
             ...parent::share($request),
@@ -61,15 +71,16 @@ class HandleInertiaRequests extends Middleware
                     ? array_merge(
                         $request->user()->toArray(),
                         [
-                            'permissions' => $this->getUserPermissions($request->user()),
+                            'permissions' => $this->getUserPermissions($request->user(), $activatedPackages),
                             'roles' => $this->getUserRoles($request->user()),
                             'is_platform_support' => $request->user()->isPlatformSupport(),
-                            'activatedPackages' => ActivatedModule(),
+                            'activatedPackages' => $activatedPackages,
                         ]
                     )
-                    : ['activatedPackages' => ActivatedModule()],
+                    : ['activatedPackages' => $activatedPackages],
                 'impersonating' => $request->session()->has('impersonator_id'),
                 'lang' => $locale,
+                'layout_direction' => $layoutDirection,
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),
@@ -112,14 +123,40 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Get user permissions (placeholder - implement based on your permission system)
+     * Get user permission names (via roles + direct) straight from the DB.
+     * getAllPermissions() hydrates every Permission model (10k+ with all add-ons), which is
+     * very slow, so only names are plucked and, except for superadmin, limited to the
+     * user's active add-ons plus 'general' permissions.
      */
-    private function getUserPermissions($user): array
+    private function getUserPermissions($user, array $activatedPackages): array
     {
-        if (method_exists($user, 'getAllPermissions')) {
-            return $user->getAllPermissions()->pluck('name')->toArray();
+        if (!method_exists($user, 'getAllPermissions')) {
+            return [];
         }
-        return [];
+
+        $tables = config('permission.table_names');
+        $morphKey = config('permission.column_names.model_morph_key', 'model_id');
+
+        $viaRoles = DB::table($tables['permissions'] . ' as p')
+            ->join($tables['role_has_permissions'] . ' as rhp', 'rhp.permission_id', '=', 'p.id')
+            ->join($tables['model_has_roles'] . ' as mhr', 'mhr.role_id', '=', 'rhp.role_id')
+            ->where('mhr.model_type', $user->getMorphClass())
+            ->where('mhr.' . $morphKey, $user->getKey())
+            ->select('p.name');
+
+        $direct = DB::table($tables['permissions'] . ' as p')
+            ->join($tables['model_has_permissions'] . ' as mhp', 'mhp.permission_id', '=', 'p.id')
+            ->where('mhp.model_type', $user->getMorphClass())
+            ->where('mhp.' . $morphKey, $user->getKey())
+            ->select('p.name');
+
+        if ($user->type !== 'superadmin') {
+            $modules = array_merge($activatedPackages, ['general']);
+            $viaRoles->whereIn('p.add_on', $modules);
+            $direct->whereIn('p.add_on', $modules);
+        }
+
+        return $viaRoles->union($direct)->pluck('name')->all();
     }
 
     private function getUserRoles($user): array

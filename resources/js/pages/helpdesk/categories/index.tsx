@@ -183,21 +183,25 @@ export default function Index() {
             <Head title={t('Helpdesk Categories')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={searchName}
-                                onChange={(value) => setSearchName(value)}
-                                onSearch={handleFilter}
-                                placeholder={t('Search categories...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="helpdesk-categories.index"
-                                filters={{name: searchName}}
-                            />
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={searchName}
+                                    onChange={(value) => setSearchName(value)}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search categories...')}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="helpdesk-categories.index"
+                                    filters={{name: searchName}}
+                                    className="w-28 sm:w-32"
+                                />
+                            </div>
                         </div>
                     </div>
                 </CardContent>
@@ -232,7 +236,7 @@ export default function Index() {
                     </div>
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5 overflow-x-auto">
                     <Pagination
                         data={categories}
                         routeName="helpdesk-categories.index"

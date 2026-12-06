@@ -156,7 +156,7 @@ class ProjectApiController extends Controller
                     ];
                 })
             ];
-            return $this->successResponse($responseData, 'Project created successfully.');
+            return $this->successResponse($responseData, 'The project has been created successfully.');
         } else {
             return $this->errorResponse('Permission denied');
         }
@@ -204,7 +204,7 @@ class ProjectApiController extends Controller
                 'end_date'    => $project->end_date->format('Y-m-d'),
                 'status'      => $project->status,
             ];
-            return $this->successResponse($responseData, 'Project updated successfully.');
+            return $this->successResponse($responseData, 'The project details are updated successfully.');
         } else {
             return $this->errorResponse('Permission denied');
         }
@@ -256,7 +256,7 @@ class ProjectApiController extends Controller
 
                 $project->delete();
 
-                return $this->successResponse('', 'Project Deleted successfully.');
+                return $this->successResponse('', 'The project has been deleted.');
             } else {
                 return $this->errorResponse('Permission denied');
             }

@@ -30,10 +30,10 @@ class AnnouncementController extends Controller
                         // Get current user's employee record to find their department
                         $employee = Employee::where('user_id', Auth::id())->first();
                         if ($employee && $employee->department_id) {
-                            // Show announcements that are assigned to user's department
+                            // Show announcements that are assigned to user's department and are active
                             $q->whereHas('departments', function ($query) use ($employee) {
-                                $query->where('department_id', $employee->department_id)->where('status', 'active');
-                            });
+                                $query->where('department_id', $employee->department_id);
+                            })->where('status', 'active');
                         } else {
                             // If user has no department, show no announcements
                             $q->whereRaw('1 = 0');
@@ -52,7 +52,7 @@ class AnnouncementController extends Controller
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('announcement_category_id') !== null && request('announcement_category_id') !== '', fn($q) => $q->where('announcement_category_id', request('announcement_category_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->paginate(in_array((int) request('per_page'), [12, 16, 32, 64]) ? (int) request('per_page') : 8)
                 ->withQueryString();
 
             // Company-wide totals for the summary cards, limited exactly like the list above.

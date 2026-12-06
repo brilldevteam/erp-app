@@ -3,7 +3,7 @@
     "alias": "POS",
     "description": "",
     "priority": 50,
-    "version": 5.0,
+    "version": 5.5,
     "monthly_price": 0,
     "yearly_price": 0,
     "package_name": "pos"

@@ -30,14 +30,14 @@ export function ConfirmationDialog({
                     <AlertDialogTitle>{title || t('Confirm Action')}</AlertDialogTitle>
                     <AlertDialogDescription>{message || t('Are you sure you want to proceed?')}</AlertDialogDescription>
                 </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{cancelText || t('Cancel')}</AlertDialogCancel>
+                <AlertDialogFooter className="flex-row-reverse justify-start rtl:flex-row-reverse rtl:justify-start">
                     <AlertDialogAction
                         onClick={onConfirm}
                         className={variant === 'destructive' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
                     >
                         {confirmText || t('Confirm')}
                     </AlertDialogAction>
+                    <AlertDialogCancel>{cancelText || t('Cancel')}</AlertDialogCancel>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

@@ -36,11 +36,6 @@ class AuthApiController extends Controller
             if (!$user || !Hash::check($request->password, $user->password)) {
                 return $this->errorResponse('The provided credentials are incorrect.');
             }
-            $user->tokens()->delete();
-            $newToken = $user->createToken('api-token');
-            $authSessions->assignTokenVersion($newToken->accessToken, $user);
-            $token = $newToken->plainTextToken;
-
             $module_name = $request->module;
             if (!empty($module_name)) {
                 if ($module_name == 'Hrm' && in_array($user->type, $user->not_emp_type)) {
@@ -51,6 +46,12 @@ class AuthApiController extends Controller
                     return $this->errorResponse('Your Add-on Is Not Activated!');
                 }
             }
+
+            $tokenName = !empty($module_name) ? $module_name . '-api-token' : ($request->device_name ?? 'api-token');
+            $user->tokens()->where('name', $tokenName)->delete();
+            $newToken = $user->createToken($tokenName);
+            $authSessions->assignTokenVersion($newToken->accessToken, $user);
+            $token = $newToken->plainTextToken;
 
             $data = ['user' => $this->getUserArray($user->id), 'token' => $token, 'type' => 'bearer'];
 

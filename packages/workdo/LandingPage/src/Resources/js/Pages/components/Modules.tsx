@@ -1,301 +1,258 @@
-import { useState } from 'react';
-import { ChevronDown, Monitor } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { getImagePath } from '@/utils/helpers';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Scope, Reveal, SectionHead, imgSrc, reducedMotion, WRAP, SECTION } from './Header';
+import { cn } from '@/lib/utils';
 
-interface ModulesProps {
-    settings?: any;
+const UP = 'animate-[lp-up_.5s_both] motion-reduce:animate-none';
+const ARROW = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-[#e5e9f0] bg-white text-slate-900 transition-colors duration-200 hover:border-[var(--p)] hover:bg-[var(--p)] hover:text-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[var(--s)]';
+// the soft frame every module screenshot sits in
+const FRAME = 'relative isolate rounded-2xl border border-[#e5e9f0] bg-[#f5f8f7] p-[18px] before:absolute before:inset-0 before:-z-10 before:rounded-2xl before:bg-[radial-gradient(circle_at_80%_0,color-mix(in_srgb,var(--p)_22%,transparent),transparent_60%)] before:content-[""]';
+const CHIP = 'inline-block rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-semibold text-[var(--s)]';
+
+// true while the element is at least 20% on screen, so auto-rotation does not skip a module before anyone sees it
+function useInView<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    const [inView, setInView] = useState(false);
+    useEffect(() => {
+        if (!ref.current) return;
+        const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.2 });
+        io.observe(ref.current);
+        return () => io.disconnect();
+    }, []);
+    return { ref, inView };
 }
 
-const MODULES_VARIANTS = {
-    modules1: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center max-w-3xl mx-auto',
-        layout: 'tabs'
-    },
-    modules2: {
-        section: 'bg-gray-50 dark:bg-white/5 py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
-        layout: 'cards'
-    },
-    modules3: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
-        layout: 'accordion'
-    },
-    modules4: {
-        section: 'bg-gray-900 py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-white mb-6 text-center',
-        subtitle: 'text-lg text-gray-300 mb-16 text-center',
-        layout: 'slider'
-    },
-    modules5: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300 mb-16 text-center',
-        layout: 'grid'
-    }
-};
+// title, description and screenshot side by side (Tabs and Slider)
+function ModulePanel({ m, className }: { m: any; className?: string }) {
+    const image = imgSrc(m.image);
+    return (
+        <div className={cn('relative grid items-center gap-10 rounded-[22px] border border-[#e5e9f0] bg-white dark:bg-card p-6 shadow-[0_24px_60px_rgba(15,23,42,.07)] md:p-10', image ? 'md:grid-cols-2' : 'grid-cols-1', className)}>
+            <div className={UP}>
+                <h3 className="text-[28px] font-medium leading-[1.12] tracking-[-0.025em]">{m.title}</h3>
+                <p className="mt-3.5 text-[17px] text-[#5b6678]">{m.description}</p>
+            </div>
+            {image && (
+                <div className={cn(UP, FRAME, 'min-h-[240px] [animation-delay:.08s]')}>
+                    <img src={image} alt={m.title || ''} width={560} height={360} className="h-auto w-full rounded-[10px]" />
+                </div>
+            )}
+        </div>
+    );
+}
 
-export default function Modules({ settings }: ModulesProps) {
-    const { t } = useTranslation();
-    const sectionData = settings?.config_sections?.sections?.modules || {};
-    const variant = sectionData.variant || 'modules1';
-    const config = MODULES_VARIANTS[variant as keyof typeof MODULES_VARIANTS] || MODULES_VARIANTS.modules1;
-     
-    // Check if modules section is enabled
-    const isModulesEnabled = settings?.config_sections?.section_visibility?.modules !== false;
-    
-    // If modules is disabled, don't render anything
-    if (!isModulesEnabled) {
-        return null;
-    }
-    
-    const title = sectionData.title;
-    const subtitle = sectionData.subtitle;
-    const colors = settings?.config_sections?.colors || { primary: '#10b981', secondary: '#059669', accent: '#f59e0b' };
-    const [activeTab, setActiveTab] = useState(0);
-    const [openAccordion, setOpenAccordion] = useState(0);
-    const [currentSlide, setCurrentSlide] = useState(0);
-    
-    const defaultModules = [
-        { 
-            key: 'taskly', 
-            label: 'Project', 
-            title: 'Project Management System', 
-            description: 'Organize and track projects efficiently with comprehensive project management tools. Manage tasks, milestones, and deadlines with team collaboration in one centralized platform. Track progress with Gantt charts and Kanban boards, assign tasks and set priorities, monitor project timelines and deliverables, and generate detailed project reports. Perfect for teams of any size.', 
-            image: '' 
-        },
-        { 
-            key: 'account', 
-            label: 'Accounting', 
-            title: 'Complete Accounting & Financial Management', 
-            description: 'Streamline your financial operations with our comprehensive accounting system. Manage invoices, bills, and payments, track income and expenses, perform bank account reconciliation, and generate detailed financial reports. Professional invoice generation, vendor and customer management, tax calculations and compliance, with real-time financial analytics.', 
-            image: '' 
-        },
-        { 
-            key: 'hrm', 
-            label: 'HRM', 
-            title: 'Human Resource Management System', 
-            description: 'Complete employee management solution for modern businesses. Manage employee records and profiles, attendance and leave management, payroll processing and automation, and performance evaluations. Handle department and designation management, recruitment process handling, employee benefits management, and comprehensive HR reporting.', 
-            image: '' 
-        },
-        { 
-            key: 'lead', 
-            label: 'CRM', 
-            title: 'Customer Relationship Management', 
-            description: 'Build stronger customer relationships and boost sales with our powerful CRM system. Manage leads and contacts, track sales pipeline, handle deal and opportunity management, and monitor customer interaction tracking. Automate follow-ups, analyze sales performance, forecast revenue, and maintain customer communication history.', 
-            image: '' 
-        },
-        { 
-            key: 'pos', 
-            label: 'POS', 
-            title: 'Point of Sale System', 
-            description: 'Fast, reliable point-of-sale solution for retail and service businesses. Process transactions quickly, manage inventory in real-time, handle multiple payment methods, and generate instant receipts. Track product stock, support barcode scanning, handle returns and exchanges, and generate comprehensive sales reports.', 
-            image: '' 
-        },
-        { 
-            key: 'productservice', 
-            label: 'Product & Service', 
-            title: 'Product & Service Management', 
-            description: 'Efficiently manage your complete products and services catalog. Organize product categories, manage inventory levels, implement pricing strategies and variations, and handle product attributes. Manage stock across multiple locations, set up automated reorder points, track product performance, and maintain detailed product specifications.', 
-            image: '' 
-        }
-    ];
-    
-    const modules = sectionData.modules?.length > 0 ? sectionData.modules : defaultModules;
+// Tabs: a row of pills over one panel; rotates every 5s until the visitor picks a tab
+function ModuleTabs({ modules }: { modules: any[] }) {
+    const [active, setActive] = useState(0);
+    const [auto, setAuto] = useState(!reducedMotion());
+    const { ref, inView } = useInView<HTMLDivElement>();
 
-    const renderTabs = () => (
-        <div>
-            <div className="flex flex-wrap justify-center mb-12 border-b">
-                {modules.map((module: any, index: number) => (
+    useEffect(() => {
+        if (!auto || !inView || modules.length < 2) return;
+        const id = setTimeout(() => setActive((a) => (a + 1) % modules.length), 5000);
+        return () => clearTimeout(id);
+    }, [auto, inView, active, modules.length]);
+
+    const rotating = auto && inView && modules.length > 1;
+    return (
+        <div ref={ref}>
+            <div className="mb-[30px] flex flex-wrap justify-center gap-2" role="tablist">
+                {modules.map((mod, i) => (
                     <button
-                        key={index}
-                        onClick={() => setActiveTab(index)}
-                        className={`px-6 py-3 font-medium text-sm border-b-2 transition-colors ${
-                            activeTab === index
-                                ? 'text-white rounded-t-lg'
-                                : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300'
-                        }`}
-                        style={activeTab === index ? { backgroundColor: colors.primary, borderColor: colors.primary } : {}}
+                        key={i}
+                        role="tab"
+                        aria-selected={i === active}
+                        onClick={() => { setAuto(false); setActive(i); }}
+                        className={cn(
+                            'relative cursor-pointer rounded-full border px-5 py-2.5 font-semibold transition-[background-color,color,transform] duration-200 hover:-translate-y-0.5',
+                            i === active ? 'border-[var(--p)] bg-[var(--p)] text-white' : 'border-[#e5e9f0] bg-white text-[#5b6678]',
+                            i === active && rotating && 'after:absolute after:bottom-[5px] after:left-[18px] after:right-[18px] after:h-[3px] after:origin-left after:animate-[lp-tp_5s_linear_forwards] after:rounded-[3px] after:bg-white/75 after:content-[""] rtl:after:origin-right',
+                        )}
                     >
-                        {module.label}
+                        {mod.label || mod.title}
                     </button>
                 ))}
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                <div>
-                    <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">{modules[activeTab]?.title}</h3>
-                    <div className="text-gray-600 dark:text-slate-300 text-lg">{modules[activeTab]?.description}</div>
-                </div>
-                <div className="bg-gray-100 dark:bg-white/5 rounded-lg h-80 flex items-center justify-center overflow-hidden">
-                    {modules[activeTab]?.image ? (
-                        <img src={modules[activeTab].image.startsWith('http') ? modules[activeTab].image : getImagePath(modules[activeTab].image)} alt={modules[activeTab].title} className="w-full h-full object-cover" />
-                    ) : (
-                        <Monitor className="h-16 w-16 text-gray-400" />
-                    )}
-                </div>
-            </div>
+            {/* No scroll-reveal here: the panel is re-created on every tab change and is always visible; its children fade in with a CSS animation */}
+            <ModulePanel key={active} m={modules[active] || modules[0]} />
         </div>
     );
+}
 
-    const renderCards = () => (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white dark:bg-card p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-                    <div className="h-48 bg-gray-100 dark:bg-white/5 rounded-lg mb-6 flex items-center justify-center overflow-hidden">
-                        {module.image ? (
-                            <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover" />
-                        ) : (
-                            <Monitor className="h-12 w-12 text-gray-400" />
-                        )}
-                    </div>
-                    <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-3">{module.title}</h3>
-                    <div className="text-slate-700 dark:text-slate-300">{module.description}</div>
-                </div>
-            ))}
-        </div>
-    );
-
-    const renderAccordion = () => (
-        <div className="space-y-6 max-w-4xl mx-auto">
-            {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
-                    <button
-                        onClick={() => setOpenAccordion(openAccordion === index ? -1 : index)}
-                        className="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-                        style={{ backgroundColor: openAccordion === index ? `${colors.primary}08` : 'transparent' }}
-                    >
-                        <div className="flex items-center space-x-4">
-                            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${colors.primary}15` }}>
-                                <Monitor className="h-6 w-6" style={{ color: colors.primary }} />
-                            </div>
-                            <div>
-                                <span className="font-bold text-slate-900 dark:text-slate-100 text-lg">{module.label}</span>
-                                <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">{module.description?.substring(0, 60)}...</p>
-                            </div>
-                        </div>
-                        <ChevronDown className={`h-6 w-6 text-gray-400 transition-transform duration-300 ${openAccordion === index ? 'rotate-180' : ''}`} style={{ color: openAccordion === index ? colors.primary : undefined }} />
-                    </button>
-                    {openAccordion === index && (
-                        <div className="px-8 pb-8 bg-gray-50 dark:bg-white/5">
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center pt-6">
-                                <div className="space-y-4">
-                                    <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{module.title}</h3>
-                                    <div className="text-slate-700 dark:text-slate-300 leading-relaxed">{module.description}</div>
+// Cards: every module as a card with its screenshot on top
+function ModuleCards({ modules }: { modules: any[] }) {
+    return (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {modules.map((m, i) => {
+                const image = imgSrc(m.image);
+                return (
+                    <Reveal key={i} delay={(i % 3) * 90} className="flex">
+                        <article className="flex flex-1 flex-col overflow-hidden rounded-[22px] border border-[#e5e9f0] bg-white dark:bg-card transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_24px_60px_rgba(15,23,42,.09)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                            {image && (
+                                <div className={cn(FRAME, 'm-3 mb-0 p-3')}>
+                                    <img src={image} alt={m.title || ''} width={560} height={360} loading="lazy" className="aspect-[16/10] h-auto w-full rounded-[10px] object-cover object-top" />
                                 </div>
-                                <div className="h-64 bg-gray-100 dark:bg-white/5 rounded-xl flex items-center justify-center overflow-hidden shadow-inner">
-                                    {module.image ? (
-                                        <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="text-center">
-                                            <Monitor className="h-16 w-16 text-gray-400 mx-auto mb-2" />
-                                            <p className="text-gray-500 dark:text-slate-400 text-sm">{t('Module Preview')}</p>
+                            )}
+                            <div className="flex flex-1 flex-col p-6">
+                                {m.label && <span className={cn(CHIP, 'self-start')}>{m.label}</span>}
+                                <h3 className="mt-3 text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">{m.title}</h3>
+                                <p className="mt-2 line-clamp-4 text-[15px] leading-relaxed text-[#5b6678]">{m.description}</p>
+                            </div>
+                        </article>
+                    </Reveal>
+                );
+            })}
+        </div>
+    );
+}
+
+// Accordion: the modules as an open/close list; the open one's screenshot sits beside it (inside it on phones)
+function ModuleAccordion({ modules }: { modules: any[] }) {
+    const [open, setOpen] = useState(0);
+    const current = modules[open] ? imgSrc(modules[open].image) : '';
+    return (
+        <Reveal className="grid items-start gap-10 lg:grid-cols-2">
+            <div className="flex flex-col gap-3">
+                {modules.map((m, i) => {
+                    const isOpen = i === open;
+                    const image = imgSrc(m.image);
+                    return (
+                        <div key={i} className={cn('rounded-[18px] border bg-white dark:bg-card transition-[border-color,box-shadow] duration-200', isOpen ? 'border-[color-mix(in_srgb,var(--p)_45%,#e5e9f0)] shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--a)_45%,transparent)]' : 'border-[#e5e9f0]')}>
+                            <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                onClick={() => setOpen(isOpen ? -1 : i)}
+                                className="flex w-full cursor-pointer items-center gap-4 rounded-[18px] px-5 py-4 text-start focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[var(--s)]"
+                            >
+                                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-xl text-sm font-bold', isOpen ? 'bg-[var(--p)] text-white' : 'bg-[var(--tint)] text-[var(--s)]')}>{String(i + 1).padStart(2, '0')}</span>
+                                <span className="min-w-0 flex-1">
+                                    {m.label && <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-[var(--s)]">{m.label}</span>}
+                                    <span className="block text-[17px] font-bold text-slate-900 dark:text-slate-100">{m.title}</span>
+                                </span>
+                                <ChevronDown className={cn('h-5 w-5 flex-none text-[#5b6678] transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden />
+                            </button>
+                            {isOpen && (
+                                <div className={cn(UP, 'px-5 pb-5 ps-[74px]')}>
+                                    <p className="text-[15px] leading-relaxed text-[#5b6678]">{m.description}</p>
+                                    {image && (
+                                        <div className={cn(FRAME, 'mt-4 p-3 lg:hidden')}>
+                                            <img src={image} alt={m.title || ''} width={560} height={360} className="h-auto w-full rounded-[10px]" />
                                         </div>
                                     )}
                                 </div>
-                            </div>
+                            )}
                         </div>
-                    )}
-                </div>
-            ))}
-        </div>
-    );
-
-    const renderSlider = () => (
-        <div className="relative">
-            <div className="overflow-hidden rounded-xl">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center bg-gray-800 p-12 rounded-xl">
-                    <div>
-                        <h3 className="text-2xl font-bold text-white mb-4">{modules[currentSlide]?.title}</h3>
-                        <div className="text-gray-300 text-lg mb-6">{modules[currentSlide]?.description}</div>
-                        <div className="flex space-x-2">
-                            {modules.map((_: any, index: number) => (
-                                <button
-                                    key={index}
-                                    onClick={() => setCurrentSlide(index)}
-                                    className={`w-3 h-3 rounded-full transition-colors ${
-                                        currentSlide === index ? 'bg-white dark:bg-card' : 'bg-gray-600'
-                                    }`}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                    <div className="h-80 bg-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
-                        {modules[currentSlide]?.image ? (
-                            <img src={modules[currentSlide].image.startsWith('http') ? modules[currentSlide].image : getImagePath(modules[currentSlide].image)} alt={modules[currentSlide].title} className="w-full h-full object-cover" />
-                        ) : (
-                            <Monitor className="h-16 w-16 text-gray-400" />
-                        )}
-                    </div>
-                </div>
+                    );
+                })}
             </div>
-        </div>
-    );
-
-    const renderGrid = () => (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {modules.map((module: any, index: number) => (
-                <div key={index} className="bg-white dark:bg-card rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-white/10 hover:border-gray-200 dark:hover:border-white/10 group relative overflow-hidden">
-                    <div className="p-8">
-                        <div className="flex items-start space-x-6">
-                            <div className="flex-shrink-0 relative">
-                                <div className="w-20 h-20 bg-gray-100 dark:bg-white/5 rounded-xl flex items-center justify-center overflow-hidden">
-                                    {module.image ? (
-                                        <img src={module.image.startsWith('http') ? module.image : getImagePath(module.image)} alt={module.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-                                    ) : (
-                                        <Monitor className="h-10 w-10 text-gray-400" />
-                                    )}
-                                </div>
-                                <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: colors.primary }}>
-                                    {index + 1}
-                                </div>
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-3 group-hover:text-gray-700 dark:hover:text-slate-300 transition-colors">{module.title}</h3>
-                                <div className="text-slate-700 dark:text-slate-300 leading-relaxed mb-4">{module.description}</div>
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium" style={{ backgroundColor: `${colors.primary}15`, color: colors.primary }}>
-                                    {module.label}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="absolute bottom-0 left-0 h-1 w-0 group-hover:w-full transition-all duration-300" style={{ backgroundColor: colors.primary }}></div>
+            {current && (
+                <div key={open} className={cn(UP, FRAME, 'sticky top-24 hidden lg:block')}>
+                    <img src={current} alt={modules[open].title || ''} width={560} height={360} className="h-auto w-full rounded-[10px]" />
                 </div>
-            ))}
-        </div>
+            )}
+        </Reveal>
     );
+}
 
-    const renderContent = () => {
-        switch (config.layout) {
-            case 'cards':
-                return renderCards();
-            case 'accordion':
-                return renderAccordion();
-            case 'slider':
-                return renderSlider();
-            case 'grid':
-                return renderGrid();
-            default:
-                return renderTabs();
-        }
-    };
+// Slider: one module per slide with arrows and dots; moves on every 5s while on screen and not hovered
+function ModuleSlider({ modules }: { modules: any[] }) {
+    const [active, setActive] = useState(0);
+    const [paused, setPaused] = useState(false);
+    const { ref, inView } = useInView<HTMLDivElement>();
+    const count = modules.length;
+    const go = (i: number) => setActive((i + count) % count);
+
+    useEffect(() => {
+        if (paused || !inView || count < 2 || reducedMotion()) return;
+        const id = setTimeout(() => setActive((a) => (a + 1) % count), 5000);
+        return () => clearTimeout(id);
+    }, [paused, inView, active, count]);
 
     return (
-        <section className={config.section}>
-            <div className={config.container}>
-                <h2 className={config.title}>{title}</h2>
-                <p className={config.subtitle}>{subtitle}</p>
-                {renderContent()}
+        <div ref={ref} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+            {/* padding (offset by the negative margin) leaves room for the panel shadow inside the clipped area */}
+            <div className="-mx-4 overflow-hidden px-4 pb-10">
+                <div
+                    className="flex transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [--dir:1] motion-reduce:transition-none rtl:[--dir:-1]"
+                    style={{ transform: `translateX(calc(${active} * var(--dir) * -100%))` }}
+                >
+                    {modules.map((m, i) => (
+                        <div key={i} className="w-full flex-none px-1" aria-hidden={i !== active ? true : undefined}>
+                            <ModulePanel m={m} />
+                        </div>
+                    ))}
+                </div>
             </div>
-        </section>
+            {count > 1 && (
+                <div className="flex items-center justify-center gap-5">
+                    <button type="button" className={ARROW} onClick={() => go(active - 1)} aria-label="Previous"><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
+                    <div className="flex gap-2">
+                        {modules.map((m, i) => (
+                            <button
+                                key={i}
+                                type="button"
+                                onClick={() => go(i)}
+                                aria-label={m.label || m.title || String(i + 1)}
+                                aria-current={i === active ? true : undefined}
+                                className={cn('h-2.5 cursor-pointer rounded-full transition-[width,background-color] duration-300', i === active ? 'w-7 bg-[var(--p)]' : 'w-2.5 bg-[#d8dde6] hover:bg-[#b9c1ce]')}
+                            />
+                        ))}
+                    </div>
+                    <button type="button" className={ARROW} onClick={() => go(active + 1)} aria-label="Next"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// Grid: a bento layout; the first module takes a wide tile, the others smaller tiles, screenshots cropped at the bottom
+function ModuleGrid({ modules }: { modules: any[] }) {
+    return (
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {modules.map((m, i) => {
+                const image = imgSrc(m.image);
+                const wide = i === 0 && modules.length > 2;
+                return (
+                    <Reveal key={i} delay={(i % 3) * 90} className={cn('flex', wide && 'md:col-span-2')}>
+                        <article className={cn('group flex flex-1 flex-col overflow-hidden rounded-[22px] bg-[color-mix(in_srgb,var(--tint)_55%,#fff)] transition-shadow duration-200 hover:shadow-[0_24px_60px_rgba(15,23,42,.09)]', wide && 'lg:flex-row')}>
+                            <div className={cn('p-7', wide && 'lg:w-[42%] lg:flex-none lg:self-center')}>
+                                {m.label && <span className={cn(CHIP, 'bg-white')}>{m.label}</span>}
+                                <h3 className={cn('mt-3 font-extrabold tracking-tight text-slate-900', wide ? 'text-2xl' : 'text-xl')}>{m.title}</h3>
+                                <p className={cn('mt-2 text-[15px] leading-relaxed text-[#5b6678]', !wide && 'line-clamp-3')}>{m.description}</p>
+                            </div>
+                            {image && (
+                                <div className={cn('mt-auto ps-7', wide && 'lg:mt-0 lg:flex-1 lg:pt-7')}>
+                                    <div className="h-48 overflow-hidden rounded-ss-2xl border-s border-t border-[#e5e9f0] bg-white md:h-56">
+                                        <img src={image} alt={m.title || ''} width={560} height={360} loading="lazy" className="h-full w-full object-cover object-left-top transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none rtl:object-right-top" />
+                                    </div>
+                                </div>
+                            )}
+                        </article>
+                    </Reveal>
+                );
+            })}
+        </div>
+    );
+}
+
+export default function Modules({ settings }: { settings?: any }) {
+    const data = settings?.config_sections?.sections?.modules || {};
+    const modules: any[] = data.modules || [];
+    if (modules.length === 0) return null;
+    // Modules > Modules Variant: modules1 Tabs, modules2 Cards, modules3 Accordion, modules4 Slider, modules5 Grid
+    const variant: string = ['modules2', 'modules3', 'modules4', 'modules5'].includes(data.variant) ? data.variant : 'modules1';
+
+    return (
+        <Scope settings={settings}>
+            <section id="modules" className={cn(SECTION, 'bg-white')}>
+                <div className={WRAP}>
+                    <SectionHead title={data.title} subtitle={data.subtitle} />
+                    {variant === 'modules2' ? <ModuleCards modules={modules} />
+                        : variant === 'modules3' ? <ModuleAccordion modules={modules} />
+                        : variant === 'modules4' ? <ModuleSlider modules={modules} />
+                        : variant === 'modules5' ? <ModuleGrid modules={modules} />
+                        : <ModuleTabs modules={modules} />}
+                </div>
+            </section>
+        </Scope>
     );
 }

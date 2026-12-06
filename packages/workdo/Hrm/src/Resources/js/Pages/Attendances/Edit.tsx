@@ -4,23 +4,35 @@ import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
-import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
-import { DateTimeRangePicker } from '@/components/ui/datetime-range-picker';
+import { TimePicker } from '@/components/ui/time-picker';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EditAttendanceFormData, EditAttendanceProps } from './types';
 
 export default function Edit({ attendance, onSuccess }: EditAttendanceProps) {
-    const { employees, shifts } = usePage<any>().props;
+    const { employees } = usePage<any>().props;
     const { t } = useTranslation();
+
+    const getTimeFromDateTime = (dateTime: string | null | undefined): string => {
+        if (!dateTime) return '';
+        const str = String(dateTime);
+        if (str.includes('T')) {
+            return str.split('T')[1].substring(0, 5);
+        }
+        const parts = str.split(' ');
+        if (parts.length > 1) {
+            return parts[1].substring(0, 5);
+        }
+        return str.substring(0, 5);
+    };
 
     const { data, setData, put, processing, errors } = useForm<EditAttendanceFormData>({
         employee_id: attendance.employee_id?.toString() || '',
         date: attendance.date || '',
-        clock_in: attendance.clock_in ? attendance.clock_in.substring(0, 19) : '',
-        clock_out: attendance.clock_out ? attendance.clock_out.substring(0, 19) : '',
-        break_hour: attendance.break_hour?.toString() || '',
+        clock_in: getTimeFromDateTime(attendance.clock_in),
+        clock_out: getTimeFromDateTime(attendance.clock_out),
+        break_hour: '',
         notes: attendance.notes || '',
     });
 
@@ -38,7 +50,7 @@ export default function Edit({ attendance, onSuccess }: EditAttendanceProps) {
             <DialogHeader>
                 <DialogTitle>{t('Edit Attendance')}</DialogTitle>
             </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
                         <Label htmlFor="employee_id" required>{t('Employee')}</Label>
@@ -57,44 +69,36 @@ export default function Edit({ attendance, onSuccess }: EditAttendanceProps) {
                         <InputError message={errors.employee_id} />
                     </div>
 
-
-
                     <div>
                         <Label required>{t('Date')}</Label>
                         <DatePicker
                             value={data.date}
                             onChange={(date) => setData('date', date)}
                             placeholder={t('Select Date')}
-                            required
+                            maxDate={new Date().toISOString().split('T')[0]}
                         />
                         <InputError message={errors.date} />
                     </div>
 
                     <div>
                         <Label htmlFor="clock_in" required>{t('Clock In Time')}</Label>
-                        <DateTimeRangePicker
+                        <TimePicker
                             value={data.clock_in}
                             onChange={(value) => setData('clock_in', value)}
-                            placeholder={t('Select Clock In Time')}
-                            mode="single"
-                            required
+                            placeholder={t('HH:mm')}
                         />
                         <InputError message={errors.clock_in} />
                     </div>
 
                     <div>
                         <Label htmlFor="clock_out" required>{t('Clock Out Time')}</Label>
-                        <DateTimeRangePicker
+                        <TimePicker
                             value={data.clock_out}
                             onChange={(value) => setData('clock_out', value)}
-                            placeholder={t('Select Clock Out Time')}
-                            mode="single"
-                            required
+                            placeholder={t('HH:mm')}
                         />
                         <InputError message={errors.clock_out} />
                     </div>
-
-
                 </div>
 
                 <div>

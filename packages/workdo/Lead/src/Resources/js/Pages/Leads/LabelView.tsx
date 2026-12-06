@@ -73,19 +73,10 @@ export default function LabelView({ lead, onSuccess }: LabelViewProps) {
             <DialogHeader className="pb-4 border-b">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-100 dark:bg-purple-950/40 rounded-lg">
-                            <Tag className="h-5 w-5 text-purple-600 dark:text-purple-300" />
-                        </div>
                         <div>
                             <DialogTitle className="text-base font-semibold">{t('Lead Labels')}</DialogTitle>
-                            <p className="text-sm text-muted-foreground">{lead.name}</p>
                         </div>
                     </div>
-                    {selectedCount > 0 && (
-                        <span className="text-xs bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-medium px-2 py-1 rounded-full mr-6">
-                            {selectedCount} {t('selected')}
-                        </span>
-                    )}
                 </div>
             </DialogHeader>
 
@@ -96,7 +87,7 @@ export default function LabelView({ lead, onSuccess }: LabelViewProps) {
                         <p className="text-sm font-medium text-muted-foreground">{t('No labels available for this pipeline')}</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 gap-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {pipelineLabels.map((label) => (
                             <label
                                 key={label.id}

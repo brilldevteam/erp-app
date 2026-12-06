@@ -101,7 +101,24 @@ class EmployeeTransferController extends Controller
             $employeetransfer->transfer_date = $validated['transfer_date'] ?? null;
             $employeetransfer->effective_date = $validated['effective_date'];
             $employeetransfer->reason = $validated['reason'] ?? null;
-            $employeetransfer->document = basename($validated['document']) ?? null;
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'employee_transfers');
+                if($upload['flag'] == 1)
+                {
+                    $employeetransfer->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $employeetransfer->employee_id = $validated['employee_id'];
 
             // Set from fields from current employee data
@@ -137,7 +154,28 @@ class EmployeeTransferController extends Controller
             $employeetransfer->transfer_date = $validated['transfer_date'] ?? null;
             $employeetransfer->effective_date = $validated['effective_date'];
             $employeetransfer->reason = $validated['reason'] ?? null;
-            $employeetransfer->document = basename($validated['document']) ?? null;
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'employee_transfers');
+                if($upload['flag'] == 1)
+                {
+                    if($employeetransfer->document){
+                        delete_file($employeetransfer->document);
+                    }
+                    
+                    $employeetransfer->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+            
             $employeetransfer->to_branch_id = $validated['to_branch_id'];
             $employeetransfer->to_department_id = $validated['to_department_id'];
             $employeetransfer->to_designation_id = $validated['to_designation_id'];
@@ -156,6 +194,11 @@ class EmployeeTransferController extends Controller
     {
         if (Auth::user()->can('delete-employee-transfers')) {
             DestroyEmployeeTransfer::dispatch($employeetransfer);
+            
+            if($employeetransfer->document){
+                delete_file($employeetransfer->document);
+            }
+            
             $employeetransfer->delete();
 
             return redirect()->back()->with('success', __('The employee transfer has been deleted.'));
@@ -172,11 +215,11 @@ class EmployeeTransferController extends Controller
             ]);
 
             $employeetransfer->status = $validated['status'];
-
+            $employeetransfer->approved_by = Auth::id();
+            
             // If status is approved, update approved_by and transfer_date
             if ($validated['status'] === 'approved') {
-                $employeetransfer->approved_by = Auth::id();
-                $employeetransfer->transfer_date = now()->toDateString();
+                $employeetransfer->transfer_date = now();
 
                 // Update employee table with new branch, department, and designation
                 $employee = Employee::where('user_id', $employeetransfer->employee_id)
@@ -201,7 +244,7 @@ class EmployeeTransferController extends Controller
                     'to_branch_name'            => $employeetransfer->to_branch->branch_name ?? null,
                     'to_department_name'        => $employeetransfer->to_department->department_name ?? null,
                     'to_designation_name'       => $employeetransfer->to_designation->designation_name ?? null,
-                    'transfer_date'             => $employeetransfer->transfer_date ? $employeetransfer->transfer_date->format('Y-m-d') : null,
+                    'transfer_date'             => $employeetransfer->transfer_date ? \Carbon\Carbon::parse($employeetransfer->transfer_date)->format('Y-m-d') : null,
                     'reason'                    => $employeetransfer->reason ?? null,
                 ]; 
                 $message = EmailTemplate::sendEmailTemplate('Transfers Approval', [$employeetransfer->employee->email ?? null], $emailData);
@@ -220,16 +263,21 @@ class EmployeeTransferController extends Controller
 
     private function getFilteredEmployees()
     {
-        $employeeQuery = Employee::where('created_by', creatorId());
+        $query = User::emp([], ['hr'])
+            ->join('employees', function ($join) {
+                $join->on('employees.user_id', '=', 'users.id')
+                    ->where('employees.created_by', creatorId());
+            })
+            ->where('users.created_by', creatorId())
+            ->select('users.id', 'users.name', 'employees.branch_id');
 
         if (Auth::user()->can('manage-own-employee-transfers') && !Auth::user()->can('manage-any-employee-transfers')) {
-            $employeeQuery->where(function ($q) {
-                $q->where('creator_id', Auth::id())->orWhere('user_id', Auth::id());
+            $query->where(function ($q) {
+                $q->where('employees.creator_id', Auth::id())
+                    ->orWhere('employees.user_id', Auth::id());
             });
         }
 
-        return User::emp([], ['hr'])->where('created_by', creatorId())
-            ->whereIn('id', $employeeQuery->pluck('user_id'))
-            ->select('id', 'name')->get();
+        return $query->get();
     }
 }

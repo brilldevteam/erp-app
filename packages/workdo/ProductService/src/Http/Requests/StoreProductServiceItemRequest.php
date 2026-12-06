@@ -23,7 +23,8 @@ class StoreProductServiceItemRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'sku' => 'nullable|required_unless:type,service|string|max:255',
+            // SKU stays unique inside the company (services may have none).
+            'sku' => ['nullable', 'required_unless:type,service', 'string', 'max:255', Rule::unique('product_service_items', 'sku')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'tax_ids' => 'nullable|array|max:1',
             'tax_ids.*' => ['integer', Rule::exists('product_service_taxes', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'category_id' => ['required', Rule::exists('product_service_categories', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],

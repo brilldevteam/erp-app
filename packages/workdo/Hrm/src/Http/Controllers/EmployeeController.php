@@ -7,8 +7,11 @@ use Workdo\Hrm\Http\Requests\StoreEmployeeRequest;
 use Workdo\Hrm\Http\Requests\UpdateEmployeeRequest;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\User;
+use App\Services\UserCreationService;
+use Spatie\Permission\Models\Role;
 use Workdo\Hrm\Models\Branch;
 use Workdo\Hrm\Models\Department;
 use Workdo\Hrm\Models\Designation;
@@ -18,11 +21,22 @@ use Workdo\Hrm\Models\Shift;
 use Workdo\Hrm\Events\CreateEmployee;
 use Workdo\Hrm\Events\DestroyEmployee;
 use Workdo\Hrm\Events\UpdateEmployee;
-use Workdo\Hrm\Models\Attendance;
 use Carbon\Carbon;
+use Workdo\Hrm\Models\Attendance;
+use Workdo\Hrm\Models\LeaveApplication;
+use Workdo\Hrm\Models\LeaveType;
+use Workdo\Hrm\Models\PayrollEntry;
+use Workdo\Hrm\Services\PayrollCalculationService;
 
 class EmployeeController extends Controller
 {
+    private $payrollCalculationService;
+
+    public function __construct(PayrollCalculationService $payrollCalculationService)
+    {
+        $this->payrollCalculationService = $payrollCalculationService;
+    }
+
     private function checkEmployeeAccess(Employee $employee)
     {
         if(Auth::user()->can('manage-any-employees')) {
@@ -36,7 +50,7 @@ class EmployeeController extends Controller
     {
         if (Auth::user()->can('manage-employees')) {
             $employees = Employee::query()
-                ->with(['user:id,name,email,avatar,is_disable', 'branch', 'department', 'designation', 'shift'])
+                ->with(['user:id,name,email,avatar,is_disable', 'branch', 'department', 'designation', 'shiftData'])
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-employees')) {
                         $q->where('created_by', creatorId());
@@ -102,6 +116,8 @@ class EmployeeController extends Controller
                 'shifts' => Shift::where('created_by', creatorId())->select('id', 'shift_name')->get(),
                 'documentTypes' => EmployeeDocumentType::where('created_by', creatorId())->select('id', 'document_name', 'is_required')->get(),
                 'generatedEmployeeId' => Employee::generateEmployeeId(),
+                // Roles for the "New" option, non employee roles are left out
+                'roles' => Role::where('created_by', creatorId())->whereNotIn('name', (new User)->not_emp_type)->select('id', 'label')->get(),
             ]);
         } else {
             return redirect()->route('hrm.employees.index')->with('error', __('Permission denied'));
@@ -112,6 +128,16 @@ class EmployeeController extends Controller
     {
         if (Auth::user()->can('create-employees')) {
             $validated = $request->validated();
+
+            // "New Employee" option: the login user is created here too. User and employee are saved together.
+            $employee = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $validated) {
+            if (UserCreationService::isNewUser($request)) {
+                $role = Role::where('created_by', creatorId())->findOrFail($validated['role_id']);
+                $userId = UserCreationService::createFromRequest($request, $role->name)->id;
+            } else {
+                $userId = $validated['user_id'];
+            }
+
             $employee = new Employee();
             $employee->employee_id = $validated['employee_id'];
             $employee->date_of_birth = $validated['date_of_birth'];
@@ -141,7 +167,7 @@ class EmployeeController extends Controller
             $employee->hours_per_day = $validated['hours_per_day'];
             $employee->days_per_week = $validated['days_per_week'];
             $employee->rate_per_hour = $validated['rate_per_hour'];
-            $employee->user_id = $validated['user_id'];
+            $employee->user_id = $userId;
             $employee->branch_id = $validated['branch_id'];
             $employee->department_id = $validated['department_id'];
             $employee->designation_id = $validated['designation_id'];
@@ -149,6 +175,9 @@ class EmployeeController extends Controller
             $employee->creator_id = Auth::id();
             $employee->created_by = creatorId();
             $employee->save();
+
+                return $employee;
+            });
 
             // Load user relationship for email access
             $employee->load('user');
@@ -192,6 +221,7 @@ class EmployeeController extends Controller
             if(!$this->checkEmployeeAccess($employee)) {
                 return redirect()->route('hrm.employees.index')->with('error', __('Permission denied'));
             }
+            $employee->load('shiftData', 'user:id,name,email,mobile_no');
             $existingDocuments = EmployeeDocument::where('user_id', $employee->id)
                 ->with('documentType')
                 ->get()
@@ -256,6 +286,7 @@ class EmployeeController extends Controller
 
             $employee->save();
 
+            UserCreationService::updateUser($employee->user, $validated);
 
             // Handle document updates
             if ($request->has('documents')) {
@@ -301,13 +332,13 @@ class EmployeeController extends Controller
         }
     }
 
-    public function show(Employee $employee)
+   public function show(Employee $employee)
     {
         if (Auth::user()->can('view-employees')) {
             if(!$this->checkEmployeeAccess($employee)) {
                 return redirect()->route('hrm.employees.index')->with('error', __('Permission denied'));
             }
-            $employee->load(['user:id,name,email,avatar', 'branch', 'department', 'designation', 'shift']);
+            $employee->load(['user:id,name,email,avatar', 'branch:id,branch_name', 'department:id,department_name', 'designation:id,designation_name', 'shiftData']);
             $documents = EmployeeDocument::where('user_id', $employee->id)
                 ->with('documentType')
                 ->get()
@@ -423,9 +454,23 @@ class EmployeeController extends Controller
             delete_file($document->file_path);
             $document->delete();
 
-            return redirect()->back()->with('success', __('The document has been deleted successfully'));
+            return redirect()->back()->with('success', __('The document has been deleted.'));
         } else {
             return redirect()->back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function getEmployeeDetails($id)
+    {
+        $employee = Employee::where('user_id', $id)
+            ->where('created_by', creatorId())
+            ->select('id', 'user_id', 'branch_id', 'department_id', 'designation_id')
+            ->first();
+
+        if (!$employee) {
+            return response()->json(['error' => __('Employee not found')], 404);
+        }
+
+        return response()->json($employee);
     }
 }

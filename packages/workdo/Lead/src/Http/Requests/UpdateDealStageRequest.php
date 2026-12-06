@@ -15,7 +15,6 @@ class UpdateDealStageRequest extends FormRequest
     {
         return [
             'name' => 'required|max:100',
-            'pipeline_id' => 'nullable|exists:pipelines,id'
         ];
     }
 }

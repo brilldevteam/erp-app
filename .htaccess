@@ -1,3 +1,15 @@
+# Block sensitive files when the site is served from the project root
+<FilesMatch "(^\.|\.(log|sql|md|lock|bak|sh|yml|yaml|dist)$|^(composer\.json|package\.json|package-lock\.json|artisan|server-requirements\.php|phpunit\.xml|extract-translations\.php)$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_URI} !^/cronjob/dash-addon\.json$ [NC]
+    RewriteRule ^(storage|vendor|app|config|database|routes|bootstrap|resources|node_modules|tests|lang|stubs|cronjob)/ - [F,L,NC]
+    RewriteRule ^packages/[^/]+/[^/]+/src/.*\.php$ - [F,L,NC]
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
@@ -45,4 +57,9 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(css|assets|storage|installer|js|vendor|build|packages)/(.*)$ public/$1/$2 [L,NC]
+
+    # Increase PHP memory for this site
+    php_value memory_limit 512M
+    php_value max_execution_time 3000
 </IfModule>
+

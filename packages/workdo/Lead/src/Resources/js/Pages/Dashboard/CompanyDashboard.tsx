@@ -1,291 +1,101 @@
 import { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import AuthenticatedLayout from "@/layouts/authenticated-layout";
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, TrendingUp, BarChart3, Rocket, Calendar, Clock, CalendarDays, Phone, Target, Award } from 'lucide-react';
+import { BarChart3, CalendarDays, CheckCircle2, CircleDollarSign, Clock3, GitBranch, ListTodo, PhoneCall, Radio, Target, TrendingUp, UserRoundCheck, Users } from 'lucide-react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import CalendarView from '@/components/calendar-view';
-import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatDate } from '@/utils/helpers';
+import { BarChart } from '@/components/charts/BarChart';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/utils/helpers';
 
-interface LeadProps {
-    message: string;
-    stats?: {
-        total_leads: number;
-        total_deals: number;
-        total_users: number;
-        total_clients: number;
-        converted_leads: number;
-        won_deals: number;
-    };
-    recentDeals?: any[];
-    recentLeads?: any[];
-    calendarEvents?: any[];
-    dealCallsChart?: any[];
-    dealStageChart?: any[];
-    pipelines?: any[];
+interface Stats { total_leads: number; total_deals: number; total_users: number; total_clients: number; converted_leads: number; won_deals: number; total_deal_value: number; pending_lead_tasks: number; pending_deal_tasks: number; completed_tasks: number }
+interface Props { stats?: Stats; recentDeals?: any[]; recentLeads?: any[]; calendarEvents?: any[]; dealCallsChart?: Array<{ name: string; value: number }>; dealStageChart?: Array<{ name: string; deals: number }>; pipelines?: Array<{ id: number; name: string }>; monthlyActivity?: Array<{ month: string; leads: number; deals: number }>; taskPriority?: Array<{ name: string; value: number }>; sourcePerformance?: Array<{ name: string; leads: number; deals: number }>; pipelineOverview?: Array<{ id: number; name: string; leads: number; deals: number; value: number }>; recentTasks?: Array<{ id: string; name: string; record?: string; type: string; priority: string; status: string; date: string }> }
+
+const tones = {
+    sky: { card: 'border-sky-200 bg-sky-50 dark:border-sky-900/60 dark:bg-sky-950/30', icon: 'bg-sky-500 shadow-sky-500/30', line: 'border-sky-200 dark:border-sky-900/60' },
+    emerald: { card: 'border-emerald-200 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30', icon: 'bg-emerald-500 shadow-emerald-500/30', line: 'border-emerald-200 dark:border-emerald-900/60' },
+    violet: { card: 'border-violet-200 bg-violet-50 dark:border-violet-900/60 dark:bg-violet-950/30', icon: 'bg-violet-500 shadow-violet-500/30', line: 'border-violet-200 dark:border-violet-900/60' },
+    amber: { card: 'border-amber-200 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30', icon: 'bg-amber-500 shadow-amber-500/30', line: 'border-amber-200 dark:border-amber-900/60' },
+};
+const panel = 'min-w-0 animate-fade-up rounded-2xl border border-border/60 bg-card shadow-[0_6px_24px_rgba(15,23,42,0.05)] dark:shadow-none';
+
+function StatTile({ icon: Icon, tone, value, label, footLabel, footValue, onClick }: { icon: React.ComponentType<{ className?: string }>; tone: keyof typeof tones; value: React.ReactNode; label: string; footLabel: string; footValue: React.ReactNode; onClick?: () => void }) {
+    return <button type="button" onClick={onClick} className={cn('animate-fade-up rounded-2xl border p-4 text-start shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md', tones[tone].card)}>
+        <span className={cn('flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-md', tones[tone].icon)}><Icon className="h-4 w-4" /></span>
+        <p className="mb-3 mt-3 truncate text-base font-bold"><span className="tabular-nums">{value}</span> {label}</p>
+        <div className={cn('flex items-center justify-between gap-2 border-t pt-2.5 text-[11px] text-muted-foreground', tones[tone].line)}><span className="truncate">{footLabel}</span><strong className="shrink-0 text-foreground tabular-nums">{footValue}</strong></div>
+    </button>;
 }
 
-export default function CompanyDashboard({ message, stats, recentDeals, recentLeads, calendarEvents, dealCallsChart, dealStageChart, pipelines }: LeadProps) {
+export default function CompanyDashboard({ stats, recentDeals = [], recentLeads = [], calendarEvents = [], dealCallsChart = [], dealStageChart = [], pipelines = [], monthlyActivity = [], taskPriority = [], sourcePerformance = [], pipelineOverview = [], recentTasks = [] }: Props) {
     const { t } = useTranslation();
-    const [selectedPipeline, setSelectedPipeline] = useState(pipelines?.[0]?.id?.toString() || '');
+    const [selectedPipeline, setSelectedPipeline] = useState(pipelines[0]?.id?.toString() || '');
+    const data: Stats = { total_leads: 0, total_deals: 0, total_users: 0, total_clients: 0, converted_leads: 0, won_deals: 0, total_deal_value: 0, pending_lead_tasks: 0, pending_deal_tasks: 0, completed_tasks: 0, ...stats };
+    const conversionRate = data.total_leads ? Math.round(data.converted_leads / data.total_leads * 100) : 0;
+    const winRate = data.total_deals ? Math.round(data.won_deals / data.total_deals * 100) : 0;
+    const totalCalls = dealCallsChart.reduce((sum, item) => sum + item.value, 0);
+    const maxMonthly = Math.max(1, ...monthlyActivity.flatMap(item => [item.leads, item.deals]));
+    const maxSource = Math.max(1, ...sourcePerformance.map(item => item.leads + item.deals));
+    const totalPriorities = taskPriority.reduce((sum, item) => sum + item.value, 0);
+    const events = calendarEvents.map(event => ({ ...event, color: event.status === 'completed' ? '#10b981' : event.type === 'Lead Task' ? '#3b82f6' : '#f59e0b', description: `${event.type}: ${event.name || ''} - ${t('Status')}: ${t(event.status || 'Pending')}` }));
 
-    return (
-        <AuthenticatedLayout
-            breadcrumbs={[{label: t('CRM')}]}
-            pageTitle={t('CRM Dashboard')}
-        >
-            <Head title={t('Lead')} />
-
-            <div className="neumorphic-dashboard space-y-6">
-                {/* Summary Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 dark:border-blue-800/60 hover:shadow-md transition-shadow cursor-pointer" onClick={() => router.visit(route('lead.deals.index'))}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-blue-700 dark:text-blue-300">{t('Total Deals')}</CardTitle>
-                            <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-300" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-blue-800 dark:text-blue-300">{stats?.total_deals || 0}</div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 dark:border-green-800/60 hover:shadow-md transition-shadow cursor-pointer" onClick={() => router.visit(route('lead.leads.index'))}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-green-700 dark:text-green-300">{t('Total Leads')}</CardTitle>
-                            <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-300" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-green-800 dark:text-green-300">{stats?.total_leads || 0}</div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 dark:border-purple-800/60 hover:shadow-md transition-shadow cursor-pointer" onClick={() => router.visit(route('users.index'))}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-purple-700 dark:text-purple-300">{t('Total Users')}</CardTitle>
-                            <Users className="h-5 w-5 text-purple-600 dark:text-purple-300" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-purple-800 dark:text-purple-300">{stats?.total_users || 0}</div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 dark:border-orange-800/60 hover:shadow-md transition-shadow cursor-pointer" onClick={() => router.get(route('users.index'), { type: 'client' })}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                            <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-300">{t('Total Clients')}</CardTitle>
-                            <Users className="h-5 w-5 text-orange-600 dark:text-orange-300" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold text-orange-800 dark:text-orange-300">{stats?.total_clients || 0}</div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                    {/* Lead Calendar */}
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Calendar className="h-5 w-5" />
-                                {t('Lead Tasks Calendar')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <CalendarView
-                                events={calendarEvents.map(event => {
-                                    let color = '#16a34a'; // Default green for completed
-
-                                    // Set color based on task type and status
-                                    if (event.type === 'Lead Task') {
-                                        color = event.status === 'completed' ? '#10b981' : '#3b82f6'; // Green for completed, blue for pending lead tasks
-                                    } else {
-                                        color = event.status === 'completed' ? '#10b981' : '#f59e0b'; // Green for completed, orange for pending deal tasks
-                                    }
-
-                                    return {
-                                        id: event.id,
-                                        title: event.title,
-                                        startDate: event.startDate,
-                                        endDate: event.endDate,
-                                        time: event.time || '00:00',
-                                        color,
-                                        description: `${t('Task')}: ${event.title} - ${event.type === 'Lead Task' ? t('Lead') : t('Deal')}: ${event.name || ''} - ${t('Status')}: ${t(event.status?.charAt(0).toUpperCase() + event.status?.slice(1) || 'Unknown')}`,
-                                        type: event.type || 'Deal Task',
-                                    };
-                                })}
-                                onEventClick={(event) => { }}
-                                onDateClick={(date) => { }}
-                            />
-                        </CardContent>
-                    </Card>
-
-                    {/* Charts Column */}
-                    <div className="space-y-4">
-                        {/* Deal Calls Chart */}
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <CardTitle className="flex items-center gap-2">
-                                    <Phone className="h-5 w-5 text-primary" />
-                                    {t('Deal & Lead Calls by Day')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                {dealCallsChart && dealCallsChart.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height={380}>
-                                        <PieChart>
-                                            <Pie
-                                                data={dealCallsChart}
-                                                cx="50%"
-                                                cy="50%"
-                                                innerRadius={60}
-                                                outerRadius={120}
-                                                dataKey="value"
-                                                nameKey="name"
-                                            >
-                                                {dealCallsChart?.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={index === 0 ? '#3b82f6' : '#10b981'} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="h-[380px] flex items-center justify-center text-gray-500 dark:text-slate-400">
-                                        <p className="text-sm">{t('No call data available')}</p>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Deals by Stage Chart */}
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <div className="flex items-center justify-between">
-                                    <CardTitle className="flex items-center gap-2">
-                                        <BarChart3 className="h-5 w-5 text-green-600 dark:text-green-300" />
-                                        {t('Deals by Stage')}
-                                    </CardTitle>
-                                    <Select
-                                        value={selectedPipeline || pipelines?.[0]?.id?.toString() || ''}
-                                        onValueChange={(value) => {
-                                            setSelectedPipeline(value);
-                                            router.get(route('lead.index'), {
-                                                pipeline_id: value
-                                            }, {
-                                                preserveState: true,
-                                                preserveScroll: true,
-                                                only: ['dealStageChart']
-                                            });
-                                        }}
-                                    >
-                                        <SelectTrigger className="w-40">
-                                            <SelectValue placeholder={t('Select Pipeline')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {pipelines?.map((pipeline: any) => (
-                                                <SelectItem key={pipeline.id} value={pipeline.id.toString()}>
-                                                    {pipeline.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                {dealStageChart && dealStageChart.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height={380}>
-                                        <BarChart data={dealStageChart}>
-                                            <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                                            <XAxis dataKey="name" className="text-xs" type="category" />
-                                            <YAxis className="text-xs" allowDecimals={false} />
-                                            <Tooltip />
-                                            <Bar
-                                                dataKey="deals"
-                                                fill="#3b82f6"
-                                                name="Deals"
-                                            />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="h-[380px] flex items-center justify-center text-gray-500 dark:text-slate-400">
-                                        <p className="text-sm">{t('No stage data available')}</p>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-
-                {/* Recent Activity */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Recent Deals */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Clock className="h-5 w-5 text-primary" />
-                                {t('Recently Created Deals')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {recentDeals && recentDeals.length > 0 ? (
-                                <div className="space-y-3 max-h-80 overflow-y-auto">
-                                    {recentDeals.map((deal) => (
-                                        <div key={deal.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
-                                            <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{deal.name}</h4>
-                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{deal.stage?.name}</p>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(deal.created_at)}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
-                                    <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                                    <p className="text-sm font-medium">{t('No recent deals')}</p>
-                                    <p className="text-xs">{t('New deals will appear here')}</p>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Recent Leads */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <TrendingUp className="h-5 w-5 text-primary" />
-                                {t('Recently Created Leads')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {recentLeads && recentLeads.length > 0 ? (
-                                <div className="space-y-3 max-h-80 overflow-y-auto">
-                                    {recentLeads.map((lead) => (
-                                        <div key={lead.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-white/5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
-                                            <div className="flex-1">
-                                                <h4 className="font-medium text-sm text-gray-900 dark:text-slate-100">{lead.name}</h4>
-                                                <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">{lead.subject}</p>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="text-xs text-gray-500 dark:text-slate-400">{formatDate(lead.created_at)}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
-                                    <TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30 text-primary" />
-                                    <p className="text-sm font-medium">{t('No recent leads')}</p>
-                                    <p className="text-xs">{t('New leads will appear here')}</p>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-
-
+    return <AuthenticatedLayout breadcrumbs={[{ label: t('CRM') }]} pageTitle={t('CRM Dashboard')} pageTitleClass="text-lg">
+        <Head title={t('CRM Dashboard')} />
+        <div className="neumorphic-dashboard space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatTile icon={TrendingUp} tone="sky" value={data.total_leads} label={t('Leads')} footLabel={t('Converted Leads')} footValue={`${data.converted_leads} (${conversionRate}%)`} onClick={() => router.visit(route('lead.leads.index'))} />
+                <StatTile icon={Target} tone="emerald" value={data.total_deals} label={t('Deals')} footLabel={t('Won Deals')} footValue={`${data.won_deals} (${winRate}%)`} onClick={() => router.visit(route('lead.deals.index'))} />
+                <StatTile icon={CircleDollarSign} tone="violet" value={formatCurrency(data.total_deal_value)} label={t('Pipeline Value')} footLabel={t('Active Pipelines')} footValue={pipelines.length} onClick={() => router.visit(route('lead.deals.index'))} />
+                <StatTile icon={Users} tone="amber" value={data.total_users} label={t('Team Members')} footLabel={t('Clients')} footValue={data.total_clients} onClick={() => router.visit(route('users.index'))} />
             </div>
-        </AuthenticatedLayout>
-    );
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.8fr)]">
+                <section className={panel}>
+                    <PanelTitle icon={TrendingUp} title={t('CRM Growth')} subtitle={t('Leads and deals created during the last 6 months')} />
+                    <div className="p-5">
+                        <div className="mb-5 flex items-center justify-end gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-primary" />{t('Leads')}</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />{t('Deals')}</span></div>
+                        {monthlyActivity.length ? <div className="relative flex h-56 items-end gap-3 border-b">
+                            <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">{[0, 1, 2, 3].map(line => <div key={line} className="border-t border-dashed border-border/70" />)}</div>
+                            {monthlyActivity.map(item => <div key={item.month} className="relative flex h-full flex-1 flex-col justify-end"><div className="flex h-full items-end justify-center gap-1.5"><div title={`${t('Leads')}: ${item.leads}`} className="w-4 rounded-t-md bg-primary transition-all" style={{ height: `${Math.max(item.leads / maxMonthly * 100, item.leads ? 4 : 0)}%` }} /><div title={`${t('Deals')}: ${item.deals}`} className="w-4 rounded-t-md bg-emerald-500 transition-all" style={{ height: `${Math.max(item.deals / maxMonthly * 100, item.deals ? 4 : 0)}%` }} /></div><span className="mt-2 text-center text-[11px] text-muted-foreground">{item.month}</span></div>)}
+                        </div> : <Empty icon={TrendingUp} text={t('No monthly activity available')} />}
+                    </div>
+                </section>
+                <section className={panel}>
+                    <PanelTitle icon={ListTodo} title={t('Upcoming CRM Work')} subtitle={t('Latest lead and deal tasks')} />
+                    <div className="divide-y px-5">{recentTasks.length ? recentTasks.map(task => <div key={task.id} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 py-3"><span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', task.type === 'Lead' ? 'bg-sky-500/10 text-sky-600' : 'bg-emerald-500/10 text-emerald-600')}><ListTodo className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-sm font-semibold">{task.name}</p><p className="truncate text-[11px] text-muted-foreground">{t(task.type)} · {task.record || t('No record')} · {formatDate(task.date)}</p></div><span className={cn('rounded-full px-2 py-1 text-[10px] font-semibold', task.status === 'Complete' ? 'bg-emerald-500/10 text-emerald-600' : task.priority === 'High' ? 'bg-rose-500/10 text-rose-600' : 'bg-amber-500/10 text-amber-600')}>{task.status === 'Complete' ? t('Complete') : t(task.priority)}</span></div>) : <Empty icon={ListTodo} text={t('No CRM tasks found')} />}</div>
+                </section>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)]">
+                <section className={panel}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5"><h2 className="flex items-center gap-2 text-base font-bold"><BarChart3 className="h-5 w-5 text-foreground" />{t('Deals by Stage')}</h2>
+                        <Select value={selectedPipeline} onValueChange={value => { setSelectedPipeline(value); router.get(route('lead.index'), { pipeline_id: value }, { preserveState: true, preserveScroll: true, only: ['dealStageChart'] }); }}><SelectTrigger className="w-[180px]"><SelectValue placeholder={t('Select Pipeline')} /></SelectTrigger><SelectContent>{pipelines.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="p-5">{dealStageChart.length ? <BarChart data={dealStageChart} dataKey="deals" xAxisKey="name" color="hsl(var(--primary))" height={290} showGrid showTooltip /> : <Empty icon={BarChart3} text={t('No stage data available')} />}</div>
+                </section>
+                <section className={panel}><PanelTitle icon={PhoneCall} title={t('CRM Calls')} subtitle={`${totalCalls} ${t('total recorded calls')}`} /><div className="p-5">{dealCallsChart.length ? <><div className="h-[205px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={dealCallsChart} dataKey="value" nameKey="name" innerRadius={52} outerRadius={82} paddingAngle={4}>{dealCallsChart.map((item, i) => <Cell key={item.name} fill={i === 0 ? 'hsl(var(--primary))' : '#10b981'} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer></div><div className="space-y-2">{dealCallsChart.map((item, i) => <div key={item.name} className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-xs"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: i === 0 ? 'hsl(var(--primary))' : '#10b981' }} />{t(item.name)}</span><strong>{item.value}</strong></div>)}</div></> : <Empty icon={PhoneCall} text={t('No call data available')} />}</div></section>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 max-[1024px]:!grid-cols-1">
+                <section className={panel}><PanelTitle icon={Clock3} title={t('Recent Deals')} /><RecentDeals items={recentDeals} t={t} /></section>
+                <section className={panel}><PanelTitle icon={UserRoundCheck} title={t('Recent Leads')} /><RecentLeads items={recentLeads} t={t} /></section>
+                <section className={panel}><PanelTitle icon={CheckCircle2} title={t('Task Overview')} /><div className="space-y-3 p-5">{[[t('Pending Lead Tasks'), data.pending_lead_tasks, 'bg-sky-500'], [t('Pending Deal Tasks'), data.pending_deal_tasks, 'bg-amber-500'], [t('Completed Tasks'), data.completed_tasks, 'bg-emerald-500']].map(([label, value, color]) => <div key={String(label)} className="flex items-center justify-between rounded-xl border bg-muted/20 p-3"><span className="flex items-center gap-2 text-sm"><i className={cn('h-2.5 w-2.5 rounded-full', color)} />{label}</span><strong className="tabular-nums">{value}</strong></div>)}</div></section>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 max-[1024px]:!grid-cols-1">
+                <section className={panel}><PanelTitle icon={GitBranch} title={t('Pipeline Overview')} subtitle={t('Lead, deal and value by pipeline')} /><div className="divide-y px-5">{pipelineOverview.length ? pipelineOverview.slice(0, 5).map(item => <div key={item.id} className="py-3"><div className="flex items-center justify-between gap-3"><p className="truncate text-sm font-semibold">{item.name}</p><strong className="text-sm tabular-nums">{formatCurrency(item.value)}</strong></div><p className="mt-1 text-[11px] text-muted-foreground">{item.leads} {t('Leads')} · {item.deals} {t('Deals')}</p></div>) : <Empty icon={GitBranch} text={t('No pipeline data available')} />}</div></section>
+                <section className={panel}><PanelTitle icon={Radio} title={t('Top Sources')} subtitle={t('Where your CRM records come from')} /><div className="space-y-4 p-5">{sourcePerformance.length ? sourcePerformance.map(item => <div key={item.name}><div className="mb-1.5 flex justify-between gap-2 text-sm"><span className="truncate">{item.name}</span><strong>{item.leads + item.deals}</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(item.leads + item.deals) / maxSource * 100}%` }} /></div><p className="mt-1 text-[10px] text-muted-foreground">{item.leads} {t('Leads')} · {item.deals} {t('Deals')}</p></div>) : <Empty icon={Radio} text={t('No source data available')} />}</div></section>
+                <section className={panel}><PanelTitle icon={CheckCircle2} title={t('Task Priority')} subtitle={t('Workload by urgency')} /><div className="space-y-5 p-5">{taskPriority.length ? taskPriority.map(item => { const percentage = totalPriorities ? Math.round(item.value / totalPriorities * 100) : 0; return <div key={item.name}><div className="mb-1.5 flex justify-between text-sm"><span>{t(item.name)}</span><strong>{item.value} · {percentage}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', item.name === 'High' ? 'bg-rose-500' : item.name === 'Medium' ? 'bg-amber-500' : 'bg-sky-500')} style={{ width: `${percentage}%` }} /></div></div>; }) : <Empty icon={CheckCircle2} text={t('No task priority data available')} />}</div></section>
+            </div>
+
+            <section className={panel}><PanelTitle icon={CalendarDays} title={t('CRM Task Calendar')} subtitle={t('Lead and deal follow-ups in one view')} /><div className="p-4 sm:p-5"><CalendarView events={events} onEventClick={() => {}} onDateClick={() => {}} /></div></section>
+        </div>
+    </AuthenticatedLayout>;
 }
+
+function PanelTitle({ icon: Icon, title }: { icon: React.ComponentType<{ className?: string }>; title: string; subtitle?: string }) { return <div className="border-b p-5"><h2 className="flex items-center gap-2 text-base font-bold"><Icon className="h-5 w-5 text-foreground" />{title}</h2></div>; }
+function RecentDeals({ items, t }: { items: any[]; t: (key: string) => string }) { return <div className="divide-y px-5">{items.length ? items.map(item => <button type="button" key={item.id} onClick={() => router.visit(route('lead.deals.show', item.id))} className="flex w-full flex-col gap-2 py-3.5 text-start hover:text-primary xl:flex-row xl:items-center xl:justify-between xl:gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{item.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{item.stage?.name || t('No stage')}</p></div><div className="shrink-0 text-start xl:text-end"><p className="text-sm font-bold tabular-nums">{formatCurrency(item.price || 0)}</p><p className="mt-1 text-[11px] text-muted-foreground">{formatDate(item.created_at)}</p></div></button>) : <Empty icon={Target} text={t('No recent deals')} />}</div>; }
+function RecentLeads({ items, t }: { items: any[]; t: (key: string) => string }) { return <div className="divide-y px-5">{items.length ? items.map(item => <button type="button" key={item.id} onClick={() => router.visit(route('lead.leads.show', item.id))} className="flex w-full flex-col gap-2 py-3.5 text-start hover:text-primary xl:flex-row xl:items-center xl:justify-between xl:gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{item.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{item.subject || t('No subject')}</p></div><span className="shrink-0 text-[11px] text-muted-foreground">{formatDate(item.created_at)}</span></button>) : <Empty icon={TrendingUp} text={t('No recent leads')} />}</div>; }
+function Empty({ icon: Icon, text }: { icon: React.ComponentType<{ className?: string }>; text: string }) { return <div className="flex min-h-40 flex-col items-center justify-center py-8 text-center text-muted-foreground"><Icon className="mb-3 h-9 w-9 opacity-30" /><p className="text-sm">{text}</p></div>; }

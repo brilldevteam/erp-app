@@ -17,7 +17,6 @@ export interface DealTaskFormData {
     date: string;
     time: string;
     priority: string;
-    status: string;
 }
 
 export interface EditDealTaskFormData {
@@ -25,7 +24,6 @@ export interface EditDealTaskFormData {
     date: string;
     time: string;
     priority: string;
-    status: string;
 }
 
 export interface CreateTaskProps {

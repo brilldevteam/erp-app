@@ -24,6 +24,7 @@ interface SalesProposal {
     due_date: string;
     customer_id: number;
     warehouse_id?: number;
+    type?: string;
     payment_terms?: string;
     notes?: string;
     items: any[];
@@ -47,6 +48,7 @@ export default function Edit() {
         due_date: proposal.due_date,
         customer_id: proposal.customer_id.toString(),
         warehouse_id: proposal.warehouse_id?.toString() || '',
+        type: proposal.type || 'product',
         payment_terms: proposal.payment_terms || '',
         notes: proposal.notes || '',
         items: (proposal.items || []).map(item => {
@@ -70,7 +72,11 @@ export default function Edit() {
     const customFields = useFormFields('getCustomFields', { ...data, module: 'General', sub_module: 'Proposal', id: proposal.id }, setData, errors, 'edit', t);
 
     useEffect(() => {
-        handleWarehouseChange(data.warehouse_id || 'none');
+        if (data.type === 'service') {
+            loadServices();
+        } else {
+            handleWarehouseChange(data.warehouse_id || 'none');
+        }
     }, []);
 
     const handleWarehouseChange = async (value: string) => {
@@ -83,6 +89,17 @@ export default function Edit() {
             setAvailableProducts(await response.json());
         } catch (error) {
             console.error('Failed to fetch proposal products:', error);
+            setAvailableProducts([]);
+        }
+    };
+
+    const loadServices = async () => {
+        try {
+            const response = await fetch(route('sales-proposals.services'));
+            const services = await response.json();
+            setAvailableProducts(services);
+        } catch (error) {
+            console.error('Failed to fetch services:', error);
             setAvailableProducts([]);
         }
     };
@@ -160,25 +177,27 @@ export default function Edit() {
                                     <InputError message={errors.customer_id} />
                                 </div>
 
-                                <div>
-                                    <Label htmlFor="warehouse_id">
-                                        {t('Warehouse')}
-                                    </Label>
-                                    <Select value={data.warehouse_id || 'none'} onValueChange={handleWarehouseChange}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder={t('Select Warehouse')} />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="none">{t('No Warehouse')}</SelectItem>
-                                            {warehouses.map((warehouse) => (
-                                                <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
-                                                    {warehouse.name} - {warehouse.address}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <InputError message={errors.warehouse_id} />
-                                </div>
+                                {data.type === 'product' && (
+                                    <div>
+                                        <Label htmlFor="warehouse_id">
+                                            {t('Warehouse')}
+                                        </Label>
+                                        <Select value={data.warehouse_id || 'none'} onValueChange={handleWarehouseChange}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t('Select Warehouse')} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">{t('No Warehouse')}</SelectItem>
+                                                {warehouses.map((warehouse) => (
+                                                    <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
+                                                        {warehouse.name} - {warehouse.address}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError message={errors.warehouse_id} />
+                                    </div>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
@@ -254,6 +273,7 @@ export default function Edit() {
                                 errors={errors}
                                 products={availableProducts}
                                 showAddButton={false}
+                                invoiceType={data.type}
                             />
 
                             <div className="mt-6 flex justify-end">

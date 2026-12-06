@@ -108,10 +108,10 @@ class HolidayController extends Controller
 
             CreateHoliday::dispatch($request, $holiday);
 
-            return redirect()->route('hrm.holidays.index')->with('success', __('The holiday has been created successfully.'));
+            return back()->with('success', __('The holiday has been created successfully.'));
         }
         else{
-            return redirect()->route('hrm.holidays.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -133,10 +133,10 @@ class HolidayController extends Controller
 
             UpdateHoliday::dispatch($request, $holiday);
 
-            return redirect()->back()->with('success', __('The holiday details are updated successfully.'));
+            return back()->with('success', __('The holiday details are updated successfully.'));
         }
         else{
-            return redirect()->route('hrm.holidays.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -146,14 +146,48 @@ class HolidayController extends Controller
             DestroyHoliday::dispatch($holiday);
             $holiday->delete();
 
-            return redirect()->back()->with('success', __('The holiday has been deleted.'));
+            return back()->with('success', __('The holiday has been deleted.'));
         }
         else{
-            return redirect()->route('hrm.holidays.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
+    public function calendar()
+    {
+        if (Auth::user()->can('manage-holidays')) {
+            $query = Holiday::query()->with('holidayType');
 
+            if (Auth::user()->can('manage-any-holidays')) {
+                $query->where('created_by', creatorId());
+            } elseif (Auth::user()->can('manage-own-holidays')) {
+                $query->where('creator_id', Auth::id());
+            } else {
+                $query->whereRaw('1 = 0');
+            }
 
+            $holidays = $query->orderBy('id', 'desc')
+                ->get()
+                ->map(function ($holiday) {
+                    return [
+                        'id' => $holiday->id,
+                        'title' => $holiday->name,
+                        'startDate' => $holiday->start_date,
+                        'endDate' => $holiday->end_date,
+                        'description' => $holiday->description ?? '',
+                        'type' => $holiday->holidayType->holiday_type ?? 'holiday',
+                        'color' => $holiday->color ?? '#ef4444',
+                        'is_paid' => $holiday->is_paid,
+                        'holidayTypeId' => $holiday->holiday_type_id,
+                    ];
+                });
 
+            return Inertia::render('Hrm/Holidays/Calendar', [
+                'holidays' => $holidays->toArray(),
+                'holidayTypes' => HolidayType::where('created_by', creatorId())->select('id', 'holiday_type')->get(),
+            ]);
+        } else {
+            return back()->with('error', __('Permission denied'));
+        }
+    }
 }

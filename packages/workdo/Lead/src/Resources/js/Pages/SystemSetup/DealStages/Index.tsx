@@ -149,7 +149,7 @@ export default function Index() {
 
                                 {/* Pipeline Tabs */}
                                 {pipelines.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-white/10 mb-6">
+                                    <div className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-white/10  mb-6">
                                         {pipelines.map((pipeline: any) => {
                                             const count = dealstages.filter((s: DealStage) => s.pipeline_id === pipeline.id).length;
                                             return (

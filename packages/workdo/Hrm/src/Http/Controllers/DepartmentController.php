@@ -82,6 +82,10 @@ class DepartmentController extends Controller
     public function destroy(Department $department)
     {
         if (Auth::user()->can('delete-departments')) {
+            if ($department->designations()->exists()) {
+                return back()->with('error', __('This department cannot be deleted because it is assigned to one or more designations.'));
+            }
+
             DestroyDepartment::dispatch($department);
             $department->delete();
 

@@ -12,6 +12,7 @@ interface AuthLayoutProps {
     title?: string;
     description?: string;
     variant?: 'login' | 'register' | 'default';
+    eyebrow?: string;
 }
 
 export default function AuthSimpleLayout({ children, title, description, variant = 'default' }: PropsWithChildren<AuthLayoutProps>) {

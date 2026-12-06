@@ -186,11 +186,11 @@ class AttendanceController extends Controller
                 return redirect()->back()->with('error', __('Attendance cannot be created on holidays.'));
             }
 
-            $employee = Employee::with('shift')->where('user_id', $validated['employee_id'])->where('created_by', creatorId())->first();
-            if (!$employee || !$employee->shift) {
+            $employee = Employee::with('shiftData')->where('user_id', $validated['employee_id'])->where('created_by', creatorId())->first();
+            if (!$employee || !$employee->shiftData) {
                 return redirect()->back()->with('error', __('The selected staff member must be an employee with an assigned shift.'));
             }
-            $shift = $employee ? $employee->shift : null;
+            $shift = $employee ? $employee->shiftData : null;
 
             // Calculate attendance data first
             $calculatedData = $this->calculateAttendanceData(
@@ -204,7 +204,7 @@ class AttendanceController extends Controller
 
             $attendance = new Attendance();
             $attendance->employee_id = $validated['employee_id'];
-            $attendance->shift_id = $shift;
+            $attendance->shift_id = $shift?->id;
             $attendance->date = $validated['date'];
             $attendance->clock_in = $validated['clock_in'];
             $attendance->clock_out = $validated['clock_out'];
@@ -287,11 +287,11 @@ class AttendanceController extends Controller
                 return redirect()->back()->with('error', __('Attendance cannot be created on holidays.'));
             }
 
-            $employee = Employee::with('shift')->where('user_id', $validated['employee_id'])->where('created_by', creatorId())->first();
-            if (!$employee || !$employee->shift) {
+            $employee = Employee::with('shiftData')->where('user_id', $validated['employee_id'])->where('created_by', creatorId())->first();
+            if (!$employee || !$employee->shiftData) {
                 return redirect()->back()->with('error', __('The selected staff member must be an employee with an assigned shift.'));
             }
-            $shift = $employee ? $employee->shift : null;
+            $shift = $employee ? $employee->shiftData : null;
 
             // Calculate attendance data first
             $calculatedData = $this->calculateAttendanceData(
@@ -304,7 +304,7 @@ class AttendanceController extends Controller
 
             $attendance->update([
                 'employee_id' => $validated['employee_id'],
-                'shift_id' => $shift,
+                'shift_id' => $shift?->id,
                 'date' => $validated['date'],
                 'clock_in' => $validated['clock_in'],
                 'clock_out' => $validated['clock_out'],
@@ -620,8 +620,8 @@ class AttendanceController extends Controller
 
             // $clockOutTime = now()->format('H:i:s');
             $clockOutTime = now();
-            $employee = Employee::with('shift')->where('user_id', $employeeId)->where('created_by', creatorId())->first();
-            $shift = $employee ? $employee->shift : null;
+            $employee = Employee::with('shiftData')->where('user_id', $employeeId)->where('created_by', creatorId())->first();
+            $shift = $employee ? $employee->shiftData : null;
 
             // Calculate attendance data using existing logic
             $calculatedData = $this->calculateAttendanceData(
@@ -687,7 +687,7 @@ class AttendanceController extends Controller
                 'user:id,name,email,avatar',
                 'branch:id,branch_name',
                 'department:id,department_name',
-                'shift:id,shift_name',
+                'shiftData:id,shift_name',
             ])
             ->where('created_by', creatorId())
             ->when(request('search'), function ($query) {
@@ -750,7 +750,7 @@ class AttendanceController extends Controller
                 'avatar' => $employee->user?->avatar,
                 'branch' => $employee->branch?->branch_name,
                 'department' => $employee->department?->department_name,
-                'shift' => $employee->getRelation('shift')?->shift_name,
+                'shift' => $employee->getRelation('shiftData')?->shift_name,
                 'record_count' => (int) ($aggregate?->record_count ?? 0),
                 'present_count' => (int) ($aggregate?->present_count ?? 0),
                 'half_day_count' => (int) ($aggregate?->half_day_count ?? 0),

@@ -31,6 +31,7 @@ class TasklyDatabaseSeeder extends Seeder
             (new DemoProjectTaskSeeder())->run($userId);
             (new DemoProjectBugSeeder())->run($userId);
             (new DemoActivityLogSeeder())->run($userId);
+            (new DemoProjectPaymentSeeder())->run($userId);
         }
     }
 }

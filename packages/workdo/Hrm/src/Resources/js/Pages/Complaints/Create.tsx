@@ -1,5 +1,6 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useForm } from "@inertiajs/react";
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
+
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateComplaintProps, CreateComplaintFormData } from './types';
 import { usePage } from '@inertiajs/react';
@@ -17,6 +18,7 @@ import { router } from '@inertiajs/react';
 export default function Create({ onSuccess }: CreateComplaintProps) {
     const { employees, allEmployees, complaintTypes, auth } = usePage<any>().props;
     const { t } = useTranslation();
+    const [previewFile, setPreviewFile] = React.useState<string | null>(null);
     const { data, setData, post, processing, errors } = useForm<CreateComplaintFormData>({
         employee_id: '',
         against_employee_id: '',
@@ -24,7 +26,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
         subject: '',
         description: '',
         complaint_date: '',
-        document: '',
+        document: null,
     });
 
     // AI hooks for subject and description fields
@@ -38,6 +40,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.complaints.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -65,7 +68,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
@@ -73,8 +76,8 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                 </div>
                 
                 <div>
-                    <Label htmlFor="against_employee_id" required>{t('Against Employee')}</Label>
-                    <Select value={data.against_employee_id} onValueChange={(value) => setData('against_employee_id', value)} required>
+                    <Label htmlFor="against_employee_id">{t('Against Employee')}</Label>
+                    <Select value={data.against_employee_id} onValueChange={(value) => setData('against_employee_id', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Against Employee')} />
                         </SelectTrigger>
@@ -91,7 +94,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                 
                 <div>
                     <Label htmlFor="complaint_type_id" required>{t('Complaint Type')}</Label>
-                    <Select value={data.complaint_type_id} onValueChange={(value) => setData('complaint_type_id', value)} required> 
+                    <Select value={data.complaint_type_id} onValueChange={(value) => setData('complaint_type_id', value)}> 
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Complaint Type')} />
                         </SelectTrigger>
@@ -104,7 +107,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.complaint_type_id} />
-                    {complaintTypes?.length === 0 && auth?.user?.permissions?.includes('create-complaint-types') && (
+                    {auth?.user?.permissions?.includes('create-complaint-types') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create complaint type here.')} <button type="button" onClick={() => router.get(route('hrm.complaint-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create complaint type')}</button>
                         </p>
@@ -114,7 +117,7 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="subject" required>{t('Subject')}</Label>
+                            <Label htmlFor="subject">{t('Subject')}</Label>
                             <Input
                                 id="subject"
                                 type="text"
@@ -153,20 +156,34 @@ export default function Create({ onSuccess }: CreateComplaintProps) {
                         value={data.complaint_date}
                         onChange={(date) => setData('complaint_date', date)}
                         placeholder={t('Select Complaint Date')}
-                        required
+                        minDate={new Date()}
                     />
                     <InputError message={errors.complaint_date} />
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        label={t('Document')}
-                        value={data.document}
-                        onChange={(value) => setData('document', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Document...')}
-                        showPreview={true}
-                        multiple={false}
+                    <Label htmlFor="document">{t('Document')}</Label>
+                    <Input
+                        id="document"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
+                    {previewFile && data.document?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
                     <InputError message={errors.document} />
                 </div>
                 

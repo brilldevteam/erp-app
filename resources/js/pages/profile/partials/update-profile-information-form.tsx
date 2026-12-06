@@ -10,6 +10,7 @@ import MediaPicker from "@/components/MediaPicker";
 import { useTranslation } from "react-i18next";
 import { getImagePath } from "@/utils/helpers";
 import { PhoneInputComponent } from "@/components/ui/phone-input";
+import { Check } from "lucide-react";
 
 export default function UpdateProfileInformation({
     mustVerifyEmail,
@@ -31,6 +32,7 @@ export default function UpdateProfileInformation({
             mobile_no: (user as any).mobile_no || '',
             avatar: (user as any).avatar || '',
             slug: (user as any).slug || '',
+            layout_direction: (user as any).layout_direction || 'ltr',
         });
 
     const submit: FormEventHandler = (e) => {
@@ -44,8 +46,8 @@ export default function UpdateProfileInformation({
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div>
                     <Label>{t('Avatar')}</Label>
-                    <div className="flex gap-6 items-center mt-3">
-                        <div className="w-24 h-24 rounded-lg border-2 border-gray-200 dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-white/5 flex items-center justify-center">
+                    <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center mt-3">
+                        <div className="w-24 h-24 flex-shrink-0 rounded-lg border-2 border-gray-200 dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-white/5 flex items-center justify-center">
                             {data.avatar ? (
                                 <img
                                     src={getImagePath(data.avatar)}
@@ -61,7 +63,7 @@ export default function UpdateProfileInformation({
                                 </div>
                             )}
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 w-full">
                             <MediaPicker
                                 value={data.avatar}
                                 onChange={(value) => setData('avatar', value)}
@@ -117,6 +119,31 @@ export default function UpdateProfileInformation({
                     />
                 </div>
 
+                <div>
+                    <Label className="mb-2 block">{t('Layout Direction')}</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                        <Button
+                            type="button"
+                            variant={data.layout_direction === 'ltr' ? "default" : "outline"}
+                            className="h-10 justify-start"
+                            onClick={() => setData('layout_direction', 'ltr')}
+                        >
+                            {t('Left-to-Right')}
+                            {data.layout_direction === 'ltr' && <Check className="h-4 w-4 ms-2" />}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant={data.layout_direction === 'rtl' ? "default" : "outline"}
+                            className="h-10 justify-start"
+                            onClick={() => setData('layout_direction', 'rtl')}
+                        >
+                            {t('Right-to-Left')}
+                            {data.layout_direction === 'rtl' && <Check className="h-4 w-4 ms-2" />}
+                        </Button>
+                    </div>
+                    <InputError className="mt-2" message={errors.layout_direction} />
+                </div>
+
                 {user?.type === 'company' && (
                 <div>
                     <Label htmlFor="slug">{t('URL Slug')}</Label>
@@ -128,8 +155,12 @@ export default function UpdateProfileInformation({
                         onChange={(e) => setData("slug", e.target.value)}
                         placeholder={t('Enter custom URL slug (e.g., my-business)')}
                         autoComplete="off"
+                        aria-describedby="slug-description"
                     />
 
+                    <p id="slug-description" className="mt-2 text-sm text-muted-foreground">
+                        {t('Used in your business\'s public URLs, such as booking pages. Use lowercase letters, numbers and hyphens (e.g., my-business). Changing this slug also changes these URLs.')}
+                    </p>
                     <InputError className="mt-2" message={errors.slug} />
                 </div>
                 )}
@@ -157,8 +188,8 @@ export default function UpdateProfileInformation({
                 )}
 
                 {auth.user?.permissions?.includes('edit-profile') && (
-                    <div className="flex items-center justify-end gap-4">
-                        <Button disabled={processing}>{t('Save Changes')}</Button>
+                    <div className="flex flex-col sm:flex-row items-center justify-end gap-3 sm:gap-4">
+                        <Button disabled={processing} className="w-full sm:w-auto">{t('Save Changes')}</Button>
                     </div>
                 )}
             </form>

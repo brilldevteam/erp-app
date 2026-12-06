@@ -1,359 +1,291 @@
-import { useState, useEffect } from 'react';
-import { getImagePath } from '@/utils/helpers';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Scope, Reveal, useReveal, SectionHead, imgSrc, reducedMotion, WRAP, SECTION } from './Header';
+import { cn } from '@/lib/utils';
 
-interface GalleryProps {
-    settings?: any;
+const PER_PAGE = 6;
+const PAGE_SECONDS = 5;
+
+function GalleryItem({ src, alt, index, onOpen }: { src: string; alt: string; index: number; onOpen: () => void }) {
+    const r = useReveal<HTMLButtonElement>((index % 4) * 90);
+    return (
+        <button
+            ref={r.ref}
+            className={cn('group relative block h-[230px] w-full cursor-zoom-in overflow-hidden rounded-[18px] border border-[#e5e9f0] bg-[#f5f8f7] p-0 hover:shadow-[0_22px_44px_rgba(15,23,42,.12)] max-[559px]:flex-[0_0_82%] max-[559px]:snap-center', r.className)}
+            style={r.style}
+            onClick={onOpen}
+            aria-label={alt}
+        >
+            <div className="h-full p-[18px] transition-transform duration-500 [transition-timing-function:cubic-bezier(.2,.8,.2,1)] group-hover:scale-105">
+                <img src={src} alt={alt} width={480} height={300} loading="lazy" className="h-full w-full object-contain" />
+            </div>
+        </button>
+    );
 }
 
-const GALLERY_VARIANTS = {
-    gallery1: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300',
-        layout: 'slider'
-    },
-    gallery2: {
-        section: 'bg-gray-50 dark:bg-white/5 py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300',
-        layout: 'grid'
-    },
-    gallery3: {
-        section: 'bg-gradient-to-br from-gray-50 to-white py-20',
-        container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300',
-        layout: 'stacked'
-    },
-    gallery4: {
-        section: 'bg-gray-900 py-20',
-        container: 'max-w-full px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-white mb-6',
-        subtitle: 'text-lg text-gray-300',
-        layout: 'carousel'
-    },
-    gallery5: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-6',
-        subtitle: 'text-lg text-slate-700 dark:text-slate-300',
-        layout: 'lightbox'
-    }
-};
+type Shots = { images: string[]; label: (i: number) => string; onOpen: (i: number) => void };
 
-export default function Gallery({ settings }: GalleryProps) {
-    const { t } = useTranslation();
-    const sectionData = settings?.config_sections?.sections?.gallery || {};
-    const variant = sectionData.variant || 'gallery1';
-    const config = GALLERY_VARIANTS[variant as keyof typeof GALLERY_VARIANTS] || GALLERY_VARIANTS.gallery1;
+const ARROW = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-[#e5e9f0] bg-white text-slate-900 transition-colors duration-200 hover:border-[var(--p)] hover:bg-[var(--p)] hover:text-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[var(--s)]';
 
-    const title = sectionData.title || 'See wazely.io in Action';
-    const subtitle = sectionData.subtitle || 'Explore our intuitive interface and powerful features through real screenshots of our platform';
-    const colors = settings?.config_sections?.colors || { primary: '#10b981', secondary: '#059669', accent: '#f59e0b' };
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
-    const [lightboxOpen, setLightboxOpen] = useState(false);
+// true while the element is at least 20% on screen, so timers do not run for a section nobody sees
+function useInView<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    const [inView, setInView] = useState(false);
+    useEffect(() => {
+        if (!ref.current) return;
+        const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.2 });
+        io.observe(ref.current);
+        return () => io.disconnect();
+    }, []);
+    return { ref, inView };
+}
 
-    const defaultImages = [
-        '/packages/workdo/LandingPage/src/marketplace/image1.png',
-        '/packages/workdo/LandingPage/src/marketplace/image2.png',
-        '/packages/workdo/LandingPage/src/marketplace/image3.png',
-        '/packages/workdo/LandingPage/src/marketplace/image4.png',
-    ];
+// Slider: 6 images per page (3 x 2), the next 6 slide in on a timer; one swipe row under 560px
+function GallerySlider({ images, label, onOpen, lightboxOpen }: Shots & { lightboxOpen: boolean }) {
+    const [page, setPage] = useState(0);
+    const [paused, setPaused] = useState(false);
+    const { ref, inView } = useInView<HTMLDivElement>();
+    const pageCount = Math.max(1, Math.ceil(images.length / PER_PAGE));
 
-    const galleryImages = (sectionData.images?.filter((img: string) => img) || []).length > 0
-        ? sectionData.images.filter((img: string) => img)
-        : defaultImages;
+    // paused while hovering, in the lightbox, off screen or with reduced motion
+    useEffect(() => {
+        if (pageCount < 2 || paused || !inView || lightboxOpen || reducedMotion()) return;
+        const id = setTimeout(() => setPage((p) => (p + 1) % pageCount), PAGE_SECONDS * 1000);
+        return () => clearTimeout(id);
+    }, [pageCount, paused, inView, lightboxOpen, page]);
 
-    const nextImage = () => {
-        setCurrentImageIndex((prev) => (prev + 1) % galleryImages.length);
-    };
-
-    const previousImage = () => {
-        setCurrentImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
-    };
-
-    const renderSlider = () => (
-        <div className="relative max-w-6xl mx-auto">
-            <div className="overflow-hidden rounded-xl shadow-2xl">
-                <img
-                    src={galleryImages[currentImageIndex]?.startsWith('http') ? galleryImages[currentImageIndex] : getImagePath(galleryImages[currentImageIndex] || '')}
-                    alt={`Gallery image ${currentImageIndex + 1}`}
-                    className="w-full h-[500px] md:h-[600px] object-contain"
-                />
+    const visible = images.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+    return (
+        <div ref={ref} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+            <div key={page} className="grid animate-[lp-up_.5s_both] grid-cols-1 items-start gap-[18px] min-[560px]:grid-cols-2 min-[901px]:grid-cols-3 max-[559px]:flex max-[559px]:snap-x max-[559px]:snap-mandatory max-[559px]:gap-3.5 max-[559px]:overflow-x-auto max-[559px]:pb-2.5 motion-reduce:animate-none">
+                {visible.map((src, i) => {
+                    const index = page * PER_PAGE + i;
+                    return <GalleryItem key={index} src={src} alt={label(index)} index={i} onOpen={() => onOpen(index)} />;
+                })}
             </div>
-
-            <button
-                onClick={previousImage}
-                className="absolute left-6 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110"
-            >
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-            </button>
-
-            <button
-                onClick={nextImage}
-                className="absolute right-6 top-1/2 transform -translate-y-1/2 bg-white/90 dark:bg-card hover:bg-white text-gray-800 dark:text-slate-100 p-3 rounded-full shadow-xl transition-all hover:scale-110"
-            >
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-            </button>
-
-            <div className="flex justify-center mt-8 space-x-3">
-                {galleryImages.map((_, index) => (
-                    <button
-                        key={index}
-                        onClick={() => setCurrentImageIndex(index)}
-                        className={`w-4 h-4 rounded-full transition-all duration-300 ${
-                            index === currentImageIndex
-                                ? 'scale-125'
-                                : 'bg-gray-300 dark:bg-white/10 hover:bg-gray-500 hover:scale-110'
-                        }`}
-                        style={index === currentImageIndex ? { backgroundColor: colors.primary } : {}}
-                    />
-                ))}
-            </div>
+            {pageCount > 1 && (
+                <div className="mt-6 flex justify-center gap-2">
+                    {Array.from({ length: pageCount }).map((_, p) => (
+                        <button
+                            key={p}
+                            aria-label={`${p + 1}`}
+                            aria-current={p === page}
+                            onClick={() => setPage(p)}
+                            className={cn('h-2.5 cursor-pointer rounded-full transition-all duration-300', p === page ? 'w-6 bg-[var(--p)]' : 'w-2.5 bg-slate-300 hover:bg-slate-400')}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     );
+}
 
-    const renderGrid = () => (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {galleryImages.map((image, index) => (
-                <div key={index} className="group relative overflow-hidden rounded-lg shadow-lg hover:shadow-xl transition-all duration-300">
-                    <img
-                        src={image?.startsWith('http') ? image : getImagePath(image || '')}
-                        alt={`Gallery image ${index + 1}`}
-                        className="w-full h-64 object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-300"></div>
-                </div>
+// Grid: every image at once, the first one twice as large from 901px
+function GalleryGrid({ images, label, onOpen }: Shots) {
+    return (
+        <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-3 min-[901px]:gap-[18px]">
+            {images.map((src, i) => (
+                <Reveal key={i} delay={(i % 3) * 90} className={cn(i === 0 && images.length > 3 && 'col-span-2 min-[901px]:row-span-2')}>
+                    <button
+                        className="group block h-full min-h-[140px] w-full cursor-zoom-in overflow-hidden rounded-[18px] border border-[#e5e9f0] bg-[#f5f8f7] p-3 hover:shadow-[0_22px_44px_rgba(15,23,42,.12)] sm:min-h-[200px] sm:p-[18px]"
+                        onClick={() => onOpen(i)}
+                        aria-label={label(i)}
+                    >
+                        <img src={src} alt={label(i)} width={480} height={300} loading="lazy" className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+                    </button>
+                </Reveal>
             ))}
         </div>
     );
+}
 
-    const renderStacked = () => (
-        <div className="relative max-w-4xl mx-auto">
-            <div className="space-y-8">
-                {galleryImages.map((image, index) => (
-                    <div key={index} className={`relative group ${
-                        index % 2 === 0 ? 'ml-0 mr-16' : 'ml-16 mr-0'
-                    }`}>
-                        <div className="relative overflow-hidden rounded-2xl shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2">
-                            <img
-                                src={image?.startsWith('http') ? image : getImagePath(image || '')}
-                                alt={`Gallery image ${index + 1}`}
-                                className="w-full h-80 object-contain group-hover:scale-110 transition-transform duration-700"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
-                            <div className="absolute bottom-6 left-6 text-white opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-y-4 group-hover:translate-y-0">
-                                <div className="text-lg font-semibold">{t('Image')} {index + 1}</div>
-                            </div>
-                        </div>
-                        <div className={`absolute top-4 w-24 h-24 rounded-full border-4 border-white shadow-xl transition-all duration-500 group-hover:scale-110 ${
-                            index % 2 === 0 ? '-right-12' : '-left-12'
-                        }`} style={{ backgroundColor: colors.primary }}>
-                            <div className="flex items-center justify-center h-full text-white font-bold text-lg">
-                                {index + 1}
-                            </div>
-                        </div>
-                    </div>
-                ))}
-            </div>
+// Masonry: uneven image blocks flow down columns while preserving the same lightbox action.
+function GalleryMasonry({ images, label, onOpen }: Shots) {
+    return (
+        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+            {images.map((src, i) => (
+                <Reveal key={i} delay={(i % 3) * 90} className="mb-4 break-inside-avoid">
+                    <button className="group block w-full cursor-zoom-in overflow-hidden rounded-[18px] border border-[#e5e9f0] bg-[#f5f8f7] p-3 hover:shadow-[0_22px_44px_rgba(15,23,42,.12)]" onClick={() => onOpen(i)} aria-label={label(i)}>
+                        <img src={src} alt={label(i)} width={480} height={300} loading="lazy" className="h-auto w-full object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+                    </button>
+                </Reveal>
+            ))}
         </div>
     );
+}
 
-    const renderCarousel = () => (
-        <div className="relative">
-            <div className="flex space-x-8 overflow-x-auto pb-8 px-4 scrollbar-hide snap-x snap-mandatory">
-                {galleryImages.map((image, index) => (
-                    <div key={index} className="flex-shrink-0 w-96 h-80 relative overflow-hidden rounded-2xl shadow-2xl hover:shadow-3xl transition-all duration-500 snap-center group">
-                        <img
-                            src={image?.startsWith('http') ? image : getImagePath(image || '')}
-                            alt={`Gallery image ${index + 1}`}
-                            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-700"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                        <div className="absolute bottom-6 left-6 right-6">
-                            <div className="text-white text-xl font-bold mb-2">{t('Gallery')} {index + 1}</div>
-                            <div className="w-12 h-1 rounded-full transition-all duration-300" style={{ backgroundColor: colors.primary }}></div>
-                        </div>
-                        <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 dark:bg-card backdrop-blur-sm flex items-center justify-center text-white font-semibold">
-                            {index + 1}
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <div className="flex justify-center mt-8 space-x-2">
-                {galleryImages.map((_, index) => (
-                    <div key={index} className="w-2 h-2 rounded-full bg-gray-400 transition-all duration-300" style={{ backgroundColor: colors.primary, opacity: 0.6 }}></div>
-                ))}
-            </div>
-        </div>
-    );
+// Stacked: the current image in front with the next two peeking out behind it; moves on every 5s or with the arrows
+function GalleryStack({ images, label, onOpen, lightboxOpen }: Shots & { lightboxOpen: boolean }) {
+    const [active, setActive] = useState(0);
+    const [paused, setPaused] = useState(false);
+    const { ref, inView } = useInView<HTMLDivElement>();
+    const count = images.length;
+    const go = (i: number) => setActive((i + count) % count);
 
-    const renderLightbox = () => {
-        // Prevent background scroll when lightbox is open
-        useEffect(() => {
-            if (lightboxOpen) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = 'unset';
-            }
+    useEffect(() => {
+        if (count < 2 || paused || !inView || lightboxOpen || reducedMotion()) return;
+        const id = setTimeout(() => setActive((a) => (a + 1) % count), PAGE_SECONDS * 1000);
+        return () => clearTimeout(id);
+    }, [count, paused, inView, lightboxOpen, active]);
 
-            return () => {
-                document.body.style.overflow = 'unset';
-            };
-        }, [lightboxOpen]);
-
-        return (
-            <>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    {galleryImages.map((image, index) => (
-                        <div
-                            key={index}
-                            className="group relative overflow-hidden rounded-xl shadow-lg hover:shadow-2xl transition-all duration-500 cursor-pointer bg-gradient-to-br from-gray-800 to-gray-900 transform hover:-translate-y-2"
-                            onClick={() => {
-                                setCurrentImageIndex(index);
-                                setLightboxOpen(true);
-                            }}
-                        >
-                            <img
-                                src={image?.startsWith('http') ? image : getImagePath(image || '')}
-                                alt={`Gallery image ${index + 1}`}
-                                className="w-full h-56 object-cover group-hover:scale-110 transition-transform duration-700"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                                <div className="bg-white/20 dark:bg-card backdrop-blur-md rounded-full p-4 transform scale-75 group-hover:scale-100 transition-transform duration-300 shadow-2xl border border-white/30">
-                                    <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                    </svg>
-                                </div>
-                            </div>
-                            <div className="absolute bottom-0 left-0 right-0 p-4 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                                <div className="bg-white/90 dark:bg-card backdrop-blur-sm rounded-lg p-3 shadow-lg">
-                                    <p className="text-sm font-semibold text-gray-800 dark:text-slate-100">Image {index + 1}</p>
-                                    <p className="text-xs text-gray-600 dark:text-slate-300 mt-1">Click to view full size</p>
-                                </div>
-                            </div>
-                            <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-medium">
-                                {index + 1}
-                            </div>
-                        </div>
-                    ))}
+    // position 0 is the front card, 1 and 2 sit behind it; the rest are hidden
+    const place = ['z-30 translate-y-0 scale-100 opacity-100', 'z-20 -translate-y-6 scale-[.94] opacity-80', 'z-10 -translate-y-12 scale-[.88] opacity-50'];
+    return (
+        <Reveal>
+            <div ref={ref} className="mx-auto max-w-[900px]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+                <div className="relative mt-14 aspect-[16/10]">
+                    {images.map((src, i) => {
+                        const pos = (i - active + count) % count;
+                        const front = pos === 0;
+                        return (
+                            <button
+                                key={i}
+                                tabIndex={front ? 0 : -1}
+                                aria-hidden={front ? undefined : true}
+                                onClick={() => (front ? onOpen(i) : go(i))}
+                                aria-label={label(i)}
+                                className={cn(
+                                    'absolute inset-0 origin-top overflow-hidden rounded-[22px] border border-[#e5e9f0] bg-[#f5f8f7] p-4 shadow-[0_30px_60px_-30px_rgba(15,23,42,.45)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none sm:p-6',
+                                    front ? 'cursor-zoom-in' : 'cursor-pointer',
+                                    place[pos] || 'pointer-events-none z-0 -translate-y-12 scale-[.88] opacity-0',
+                                )}
+                            >
+                                <img src={src} alt={label(i)} width={900} height={560} loading="lazy" className="h-full w-full object-contain" />
+                            </button>
+                        );
+                    })}
                 </div>
-
-                {lightboxOpen && (
-                    <div className="fixed inset-0 bg-black/95 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setLightboxOpen(false)}>
-                        <div className="relative max-w-6xl max-h-full">
-                            <img
-                                src={galleryImages[currentImageIndex]?.startsWith('http') ? galleryImages[currentImageIndex] : getImagePath(galleryImages[currentImageIndex] || '')}
-                                alt={`Gallery image ${currentImageIndex + 1}`}
-                                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
-                            />
-
-                            {/* Navigation Buttons */}
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    previousImage();
-                                }}
-                                className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-4 rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-xl border border-white/20 group"
-                            >
-                                <svg className="w-6 h-6 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                                </svg>
-                            </button>
-
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    nextImage();
-                                }}
-                                className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-4 rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-xl border border-white/20 group"
-                            >
-                                <svg className="w-6 h-6 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-
-                            {/* Close Button */}
-                            <button
-                                onClick={() => setLightboxOpen(false)}
-                                className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110 shadow-xl border border-white/20 group"
-                            >
-                                <svg className="w-6 h-6 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={3}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-
-                            {/* Image Counter */}
-                            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/50 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
-                                <p className="text-white text-sm font-medium">{currentImageIndex + 1} of {galleryImages.length}</p>
-                            </div>
-
-                            {/* Thumbnail Strip */}
-                            <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex space-x-2 bg-black/30 backdrop-blur-md rounded-full p-3 border border-white/20">
-                                {galleryImages.slice(Math.max(0, currentImageIndex - 2), currentImageIndex + 3).map((image, idx) => {
-                                    const actualIndex = Math.max(0, currentImageIndex - 2) + idx;
-                                    return (
-                                        <button
-                                            key={actualIndex}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setCurrentImageIndex(actualIndex);
-                                            }}
-                                            className={`w-12 h-12 rounded-lg overflow-hidden transition-all duration-200 ${
-                                                actualIndex === currentImageIndex
-                                                    ? 'ring-2 ring-white scale-110'
-                                                    : 'opacity-60 hover:opacity-100 hover:scale-105'
-                                            }`}
-                                        >
-                                            <img
-                                                src={image?.startsWith('http') ? image : getImagePath(image || '')}
-                                                alt={`Thumbnail ${actualIndex + 1}`}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                {count > 1 && (
+                    <div className="mt-8 flex items-center justify-center gap-5">
+                        <button type="button" className={ARROW} onClick={() => go(active - 1)} aria-label="Previous"><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
+                        <span className="min-w-[56px] text-center text-sm font-semibold text-[#5b6678]">{active + 1} / {count}</span>
+                        <button type="button" className={ARROW} onClick={() => go(active + 1)} aria-label="Next"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
                     </div>
                 )}
-            </>
-        );
-    };
-
-    const renderGalleryContent = () => {
-        switch (config.layout) {
-            case 'grid':
-                return renderGrid();
-            case 'stacked':
-                return renderStacked();
-            case 'carousel':
-                return renderCarousel();
-            case 'lightbox':
-                return renderLightbox();
-            default:
-                return renderSlider();
-        }
-    };
-
-    return (
-        <section className={config.section}>
-            <div className={config.container}>
-                <div className="text-center mb-16">
-                    <h2 className={config.title}>{title}</h2>
-                    <p className={config.subtitle}>{subtitle}</p>
-                </div>
-
-                {renderGalleryContent()}
             </div>
-        </section>
+        </Reveal>
+    );
+}
+
+// Carousel: a free-scrolling row of large shots with previous / next buttons
+function GalleryCarousel({ images, label, onOpen }: Shots) {
+    const track = useRef<HTMLDivElement>(null);
+    const move = (step: 1 | -1) => {
+        const el = track.current;
+        if (!el) return;
+        const card = el.firstElementChild as HTMLElement | null;
+        // in RTL the row runs the other way, so "next" scrolls towards negative scrollLeft
+        const dir = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+        el.scrollBy({ left: step * dir * (card ? card.offsetWidth : el.clientWidth), behavior: reducedMotion() ? 'auto' : 'smooth' });
+    };
+    return (
+        <Reveal>
+            <div ref={track} className="-mx-2 flex snap-x snap-mandatory overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {images.map((src, i) => (
+                    <div key={i} className="w-[86%] flex-none snap-start px-2 sm:w-[62%] lg:w-[44%]">
+                        <button
+                            className="group block h-[240px] w-full cursor-zoom-in overflow-hidden rounded-[22px] border border-[#e5e9f0] bg-[#f5f8f7] p-5 hover:shadow-[0_22px_44px_rgba(15,23,42,.12)] sm:h-[300px]"
+                            onClick={() => onOpen(i)}
+                            aria-label={label(i)}
+                        >
+                            <img src={src} alt={label(i)} width={640} height={400} loading="lazy" className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+                        </button>
+                    </div>
+                ))}
+            </div>
+            {images.length > 1 && (
+                <div className="mt-6 flex justify-center gap-3">
+                    <button type="button" className={ARROW} onClick={() => move(-1)} aria-label="Previous"><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
+                    <button type="button" className={ARROW} onClick={() => move(1)} aria-label="Next"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
+                </div>
+            )}
+        </Reveal>
+    );
+}
+
+// Lightbox: one large image with a row of thumbnails to switch it; the large image opens full screen
+function GalleryShowcase({ images, label, onOpen }: Shots) {
+    const [active, setActive] = useState(0);
+    return (
+        <Reveal className="mx-auto max-w-[960px]">
+            <button
+                key={active}
+                className="group block aspect-[16/9] w-full cursor-zoom-in overflow-hidden rounded-[22px] border border-[#e5e9f0] bg-[#f5f8f7] p-4 shadow-[0_30px_60px_-34px_rgba(15,23,42,.45)] animate-[lp-fade_.4s_ease_both] motion-reduce:animate-none sm:p-7"
+                onClick={() => onOpen(active)}
+                aria-label={label(active)}
+            >
+                <img src={images[active]} alt={label(active)} width={960} height={540} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+            </button>
+            {images.length > 1 && (
+                <div className="mt-4 flex justify-center gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {images.map((src, i) => (
+                        <button
+                            key={i}
+                            onClick={() => setActive(i)}
+                            aria-label={label(i)}
+                            aria-current={i === active ? true : undefined}
+                            className={cn(
+                                'h-16 w-24 flex-none cursor-pointer overflow-hidden rounded-xl border-2 bg-[#f5f8f7] p-1.5 transition-[border-color,opacity] duration-200 sm:h-20 sm:w-32',
+                                i === active ? 'border-[var(--p)] opacity-100' : 'border-transparent opacity-60 hover:opacity-100',
+                            )}
+                        >
+                            <img src={src} alt="" width={128} height={80} loading="lazy" className="h-full w-full object-contain" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </Reveal>
+    );
+}
+
+export default function Gallery({ settings }: { settings?: any }) {
+    const data = settings?.config_sections?.sections?.gallery || {};
+    const images: string[] = (data.images || []).filter((i: string) => i).map(imgSrc);
+    const [current, setCurrent] = useState<number | null>(null);
+    const go = (i: number) => setCurrent((i + images.length) % images.length);
+    const label = (i: number) => `${data.title || 'Gallery'} ${i + 1}`;
+
+    useEffect(() => {
+        if (current === null) return;
+        const onKey = (e: KeyboardEvent) => {
+            const rtl = document.documentElement.dir === 'rtl';
+            if (e.key === 'Escape') setCurrent(null);
+            if (e.key === 'ArrowRight') go(current + (rtl ? -1 : 1));
+            if (e.key === 'ArrowLeft') go(current + (rtl ? 1 : -1));
+        };
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKey);
+        return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
+    }, [current, images.length]);
+
+    if (images.length === 0) return null;
+    // Gallery > Gallery Variant: gallery1 Slider, gallery2 Grid, gallery3 Stacked, gallery4 Carousel, gallery5 Lightbox
+    const variant: string = ['gallery2', 'gallery3', 'gallery4', 'gallery5', 'gallery6'].includes(data.variant) ? data.variant : 'gallery1';
+    const shots: Shots = { images, label, onOpen: setCurrent };
+    const round = 'absolute grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-white';
+    return (
+        <Scope settings={settings}>
+            <section id="gallery" className={cn(SECTION, 'pt-0 md:pt-0')}>
+                <div className={WRAP}>
+                    <SectionHead title={data.title} subtitle={data.subtitle} />
+                    {variant === 'gallery2' ? <GalleryGrid {...shots} />
+                        : variant === 'gallery6' ? <GalleryMasonry {...shots} />
+                        : variant === 'gallery3' ? <GalleryStack {...shots} lightboxOpen={current !== null} />
+                        : variant === 'gallery4' ? <GalleryCarousel {...shots} />
+                        : variant === 'gallery5' ? <GalleryShowcase {...shots} />
+                        : <GallerySlider {...shots} lightboxOpen={current !== null} />}
+                </div>
+            </section>
+            {current !== null && (
+                <div className="fixed inset-0 z-50 grid animate-[lp-fade_.25s] place-items-center bg-[rgba(15,23,42,.8)] p-6" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setCurrent(null); }}>
+                    <button className={cn(round, 'top-[18px] text-[22px] [inset-inline-end:22px]')} onClick={() => setCurrent(null)} aria-label="Close">×</button>
+                    <button className={cn(round, 'top-1/2 -translate-y-1/2 text-[26px] [inset-inline-start:22px]')} aria-label="Previous" onClick={(e) => { e.stopPropagation(); go(current - 1); }}>‹</button>
+                    <div className="h-[min(560px,80vh)] w-[min(900px,100%)] animate-[lp-pop_.3s_cubic-bezier(.2,.8,.2,1)] rounded-[18px] bg-[#f5f8f7] p-7">
+                        <img src={images[current]} alt={label(current)} className="h-full w-full object-contain" />
+                    </div>
+                    <button className={cn(round, 'top-1/2 -translate-y-1/2 text-[26px] [inset-inline-end:22px]')} aria-label="Next" onClick={(e) => { e.stopPropagation(); go(current + 1); }}>›</button>
+                </div>
+            )}
+        </Scope>
     );
 }

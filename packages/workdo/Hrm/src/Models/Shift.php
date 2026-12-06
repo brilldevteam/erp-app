@@ -28,4 +28,9 @@ class Shift extends Model
             'creator_id' => 'integer'
         ];
     }
+
+    public function employees()
+    {
+        return $this->hasMany(Employee::class, 'shift', 'id');
+    }
 }

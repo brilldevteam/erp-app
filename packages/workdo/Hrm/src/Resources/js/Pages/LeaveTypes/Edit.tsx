@@ -9,8 +9,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { EditLeaveTypeProps, EditLeaveTypeFormData } from './types';
 import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
 
 export default function EditLeaveType({ leavetype, onSuccess }: EditLeaveTypeProps) {
     const { } = usePage<any>().props;
@@ -23,8 +21,6 @@ export default function EditLeaveType({ leavetype, onSuccess }: EditLeaveTypePro
         is_paid: leavetype.is_paid ?? false,
         color: leavetype.color ?? '#FF6B6B',
     });
-
-
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -55,7 +51,7 @@ export default function EditLeaveType({ leavetype, onSuccess }: EditLeaveTypePro
                 </div>
 
                 <div>
-                    <Label htmlFor="max_days_per_year" required>{t('Max Days Per Year')}</Label>
+                    <Label htmlFor="max_days_per_year">{t('Max Days Per Year')}</Label>
                     <Input
                         id="max_days_per_year"
                         type="number"
@@ -95,7 +91,7 @@ export default function EditLeaveType({ leavetype, onSuccess }: EditLeaveTypePro
                     <InputError message={errors.description} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_paid"
                         checked={data.is_paid || false}

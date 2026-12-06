@@ -67,6 +67,46 @@ class HrmDocumentController extends Controller
         }
     }
 
+    public function folderBrowser(DocumentCategory $documentCategory)
+    {
+        if ((int) $documentCategory->created_by !== (int) creatorId()) {
+            abort(404);
+        }
+        if(Auth::user()->can('view-hrm-documents') || Auth::user()->can('manage-hrm-documents')){
+            $documents = HrmDocument::with(['uploadedBy:id,name,avatar,email', 'approvedBy:id,name,avatar,email', 'documentCategory:id,id,document_type'])
+                ->where('document_category_id', $documentCategory->id)
+                ->where(function($q) {
+                    if(Auth::user()->can('manage-any-hrm-documents')) {
+                        $q->where('created_by', creatorId());
+                    } elseif(Auth::user()->can('manage-own-hrm-documents') || Auth::user()->can('view-hrm-documents')) {
+                        $q->where('creator_id', Auth::id());
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                })
+                ->latest()
+                ->get();
+
+            $documentCategories = DocumentCategory::where('status', 1)
+                ->where('created_by', creatorId())
+                ->get();
+
+            return Inertia::render('Hrm/HrmDocuments/FolderBrowser', [
+                'documentCategory' => [
+                    'id' => $documentCategory->id,
+                    'document_type' => $documentCategory->document_type
+                ],
+                'documents' => [
+                    'data' => $documents
+                ],
+                'documentcategories' => $documentCategories,
+            ]);
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
     public function store(StoreHrmDocumentRequest $request)
     {
         if(Auth::user()->can('create-hrm-documents')){
@@ -137,9 +177,10 @@ class HrmDocumentController extends Controller
     public function destroy(HrmDocument $hrmDocument)
     {
         if(Auth::user()->can('delete-hrm-documents')){
+            $categoryId = $hrmDocument->document_category_id;
             DestroyDocument::dispatch($hrmDocument);
             $hrmDocument->delete();
-            return redirect()->back()->with('success', __('The document has been deleted.'));
+            return redirect()->route('hrm.documents.folder-browser', $categoryId)->with('success', __('The document has been deleted.'));
         }
         else{
             return redirect()->route('hrm.documents.index')->with('error', __('Permission denied'));

@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ interface CreateDeductionProps {
 
 export default function Create({ employeeId, deductionTypes, onSuccess }: CreateDeductionProps) {
     const { t } = useTranslation();
-    
+    const { auth } = usePage().props as any; 
     const { data, setData, post, processing, errors } = useForm({
         employee_id: employeeId,
         deduction_type_id: '',
@@ -58,6 +58,11 @@ export default function Create({ employeeId, deductionTypes, onSuccess }: Create
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-deduction-types') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create deduction type here.')} <button onClick={() => router.get(route('hrm.deduction-types.index'))} className="text-blue-600 hover:underline">{t('Create Deduction Type')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.deduction_type_id} />
                 </div>
 

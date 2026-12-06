@@ -25,7 +25,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
         >
             <Head title={t('Forgot password')} />
 
-            {status && (
+            {status && !errors.email && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-300">
                     {status}
                 </div>
@@ -62,7 +62,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     </div>
                 </form>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
                     <span>{t('Or, return to')}</span>
                     <Link href={route('login')} className="text-primary hover:underline">{t('log in')}</Link>
                 </div>

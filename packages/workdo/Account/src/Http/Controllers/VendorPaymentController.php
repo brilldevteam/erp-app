@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Account\Events\CreateVendorPayment;
 use Workdo\Account\Events\UpdateVendorPaymentStatus;
-use Workdo\Account\Events\DestroyVendorPayment;
+use Workdo\Account\Events\DestroyVendorPayment; 
 use App\Models\EmailTemplate;
 use App\Models\DocumentTemplate;
 use Illuminate\Validation\ValidationException;
@@ -293,7 +293,7 @@ class VendorPaymentController extends Controller
         $invoices = OutstandingDocumentService::apply($invoiceQuery)
             ->get(['id', 'invoice_number', 'invoice_date', 'total_amount', 'balance_amount', 'status', 'currency_code', 'base_currency_code', 'exchange_rate']);
 
-        $debitNotes = \Workdo\Account\Models\DebitNote::where('vendor_id', $vendorId)
+        $debitNotes = DebitNote::where('vendor_id', $vendorId)
             ->where('balance_amount', '>', 0)
             ->whereIn('status', ['approved', 'partial'])
             ->where('created_by', creatorId())

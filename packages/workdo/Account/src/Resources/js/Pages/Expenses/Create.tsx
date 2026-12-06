@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -62,6 +62,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
         exchange_rate: '1.00000000',
     });
 
+    // Calendar sync fields
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Expense');
+
     // AI hooks for description field
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'account', 'expense');
 
@@ -103,7 +106,7 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                         <SelectValue placeholder={t('Select Category')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {categories.map((category) => (
+                                        {categories?.map((category) => (
                                             <SelectItem key={category.id} value={category.id.toString()}>
                                                 {category.category_name}
                                             </SelectItem>
@@ -111,6 +114,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.category_id} />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {t('Create category here.')} <button type="button" onClick={() => router.get(route('account.expense-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                                </p>
                             </div>
 
                             <div>
@@ -120,7 +126,7 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                         <SelectValue placeholder={t('Select Bank Account')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {bankAccounts.map((account) => (
+                                        {bankAccounts?.map((account) => (
                                             <SelectItem key={account.id} value={account.id.toString()}>
                                                 {account.account_name}
                                             </SelectItem>
@@ -137,7 +143,7 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                         <SelectValue placeholder={t('Select Chart of Account')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {chartOfAccounts.map((account) => (
+                                        {chartOfAccounts?.map((account) => (
                                             <SelectItem key={account.id} value={account.id.toString()}>
                                                 {account.account_code} - {account.account_name}
                                             </SelectItem>
@@ -145,6 +151,9 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.chart_of_account_id} />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {t('Create chart of account here.')} <button type="button" onClick={() => router.get(route('account.chart-of-accounts.index'))} className="text-blue-600 hover:underline">{t('Create chart of account')}</button>
+                                </p>
                             </div>
 
                             <div>
@@ -197,6 +206,13 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                             />
                             <InputError message={errors.description} />
                         </div>
+
+                        {/* Calendar Sync Fields */}
+                        {calendarFields.map((field) => (
+                            <div key={field.id}>
+                                {field.component}
+                            </div>
+                        ))}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

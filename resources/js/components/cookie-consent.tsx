@@ -132,16 +132,22 @@ export default function CookieConsent({ settings }: CookieConsentProps) {
               </p>
 
               {settings.strictlyNecessaryCookies && (
-                <div className="flex items-center justify-between p-2 bg-muted/30 rounded-lg mb-2">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">
-                      {settings.strictlyCookieTitle}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {settings.strictlyCookieDescription}
-                    </p>
+                <div className="mb-2 cursor-not-allowed select-none rounded-lg bg-muted/30 p-2" aria-disabled="true">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 opacity-60">
+                      <p className="text-sm font-medium">
+                        {settings.strictlyCookieTitle}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {settings.strictlyCookieDescription}
+                      </p>
+                    </div>
+                    {/* always on and cannot be changed; pointer-events-none (not disabled) keeps it looking enabled */}
+                    <Switch checked={true} aria-readonly="true" tabIndex={-1} className="ml-2 pointer-events-none" />
                   </div>
-                  <Switch checked={true} disabled className="ml-2" />
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {t('Note: Strictly necessary cookies are required for the website to work, so they are always active and cannot be turned off.')}
+                  </p>
                 </div>
               )}
 

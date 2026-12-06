@@ -39,12 +39,8 @@ class LeadTaskController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
-                ->when(request('priority'), fn($q) => $q->where('priority', request('priority')))
-                ->when(request('status'), fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+                ->latest()
+                ->get();
 
             return Inertia::render('Lead/Tasks/Index', [
                 'tasks' => $tasks,
@@ -66,7 +62,7 @@ class LeadTaskController extends Controller
             $leadTask->date       = $validated['date'];
             $leadTask->time       = $validated['time'];
             $leadTask->priority   = $validated['priority'];
-            $leadTask->status     = $validated['status'];
+            $leadTask->status     = 'On Going';
             $leadTask->created_by = creatorId();
             $leadTask->creator_id = Auth::id();
             $leadTask->save();
@@ -100,7 +96,6 @@ class LeadTaskController extends Controller
             $task->date     = $validated['date'];
             $task->time     = $validated['time'];
             $task->priority = $validated['priority'];
-            $task->status   = $validated['status'];
             $task->save();
 
             UpdateLeadTask::dispatch($request, $task);
@@ -119,6 +114,18 @@ class LeadTaskController extends Controller
             DestroyLeadTask::dispatch($task);
             $task->delete();
             return redirect()->route('lead.leads.show', $lead_id)->with('success', __('The task has been deleted.'));
+        }
+        else{
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function complete(LeadTask $task)
+    {
+        if(Auth::user()->can('edit-lead-tasks')){
+            $task->status = 'Complete';
+            $task->save();
+            return back()->with('success', __('The task has been marked as complete.'));
         }
         else{
             return back()->with('error', __('Permission denied'));

@@ -141,8 +141,10 @@ class ChargerCafeTenantSecurityTest extends TestCase
             'customer_id' => null,
             'warehouse_id' => $warehouse->id,
             'pos_date' => '2026-11-21',
-            // A sale needs the bank or cash account it is paid into.
-            'bank_account_id' => \Workdo\Account\Models\BankAccount::where('created_by', $this->company->id)->value('id'),
+            // A sale is rung up on a billing counter, which holds the bank or cash account it is paid into.
+            'billing_counter_id' => \Workdo\Pos\Models\PosBillingCounter::create(['name' => 'Tenant Test Counter', 'code' => 'TT' . uniqid(), 'status' => true,
+                'bank_account_id' => \Workdo\Account\Models\BankAccount::where('created_by', $this->company->id)->value('id'),
+                'creator_id' => $this->company->id, 'created_by' => $this->company->id])->id,
             'items' => [['id' => $foreignProduct->id, 'quantity' => 2, 'price' => 1]],
             'discount' => 0,
         ];

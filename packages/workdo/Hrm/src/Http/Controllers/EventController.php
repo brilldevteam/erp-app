@@ -53,7 +53,7 @@ class EventController extends Controller
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('event_type_id') !== null && request('event_type_id') !== '', fn($q) => $q->where('event_type_id', request('event_type_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->paginate(in_array((int) request('per_page'), [12, 16, 32, 64]) ? (int) request('per_page') : 8)
                 ->withQueryString();
 
             // Company-wide totals for the summary cards, limited exactly like the list above.
@@ -125,9 +125,16 @@ class EventController extends Controller
             }
             CreateEvent::dispatch($request, $event);
 
-            return redirect()->route('hrm.events.index')->with('success', __('The event has been created successfully.'));
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'event' => $event
+                ]);
+            }
+
+            return back()->with('success', __('The event has been created successfully.'));
         } else {
-            return redirect()->route('hrm.events.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -147,8 +154,6 @@ class EventController extends Controller
             $event->color = $validated['color'] ?? null;
             $event->save();
 
-
-            // Sync departments with creator info
             if (isset($validated['departments']) && is_array($validated['departments'])) {
                 $departmentData = [];
                 foreach ($validated['departments'] as $departmentId) {
@@ -161,9 +166,17 @@ class EventController extends Controller
             }
             UpdateEvent::dispatch($request, $event);
 
-            return redirect()->back()->with('success', __('The event details are updated successfully.'));
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => __('The event details are updated successfully.'),
+                    'event' => $event
+                ]);
+            }
+
+            return back()->with('success', __('The event details are updated successfully.'));
         } else {
-            return redirect()->route('hrm.events.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -173,9 +186,9 @@ class EventController extends Controller
             DestroyEvent::dispatch($event);
             $event->delete();
 
-            return redirect()->back()->with('success', __('The event has been deleted.'));
+            return back()->with('success', __('The event has been deleted.'));
         } else {
-            return redirect()->route('hrm.events.index')->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
         }
     }
 
@@ -187,9 +200,7 @@ class EventController extends Controller
             ]);
 
             $event->status = $request->status;
-            if ($request->status === 'approved') {
-                $event->approved_by = Auth::id();
-            }
+            $event->approved_by = Auth::id();
             $event->save();
 
             return redirect()->back()->with('success', __('The event status has been updated successfully.'));
@@ -201,22 +212,18 @@ class EventController extends Controller
     public function calendar()
     {
         if (Auth::user()->can('view-event-calendar')) {
-            $query = Event::query()->with(['eventType', 'departments']);
+            $query = Event::query()->with(['eventType', 'departments', 'approvedBy']);
             
             if (Auth::user()->can('manage-any-events')) {
-                // Admin can see all approved events
-                $query->where('created_by', creatorId())->where('status', 'approved');
+                $query->where('created_by', creatorId());
             } else {
-                // Regular users see approved events for their department only
                 $employee = Employee::where('user_id', Auth::id())->first();
                 if ($employee && $employee->department_id) {
                     $query->where('created_by', creatorId())
-                          ->where('status', 'approved')
                           ->whereHas('departments', function ($q) use ($employee) {
-                              $q->where('department_id', $employee->department_id);
+                              $q->where('department_id', $employee->department_id)->where('status', 'approved');
                           });
                 } else {
-                    // If user has no department, show no events
                     $query->whereRaw('1 = 0');
                 }
             }
@@ -230,14 +237,27 @@ class EventController extends Controller
                         'startDate' => $event->start_date,
                         'endDate' => $event->end_date,
                         'time' => $event->start_time,
+                        'endTime' => $event->end_time,
                         'description' => $event->description ?? '',
                         'type' => $event->eventType->event_type ?? 'event',
-                        'color' => $event->color ?? '#3b82f6'
+                        'color' => $event->color ?? '#3b82f6',
+                        'status' => $event->status,
+                        'location' => $event->location,
+                        'departments' => $event->departments->pluck('id')->toArray(),
+                        'eventTypeId' => $event->event_type_id,
+                        'approvedBy' => $event->approvedBy ? [
+                            'id' => $event->approvedBy->id,
+                            'name' => $event->approvedBy->name
+                        ] : null,
                     ];
                 });
+            $eventArray = $events->toArray();
 
             return Inertia::render('Hrm/Events/Calendar', [
-                'events' => $events
+                'events' => $eventArray,
+                'eventtypes' => EventType::where('created_by', creatorId())->select('id', 'event_type')->get(),
+                'users' => User::where('created_by', creatorId())->select('id', 'name')->get(),
+                'departments' => Department::where('created_by', creatorId())->with('branch')->select('id', 'department_name', 'branch_id')->get(),
             ]);
         } else {
             return back()->with('error', __('Permission denied'));

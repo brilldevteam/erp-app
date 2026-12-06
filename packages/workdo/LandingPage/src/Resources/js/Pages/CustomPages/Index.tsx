@@ -223,7 +223,7 @@ export default function Index({ pages }: IndexProps) {
 
                 {/* Table Content */}
                 <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-900 max-h-[70vh] rounded-none w-full">
                         <div className="min-w-[800px]">
                             <DataTable
                                 data={pages.data}

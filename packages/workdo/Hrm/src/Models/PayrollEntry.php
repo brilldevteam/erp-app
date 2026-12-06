@@ -31,6 +31,8 @@ class PayrollEntry extends Model
         'absent_days',
         'paid_leave_days',
         'unpaid_leave_days',
+        'unpaid_holiday_days',
+        'unpaid_holiday_deduction',
         'manual_overtime_hours',
         'attendance_overtime_hours',
         'overtime_hours',
@@ -38,6 +40,7 @@ class PayrollEntry extends Model
         'deductions_breakdown',
         'manual_overtimes_breakdown',
         'loans_breakdown',
+        'leave_breakdown',
         'status',
         'creator_id',
         'created_by',
@@ -55,6 +58,8 @@ class PayrollEntry extends Model
         'attendance_overtime_rate' => 'decimal:2',
         'per_day_salary' => 'decimal:2',
         'unpaid_leave_deduction' => 'decimal:2',
+        'unpaid_holiday_days' => 'decimal:2',
+        'unpaid_holiday_deduction' => 'decimal:2',
         'half_day_deduction' => 'decimal:2',
         'absent_day_deduction' => 'decimal:2',
         'half_days' => 'decimal:2',
@@ -64,6 +69,7 @@ class PayrollEntry extends Model
         'deductions_breakdown' => 'array',
         'manual_overtimes_breakdown' => 'array',
         'loans_breakdown' => 'array',
+        'leave_breakdown' => 'array',
     ];
 
     public function payroll()

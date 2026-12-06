@@ -30,7 +30,7 @@ export default function Index() {
         name: urlParams.get('name') || ''
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
+    const [perPage] = useState(urlParams.get('per_page') || '8');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
 
@@ -178,26 +178,32 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search name...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="roles.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="roles.index"
-                                filters={{...filters, view: viewMode}}
-                            />
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b border-border bg-gray-50/50 dark:bg-gray-900/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(value) => setFilters({...filters, name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search name...')}
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="roles.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="roles.index"
+                                    filters={{...filters, view: viewMode}}
+                                    defaultValue="8"
+                                    options={[8, 12, 16, 32].map((n) => ({ value: String(n), label: t('{{count}} per page', { count: n }) }))}
+                                    className="w-28 sm:w-32"
+                                />
+                            </div>
                         </div>
                     </div>
                 </CardContent>
@@ -235,7 +241,7 @@ export default function Index() {
                             {roles.data.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                     {roles.data.map((role) => (
-                                        <Card key={role.id} className="border border-gray-200 dark:border-white/10">
+                                        <Card key={role.id} className="border border-border">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <div className="flex items-center gap-3">
@@ -298,7 +304,7 @@ export default function Index() {
                                                                         <TooltipProvider key={user.id}>
                                                                             <Tooltip delayDuration={0}>
                                                                                 <TooltipTrigger>
-                                                                                    <div className="h-8 w-8 rounded-full border-2 border-background overflow-hidden">
+                                                                                    <div className="h-8 w-8 rounded-full border-2 border-card overflow-hidden">
                                                                                         <img
                                                                                             src={user.avatar ? getImagePath(user.avatar) : getImagePath('avatar.png')}
                                                                                             alt={user.name}
@@ -313,8 +319,8 @@ export default function Index() {
                                                                         </TooltipProvider>
                                                                     ))}
                                                                     {role.users.length > 4 && (
-                                                                        <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-white/10 border-2 border-background flex items-center justify-center">
-                                                                            <span className="text-xs text-gray-600 dark:text-slate-300">+{role.users.length - 4}</span>
+                                                                        <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-gray-700 border-2 border-card flex items-center justify-center">
+                                                                            <span className="text-xs text-gray-600 dark:text-gray-300">+{role.users.length - 4}</span>
                                                                         </div>
                                                                     )}
                                                                 </div>
@@ -345,7 +351,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-2 sm:px-4 py-2 border-t border-border bg-gray-50/30 dark:bg-gray-900/30 overflow-x-auto">
                     <Pagination
                         data={roles as any}
                         routeName="roles.index"

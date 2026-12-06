@@ -7,7 +7,7 @@ export interface Complaint {
     description: string;
     complaint_date: string;
     status: string;
-    document?: string;
+    receipt_file?: string;
     resolved_by?: number;
     resolution_date?: string;
     creator_id: number;
@@ -88,7 +88,7 @@ export interface CreateComplaintFormData {
     subject: string;
     description: string;
     complaint_date: string;
-    document: string;
+    receipt_file: File | null;
 }
 
 export interface EditComplaintFormData {
@@ -98,7 +98,7 @@ export interface EditComplaintFormData {
     subject: string;
     description: string;
     complaint_date: string;
-    document: string;
+    receipt_file: File | null;
 }
 
 export interface ComplaintStatusProps {

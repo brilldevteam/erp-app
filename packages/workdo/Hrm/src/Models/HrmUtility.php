@@ -76,7 +76,6 @@ class HrmUtility extends Model
             'view-employees',
             'create-employees',
             'edit-employees',
-            'delete-employees',
 
             // Award Types
             'manage-award-types',
@@ -157,6 +156,7 @@ class HrmUtility extends Model
             'create-complaints',
             'edit-complaints',
             'delete-complaints',
+            'reopen-complaints',
 
             // Employee Transfers
             'manage-employee-transfers',
@@ -368,6 +368,14 @@ class HrmUtility extends Model
             'manage-working-days',
             'edit-working-days',
 
+            // Company Policy management
+            'manage-company-policies',
+            'manage-any-company-policies', 
+            'view-company-policies',
+            'create-company-policies',
+            'edit-company-policies',
+            'delete-company-policies',
+
         ];
 
         $hrRole = Role::firstOrCreate(
@@ -388,6 +396,7 @@ class HrmUtility extends Model
     {
 
         $staff_permission = [
+
             // HRM
             'manage-hrm-dashboard',
             'manage-hrm',
@@ -425,29 +434,21 @@ class HrmUtility extends Model
             'manage-warning-response',
             'view-warnings',
 
-
             // Complaints
             'manage-complaints',
             'manage-own-complaints',
             'view-complaints',
             'create-complaints',
+            'reopen-complaints',
 
-            // Employee Transfers
+            // Transfers
             'manage-employee-transfers',
             'manage-own-employee-transfers',
             'view-employee-transfers',
 
-
             // Holidays
             'manage-holidays',
-            'manage-any-holidays',
             'view-holidays',
-
-            // HRM Documents
-            'manage-hrm-documents',
-            'manage-own-hrm-documents',
-            'view-hrm-documents',
-            'download-hrm-documents',
 
             // Acknowledgments
             'manage-acknowledgments',
@@ -455,29 +456,26 @@ class HrmUtility extends Model
             'download-acknowledgment',
             'view-acknowledgments',
 
-            // Announcement management
+            // Announcements
             'manage-announcements',
-            'manage-any-announcements',
             'view-announcements',
 
-            // Event management
+            // Events
             'manage-events',
-            'manage-any-events',
             'view-event-calendar',
             'view-events',
 
-            // LeaveApplication management
+            // Leave
             'manage-leave-applications',
             'manage-own-leave-applications',
             'create-leave-applications',
             'view-leave-applications',
 
-            // Leave Balance management
+            // Leave Balance
             'manage-leave-balance',
             'manage-own-leave-balance',
 
-
-            // Attendance management
+            // Attendance
             'manage-attendances',
             'manage-own-attendances',
             'view-attendances',
@@ -488,40 +486,35 @@ class HrmUtility extends Model
             'request-attendance-correction',
             'use-staff-time-clock',
 
-            // Payslip management
+            // Payslip
             'manage-payslip',
             'manage-own-payslip',
             'download-payslip',
             'view-payslip',
 
-            // Set Salary management
+            // Salary
             'manage-set-salary',
             'manage-own-set-salary',
             'view-set-salary',
 
-            // Allowance management
-            'manage-allowances',
-            'manage-own-allowances',
-
-            // Deduction management
-            'manage-deductions',
-            'manage-own-deductions',
-
-            // Loan management
+            // Loans
             'manage-loans',
             'manage-own-loans',
             'view-loans',
 
-            // Overtime management
+            // Overtime
             'manage-overtimes',
             'manage-own-overtimes',
             'view-overtimes',
 
-            // Payroll management
+            // Payroll
             'manage-payrolls',
-            'manage-any-payrolls',
             'view-payrolls',
             'view-own-payrolls',
+
+            // Company Policies
+            'manage-company-policies',
+            'view-company-policies',
         ];
 
 

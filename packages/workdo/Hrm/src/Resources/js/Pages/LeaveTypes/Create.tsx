@@ -8,9 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CreateLeaveTypeProps, CreateLeaveTypeFormData } from './types';
-import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { usePage } from '@inertiajs/react'; 
 
 export default function Create({ onSuccess }: CreateLeaveTypeProps) {
     const {  } = usePage<any>().props;
@@ -57,7 +55,7 @@ export default function Create({ onSuccess }: CreateLeaveTypeProps) {
 
                 
                 <div>
-                    <Label htmlFor="max_days_per_year" required>{t('Max Days Per Year')}</Label>
+                    <Label htmlFor="max_days_per_year">{t('Max Days Per Year')}</Label>
                     <Input
                         id="max_days_per_year"
                         type="number"
@@ -97,7 +95,7 @@ export default function Create({ onSuccess }: CreateLeaveTypeProps) {
                     <InputError message={errors.description} />
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_paid"
                         checked={data.is_paid || false}

@@ -90,6 +90,10 @@ class DesignationController extends Controller
     public function destroy(Designation $designation)
     {
         if (Auth::user()->can('delete-designations')) {
+            if ($designation->employees()->exists()) {
+                return back()->with('error', __('This designation cannot be deleted because it is assigned to one or more employees.'));
+            }
+
             DestroyDesignation::dispatch($designation);
             $designation->delete();
 

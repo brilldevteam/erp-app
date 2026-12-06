@@ -23,7 +23,7 @@ export interface CreateResignationFormData {
     last_working_date: any;
     reason: any;
     description: any;
-    document: any;
+    document_file: File | null;
 }
 
 export interface EditResignationFormData {
@@ -31,7 +31,7 @@ export interface EditResignationFormData {
     last_working_date: any;
     reason: any;
     description: any;
-    document: any;
+    document_file: File | null;
 }
 
 export interface ResignationFilters {

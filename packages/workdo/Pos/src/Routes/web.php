@@ -3,10 +3,13 @@
 use Illuminate\Support\Facades\Route;
 use Workdo\Pos\Http\Controllers\DashboardController;
 use Workdo\Pos\Http\Controllers\PosController;
+use Workdo\Pos\Http\Controllers\PosBillingCounterController;
+use Workdo\Pos\Http\Controllers\PosDiscountController;
 use Workdo\Pos\Http\Controllers\PosReportController;
+use Workdo\Pos\Http\Controllers\PosReturnController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(function () {
-    Route::get('/pos', [DashboardController::class, 'index'])->name('pos.index');
+    Route::get('/pos/dashboard', [DashboardController::class, 'index'])->name('pos.index');
 
     // POS Routes
     Route::get('/pos/orders', [PosController::class, 'index'])->name('pos.orders');
@@ -20,6 +23,22 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(fun
     Route::get('/pos/barcode/{sale}', [PosController::class, 'printBarcode'])->name('pos.barcode.print');
     Route::get('/pos/orders/{sale}/print', [PosController::class, 'print'])->name('pos-orders.print');
     
+    // POS Billing Counter
+    Route::get('/pos/billing-counters', [PosBillingCounterController::class, 'index'])->name('pos.billing-counters');
+    Route::post('/pos/billing-counters', [PosBillingCounterController::class, 'store'])->name('pos.billing-counters.store');
+    Route::put('/pos/billing-counters/{pos_billing_counter}', [PosBillingCounterController::class, 'update'])->name('pos.billing-counters.update');
+    Route::delete('/pos/billing-counters/{pos_billing_counter}', [PosBillingCounterController::class, 'destroy'])->name('pos.billing-counters.destroy');
+
+    // POS Discounts
+    Route::get('/pos/discounts', [PosDiscountController::class, 'index'])->name('pos.discounts.index');
+    Route::get('/pos/discounts/create', [PosDiscountController::class, 'create'])->name('pos.discounts.create');
+    Route::post('/pos/discounts', [PosDiscountController::class, 'store'])->name('pos.discounts.store');
+    Route::get('/pos/discounts/{pos_discount}', [PosDiscountController::class, 'show'])->name('pos.discounts.show');
+    Route::get('/pos/discounts/{pos_discount}/edit', [PosDiscountController::class, 'edit'])->name('pos.discounts.edit');
+    Route::put('/pos/discounts/{pos_discount}', [PosDiscountController::class, 'update'])->name('pos.discounts.update');
+    Route::delete('/pos/discounts/{pos_discount}', [PosDiscountController::class, 'destroy'])->name('pos.discounts.destroy');
+
+
     // POS Reports
 
     Route::prefix('pos/reports')->name('pos.reports.')->group(function () {
@@ -28,6 +47,17 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Pos'])->group(fun
         Route::get('/customers', [PosReportController::class, 'customers'])->name('customers');
         Route::get('/cogs', [PosReportController::class, 'cogs'])->name('cogs');
         Route::get('/raw-materials', [PosReportController::class, 'rawMaterials'])->name('raw-materials');
+    });
+
+    // POS Returns
+    Route::prefix('pos/returns')->name('pos.returns.')->group(function () {
+        Route::get('/', [PosReturnController::class, 'index'])->name('index');
+        Route::get('/create', [PosReturnController::class, 'create'])->name('create');
+        Route::post('/', [PosReturnController::class, 'store'])->name('store');
+        Route::get('/{posReturn}', [PosReturnController::class, 'show'])->name('show');
+        Route::post('/{posReturn}/approve', [PosReturnController::class, 'approve'])->name('approve');
+        Route::post('/{posReturn}/complete', [PosReturnController::class, 'complete'])->name('complete');
+        Route::delete('/{posReturn}', [PosReturnController::class, 'destroy'])->name('destroy');
     });
 
     

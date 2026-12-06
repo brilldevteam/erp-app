@@ -107,7 +107,7 @@ export default function AIAgentSettings({ userSettings = {}, auth }: AIAgentSett
                     </p>
                 </div>
                 {canEdit && (
-                    <Button className="order-2 rtl:order-1" onClick={saveAISettings} disabled={isLoading} size="sm">
+                    <Button className="order-2 rtl:order-1 flex-shrink-0" onClick={saveAISettings} disabled={isLoading} size="sm">
                         <Save className="h-4 w-4 mr-2" />
                         {isLoading ? t('Saving...') : t('Save Changes')}
                     </Button>

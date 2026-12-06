@@ -44,7 +44,7 @@ export default function BillAging({ financialYear }: any) {
                     </div>
                     <div className="flex items-end gap-2">
                         <Button onClick={fetchData} disabled={loading} size="sm">
-                            {loading ? t('Loading...') : t('Generate')}
+                            {loading ? t('Loading...') : t('Filter')}
                         </Button>
                         {data && auth.user?.permissions?.includes('print-bill-aging') && (
                             <Button variant="outline" size="sm" onClick={() => window.open(route('account.reports.bill-aging.print') + `?as_of_date=${asOfDate}&download=pdf`, '_blank')} className="gap-2">
@@ -68,13 +68,13 @@ export default function BillAging({ financialYear }: any) {
                             <table className="w-full">
                                 <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Vendor')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Current')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">1-30 {t('Days')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">31-60 {t('Days')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">61-90 {t('Days')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">&gt;90 {t('Days')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold dark:text-gray-200">{t('Vendor')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Current')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">1-30 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">31-60 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">61-90 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">&gt;90 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>

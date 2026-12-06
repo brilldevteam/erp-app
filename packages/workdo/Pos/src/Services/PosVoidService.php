@@ -34,6 +34,10 @@ class PosVoidService
             if ($sale->status !== 'completed') {
                 throw new \RuntimeException(__('Only a completed sale can be voided.'));
             }
+            // A sale with a POS return would be refunded twice. Cancel the draft return first.
+            if ($sale->posReturns()->where('status', '!=', 'cancelled')->exists()) {
+                throw new \RuntimeException(__('This sale has a POS return. Cancel the return before voiding the sale.'));
+            }
 
             // 1. Stock. Recipe items return their raw materials; every other item returns itself.
             $restoredByRecipe = $this->recipes->restoreForPosSale($sale, $reason);

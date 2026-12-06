@@ -16,10 +16,18 @@ use Illuminate\Support\Facades\Auth;
 use Workdo\Hrm\Models\IpRestrict;
 use Workdo\Hrm\Services\AttendanceClockService;
 use Illuminate\Validation\ValidationException;
+use Workdo\Hrm\Services\AttendanceCalculationService;
 
 class AttendanceApiController extends Controller
 {
     use ApiResponseTrait;
+
+    private $calculationService;
+
+    public function __construct(AttendanceCalculationService $calculationService)
+    {
+        $this->calculationService = $calculationService;
+    }
 
     public function clockInOut(Request $request)
     {
@@ -115,6 +123,12 @@ class AttendanceApiController extends Controller
     private function clockIn(Request $request)
     {
         try {
+            $employeeId = Auth::id();
+
+            $employee = Employee::where('user_id', $employeeId)->where('created_by', creatorId())->first();
+            if (!$employee) {
+                return redirect()->back()->with('error', __('Please convert staff to employee first.'));
+            }
             // Check IP restriction
             $setting = getCompanyAllSetting();
             if (isset($setting['ip_restrict']) && $setting['ip_restrict'] === 'on') {
@@ -141,6 +155,9 @@ class AttendanceApiController extends Controller
                 ->where('status', 'approved')
                 ->where('start_date', '<=', $today)
                 ->where('end_date', '>=', $today)
+                ->where(function ($q) {
+                    $q->where('is_half_day', false)->orWhereNull('is_half_day');
+                })
                 ->exists();
 
             $isHoliday = Holiday::where('created_by', $creatorId)
@@ -208,18 +225,27 @@ class AttendanceApiController extends Controller
             }
 
             $clockInTime = now();
+            $employee = Employee::where('user_id', $employeeId)->where('created_by', $creatorId)->first();
+            $shift    = $employee ? Shift::find($employee->shift) : null;
+
+            $halfDayLeaveError = $this->calculationService->validateClockInAgainstHalfDayLeave(
+                $today,
+                $employeeId,
+                $clockInTime->format('H:i:s'),
+                $shift
+            );
+
+            if ($halfDayLeaveError) {
+                return $this->errorResponse($halfDayLeaveError);
+            }
 
             if ($existingAttendance) {
                 $existingAttendance->update(['clock_in' => $clockInTime]);
                 $attendance = $existingAttendance;
             } else {
-                $employee = Employee::where('user_id', $employeeId)->where('created_by', $creatorId)->first();
-                $shift    = $employee ? $employee->shift : null;
-
-
                 $attendance = Attendance::create([
                     'employee_id' => $employeeId,
-                    'shift_id'    => $shift,
+                    'shift_id'    => $shift ? $shift->id : null,
                     'date'        => $today,
                     'clock_in'    => $clockInTime,
                     'creator_id'  => Auth::id(),
@@ -281,7 +307,7 @@ class AttendanceApiController extends Controller
             }
 
             $clockOutTime = now();
-            $employee     = Employee::with('shift')->where('user_id', $employeeId)->where('created_by', $creatorId)->first();
+            $employee     = Employee::with('shiftData')->where('user_id', $employeeId)->where('created_by', $creatorId)->first();
             $shift        = $employee ? $employee->shift : null;
 
             // Calculate attendance data using existing logic
@@ -341,6 +367,18 @@ class AttendanceApiController extends Controller
                 $breakEnd->addDay();
             }
 
+            // Align the break window to the shift's overnight span (e.g. shift starts
+            // 22:00, break at 02:00 the next calendar time-of-day) — anchored on the
+            // shift's own start time, not the clock-in, so a same-day shift with a
+            // mid-break clock-in/out isn't mistaken for an overnight wrap.
+            if ($shift->start_time) {
+                $shiftStart = Carbon::parse($shift->start_time);
+                if ($breakStart->lt($shiftStart)) {
+                    $breakStart->addDay();
+                    $breakEnd->addDay();
+                }
+            }
+
             //  Only deduct break if employee worked through the break period
             if ($clockInTime->lte($breakStart) && $clockOutTime->gte($breakEnd)) {
                 $breakMinutes = $this->breakDuration($shift);
@@ -383,8 +421,8 @@ class AttendanceApiController extends Controller
         $start = Carbon::parse($shift->start_time);
         $end   = Carbon::parse($shift->end_time);
 
-        // Handle night shifts
-        if ($shift->is_night_shift && $end->lt($start)) {
+        // Handle night shifts (auto-detected from start/end order, same as calculateTotalHours)
+        if ($end->lt($start)) {
             $end->addDay();
         }
         $breakDuration = $this->breakDuration($shift);
@@ -453,7 +491,7 @@ class AttendanceApiController extends Controller
             }
 
             $formattedData = [];
-            $employee      = Employee::with('shift')->where('user_id', $employeeId)->where('created_by', $creatorId)->first();
+            $employee      = Employee::with('shiftData')->where('user_id', $employeeId)->where('created_by', $creatorId)->first();
             $shift         = $employee ? $employee->shift : null;
 
             foreach ($attendances->get() as $attendance) {

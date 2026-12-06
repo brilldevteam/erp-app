@@ -1,225 +1,97 @@
-import React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBrand } from '@/contexts/brand-context';
+import Header, { withDefaultSections } from './Header';
+import Hero from './Hero';
+import ClientLogos from './ClientLogos';
+import Testimonials from './Testimonials';
+import Stats from './Stats';
+import Features from './Features';
+import Modules from './Modules';
+import Benefits from './Benefits';
+import Gallery from './Gallery';
+import CTA from './CTA';
+import Footer from './Footer';
+import LandingPricing from './LandingPricing';
 
 interface LandingPreviewProps {
   settings?: any;
 }
 
+// Width the real landing page is laid out at; the preview scales it down to fit the panel
+const PAGE_WIDTH = 1200;
+
+// The same section components as the public landing page, fed with the unsaved form data,
+// so the preview always matches what visitors will see (the sticky bar is left out).
 export function LandingPreview({ settings }: LandingPreviewProps) {
   const { t } = useTranslation();
-  const getSectionData = (key: string) => {
-    return settings?.config_sections?.sections?.[key] || {};
-  };
-  
-  const isSectionVisible = (key: string) => {
-    return settings?.config_sections?.section_visibility?.[key] !== false;
-  };
+  const { settings: brandSettings } = useBrand();
+  const direction = brandSettings.layoutDirection === 'rtl' ? 'rtl' : 'ltr';
+  const frameRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.3);
+  const [pageHeight, setPageHeight] = useState(0);
 
-  const colors = settings?.config_sections?.colors || {
-    primary: '#10b981',
-    secondary: '#059669',
-    accent: '#f59e0b'
-  };
+  const isSectionVisible = (key: string) => settings?.config_sections?.section_visibility?.[key] !== false;
+  const sectionOrder = withDefaultSections(settings?.config_sections?.section_order);
 
-  const sectionOrder = settings?.config_sections?.section_order || 
-    ['header', 'hero', 'stats', 'features', 'modules', 'benefits', 'gallery', 'cta', 'footer'];
+  // Keep the scale and the scrollable height in step with the panel width and the page content
+  useEffect(() => {
+    const frame = frameRef.current, page = pageRef.current;
+    if (!frame || !page) return;
+    const measure = () => {
+      setScale(Math.max(frame.clientWidth, 1) / PAGE_WIDTH);
+      setPageHeight(page.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(frame);
+    ro.observe(page);
+    return () => ro.disconnect();
+  }, []);
 
-  const renderMiniSection = (sectionKey: string) => {
-    if (!isSectionVisible(sectionKey)) return null;
-    
-    const sectionData = getSectionData(sectionKey);
-    
-    switch (sectionKey) {
-      case 'header':
-        return (
-          <div key={sectionKey} className="flex justify-between items-center p-3 bg-white dark:bg-card border-b shadow-sm">
-            <div className="text-sm font-bold" style={{ color: colors.primary }}>
-              {sectionData.company_name || settings?.company_name || 'wazely.io'}
-            </div>
-            <div className="text-xs text-white px-3 py-1 rounded-full shadow-sm transition-colors" style={{ backgroundColor: colors.primary }}>
-              {sectionData.cta_text || t('Get Started')}
-            </div>
-          </div>
-        );
-        
-      case 'hero':
-        return (
-          <div key={sectionKey} className="p-4 text-white text-center relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary}, ${colors.accent})` }}>
-            <div className="absolute inset-0 bg-black/10"></div>
-            <div className="relative z-10">
-              <div className="text-sm font-bold mb-2 leading-tight">
-                {sectionData.title || t('Transform Your Business')}
-              </div>
-              <div className="text-xs opacity-90 mb-3 leading-relaxed">
-                {sectionData.subtitle?.substring(0, 60) || t('Complete business solution')}...
-              </div>
-              <div className="flex gap-2 justify-center">
-                <div className="text-xs bg-white dark:bg-card px-3 py-1.5 rounded-full font-medium shadow-lg hover:shadow-xl transition-shadow" style={{ color: colors.primary }}>
-                  {sectionData.primary_button_text || t('Start Trial')}
-                </div>
-                <div className="text-xs border border-white/50 px-3 py-1.5 rounded-full backdrop-blur-sm hover:bg-white/10 transition-colors">
-                  {sectionData.secondary_button_text || t('Login')}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-        
-      case 'stats':
-        return (
-          <div key={sectionKey} className="p-4 text-white" style={{ background: `linear-gradient(to right, ${colors.primary}, ${colors.secondary})` }}>
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
-                <div className="text-sm font-bold">{sectionData.businesses || '10K+'}</div>
-                <div className="text-xs opacity-90">{t('Businesses')}</div>
-              </div>
-              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
-                <div className="text-sm font-bold">{sectionData.uptime || '99.9%'}</div>
-                <div className="text-xs opacity-90">{t('Uptime')}</div>
-              </div>
-              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
-                <div className="text-sm font-bold">{sectionData.support || '24/7'}</div>
-                <div className="text-xs opacity-90">{t('Support')}</div>
-              </div>
-              <div className="bg-white/10 dark:bg-card rounded-lg p-2 backdrop-blur-sm">
-                <div className="text-sm font-bold">{sectionData.countries || '50+'}</div>
-                <div className="text-xs opacity-90">{t('Countries')}</div>
-              </div>
-            </div>
-          </div>
-        );
-        
-      case 'features':
-        return (
-          <div key={sectionKey} className="p-4 bg-gray-50 dark:bg-white/5">
-            <div className="text-sm font-bold text-center mb-3 text-gray-800 dark:text-slate-100">
-              {sectionData.title || t('Powerful Features')}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {(sectionData.features || [{}, {}, {}, {}]).slice(0, 4).map((feature: any, i: number) => (
-                <div key={i} className="bg-white dark:bg-card p-2 rounded-lg shadow-sm border hover:shadow-md transition-shadow">
-                  <div className="w-4 h-4 rounded-lg mx-auto mb-1" style={{ background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary})` }}></div>
-                  <div className="text-xs text-center font-medium text-gray-700 dark:text-slate-300">{feature.title?.substring(0, 10) || `Feature ${i+1}`}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-        
-      case 'modules':
-        return (
-          <div key={sectionKey} className="p-2 bg-white dark:bg-card">
-            <div className="text-xs font-bold text-center mb-1">
-              {sectionData.title || t('Business Solutions')}
-            </div>
-            <div className="flex gap-1 justify-center">
-              {['ERP', 'CRM', 'HRM', 'POS'].map((module, i) => (
-                <div key={i} className="text-xs bg-gray-100 dark:bg-white/5 px-1 py-0.5 rounded">
-                  {module}
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-        
-      case 'benefits':
-        return (
-          <div key={sectionKey} className="p-2 bg-gray-50 dark:bg-white/5">
-            <div className="text-xs font-bold text-center mb-1">
-              {sectionData.title}
-            </div>
-            <div className="space-y-1">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <div className="w-1 h-1 bg-green-500 rounded-full"></div>
-                  <div className="text-xs text-gray-600 dark:text-slate-300">{t('Benefit')} {i + 1}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-        
-      case 'gallery':
-        return (
-          <div key={sectionKey} className="p-2 bg-white dark:bg-card">
-            <div className="text-xs font-bold text-center mb-1">
-              {sectionData.title || 'Gallery'}
-            </div>
-            <div className="grid grid-cols-3 gap-1">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="aspect-square bg-gray-200 dark:bg-white/10 rounded"></div>
-              ))}
-            </div>
-          </div>
-        );
-        
-      case 'cta':
-        return (
-          <div key={sectionKey} className="p-2 text-white text-center" style={{ backgroundColor: colors.primary }}>
-            <div className="text-xs font-bold mb-1">
-              {sectionData.title || t('Ready to Transform?')}
-            </div>
-            <div className="flex gap-1 justify-center">
-              <div className="text-xs bg-white dark:bg-card px-2 py-1 rounded" style={{ color: colors.primary }}>
-                {sectionData.primary_button || t('Start Trial')}
-              </div>
-              <div className="text-xs border border-white px-2 py-1 rounded">
-                {sectionData.secondary_button || t('Contact')}
-              </div>
-            </div>
-          </div>
-        );
-        
-      case 'footer':
-        return (
-          <div key={sectionKey} className="p-4 bg-gradient-to-r from-gray-900 to-gray-800 text-white">
-            <div className="grid grid-cols-1 gap-3 text-xs">
-              <div className="text-center border-b border-gray-700 pb-2">
-                <div className="font-bold text-sm" style={{ color: colors.accent }}>
-                  {settings?.company_name || t('wazely.io')}
-                </div>
-                <div className="text-gray-400 text-xs mt-1">
-                  {sectionData.description?.substring(0, 30) || t('Business solution')}...
-                </div>
-              </div>
-              <div className="flex justify-between text-gray-400">
-                <span>{t('Product')}</span>
-                <span>{t('Company')}</span>
-                <span>{t('Support')}</span>
-              </div>
-            </div>
-          </div>
-        );
-        
-      default:
-        return null;
+  const renderSection = (key: string) => {
+    if (!isSectionVisible(key)) return null;
+    switch (key) {
+      case 'header':   return <Header key={key} settings={settings} />;
+      case 'hero':     return <Hero key={key} settings={settings} preview />;
+      case 'client_logos': return <ClientLogos key={key} settings={settings} />;
+      case 'stats':    return <Stats key={key} settings={settings} />;
+      case 'features': return <Features key={key} settings={settings} />;
+      case 'modules':  return <Modules key={key} settings={settings} />;
+      case 'benefits': return <Benefits key={key} settings={settings} />;
+      case 'gallery':  return <Gallery key={key} settings={settings} />;
+      case 'testimonials': return <Testimonials key={key} settings={settings} />;
+      case 'pricing': return <LandingPricing key={key} settings={settings} preview />;
+      case 'cta':      return <CTA key={key} settings={settings} />;
+      case 'footer':   return <Footer key={key} settings={settings} />;
+      default:         return null;
     }
   };
 
+  const activeCount = sectionOrder.filter((key) => isSectionVisible(key)).length;
+
   return (
-    <div className="border rounded-lg overflow-hidden bg-white dark:bg-card shadow-lg">
-      <div className="px-3 py-2 border-b" style={{ background: `linear-gradient(to right, ${colors.primary}, ${colors.secondary})` }}>
-        <div className="text-sm font-semibold text-white flex items-center gap-2">
-          <div className="w-2 h-2 bg-white dark:bg-card rounded-full animate-pulse"></div>
-          {t('Live Preview')}
-        </div>
-      </div>
-      <div className="relative">
-        <div className="absolute top-2 right-2 z-10">
-          <div className="bg-black/20 backdrop-blur-sm rounded-full px-2 py-1">
-            <div className="text-xs text-white font-medium">{t('Mobile View')}</div>
-          </div>
-        </div>
-        <div className="max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
-          <div className="space-y-0">
-            {sectionOrder.map(sectionKey => renderMiniSection(sectionKey))}
+    <div className="border rounded-lg overflow-hidden bg-white dark:bg-card text-slate-900 shadow-lg" style={{ colorScheme: 'light' }}>
+      <div ref={frameRef} className="max-h-[560px] overflow-y-auto overflow-x-hidden bg-white dark:bg-card">
+        {/* sized to the scaled page so the scrollbar matches what is shown */}
+        <div className="relative" dir="ltr" style={{ height: pageHeight * scale }}>
+          {/* clicks are off so links and buttons in the preview do not navigate away from the settings */}
+          <div
+            ref={pageRef}
+            dir={direction}
+            className="absolute pointer-events-none select-none bg-white dark:bg-card text-slate-900"
+            // Physical positioning keeps the scale anchor fixed; global RTL utilities flip left-0.
+            style={{ left: 0, right: 'auto', top: 0, width: PAGE_WIDTH, transform: `scale(${scale})`, transformOrigin: 'top left', direction }}
+          >
+            {sectionOrder.map((key) => renderSection(key))}
           </div>
         </div>
       </div>
       <div className="bg-gray-50 dark:bg-white/5 px-3 py-2 border-t">
         <div className="flex items-center justify-between text-xs text-gray-500 dark:text-slate-400">
-          <span>{sectionOrder.filter(key => isSectionVisible(key)).length} {t('sections active')}</span>
-          <div className="flex gap-1">
+          <span>{activeCount} {t('sections active')}</span>
+          <div className="flex gap-1 items-center">
             <div className="w-1 h-1 bg-green-500 rounded-full"></div>
             <span>{t('Live')}</span>
           </div>

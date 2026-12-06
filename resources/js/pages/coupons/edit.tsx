@@ -188,7 +188,7 @@ export default function EditCoupon({ coupon, onSuccess }: EditCouponProps) {
                     <InputError message={errors.expiry_date} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="status"
                         checked={data.status}

@@ -174,13 +174,13 @@ class DemoDealTaskSeeder extends Seeder
                         $status = 'On Going';
                     } elseif ($dealDate->between($now, $weekEnd)) {
                         // Current week deals - mixed status
-                        $status = rand(0, 1) ? 'Completed' : 'On Going';
+                        $status = rand(0, 1) ? 'Complete' : 'On Going';
                     } elseif ($dealDate->lt($weekStart->copy()->subWeek())) {
                         // Past deals - mostly completed
-                        $status = rand(0, 2) ? 'Completed' : 'On Going';
+                        $status = rand(0, 2) ? 'Complete' : 'On Going';
                     } elseif ($dealDate->between($weekStart, $now)) {
                         // Recent deals - likely ongoing
-                        $status = rand(0, 1) ? 'On Going' : 'Completed';
+                        $status = rand(0, 1) ? 'On Going' : 'Complete';
                     }
 
                     // Priority based on deal stage and pipeline

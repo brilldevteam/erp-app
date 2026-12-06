@@ -21,6 +21,7 @@ use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Services\ReportService;
 use Workdo\DoubleEntry\Services\TrialBalanceService;
 use Carbon\Carbon;
+use Workdo\Account\Models\DebitNote;
 
 class DashboardController extends Controller
 {
@@ -200,6 +201,8 @@ class DashboardController extends Controller
             ->where('created_by', $user->created_by)
             ->whereNotIn('status', ['draft', 'cancelled'])
             ->sum('total_amount');
+        // Only this vendor's own debit notes (drafts are not yet effective)
+        $totalDebitNotes = DebitNote::where('vendor_id', $user->id)->where('status', '!=', 'draft')->sum('total_amount');
         $paymentCount = VendorPayment::where('vendor_id', $user->id)->count();
 
         $monthlyPayments = [];
@@ -258,6 +261,7 @@ class DashboardController extends Controller
             'stats' => [
                 'total_payments' => $totalPayments,
                 'total_expenses' => $totalExpenses,
+                'total_debit_notes' => $totalDebitNotes,
                 'payment_count' => $paymentCount
             ],
             'monthlyPayments' => $monthlyPayments,

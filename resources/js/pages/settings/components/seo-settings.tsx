@@ -49,8 +49,6 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
     }
   }, [userSettings]);
 
-
-
   const handleInputChange = (name: string, value: string) => {
     setSettings(prev => ({ ...prev, [name]: value }));
   };
@@ -112,8 +110,8 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
           </p>
         </div>
         {canEdit && (
-          <Button className="order-2 rtl:order-1" onClick={saveSettings} disabled={isLoading} size="sm">
-            <Save className="h-4 w-4 mr-2" />
+          <Button className="order-2 rtl:order-1 flex-shrink-0" onClick={saveSettings} disabled={isLoading} size="sm">
+            <Save className="h-4 w-4 me-2" />
             {isLoading ? t('Saving...') : t('Save Changes')}
           </Button>
         )}
@@ -121,98 +119,97 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
       <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-        {/* Meta Title */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="metaTitle">{t('Meta Title')}</Label>
-            <span className={`text-sm ${
-              settings.metaTitle.length > 60 ? 'text-red-500' :
-              settings.metaTitle.length > 50 ? 'text-orange-500' : 'text-green-500'
-            }`}>
-              {settings.metaTitle.length}/60
-            </span>
-          </div>
-          <Input
-            id="metaTitle"
-            value={settings.metaTitle}
-            onChange={(e) => handleInputChange('metaTitle', e.target.value)}
-            placeholder={t('Enter page title for search engines')}
-            maxLength={60}
-            disabled={!canEdit}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t('Appears as the clickable headline in search results')}
-          </p>
-        </div>
-
-        {/* Meta Description */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="metaDescription">{t('Meta Description')}</Label>
-            <div className="flex items-center gap-1">
-              {(() => {
-                const { color, icon: Icon } = getDescriptionStatus();
-                return (
-                  <>
-                    <Icon className={`h-4 w-4 ${color}`} />
-                    <span className={`text-sm ${color}`}>
-                      {settings.metaDescription.length}/160
-                    </span>
-                  </>
-                );
-              })()}
+            {/* Meta Title */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="metaTitle">{t('Meta Title')}</Label>
+                <span className={`text-sm ${
+                  settings.metaTitle.length > 60 ? 'text-red-500' :
+                  settings.metaTitle.length > 50 ? 'text-orange-500' : 'text-green-500'
+                }`}>
+                  {settings.metaTitle.length}/60
+                </span>
+              </div>
+              <Input
+                id="metaTitle"
+                value={settings.metaTitle}
+                onChange={(e) => handleInputChange('metaTitle', e.target.value)}
+                placeholder={t('Enter page title for search engines')}
+                maxLength={60}
+                disabled={!canEdit}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Appears as the clickable headline in search results')}
+              </p>
             </div>
-          </div>
-          <Textarea
-            id="metaDescription"
-            value={settings.metaDescription}
-            onChange={(e) => handleInputChange('metaDescription', e.target.value)}
-            placeholder={t('Write a compelling description that summarizes your page content...')}
-            maxLength={160}
-            rows={3}
-            disabled={!canEdit}
-            className="resize-none"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t('Appears below the title in search results. Optimal length: 120-160 characters')}
-          </p>
-        </div>
 
-        {/* Meta Keywords */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="metaKeywords">{t('Meta Keywords')}</Label>
-            <Badge variant="outline">{getKeywordsCount()} {t('keywords')}</Badge>
-          </div>
-          <Input
-            id="metaKeywords"
-            value={settings.metaKeywords}
-            onChange={(e) => handleInputChange('metaKeywords', e.target.value)}
-            placeholder={t('seo, optimization, website, keywords')}
-            disabled={!canEdit}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t('Comma-separated keywords relevant to your content')}
-          </p>
-        </div>
+            {/* Meta Description */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="metaDescription">{t('Meta Description')}</Label>
+                <div className="flex items-center gap-1">
+                  {(() => {
+                    const { color, icon: Icon } = getDescriptionStatus();
+                    return (
+                      <>
+                        <Icon className={`h-4 w-4 ${color}`} />
+                        <span className={`text-sm ${color}`}>
+                          {settings.metaDescription.length}/160
+                        </span>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+              <Textarea
+                id="metaDescription"
+                value={settings.metaDescription}
+                onChange={(e) => handleInputChange('metaDescription', e.target.value)}
+                placeholder={t('Write a compelling description that summarizes your page content...')}
+                maxLength={160}
+                rows={3}
+                disabled={!canEdit}
+                className="resize-none"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Appears below the title in search results. Optimal length: 120-160 characters')}
+              </p>
+            </div>
 
-        {/* Meta Image */}
-        <div className="space-y-2">
-          <Label>{t('Meta Image')}</Label>
+            {/* Meta Keywords */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="metaKeywords">{t('Meta Keywords')}</Label>
+                <Badge variant="outline">{getKeywordsCount()} {t('keywords')}</Badge>
+              </div>
+              <Input
+                id="metaKeywords"
+                value={settings.metaKeywords}
+                onChange={(e) => handleInputChange('metaKeywords', e.target.value)}
+                placeholder={t('seo, optimization, website, keywords')}
+                disabled={!canEdit}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t('Comma-separated keywords relevant to your content')}
+              </p>
+            </div>
 
-          <MediaPicker
-            value={settings.metaImage}
-            onChange={handleMediaSelect}
-            placeholder={t('Select image for social media sharing...')}
-            showPreview={false}
-            disabled={!canEdit}
-          />
+            {/* Meta Image */}
+            <div className="space-y-2">
+              <Label>{t('Meta Image')}</Label>
 
-          <p className="text-xs text-muted-foreground">
-            {t('Image displayed when sharing on social media. Recommended: 1200x630px')}
-          </p>
-        </div>
+              <MediaPicker
+                value={settings.metaImage}
+                onChange={handleMediaSelect}
+                placeholder={t('Select image for social media sharing...')}
+                showPreview={false}
+                disabled={!canEdit}
+              />
 
+              <p className="text-xs text-muted-foreground">
+                {t('Image displayed when sharing on social media. Recommended: 1200x630px')}
+              </p>
+            </div>
           </div>
 
           {/* Preview Column */}
@@ -221,7 +218,7 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
               <Card>
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Globe className="h-4 w-4 text-primary" />
+                    <Globe className="h-4 w-4 text-primary flex-shrink-0" />
                     <h3 className="text-base font-medium">{t('SEO Preview')}</h3>
                   </div>
 
@@ -258,9 +255,9 @@ export default function SeoSettings({ userSettings, auth }: SeoSettingsProps) {
                     )}
 
                     {/* SEO Tips */}
-                    <div className="border rounded-md p-3 bg-blue-50 dark:bg-blue-950/40">
+                    <div className="border rounded-md p-3 bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
                       <div className="text-xs font-medium text-blue-900 dark:text-blue-300 mb-2">{t('SEO Tips')}</div>
-                      <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                      <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1 ms-4 rtl:me-4">
                         <li>• {t('Title: 50-60 characters optimal')}</li>
                         <li>• {t('Description: 150-160 characters')}</li>
                         <li>• {t('Include target keywords early')}</li>

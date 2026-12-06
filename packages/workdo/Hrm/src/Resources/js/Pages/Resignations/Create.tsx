@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
-import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateResignationProps, CreateResignationFormData } from './types';
 import { usePage,router } from '@inertiajs/react';
@@ -16,25 +15,25 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 
 export default function Create({ onSuccess }: CreateResignationProps) {
-    const { employees, users, auth } = usePage<any>().props;
+    const { employees, approvedResignationEmployees, users, auth } = usePage<any>().props;
 
     const { t } = useTranslation();
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
     const { data, setData, post, processing, errors } = useForm<CreateResignationFormData>({
         employee_id: employees?.length === 1 ? employees[0].id.toString() : '',
         last_working_date: '',
         reason: '',
         description: '',
-        document: '',
+        document_file: null,
     });
 
     // AI hooks for description field
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'hrm', 'resignation');
 
-
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('hrm.resignations.store'), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -62,11 +61,12 @@ export default function Create({ onSuccess }: CreateResignationProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.employee_id} />
-                    {employees?.length === 0 && auth?.user?.permissions?.includes('create-employees') && (
+                    {auth?.user?.permissions?.includes('create-employees') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create employee here.')} <button type="button" onClick={() => router.get(route('hrm.employees.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create employee')}</button>
                         </p>
                     )}
+                    <p className="text-xs text-amber-600 mt-1">{t('Employee cannot be changed after approval')}</p>
                 </div>
                 
                 <div>
@@ -75,7 +75,7 @@ export default function Create({ onSuccess }: CreateResignationProps) {
                         value={data.last_working_date}
                         onChange={(date) => setData('last_working_date', date)}
                         placeholder={t('Select Last Working Date')}
-                        required
+                        minDate={new Date()}
                     />
                     <InputError message={errors.last_working_date} />
                 </div>
@@ -111,13 +111,29 @@ export default function Create({ onSuccess }: CreateResignationProps) {
                 </div>
                 
                 <div>
-                    <Label htmlFor="document">{t('Document')}</Label>
-                    <MediaPicker
-                        value={data.document}
-                        onChange={(value) => setData('document', value)}
-                        placeholder={t('Select Document')}
+                    <Label htmlFor="document_file">{t('Document')}</Label>
+                    <Input
+                        id="document_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('document_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.document} />
+                    {previewFile && data.document_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    <InputError message={errors.document_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

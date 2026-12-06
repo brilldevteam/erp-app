@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit, Trash2, Bug, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, Bug, GripVertical, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import Create from './Create';
@@ -160,19 +160,31 @@ export default function Index() {
                         <Card className="shadow-sm">
                             <CardContent className="p-6">
                                 <div className="flex justify-between items-center mb-6">
-                                    <h3 className="text-lg font-medium">{t('Bug Stage')}</h3>
-                                    {auth.user?.permissions?.includes('create-bug-stages') && (
+                                    <h3 className="text-lg font-medium text-gray-900 dark:text-white">{t('Bug Stage')}</h3>
+                                    <div className="flex items-center gap-2">
                                         <Tooltip delayDuration={0}>
                                             <TooltipTrigger asChild>
-                                                <Button size="sm" onClick={() => openModal('add')}>
-                                                    <Plus className="h-4 w-4" />
+                                                <Button variant="ghost" size="sm" className="h-9 w-9 p-0 text-yellow-500 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 hover:text-yellow-600 dark:hover:text-yellow-300">
+                                                    <Info className="h-5 w-5" />
                                                 </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{t('Create')}</p>
+                                            <TooltipContent side="bottom" className="max-w-[300px] text-xs leading-relaxed">
+                                                <p>{t('The stage that is dragged and dropped to the last position will always be considered as the Done stage.')}</p>
                                             </TooltipContent>
                                         </Tooltip>
-                                    )}
+                                        {auth.user?.permissions?.includes('create-bug-stages') && (
+                                            <Tooltip delayDuration={0}>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="sm" onClick={() => openModal('add')}>
+                                                        <Plus className="h-4 w-4" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{t('Create')}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        )}
+                                    </div>
                                 </div>
                                 {bugStages.length > 0 ? (
                                     <div className="space-y-2">
@@ -187,7 +199,7 @@ export default function Index() {
                                                     index === bugStages.length - 1 ? 'border-green-300 dark:border-green-800/60 bg-green-50 dark:bg-green-950/40' : ''
                                                 }`}
                                             >
-                                                <GripVertical className="h-5 w-5 text-gray-400" />
+                                                <GripVertical className="h-5 w-5 text-gray-400 dark:text-gray-500" />
                                                 <div className="flex-1 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
                                                         <span className="w-8 h-8 bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 rounded-full flex items-center justify-center text-sm font-bold">

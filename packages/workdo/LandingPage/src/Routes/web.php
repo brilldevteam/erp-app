@@ -12,6 +12,7 @@ use Workdo\LandingPage\Http\Controllers\NewsletterSubscriberController;
 Route::middleware(['web', 'auth'])->prefix('landing-page')->name('landing-page.')->group(function () {
     Route::get('/', [LandingPageController::class, 'settings'])->name('index');
     Route::post('/store', [LandingPageController::class, 'store'])->name('store');
+    Route::post('/image/upload', [LandingPageController::class, 'uploadImage'])->name('image.upload');
 });
 
 // Marketplace Management Routes
@@ -42,6 +43,8 @@ Route::middleware(['web'])->group(function () {
     Route::get('/', [LandingPageController::class, 'index'])->name('landing.page');
     Route::get('/addons', [LandingPageController::class, 'addons'])->name('addons.page');
     Route::get('/pricing', [LandingPageController::class, 'pricing'])->name('pricing.page');
+    Route::post('/pricing/select-plan', [LandingPageController::class, 'selectPlan'])->name('pricing.select-plan');
+    Route::get('/pricing/continue', [LandingPageController::class, 'continuePlan'])->middleware(['auth', 'verified'])->name('pricing.continue');
     Route::get('/marketplace/{slug?}', [MarketplaceController::class, 'index'])->name('marketplace');
     Route::get('/page/{slug}', [CustomPageController::class, 'show'])->name('custom-page.show');
     Route::post('/newsletter/subscribe', [NewsletterSubscriberController::class, 'store'])->name('newsletter.subscribe');

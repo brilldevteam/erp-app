@@ -117,7 +117,7 @@ export default function Create({ onSuccess, roles = {} }: CreateUserProps) {
                             <Label htmlFor="type" required>{t('Role')}</Label>
                             <Select value={data.type} onValueChange={(value) => setData('type', value)}>
                                 <SelectTrigger>
-                                    <SelectValue />
+                                    <SelectValue placeholder={t('Select role')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(roles).map(([id, label]) => (

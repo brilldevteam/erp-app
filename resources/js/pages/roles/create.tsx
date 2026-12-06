@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ArrowLeft } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import InputError from '@/components/ui/input-error';
 import { RoleCreateProps } from './types';
@@ -69,6 +70,16 @@ export default function Create() {
             ]}
             pageTitle={t('Create New Role')}
             className="overflow-hidden"
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('roles.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Create Role')} />
 
@@ -128,7 +139,7 @@ export default function Create() {
                                                 const moduleState = getModuleCheckState(modulePermissions as any);
                                                 return (
                                                 <div key={module} className="border p-4 rounded">
-                                                    <div className="flex items-center space-x-2 mb-3">
+                                                    <div className="flex items-center gap-2 mb-3">
                                                         <Checkbox
                                                             id={`module-${module}`}
                                                             checked={moduleState.checked}
@@ -145,7 +156,7 @@ export default function Create() {
                                                     </div>
                                                     <div className="grid grid-cols-3 gap-2">
                                                         {(modulePermissions as any).map((permission: any) => (
-                                                            <div key={permission.name} className="flex items-center space-x-2">
+                                                            <div key={permission.name} className="flex items-center gap-2">
                                                                 <Checkbox
                                                                     id={permission.name}
                                                                     checked={data.permissions.includes(permission.name)}

@@ -3,7 +3,7 @@
     "alias": "Accounting",
     "description": "",
     "priority": 20,
-    "version": 5.0,
+    "version": 5.5,
     "monthly_price": 0,
     "yearly_price": 0,
     "child_module": [

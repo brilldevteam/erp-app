@@ -1,217 +1,73 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import SocialLinks from '@/components/SocialLinks';
+import { Shield, Zap, Headphones, Users, Award, RefreshCw, Building2, Calculator, CreditCard, UserCheck, FolderOpen, MousePointer, Smartphone, Search, BarChart, Star } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Reveal, SectionHead, WRAP, SECTION } from '../components/Header';
+import { cn } from '@/lib/utils';
 
 interface WhyChooseProps {
     settings?: any;
     title?: string;
     subtitle?: string;
-    benefits?: Array<{
-        title: string;
-        description: string;
-        icon: string;
-        color: string;
-    }>;
+    benefits?: any[];
 }
 
-const WHYCHOOSE_VARIANTS = {
-    whychoose1: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
-        layout: 'grid'
-    },
-    whychoose2: {
-        section: 'bg-gray-50 dark:bg-white/5 py-20',
-        container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
-        layout: 'list'
-    },
-    whychoose3: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
-        layout: 'cards'
-    },
-    whychoose4: {
-        section: 'bg-gray-900 py-20',
-        container: 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-white mb-6 text-center',
-        subtitle: 'text-lg text-gray-300 mb-16 text-center',
-        layout: 'timeline'
-    },
-    whychoose5: {
-        section: 'bg-white dark:bg-card py-20',
-        container: 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
-        title: 'text-3xl md:text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6 text-center',
-        subtitle: 'text-lg text-gray-600 dark:text-slate-300 mb-16 text-center',
-        layout: 'accordion'
-    }
+// icon names saved by the admin Settings page
+const ICONS: Record<string, LucideIcon> = { Shield, Zap, Headphones, Users, Award, RefreshCw, Building2, Calculator, CreditCard, UserCheck, FolderOpen, MousePointer, Smartphone, Search, BarChart };
+
+const DEFAULT_BENEFITS = [
+    { title: 'Secure & Reliable', description: 'All packages are thoroughly tested and secure', icon: 'Shield' },
+    { title: 'Fast Performance', description: 'Optimized for speed and efficiency', icon: 'Zap' },
+    { title: '24/7 Support', description: 'Round-the-clock customer assistance', icon: 'Headphones' },
+];
+
+// Values are saved by Marketplace Settings > Why Choose > Color.
+const BENEFIT_COLORS: Record<string, { icon: string; marker: string; hover: string }> = {
+    blue:   { icon: 'bg-blue-100 text-blue-600', marker: 'before:bg-blue-500', hover: 'hover:border-blue-300' },
+    green:  { icon: 'bg-emerald-100 text-emerald-600', marker: 'before:bg-emerald-500', hover: 'hover:border-emerald-300' },
+    yellow: { icon: 'bg-amber-100 text-amber-600', marker: 'before:bg-amber-500', hover: 'hover:border-amber-300' },
+    purple: { icon: 'bg-violet-100 text-violet-600', marker: 'before:bg-violet-500', hover: 'hover:border-violet-300' },
+    red:    { icon: 'bg-rose-100 text-rose-600', marker: 'before:bg-rose-500', hover: 'hover:border-rose-300' },
+    indigo: { icon: 'bg-indigo-100 text-indigo-600', marker: 'before:bg-indigo-500', hover: 'hover:border-indigo-300' },
+    pink:   { icon: 'bg-pink-100 text-pink-600', marker: 'before:bg-pink-500', hover: 'hover:border-pink-300' },
+    gray:   { icon: 'bg-slate-100 text-slate-600', marker: 'before:bg-slate-500', hover: 'hover:border-slate-300' },
 };
 
-export default function WhyChoose({ settings, title: propTitle, subtitle: propSubtitle, benefits: propBenefits }: WhyChooseProps) {
-    const sectionData = settings?.config_sections?.sections?.why_choose || {};
-    const variant = sectionData.variant || 'whychoose1';
-    const config = WHYCHOOSE_VARIANTS[variant as keyof typeof WHYCHOOSE_VARIANTS] || WHYCHOOSE_VARIANTS.whychoose1;
-    
-    const title = propTitle || sectionData.title || 'Why Choose Our Marketplace?';
-    const subtitle = propSubtitle || sectionData.subtitle || 'We provide the most comprehensive and reliable marketplace solutions';
-    const colors = { primary: 'var(--color-primary)', secondary: 'var(--color-secondary)', accent: 'var(--color-accent)' };
-    const [openAccordion, setOpenAccordion] = useState(0);
-    
-    const defaultBenefits = [
-        { title: 'Secure & Reliable', description: 'All packages are thoroughly tested and secure', icon: 'Shield', color: 'blue' },
-        { title: 'Fast Performance', description: 'Optimized for speed and efficiency', icon: 'Zap', color: 'yellow' },
-        { title: '24/7 Support', description: 'Round-the-clock customer assistance', icon: 'Headphones', color: 'green' }
-    ];
-    
-    const benefits = propBenefits?.length > 0 ? propBenefits : sectionData.benefits?.length > 0 ? sectionData.benefits : defaultBenefits;
-
-    const getIcon = (iconName: string) => {
-        return iconName;
+export default function WhyChoose({ settings, title, subtitle, benefits }: WhyChooseProps) {
+    const data = settings?.config_sections?.sections?.why_choose || {};
+    const items: any[] = benefits?.length ? benefits : data.benefits?.length ? data.benefits : DEFAULT_BENEFITS;
+    const variant = ['whychoose2', 'whychoose3', 'whychoose4', 'whychoose5'].includes(data.variant) ? data.variant : 'whychoose1';
+    const layouts: Record<string, string> = {
+        whychoose1: 'grid gap-5 sm:grid-cols-2 min-[960px]:grid-cols-3',
+        whychoose2: 'mx-auto grid max-w-[860px] gap-3',
+        whychoose3: 'grid gap-5 sm:grid-cols-2 min-[960px]:grid-cols-3',
+        whychoose4: 'relative mx-auto grid max-w-[860px] gap-4 border-s-2 border-[var(--p)] ps-6',
+        whychoose5: 'mx-auto grid max-w-[860px] gap-3',
     };
-
-    const getColorClass = (color: string) => {
-        const colors = {
-            blue: 'bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300',
-            green: 'bg-green-100 dark:bg-green-950/40 text-green-600 dark:text-green-300',
-            yellow: 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300',
-            purple: 'bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300',
-            red: 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-300',
-            indigo: 'bg-indigo-100 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300',
-            pink: 'bg-pink-100 dark:bg-pink-950/40 text-pink-600 dark:text-pink-300',
-            gray: 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-slate-300'
-        };
-        return colors[color as keyof typeof colors] || colors.blue;
-    };
-
-    const renderGrid = () => (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {benefits.map((benefit: any, index: number) => {
-                const colorClass = getColorClass(benefit.color);
-                return (
-                    <div key={index} className="text-center p-6 hover:bg-gray-50 dark:hover:bg-white/5 rounded-lg transition-colors">
-                        <div className={`w-16 h-16 mx-auto mb-4 rounded-lg flex items-center justify-center ${colorClass}`}>
-                            <SocialLinks icon={benefit.icon} className="h-8 w-8" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-3">{benefit.title}</h3>
-                        <p className="text-gray-600 dark:text-slate-300">{benefit.description}</p>
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    const renderList = () => (
-        <div className="space-y-8">
-            {benefits.map((benefit: any, index: number) => {
-                const colorClass = getColorClass(benefit.color);
-                return (
-                    <div key={index} className="flex items-start space-x-6 p-6 bg-white dark:bg-card rounded-lg shadow-sm">
-                        <div className={`flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center ${colorClass}`}>
-                            <SocialLinks icon={benefit.icon} className="h-6 w-6" />
-                        </div>
-                        <div>
-                            <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{benefit.title}</h3>
-                            <p className="text-gray-600 dark:text-slate-300">{benefit.description}</p>
-                        </div>
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    const renderCards = () => (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {benefits.map((benefit: any, index: number) => {
-                const colorClass = getColorClass(benefit.color);
-                return (
-                    <div key={index} className="bg-white dark:bg-card p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-                        <div className={`w-14 h-14 mb-6 rounded-lg flex items-center justify-center ${colorClass}`}>
-                            <SocialLinks icon={benefit.icon} className="h-7 w-7" />
-                        </div>
-                        <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-4">{benefit.title}</h3>
-                        <p className="text-gray-600 dark:text-slate-300 text-lg">{benefit.description}</p>
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    const renderTimeline = () => (
-        <div className="relative">
-            <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-600"></div>
-            <div className="space-y-12">
-                {benefits.map((benefit: any, index: number) => {
-                    return (
-                        <div key={index} className="relative flex items-start space-x-8">
-                            <div className="flex-shrink-0 w-16 h-16 rounded-full flex items-center justify-center" style={{ backgroundColor: colors.primary }}>
-                                <SocialLinks icon={benefit.icon} className="h-8 w-8 text-white" />
-                            </div>
-                            <div className="flex-1 bg-gray-800 p-6 rounded-lg">
-                                <h3 className="text-xl font-semibold text-white mb-3">{benefit.title}</h3>
-                                <p className="text-gray-300">{benefit.description}</p>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-
-    const renderAccordion = () => (
-        <div className="space-y-4">
-            {benefits.map((benefit: any, index: number) => {
-                const colorClass = getColorClass(benefit.color);
-                return (
-                    <div key={index} className="border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden">
-                        <button
-                            onClick={() => setOpenAccordion(openAccordion === index ? -1 : index)}
-                            className="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-                        >
-                            <div className="flex items-center space-x-4">
-                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClass}`}>
-                                    <SocialLinks icon={benefit.icon} className="h-5 w-5" />
-                                </div>
-                                <span className="font-semibold text-gray-900 dark:text-slate-100">{benefit.title}</span>
-                            </div>
-                            <ChevronDown className={`h-5 w-5 text-gray-500 dark:text-slate-400 transition-transform ${openAccordion === index ? 'rotate-180' : ''}`} />
-                        </button>
-                        {openAccordion === index && (
-                            <div className="px-6 pb-4 text-gray-600 dark:text-slate-300">
-                                {benefit.description}
-                            </div>
-                        )}
-                    </div>
-                );
-            })}
-        </div>
-    );
-
-    const renderContent = () => {
-        switch (config.layout) {
-            case 'list':
-                return renderList();
-            case 'cards':
-                return renderCards();
-            case 'timeline':
-                return renderTimeline();
-            case 'accordion':
-                return renderAccordion();
-            default:
-                return renderGrid();
-        }
-    };
-
     return (
-        <section className={config.section}>
-            <div className={config.container}>
-                <h2 className={config.title}>{title}</h2>
-                <p className={config.subtitle}>{subtitle}</p>
-                {renderContent()}
+        <section id="why-choose" className={`${SECTION} !py-12`}>
+            <div className={WRAP}>
+                <SectionHead title={title || data.title || 'Why Choose Our Marketplace?'} subtitle={subtitle || data.subtitle || 'We provide the most comprehensive and reliable marketplace solutions'} />
+                <div data-why-choose-variant={variant} className={layouts[variant]}>
+                    {items.map((b, i) => {
+                        const Icon = ICONS[b.icon] || Star;
+                        const color = BENEFIT_COLORS[b.color] || { icon: 'bg-[var(--tint)] text-[var(--p)]', marker: 'before:bg-[var(--p)]', hover: 'hover:border-[color-mix(in_srgb,var(--p)_35%,#fff)]' };
+                        return (
+                            <Reveal key={i} delay={(i % 3) * 90} className={cn(
+                                'group rounded-2xl border border-[#e6e8f0] bg-white p-6 transition-[transform,box-shadow,border-color] [transition-duration:250ms] hover:-translate-y-1 hover:shadow-[0_18px_36px_rgba(15,23,42,.09)]',
+                                color.hover,
+                                variant === 'whychoose2' && 'flex items-center gap-5 p-4',
+                                variant === 'whychoose3' && 'bg-[linear-gradient(135deg,color-mix(in_srgb,var(--p)_9%,#fff),#fff)]',
+                                variant === 'whychoose4' && cn('relative before:absolute before:-start-[33px] before:top-7 before:h-4 before:w-4 before:rounded-full', color.marker),
+                                variant === 'whychoose5' && 'p-4',
+                            )}>
+                                <span className={cn('grid h-12 w-12 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110', color.icon)} aria-hidden="true">
+                                    <Icon className="h-6 w-6" strokeWidth={1.8} />
+                                </span>
+                                <h3 className="mt-4 text-lg font-bold tracking-[-0.01em]">{b.title}</h3>
+                                <p className="mt-1.5 text-[15px] text-[#5b6678]">{b.description}</p>
+                            </Reveal>
+                        );
+                    })}
+                </div>
             </div>
         </section>
     );

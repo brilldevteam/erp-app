@@ -18,6 +18,7 @@ import { createInertiaApp, router } from "@inertiajs/react";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
+import { CircleCheck, CircleX, Info, Loader2, TriangleAlert } from "lucide-react";
 import { Suspense } from "react";
 import axios from "axios";
 
@@ -36,6 +37,22 @@ const parseSessionRevokedResponse = async (response: Response) => {
     } catch {
         return null;
     }
+};
+
+// Toast look: a card with a border and icon tile in the type's colour (--toast-accent)
+const toastClassNames = {
+    toast: "flex items-start gap-3 rounded-[0.875rem] border-[1.5px] border-[color:var(--toast-accent)] bg-popover py-3.5 ps-3.5 pe-11 text-sm text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.22),0_2px_6px_-2px_rgb(0_0_0/0.08)] [--toast-accent:hsl(var(--primary))] min-[601px]:w-[var(--width)]"
+        // data-type variants so they outrank the defaults above
+        + " data-[type=success]:[--toast-accent:hsl(152_62%_40%)] data-[type=error]:[--toast-accent:hsl(var(--destructive))] data-[type=warning]:[--toast-accent:hsl(36_92%_48%)] data-[type=info]:[--toast-accent:hsl(214_88%_55%)]"
+        // Loading toasts have no close button: drop its reserved space
+        + " data-[type=loading]:pe-3.5",
+    icon: "flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] bg-[color-mix(in_srgb,var(--toast-accent)_14%,transparent)] text-[color:var(--toast-accent)] [&_svg]:size-[18px]",
+    content: "flex min-w-0 flex-1 flex-col gap-0.5 self-center",
+    title: "font-semibold leading-snug",
+    description: "text-[13px] leading-[1.45] text-muted-foreground",
+    actionButton: "h-[30px] shrink-0 cursor-pointer self-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground",
+    cancelButton: "h-[30px] shrink-0 cursor-pointer self-center rounded-lg bg-muted px-3 text-xs font-semibold text-foreground",
+    closeButton: "absolute end-2.5 top-2.5 flex size-6 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3.5",
 };
 
 // Silent CSRF token refresh
@@ -165,7 +182,20 @@ createInertiaApp({
                 <Suspense fallback={null}>
                     <App {...props} />
                 </Suspense>
-                <Toaster position="top-center" richColors expand={true} />
+                <Toaster
+                    position="top-center"
+                    expand={true}
+                    closeButton
+                    className="!font-[inherit]"
+                    toastOptions={{ unstyled: true, classNames: toastClassNames }}
+                    icons={{
+                        success: <CircleCheck />,
+                        error: <CircleX />,
+                        warning: <TriangleAlert />,
+                        info: <Info />,
+                        loading: <Loader2 className="animate-spin" />,
+                    }}
+                />
             </ThemeProvider>
         );
 
@@ -174,7 +204,8 @@ createInertiaApp({
     // instant feedback while the next page loads.
     progress: {
         delay: 0,
-        color: "#2563eb",
+        // Inertia drops this into its stylesheet, so the CSS variable follows the theme colour
+        color: "hsl(var(--primary))",
         includeCSS: true,
         showSpinner: true,
     },

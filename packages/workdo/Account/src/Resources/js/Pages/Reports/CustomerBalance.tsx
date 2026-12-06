@@ -45,14 +45,14 @@ export default function CustomerBalance({ financialYear }: any) {
                         <DatePicker value={asOfDate} onChange={setAsOfDate} placeholder={t('Select date')} />
                     </div>
                     <div className="flex items-end">
-                        <label className="flex items-center gap-2 cursor-pointer mb-2">
+                        <label className="flex items-center gap-2 cursor-pointer mb-2 dark:text-gray-300">
                             <Checkbox checked={showZeroBalances} onCheckedChange={setShowZeroBalances} />
                             <span className="text-sm">{t('Show Zero Balances')}</span>
                         </label>
                     </div>
                     <div className="flex items-end gap-2">
                         <Button onClick={fetchData} disabled={loading} size="sm">
-                            {loading ? t('Loading...') : t('Generate')}
+                            {loading ? t('Loading...') : t('Filter')}
                         </Button>
                         {data && auth.user?.permissions?.includes('print-customer-balance') && (
                             <Button variant="outline" size="sm" onClick={() => window.open(route('account.reports.customer-balance.print') + `?as_of_date=${asOfDate}&show_zero_balances=${showZeroBalances}&download=pdf`, '_blank')} className="gap-2">
@@ -77,12 +77,12 @@ export default function CustomerBalance({ financialYear }: any) {
                             <table className="w-full">
                                 <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Customer')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Email')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Invoiced')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Returns & Credit Notes')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Paid')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Balance')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold dark:text-gray-200">{t('Customer')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold dark:text-gray-200">{t('Email')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Invoiced')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Returns & Credit Notes')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total Paid')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Balance')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>

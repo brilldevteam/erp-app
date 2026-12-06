@@ -44,7 +44,9 @@ class CustomPageController extends Controller
     public function create()
     {
         if(Auth::user()->can('create-custom-pages')){
-            return Inertia::render('LandingPage/CustomPages/Create');
+            return Inertia::render('LandingPage/CustomPages/Create', [
+                'landingPageColors' => LandingPageSetting::first()?->config_sections['colors'] ?? null
+            ]);
         }
         else{
             return redirect()->route('custom-pages.index')->with('error', __('Permission denied'));
@@ -74,7 +76,8 @@ class CustomPageController extends Controller
         if(Auth::user()->can('edit-custom-pages')){
           
             return Inertia::render('LandingPage/CustomPages/Edit', [
-                'page' => $customPage
+                'page' => $customPage,
+                'landingPageColors' => LandingPageSetting::first()?->config_sections['colors'] ?? null
             ]);
         }
         else{
@@ -112,14 +115,17 @@ class CustomPageController extends Controller
         }
     }
 
-    public function show($slug)
+    public function show(Request $request, $slug)
     {
         $page = CustomPage::where('slug', $slug)->where('is_active', true)->firstOrFail();
         $landingPageSettings = LandingPageSetting::first();
+        $settingsData = $landingPageSettings ? $landingPageSettings->toArray() : [];
+        $settingsData['enable_registration'] = admin_setting('enableRegistration') === 'on';
+        $settingsData['is_authenticated'] = $request->user() !== null;
 
         return Inertia::render('LandingPage/CustomPages/Show', [
             'page' => $page,
-            'landingPageSettings' => $landingPageSettings
+            'landingPageSettings' => $settingsData
         ]);
     }
 }

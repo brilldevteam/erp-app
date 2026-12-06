@@ -27,6 +27,7 @@ class PosVoidTest extends TestCase
     private ProductServiceItem $latte;
     private ProductServiceItem $beans;
     private BankAccount $bank;
+    private int $counterId;
 
     protected function setUp(): void
     {
@@ -42,6 +43,8 @@ class PosVoidTest extends TestCase
         $this->warehouse = Warehouse::create(['name' => 'Void Test Cafe', 'address' => 'Test', 'city' => 'Doha', 'zip_code' => '0',
             'is_active' => true, 'creator_id' => 950, 'created_by' => 950]);
         $this->bank = BankAccount::where('created_by', 950)->whereNotNull('gl_account_id')->firstOrFail();
+        $this->counterId = \Workdo\Pos\Models\PosBillingCounter::create(['name' => 'Void Test Counter', 'code' => 'VT' . uniqid(), 'status' => true,
+            'bank_account_id' => $this->bank->id, 'creator_id' => 950, 'created_by' => 950])->id;
 
         $kg = ProductServiceUnit::firstOrCreate(['unit_name' => 'kg', 'created_by' => 950], ['creator_id' => 950])->id;
         $this->water = $this->item('Void Test Water', null, 2, 0.5);
@@ -69,7 +72,7 @@ class PosVoidTest extends TestCase
     private function sell(): Pos
     {
         $this->from('/pos/create')->post(route('pos.store'), [
-            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20', 'bank_account_id' => $this->bank->id,
+            'customer_id' => null, 'warehouse_id' => $this->warehouse->id, 'pos_date' => '2026-11-20', 'billing_counter_id' => $this->counterId,
             'items' => [
                 ['id' => $this->water->id, 'quantity' => 2, 'price' => 2],
                 ['id' => $this->latte->id, 'quantity' => 3, 'price' => 20],

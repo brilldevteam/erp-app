@@ -12,8 +12,6 @@ import { Switch } from '@/components/ui/switch';
 import { useFormFields } from '@/hooks/useFormFields';
 import { CreateHolidayProps, CreateHolidayFormData } from './types';
 import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
 import { router } from '@inertiajs/react';
 
 export default function Create({ onSuccess }: CreateHolidayProps) {
@@ -55,7 +53,7 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                 <div>
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
-                            <Label htmlFor="name" required>{t('Name')}</Label>
+                            <Label htmlFor="name">{t('Name')}</Label>
                             <Input
                                 id="name"
                                 type="text"
@@ -76,7 +74,6 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                         value={data.start_date}
                         onChange={(date) => setData('start_date', date)}
                         placeholder={t('Select Start Date')}
-                        required
                     />
                     <InputError message={errors.start_date} />
                 </div>
@@ -87,7 +84,6 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                         value={data.end_date}
                         onChange={(date) => setData('end_date', date)}
                         placeholder={t('Select End Date')}
-                        required
                     />
                     <InputError message={errors.end_date} />
                 </div>
@@ -107,7 +103,7 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.holiday_type_id} />
-                    {holidayTypes?.length === 0 && auth?.user?.permissions?.includes('create-holiday-types') && (
+                    {auth?.user?.permissions?.includes('create-holiday-types') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create holiday type here.')} <button type="button" onClick={() => router.get(route('hrm.holiday-types.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create holiday type')}</button>
                         </p>
@@ -116,7 +112,7 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                 
                 <div>
                     <div className="flex items-center justify-between mb-2">
-                        <Label htmlFor="description" required>{t('Description')}</Label>
+                        <Label htmlFor="description">{t('Description')}</Label>
                         <div className="flex gap-2">
                             {descriptionAI.map(field => <div key={field.id}>{field.component}</div>)}
                         </div>
@@ -132,7 +128,7 @@ export default function Create({ onSuccess }: CreateHolidayProps) {
                     <InputError message={errors.description} />
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_paid"
                         checked={data.is_paid || false}

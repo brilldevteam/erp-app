@@ -8,31 +8,32 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
-import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
 import { EditAwardProps, EditAwardFormData } from './types';
 import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 export default function EditAward({ award, onSuccess }: EditAwardProps) {
     const { employees, awardTypes } = usePage<any>().props;
 
     const { t } = useTranslation();
-    const { data, setData, put, processing, errors } = useForm<EditAwardFormData>({
+    const [previewFile, setPreviewFile] = useState<string | null>(null);
+    const { data, setData, post, processing, errors } = useForm<EditAwardFormData>({
         employee_id: award.employee_id?.toString() ?? '',
         award_type_id: award.award_type_id?.toString() ?? '',
         award_date: award.award_date ?? '',
         description: award.description ?? '',
-        certificate: award.certificate ?? '',
+        certificate_file: null,
     });
 
     // AI hooks for description field
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'edit', 'description', 'Description', 'hrm', 'award');
 
-
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('hrm.awards.update', award.id), {
+        data._method = 'PUT';
+        post(route('hrm.awards.update', award.id), {
+            forceFormData: true,
             onSuccess: () => {
                 onSuccess();
             }
@@ -51,7 +52,7 @@ export default function EditAward({ award, onSuccess }: EditAwardProps) {
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Employee')} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent searchable={true}>
                             {employees?.map((employee: any) => (
                                 <SelectItem key={employee.id} value={employee.id.toString()}>
                                     {employee.name}
@@ -68,7 +69,7 @@ export default function EditAward({ award, onSuccess }: EditAwardProps) {
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Award Type')} />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent searchable={true}>
                             {awardTypes?.map((type: any) => (
                                 <SelectItem key={type.id} value={type.id.toString()}>
                                     {type.name}
@@ -85,7 +86,6 @@ export default function EditAward({ award, onSuccess }: EditAwardProps) {
                         value={data.award_date}
                         onChange={(date) => setData('award_date', date)}
                         placeholder={t('Select Award Date')}
-                        required
                     />
                     <InputError message={errors.award_date} />
                 </div>
@@ -108,15 +108,34 @@ export default function EditAward({ award, onSuccess }: EditAwardProps) {
                 </div>
                 
                 <div>
-                    <MediaPicker
-                        id="certificate"
-                        label={t('Certificate')}
-                        value={data.certificate}
-                        onChange={(value) => setData('certificate', Array.isArray(value) ? value[0] || '' : value)}
-                        placeholder={t('Select Certificate')}
-                        showPreview={true}
+                    <Label htmlFor="certificate_file">{t('Certificate')}</Label>
+                    <Input
+                        id="certificate_file"
+                        type="file"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setData('certificate_file', file);
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => setPreviewFile(e.target?.result as string);
+                                reader.readAsDataURL(file);
+                            } else {
+                                setPreviewFile(null);
+                            }
+                        }}
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                     />
-                    <InputError message={errors.certificate} />
+                    {previewFile && data.certificate_file?.type?.startsWith('image/') && (
+                        <div className="mt-2">
+                            <img src={previewFile} alt="Preview" className="max-w-xs max-h-20 object-contain border rounded" />
+                        </div>
+                    )}
+                    {award.certificate && !data.certificate_file && (
+                        <div className="mt-2 text-sm text-gray-600">
+                            {t('Current certificate')}: {award.certificate}
+                        </div>
+                    )}
+                    <InputError message={errors.certificate_file} />
                 </div>
                 
                 <div className="flex justify-end gap-2">

@@ -109,24 +109,26 @@ export default function EditBankAccount({ bankaccount, onSuccess }: EditBankAcco
 
                 <div>
                     <Label>{t('Account Type')}</Label>
-                    <RadioGroup value={data.account_type?.toString() || '0'} onValueChange={(value) => setData('account_type', value)} className="flex gap-6 mt-2">
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="0" id="account_type_0" />
-                            <Label htmlFor="account_type_0" className="cursor-pointer">{t('checking')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="1" id="account_type_1" />
-                            <Label htmlFor="account_type_1" className="cursor-pointer">{t('savings')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="2" id="account_type_2" />
-                            <Label htmlFor="account_type_2" className="cursor-pointer">{t('credit')}</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="3" id="account_type_3" />
-                            <Label htmlFor="account_type_3" className="cursor-pointer">{t('loan')}</Label>
-                        </div>
-                    </RadioGroup>
+                    <div className="flex items-center gap-2">
+                        <RadioGroup value={data.account_type?.toString() || '0'} onValueChange={(value) => setData('account_type', value)} className="flex gap-6 mt-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="0" id="account_type_0" />
+                                <Label htmlFor="account_type_0" className="cursor-pointer">{t('checking')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="1" id="account_type_1" />
+                                <Label htmlFor="account_type_1" className="cursor-pointer">{t('savings')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="2" id="account_type_2" />
+                                <Label htmlFor="account_type_2" className="cursor-pointer">{t('credit')}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="3" id="account_type_3" />
+                                <Label htmlFor="account_type_3" className="cursor-pointer">{t('loan')}</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
                     <InputError message={errors.account_type} />
                 </div>
 
@@ -227,7 +229,7 @@ export default function EditBankAccount({ bankaccount, onSuccess }: EditBankAcco
                     <InputError message={errors.routing_number} />
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                     <Switch
                         id="is_active"
                         checked={data.is_active || false}

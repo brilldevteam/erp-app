@@ -4,7 +4,7 @@ namespace Workdo\Hrm\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DocumentCategory extends Model
 {
@@ -24,4 +24,8 @@ class DocumentCategory extends Model
         ];
     }
 
+    public function hrmDocuments(): HasMany
+    {
+        return $this->hasMany(HrmDocument::class, 'document_category_id');
+    }
 }

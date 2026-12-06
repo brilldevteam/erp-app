@@ -1,4 +1,4 @@
-import { PropsWithChildren, ReactNode, Fragment } from "react";
+import { PropsWithChildren, ReactNode, Fragment, useEffect, useState } from "react";
 import {AppSidebar} from "@/components/app-sidebar";
 import {SidebarInset, SidebarProvider, SidebarTrigger} from "@/components/ui/sidebar";
 import {Separator} from "@/components/ui/separator";
@@ -15,6 +15,10 @@ import { useWorkspaceMode } from "@/hooks/use-workspace";
 import { AppSwitcher } from "@/components/workspace/app-switcher";
 import { homeHref } from "@/utils/workspace/modules";
 import { CommandPalette } from "@/components/workspace/command-palette";
+import { HeaderRecentPages } from "@/components/header-recent-pages";
+import { HeaderCalculator } from "@/components/header-calculator";
+import { HeaderMessenger } from "@/components/header-messenger";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePage, Head, Link, router } from "@inertiajs/react";
 import { PageProps } from "@/types";
 import { BrandProvider, useBrand } from "@/contexts/brand-context";
@@ -22,11 +26,13 @@ import CookieConsent from "@/components/cookie-consent";
 import { useFavicon } from "@/hooks/use-favicon";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
-import { UserX, Bot, MessageCircle } from "lucide-react";
+import { UserX, Bot, Maximize, Minimize } from "lucide-react";
 import { useFormFields } from '@/hooks/useFormFields';
 import { getImagePath } from '@/utils/helpers';
 import { SessionRevocationProvider } from '@/contexts/session-revocation-context';
 import HelpdeskPopupNotifications from '@/components/helpdesk-popup-notifications';
+
+const headerIconClass = "h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground";
 
 function AuthenticatedLayoutContent({
     header,
@@ -54,6 +60,21 @@ function AuthenticatedLayoutContent({
     const homeOnly = workspaceOn && url.split('?')[0] === new URL(route('workspace.home'), window.location.origin).pathname;
 
     const generalAlerts = useFormFields('generalAlert', {}, () => {}, {});
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    useEffect(() => {
+        const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener('fullscreenchange', onChange);
+        return () => document.removeEventListener('fullscreenchange', onChange);
+    }, []);
+
+    const toggleFullscreen = () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.();
+        } else {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+    };
 
     // Check if current page is AI Agent chat page
     const isAIAgentPage = window.location.pathname.includes('/ai-agent/chat');
@@ -138,6 +159,21 @@ function AuthenticatedLayoutContent({
                         settings.layoutDirection === "rtl" ? "order-1 flex-row-reverse" : "order-2"
                         }`}
                     >
+                        <HeaderMessenger triggerClassName={headerIconClass} />
+                        <HeaderRecentPages
+                            currentTitle={breadcrumbs?.[breadcrumbs.length - 1]?.label}
+                            triggerClassName={headerIconClass}
+                        />
+                        <HeaderCalculator triggerClassName={headerIconClass} />
+                        <Tooltip delayDuration={0}>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" onClick={toggleFullscreen} className={`hidden md:inline-flex ${headerIconClass}`}>
+                                    {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+                                    <span className="sr-only">{isFullscreen ? t('Exit Fullscreen') : t('Fullscreen')}</span>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{isFullscreen ? t('Exit Fullscreen') : t('Fullscreen')}</TooltipContent>
+                        </Tooltip>
                         {/* Leave Impersonation Button */}
                         {auth.impersonating && (
                             <Button
@@ -148,11 +184,6 @@ function AuthenticatedLayoutContent({
                             >
                                 <UserX className="h-4 w-4 mr-2" />
                                 {t('Leave Login As User')}
-                            </Button>
-                        )}
-                        {workspaceOn && auth.user?.permissions?.includes('manage-messenger') && (
-                            <Button asChild variant="ghost" size="icon" className="h-8 w-8" title={t('Messenger')}>
-                                <Link href={route('messenger.index')} aria-label={t('Messenger')}><MessageCircle className="h-4 w-4" /></Link>
                             </Button>
                         )}
                         {workspaceOn && auth.user?.permissions?.includes('manage-ai-agent') && (

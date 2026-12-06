@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -11,8 +11,8 @@ import { DataTable } from '@/components/ui/data-table';
 import { Pagination } from '@/components/ui/pagination';
 import { SearchInput } from '@/components/ui/search-input';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { FilterButton } from '@/components/ui/filter-button';
-import { Eye, ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Download } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import NoRecordsFound from '@/components/no-records-found';
 
 interface Order {
@@ -56,6 +56,7 @@ interface Props {
 export default function OrdersIndex({ orders }: Props) {
     const { t } = useTranslation();
     const pageProps = usePage().props as any;
+    const auth = pageProps.auth;
     const urlParams = new URLSearchParams(window.location.search);
     
     const [filters, setFilters] = useState({
@@ -110,7 +111,7 @@ export default function OrdersIndex({ orders }: Props) {
         );
     };
 
-
+    const isSuperAdmin = auth?.user?.type === 'superadmin';
 
     const tableColumns = [
         {
@@ -126,7 +127,7 @@ export default function OrdersIndex({ orders }: Props) {
         },
         {
             
-key: 'coupon_code',
+        key: 'coupon_code',
             header: t('Coupon'),
             render: (_: any, order: Order) => {
                 const couponCode = order.total_coupon_used?.coupon_detail?.code;
@@ -159,10 +160,36 @@ key: 'coupon_code',
             sortable: true,
             render: (_: any, order: Order) => getStatusBadge(order.payment_status)
         },
+        ...(isSuperAdmin ? [{
+            key: 'company_name',
+            header: t('Company Name'),
+            render: (_: any, order: Order) => order.user?.name || '-'
+        }] : []),
         {
             key: 'payment_type',
             header: t('Payment Method'),
             render: (_: any, order: Order) => order.payment_type
+        },
+        {
+            key: 'actions',
+            header: t('Actions'),
+            render: (_: any, order: Order) => (
+                <TooltipProvider>
+                    <Tooltip delayDuration={0}>
+                        <TooltipTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => window.open(route('orders.receipt', order.id) + '?download=pdf', '_blank')}
+                                className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700"
+                            >
+                                <Download className="h-4 w-4" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent><p>{t('Download Receipt')}</p></TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )
         },
         {
             key: 'created_at',

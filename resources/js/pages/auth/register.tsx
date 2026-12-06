@@ -136,7 +136,7 @@ export default function Register() {
                     ))}
 
                     {adminAllSetting?.termsConditionsUrl && (
-                        <div className="flex items-start space-x-2">
+                        <div className="flex items-start gap-2">
                             <Checkbox
                                 id="terms"
                                 checked={agreedToTerms}

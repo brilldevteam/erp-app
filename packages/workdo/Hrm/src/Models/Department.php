@@ -26,6 +26,11 @@ class Department extends Model
         return $this->hasMany(Employee::class);
     }
 
+    public function designations()
+    {
+        return $this->hasMany(Designation::class);
+    }
+
     public function announcements()
     {
         return $this->belongsToMany(Announcement::class, 'announcement_departments')

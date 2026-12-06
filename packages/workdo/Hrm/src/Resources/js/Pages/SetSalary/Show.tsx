@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import InputError from '@/components/ui/input-error';
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DollarSign, UserIcon, Edit, Save, X, Plus, Trash2, Eye } from "lucide-react";
+import { DollarSign, UserIcon, Edit, Save, X, Plus, Trash2, Eye, ArrowLeft } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { getImagePath , formatCurrency, formatDate} from '@/utils/helpers';
@@ -233,6 +233,15 @@ export default function Show() {
                 { label: t('View Salary') }
             ]}
             pageTitle={t('Employee Salary Details')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    onClick={() => window.history.back()}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('View Salary')} />
 
@@ -361,8 +370,7 @@ export default function Show() {
                 <Card className="shadow-sm">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-green-600 dark:text-green-300" />
+                            <CardTitle className="flex items-center gap-2 text-lg">
                                 {t('Allowances')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-allowances') && (
@@ -470,8 +478,7 @@ export default function Show() {
                 <Card className="shadow-sm">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-red-600 dark:text-red-300" />
+                            <CardTitle className="flex items-center gap-2 text-lg">
                                 {t('Deductions')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-deductions') && (
@@ -579,8 +586,7 @@ export default function Show() {
                 <Card className="shadow-sm">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-blue-600 dark:text-blue-300" />
+                            <CardTitle className="flex items-center gap-2 text-lg">
                                 {t('Loans')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-loans') && (
@@ -709,8 +715,7 @@ export default function Show() {
                 <Card className="shadow-sm">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-orange-600 dark:text-orange-300" />
+                            <CardTitle className="flex items-center gap-2 text-lg">
                                 {t('Overtimes')}
                             </CardTitle>
                             {auth.user?.permissions?.includes('create-overtimes') && (

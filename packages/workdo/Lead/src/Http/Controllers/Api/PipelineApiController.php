@@ -121,7 +121,7 @@ class PipelineApiController extends Controller
                 $dealStage->save();
             }
         }
-        return $this->successResponse('', 'Pipeline created successfully');
+        return $this->successResponse('', 'The pipeline has been created successfully.');
     }
 
     private function updatePipeline(Request $request)
@@ -146,6 +146,6 @@ class PipelineApiController extends Controller
         $pipeline->name = $request->name;
         $pipeline->save();
 
-        return $this->successResponse('', 'Pipeline updated successfully');
+        return $this->successResponse('', 'The pipeline details are updated successfully.');
     }
 }

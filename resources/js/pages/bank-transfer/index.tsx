@@ -303,34 +303,38 @@ export default function BankTransferIndex({ requests }: Props) {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.order_number}
-                                onChange={(value) => setFilters({...filters, order_number: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by order number...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="bank-transfer.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.order_number}
+                                    onChange={(value) => setFilters({...filters, order_number: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search by order number...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status, filters.user_name].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <PerPageSelector
+                                    routeName="bank-transfer.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.status, filters.user_name].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -338,8 +342,8 @@ export default function BankTransferIndex({ requests }: Props) {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
@@ -396,7 +400,7 @@ export default function BankTransferIndex({ requests }: Props) {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5 overflow-x-auto">
                     <Pagination
                         data={requests}
                         routeName="bank-transfer.index"
@@ -410,9 +414,6 @@ export default function BankTransferIndex({ requests }: Props) {
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>{t('Bank Transfer Request Details')}</DialogTitle>
-                        <DialogDescription>
-                            {t('Order')}: {viewingRequest?.order_id}
-                        </DialogDescription>
                     </DialogHeader>
 
                     {viewingRequest && (
@@ -452,6 +453,10 @@ export default function BankTransferIndex({ requests }: Props) {
                                     <div className="mt-1 font-medium">{viewingRequest.request.coupon_code}</div>
                                 </div>
                             )}
+                            <div>
+                                <Label className="text-sm font-medium text-gray-500">{t('Order')}</Label>
+                                <div className="mt-1">{viewingRequest?.order_id}</div>
+                            </div>
 
                             {viewingRequest.attachment && (
                                 <div>

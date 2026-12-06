@@ -1,9 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
-import SubscriptionLayout from './subscription-layout';
+import SubscriptionLayout, { type InitialSubscriptionSelection } from './subscription-layout';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
 
 interface Plan {
     id: number;
@@ -41,13 +43,25 @@ interface Props {
     bankTransferEnabled: string;
     bankTransferInstructions: string;
     planExpireDate?: string;
+    initialSelection?: InitialSubscriptionSelection | null;
 }
 
-export default function Subscribe({ plan, activeModules, userActiveModules, bankTransferEnabled, bankTransferInstructions, planExpireDate }: Props) {
+export default function Subscribe({ plan, activeModules, userActiveModules, bankTransferEnabled, bankTransferInstructions, planExpireDate, initialSelection }: Props) {
     const { t } = useTranslation();
-    const [pricingPeriod, setPricingPeriod] = useState<'monthly' | 'yearly'>('monthly');
+    const [pricingPeriod, setPricingPeriod] = useState<'monthly' | 'yearly'>(initialSelection?.priceType ?? 'monthly');
 
     useFlashMessages();
+
+    const [assigningFreePlan, setAssigningFreePlan] = useState(!!initialSelection && plan.free_plan && !plan.custom_plan);
+    const freePlanStarted = useRef(false);
+    useEffect(() => {
+        if (!assigningFreePlan || freePlanStarted.current) return;
+        freePlanStarted.current = true;
+        router.post(route('plans.assign-free', plan.id), {
+            duration: pricingPeriod === 'yearly' ? 'Year' : 'Month',
+            from_landing: true,
+        }, { onFinish: () => setAssigningFreePlan(false) });
+    }, [assigningFreePlan, plan.id, pricingPeriod]);
 
     const handleSubscribe = (subscriptionData: any) => {
 
@@ -69,6 +83,16 @@ export default function Subscribe({ plan, activeModules, userActiveModules, bank
                 { label: t('Subscribe to') + ' ' + plan.name }
             ]}
             pageTitle={t('Subscribe to Plan')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('plans.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Subscribe to') + ' ' + plan.name} />
 
@@ -102,6 +126,9 @@ export default function Subscribe({ plan, activeModules, userActiveModules, bank
                 </div>
 
                 {/* Subscription Layout */}
+                {assigningFreePlan ? (
+                    <p role="status" className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">{t('Assigning your plan...')}</p>
+                ) : (
                 <SubscriptionLayout
                     plan={plan}
                     allModules={activeModules}
@@ -111,7 +138,9 @@ export default function Subscribe({ plan, activeModules, userActiveModules, bank
                     bankTransferEnabled={bankTransferEnabled === 'on'}
                     bankTransferInstructions={bankTransferInstructions}
                     planExpireDate={planExpireDate}
+                    initialSelection={initialSelection}
                 />
+                )}
             </div>
         </AuthenticatedLayout>
     );

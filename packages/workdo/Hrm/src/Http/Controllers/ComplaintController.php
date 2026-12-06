@@ -85,13 +85,30 @@ class ComplaintController extends Controller
             $validated = $request->validated();
 
             $complaint = new Complaint();
+            
+            if ($request->hasFile('document')) {
+                $filenameWithExt = $request->file('document')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document', $fileNameToStore, 'complaints');
+                if($upload['flag'] == 1)
+                {
+                    $complaint->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+
             $complaint->employee_id = $validated['employee_id'] === 'other' ? null : $validated['employee_id'];
             $complaint->against_employee_id = $validated['against_employee_id'] === 'other' ? null : $validated['against_employee_id'];
             $complaint->complaint_type_id = $validated['complaint_type_id'];
             $complaint->subject = $validated['subject'];
             $complaint->description = $validated['description'];
             $complaint->complaint_date = $validated['complaint_date'];
-            $complaint->document = basename($validated['document']);
             $complaint->status = 'Pending';
             $complaint->creator_id = Auth::id();
             $complaint->created_by = creatorId();
@@ -110,13 +127,33 @@ class ComplaintController extends Controller
         if (Auth::user()->can('edit-complaints')) {
             $validated = $request->validated();
 
+            if($request->hasFile('document')){
+                $filenameWithExt = $request->file('document')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document', $fileNameToStore, 'complaints');
+                if($upload['flag'] == 1)
+                {
+                    if($complaint->document){
+                        delete_file($complaint->document);
+                    }
+                    
+                    $complaint->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
+
             $complaint->employee_id = $validated['employee_id'] === 'other' ? null : $validated['employee_id'];
             $complaint->against_employee_id = $validated['against_employee_id'] === 'other' ? null : $validated['against_employee_id'];
             $complaint->complaint_type_id = $validated['complaint_type_id'];
             $complaint->subject = $validated['subject'];
             $complaint->description = $validated['description'];
             $complaint->complaint_date = $validated['complaint_date'];
-            $complaint->document = basename($validated['document']);
             $complaint->save();
 
             UpdateComplaint::dispatch($request, $complaint);
@@ -130,6 +167,10 @@ class ComplaintController extends Controller
     public function updateStatus(Complaint $complaint)
     {
         if (Auth::user()->can('manage-complaint-status')) {
+            if ($complaint->status === 'resolved') {
+                return redirect()->back()->with('error', __('Resolved complaints cannot be modified.'));
+            }
+
             $validated = request()->validate([
                 'status' => 'required|in:pending,in review,assigned,in progress,resolved'
             ]);
@@ -148,10 +189,33 @@ class ComplaintController extends Controller
         }
     }
 
+    public function recomplaint(Complaint $complaint)
+    {
+        if ((int) $complaint->created_by !== (int) creatorId()) {
+            abort(404);
+        }
+        if (Auth::user()->can('manage-complaint-status')) {
+            $complaint->status = 'pending';
+            $complaint->complaint_date = now()->toDateString();
+            $complaint->resolution_date = null;
+            $complaint->resolved_by = null;
+            $complaint->save();
+
+            return redirect()->back()->with('success', __('The complaint has been reopened successfully.'));
+        } else {
+            return redirect()->route('hrm.complaints.index')->with('error', __('Permission denied'));
+        }
+    }
+
     public function destroy(Complaint $complaint)
     {
         if (Auth::user()->can('delete-complaints')) {
             DestroyComplaint::dispatch($complaint);
+            
+            if($complaint->document){
+                delete_file($complaint->document);
+            }
+            
             $complaint->delete();
 
             return redirect()->back()->with('success', __('The complaint has been deleted.'));

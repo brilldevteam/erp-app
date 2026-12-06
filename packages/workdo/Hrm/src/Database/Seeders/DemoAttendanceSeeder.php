@@ -32,9 +32,8 @@ class DemoAttendanceSeeder extends Seeder
             return;
         }
 
-        $months = [7, 8, 9, 10]; // July, August, September, October
-        $year = 2025;
-
+        $months = [Carbon::now()->month]; // Current month
+        $year = Carbon::now()->year; // Current year
         // Process month-wise for better organization
         foreach ($months as $month) {
             $startDate = Carbon::create($year, $month, 1);
@@ -161,6 +160,16 @@ class DemoAttendanceSeeder extends Seeder
                 $breakEnd->addDay();
             }
 
+            // Align the break window to the shift's overnight span, anchored on the
+            // shift's own start time (not the clock-in), same as AttendanceCalculationService.
+            if ($shift->start_time) {
+                $shiftStart = \Carbon\Carbon::parse($shift->start_time);
+                if ($breakStart->lt($shiftStart)) {
+                    $breakStart->addDay();
+                    $breakEnd->addDay();
+                }
+            }
+
             //  Only deduct break if employee worked through the break period
             if ($clockInTime->lte($breakStart) && $clockOutTime->gte($breakEnd)) {
                 $breakMinutes = $this->breakDuration(shift: $shift);
@@ -203,8 +212,8 @@ class DemoAttendanceSeeder extends Seeder
         $start = \Carbon\Carbon::parse($shift->start_time);
         $end = \Carbon\Carbon::parse($shift->end_time);
 
-        // Handle night shifts
-        if ($shift->is_night_shift && $end->lt($start)) {
+        // Handle night shifts (auto-detected from start/end order)
+        if ($end->lt($start)) {
             $end->addDay();
         }
         $breakDuration = $this->breakDuration($shift);

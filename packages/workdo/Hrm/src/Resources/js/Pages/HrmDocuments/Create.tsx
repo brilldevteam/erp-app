@@ -9,14 +9,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MediaPicker from '@/components/MediaPicker';
 import { useFormFields } from '@/hooks/useFormFields';
-import { CreateDocumentProps, CreateDocumentFormData } from './types';
-import { usePage,router} from '@inertiajs/react';
+import { CreateDocumentProps } from './types';
+import { usePage, router } from '@inertiajs/react';
 
 export default function Create({ onSuccess }: CreateDocumentProps) {
-    const { documentcategories, users,auth } = usePage<any>().props;
+    const { documentcategories, auth } = usePage<any>().props;
 
     const { t } = useTranslation();
-    const { data, setData, post, processing, errors } = useForm<CreateDocumentFormData>({
+    const { data, setData, post, processing, errors } = useForm({
         title: '',
         description: '',
         document_category_id: '',
@@ -26,8 +26,6 @@ export default function Create({ onSuccess }: CreateDocumentProps) {
     // AI hooks for title and description fields
     const titleAI = useFormFields('aiField', data, setData, errors, 'create', 'title', 'Title', 'hrm', 'document');
     const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'hrm', 'document');
-
-
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -77,7 +75,7 @@ export default function Create({ onSuccess }: CreateDocumentProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.document_category_id} />
-                     {documentcategories?.length === 0 && auth?.user?.permissions?.includes('create-document-categories') && (
+                     {auth?.user?.permissions?.includes('create-document-categories') && (
                         <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                             {t('Create document category here.')} <button type="button" onClick={() => router.get(route('hrm.document-categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create document category')}</button>
                         </p>

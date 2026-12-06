@@ -10,6 +10,8 @@ class CustomPage extends Model
         'title',
         'slug',
         'content',
+        'custom_css',
+        'custom_script',
         'meta_title',
         'meta_description',
         'is_active',

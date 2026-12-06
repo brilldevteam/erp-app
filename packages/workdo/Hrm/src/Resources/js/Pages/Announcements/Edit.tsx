@@ -109,14 +109,13 @@ export default function EditAnnouncement({ announcement, onSuccess }: EditAnnoun
                     <InputError message={errors.priority} />
                 </div>
                 
-
-                
                 <div>
                     <Label required>{t('Start Date')}</Label>
                     <DatePicker
                         value={data.start_date}
                         onChange={(date) => setData('start_date', date)}
                         placeholder={t('Select Start Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.start_date} />
                 </div>
@@ -127,6 +126,7 @@ export default function EditAnnouncement({ announcement, onSuccess }: EditAnnoun
                         value={data.end_date}
                         onChange={(date) => setData('end_date', date)}
                         placeholder={t('Select End Date')}
+                        minDate={new Date()}
                     />
                     <InputError message={errors.end_date} />
                 </div>
@@ -143,7 +143,8 @@ export default function EditAnnouncement({ announcement, onSuccess }: EditAnnoun
                         value={data.description}
                         onChange={(e) => setData('description', e.target.value)}
                         placeholder={t('Enter Description')}
-                        rows={3} required
+                        rows={3} 
+                        required
                     />
                     <InputError message={errors.description} />
                 </div>

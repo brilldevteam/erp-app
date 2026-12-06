@@ -13,8 +13,8 @@ use Workdo\Lead\Events\UpdatePipeline;
 use Workdo\Lead\Events\DestroyPipeline;
 use App\Models\User;
 use Workdo\Lead\Models\LeadStage;
+use Workdo\Lead\Models\Label;
 use Workdo\Lead\Models\DealStage;
-
 
 class PipelineController extends Controller
 {
@@ -113,6 +113,9 @@ class PipelineController extends Controller
                 }
                 // Set default_pipeline to null for all users who have this pipeline as default
                 User::where('default_pipeline', $pipeline->id)->update(['default_pipeline' => null]);
+
+                // Delete associated labels
+                Label::where('pipeline_id', $pipeline->id)->delete();
 
                 DestroyPipeline::dispatch($pipeline);
                 $pipeline->delete();

@@ -74,7 +74,7 @@ class LeadStageApiController extends Controller
             $leadstage->created_by  = creatorId();
             $leadstage->save();
 
-            return $this->successResponse($leadstage, 'Lead Stage created successfully');
+            return $this->successResponse($leadstage, 'The lead stage has been created successfully.');
         } catch (\Exception $e) {
             return $this->errorResponse('Something went wrong');
         }
@@ -116,7 +116,7 @@ class LeadStageApiController extends Controller
             $leadstage->pipeline_id = $newPipelineId;
             $leadstage->save();
 
-            return $this->successResponse('', 'Lead stage updated successfully');
+            return $this->successResponse('', 'The lead stage details are updated successfully.');
         } catch (\Exception $e) {
             return $this->errorResponse('Something went wrong');
         }

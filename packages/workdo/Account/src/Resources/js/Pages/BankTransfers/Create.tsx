@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -89,6 +89,9 @@ export default function Create({ onSuccess }: CreateProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.from_account_id} />
+                    <p className="text-xs text-gray-500 mt-1">
+                        {t('Create bank account here.')} <button type="button" onClick={() => router.get(route('account.bank-accounts.index'))} className="text-blue-600 hover:underline">{t('Create bank account')}</button>
+                    </p>
                 </div>
 
                 <div>

@@ -73,8 +73,17 @@ class DealController extends Controller
                 $defaultPipelineId = $pipeline ? $pipeline->id : null;
             }
 
-            $deals = Deal::select('id', 'name', 'price', 'pipeline_id', 'stage_id', 'phone', 'status', 'sources', 'products', 'notes', 'labels', 'created_at')
-                ->with(['pipeline:id,name', 'stage:id,name', 'creator:id,name', 'users:id,name,avatar', 'clientDeals:id,deal_id,client_id', 'clientDeals.client:id,name,avatar'])
+            $dealsQuery = Deal::select('id', 'name', 'price', 'pipeline_id', 'stage_id', 'phone', 'status', 'sources', 'products', 'notes', 'labels', 'created_at')
+                ->with([
+                    'pipeline:id,name',
+                    'stage:id,name',
+                    'creator:id,name',
+                    'users:id,name,avatar',
+                    'userDeals:id,deal_id,user_id',
+                    'userDeals.user:id,name,avatar',
+                    'clientDeals:id,deal_id,client_id',
+                    'clientDeals.client:id,name,avatar'
+                ])
                 ->withCount(['tasks', 'complete_tasks'])
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-deals')) {
@@ -92,16 +101,22 @@ class DealController extends Controller
                 })
                 ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
                 ->when(request('pipeline_id') && request('pipeline_id') !== '', fn($q) => $q->where('pipeline_id', request('pipeline_id')), function($q) use ($defaultPipelineId) {
-                    // If no pipeline_id in request, use default pipeline
                     if ($defaultPipelineId) {
                         $q->where('pipeline_id', $defaultPipelineId);
                     }
                 })
                 ->when(request('stage_id'), fn($q) => $q->where('stage_id', request('stage_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+                ->when(request('label_id') && request('label_id') !== '', fn($q) => $q->whereRaw('JSON_CONTAINS(labels, ?)', [json_encode((string) request('label_id'))]))
+                ->when(in_array(request('sort'), ['name', 'price', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest());
+
+            $isKanban = request('view', 'kanban') === 'kanban';
+
+            $allDeals = $isKanban ? (clone $dealsQuery)->get() : collect();
+
+            $deals = $isKanban
+                ? collect()
+                : $dealsQuery->paginate(min(max((int) request('per_page', 10), 1), 100))->withQueryString();
 
             $pipelines = Pipeline::where('created_by', creatorId())->get(['id', 'name']);
             $stages = DealStage::where('created_by', creatorId())->get(['id', 'name', 'pipeline_id']);
@@ -112,6 +127,7 @@ class DealController extends Controller
 
             return Inertia::render('Lead/Deals/Index', [
                 'deals' => $deals,
+                'allDeals' => $allDeals,
                 'pipelines' => $pipelines,
                 'stages' => $stages,
                 'users' => $users,
@@ -208,7 +224,7 @@ class DealController extends Controller
                             ->with('error', $message['error']);
                     }
                 }
-                return redirect()->route('lead.deals.index')->with('success', __('The deal has been created successfully.'));
+                return redirect()->route('lead.deals.index', ['pipeline_id' => $pipeline->id, 'view' => 'kanban'])->with('success', __('The deal has been created successfully.'));
             }
         } else {
             return redirect()->route('lead.deals.index')->with('error', __('Permission denied'));
@@ -224,14 +240,16 @@ class DealController extends Controller
                     'creator',
                     'tasks',
                     'userDeals' => function ($query) {
-                        $query->with('user:id,name,avatar');
+                        $query->with('user:id,name,email,avatar')->orderBy('created_at', 'desc');
                     },
                     'emails',
-                    'discussions.creator:id,name,avatar',
-                    'calls',
+                    'discussions.creator:id,name,email,avatar',
+                    'calls' => function ($query) {
+                        $query->with('user:id,name,email,avatar')->latest();
+                    },
                     'files',
                     'activities.user:id,name',
-                    'clientDeals.client:id,name,avatar'
+                    'clientDeals.client:id,name,email,avatar'
                 ])->find($deal->id);
 
                 $assignedUserIds = $deal->userDeals->pluck('user_id')->toArray();
@@ -245,12 +263,49 @@ class DealController extends Controller
                     ->where('type', 'client')
                     ->whereNotIn('id', $assignedClientIds)
                     ->get(['id', 'name']);
+
+                $productItems = [];
+                if ($deal->products) {
+                    $productIds = is_array($deal->products) ? $deal->products : array_filter(array_map('trim', explode(',', $deal->products)));
+                    if (!empty($productIds) && module_is_active('ProductService')) {
+                        $productItems = ProductServiceItem::whereIn('id', $productIds)
+                            ->get(['id', 'name', 'sku', 'image'])
+                            ->toArray();
+                    }
+                }
+
+                $sourceItems = [];
+                if ($deal->sources) {
+                    $sourceIds = is_array($deal->sources) ? $deal->sources : array_filter(array_map('trim', explode(',', $deal->sources)));
+                    if (!empty($sourceIds)) {
+                        $sourceItems = Source::whereIn('id', $sourceIds)
+                            ->get(['id', 'name'])
+                            ->toArray();
+                    }
+                }
+
+
+                $clientItems = [];
+                if ($deal->clientDeals && $deal->clientDeals->count() > 0) {
+                    $clientItems = $deal->clientDeals->map(function($clientDeal) {
+                        return [
+                            'id' => $clientDeal->client->id,
+                            'name' => $clientDeal->client->name,
+                            'email' => $clientDeal->client->email,
+                            'avatar' => $clientDeal->client->avatar ?? null,
+                        ];
+                    })->toArray();
+                }
+
                 return Inertia::render('Lead/Deals/Show', [
                     'deal' => $deal,
                     'availableUsers' => $availableUsers,
                     'availableProducts' => $availableProducts,
                     'availableSources' => $availableSources,
+                    'clientItems' => $clientItems,
                     'availableClients' => $availableClients,
+                    'productItems' => $productItems,
+                    'sourceItems' => $sourceItems,
                 ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -266,9 +321,9 @@ class DealController extends Controller
             $deal->pipeline_id = $validated['pipeline_id'];
             $deal->stage_id    = $validated['stage_id'];
             $deal->phone       = $validated['phone'];
-            $deal->sources     = isset($validated['sources']) && !empty($validated['sources']) ? array_filter($validated['sources']) : null;
-            $deal->products    = isset($validated['products']) && !empty($validated['products']) ? array_filter($validated['products']) : null;
-            $deal->notes       = $validated['notes'] ?? '';
+            $deal->sources     = isset($validated['sources']) && !empty($validated['sources']) ? implode(',', array_filter($validated['sources'])) : null;
+            $deal->products    = isset($validated['products']) && !empty($validated['products']) ? implode(',', array_filter($validated['products'])) : null;
+            $deal->notes       = $validated['notes'] ?? $deal->notes;
             $deal->save();
 
             // Sync clients
@@ -282,7 +337,6 @@ class DealController extends Controller
                 }
             }
 
-            // Dispatch event for packages to handle their fields
             UpdateDeal::dispatch($request, $deal);
 
             return back()->with('success', __('The deal details are updated successfully.'));
@@ -308,6 +362,8 @@ class DealController extends Controller
                     UserDeal::where('deal_id', '=', $deal->id)->delete();
                     DealTask::where('deal_id', '=', $deal->id)->delete();
                     DealActivityLog::where('deal_id', '=', $deal->id)->delete();
+                    DealCall::where('deal_id', '=', $deal->id)->delete();
+                    DealEmail::where('deal_id', '=', $deal->id)->delete();
                     $lead = Lead::where(['is_converted' => $deal->id])->update(['is_converted' => 0]);
 
                     $deal->delete();
@@ -326,15 +382,33 @@ class DealController extends Controller
             $deal = Deal::find($id);
             if ($deal->created_by == creatorId()) {
                 if ($request->labels) {
-                    $deal->labels = is_array($request->labels) ? implode(',', $request->labels) : $request->labels;
+                    $ids = is_array($request->labels)
+                        ? array_values(array_filter($request->labels))
+                        : array_values(array_filter(array_map('trim', explode(',', $request->labels))));
+                    $deal->labels = array_map('strval', $ids);
                 } else {
-                    $deal->labels = $request->labels;
+                    $deal->labels = null;
                 }
                 $deal->save();
-                return redirect()->route('lead.deals.index')->with('success', __('The label details are updated successfully.'));
+                return back()->with('success', __('The label details are updated successfully.'));
             }
+            return back()->with('error', __('Permission Denied.'));
         } else {
-            return redirect()->back()->with('error', __('Permission denied'));
+            return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function getAvailableUsers(Deal $deal)
+    {
+        if (Auth::user()->can('manage-deal-users')) {
+            $assignedUserIds = $deal->userDeals->pluck('user_id')->toArray();
+            $users = User::where('created_by', creatorId())
+                ->whereNotIn('id', $assignedUserIds)
+                ->select('id', 'name', 'email', 'avatar')
+                ->get();
+            return response()->json($users);
+        } else {
+            return response()->json(['error' => __('Permission denied')], 403);
         }
     }
 
@@ -396,15 +470,16 @@ class DealController extends Controller
         if (Auth::user()->can('create-deal-products')) {
             $usr = Auth::user();
 
-            $existingIds = is_array($deal->products) ? $deal->products : [];
+            $existingIds = $deal->products ? (is_array($deal->products) ? $deal->products : explode(',', $deal->products)) : [];
             $newIds = array_merge($existingIds, $request->product_ids);
             $uniqueIds = array_unique(array_filter($newIds));
-            $deal->products = $uniqueIds;
+            $deal->products = implode(',', $uniqueIds);
             $deal->save();
             DealAddProduct::dispatch($request, $deal);
+            $productIds = explode(',', $deal->products);
             $objProduct = [];
-            if(Module_is_active('ProductService')){
-                $objProduct = ProductServiceItem::whereIN('id', $uniqueIds)->get()->pluck('name', 'id')->toArray();
+            if(module_is_active('ProductService')){
+                $objProduct = ProductServiceItem::whereIN('id', $productIds)->get()->pluck('name', 'id')->toArray();
             }
 
             DealActivityLog::create(
@@ -431,7 +506,7 @@ class DealController extends Controller
             $products = module_is_active('ProductService')
                 ? ProductServiceItem::where('created_by', creatorId())
                     ->when(!empty($assignedIds), fn($q) => $q->whereNotIn('id', $assignedIds))
-                    ->select('id', 'name')
+                    ->select('id', 'name', 'sku', 'image')
                     ->get()
                 : collect([]);
 
@@ -444,9 +519,9 @@ class DealController extends Controller
     public function removeProduct(Deal $deal, $productId)
     {
         if (Auth::user()->can('delete-deal-products')) {
-            $products = $deal->products ?: [];
+            $products = $deal->products ? (is_array($deal->products) ? $deal->products : explode(',', $deal->products)) : [];
             $products = array_filter($products, fn($id) => $id != $productId);
-            $deal->products = array_values($products);
+            $deal->products = !empty($products) ? implode(',', array_values($products)) : null;
             $deal->save();
             DestroyDealProduct::dispatch($deal);
             return back()->with('success', __('The product has been deleted.'));
@@ -455,15 +530,33 @@ class DealController extends Controller
         }
     }
 
+    public function getAvailableSources(Deal $deal)
+    {
+        if (Auth::user()->can('manage-deal-sources')) {
+            $assignedIds = is_array($deal->sources)
+                ? array_filter($deal->sources)
+                : array_filter(array_map('trim', explode(',', $deal->sources ?? '')));
+
+            $sources = Source::where('created_by', creatorId())
+                ->when(!empty($assignedIds), fn($q) => $q->whereNotIn('id', $assignedIds))
+                ->select('id', 'name')
+                ->get();
+
+            return response()->json($sources);
+        } else {
+            return response()->json(['error' => __('Permission denied')], 403);
+        }
+    }
+
     public function assignSources(Request $request, Deal $deal)
     {
         if (Auth::user()->can('create-deal-sources')) {
             $usr = Auth::user();
 
-            $existingIds = is_array($deal->sources) ? $deal->sources : [];
+            $existingIds = $deal->sources ? (is_array($deal->sources) ? $deal->sources : explode(',', $deal->sources)) : [];
             $newIds = array_merge($existingIds, $request->source_ids);
             $uniqueIds = array_unique(array_filter($newIds));
-            $deal->sources = $uniqueIds;
+            $deal->sources = implode(',', $uniqueIds);
             $deal->save();
             DealSourceUpdate::dispatch($request, $deal);
             DealActivityLog::create(
@@ -483,9 +576,9 @@ class DealController extends Controller
     public function removeSource(Deal $deal, $sourceId)
     {
         if (Auth::user()->can('delete-deal-sources')) {
-            $sources = $deal->sources ?: [];
+            $sources = $deal->sources ? (is_array($deal->sources) ? $deal->sources : explode(',', $deal->sources)) : [];
             $sources = array_filter($sources, fn($id) => $id != $sourceId);
-            $deal->sources = array_values($sources);
+            $deal->sources = !empty($sources) ? implode(',', array_values($sources)) : null;
             $deal->save();
             DestroyDealSource::dispatch($deal);
             return back()->with('success', __('The source has been deleted.'));
@@ -497,7 +590,6 @@ class DealController extends Controller
     public function storeEmail(StoreDealEmailRequest $request, Deal $deal)
     {
         if (Auth::user()->can('edit-deals')) {
-            $usr = Auth::user();
             $validated = $request->validated();
 
             $deal_email = DealEmail::create([
@@ -508,26 +600,21 @@ class DealController extends Controller
             ]);
             DealAddEmail::dispatch($request, $deal, $deal_email);
 
-            DealActivityLog::create(
-                [
-                    'user_id' => $usr->id,
-                    'deal_id' => $deal->id,
-                    'log_type' => 'Create Deal Email',
-                    'remark' => json_encode(['title' => 'Create new Deal Email']),
-                ]
-            );
+            DealActivityLog::create([
+                'user_id' => Auth::user()->id,
+                'deal_id' => $deal->id,
+                'log_type' => 'Create Deal Email',
+                'remark' => json_encode(['title' => 'Create new Deal Email']),
+            ]);
 
-            if (company_setting('Deal Emails')  == 'on') {
-                $lead_users[] = $validated['to'];
+            if (company_setting('Deal Emails') == 'on') {
                 $emailData = [
                     'deal_name' => $deal->name,
                     'deal_email_subject' => $validated['subject'],
                     'deal_email_description' => $validated['description'],
                 ];
 
-                // Send Email
-                $message = EmailTemplate::sendEmailTemplate('Deal Emails', $lead_users, $emailData);
-              
+                $message = EmailTemplate::sendEmailTemplate('Deal Emails', [$validated['to']], $emailData);
                 if($message['is_success'] == false && !empty($message['error'])) {
                     return back()
                         ->with('success', __('The email has been created successfully.'))
@@ -556,6 +643,21 @@ class DealController extends Controller
             return back()->with('success', __('The discussion has been created successfully.'));
         }else{
             return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    public function getAvailableClients(Deal $deal)
+    {
+        if (Auth::user()->can('manage-deal-clients')) {
+            $assignedClientIds = $deal->clientDeals->pluck('client_id')->toArray();
+            $clients = User::where('created_by', creatorId())
+                ->where('type', 'client')
+                ->whereNotIn('id', $assignedClientIds)
+                ->select('id', 'name', 'email', 'avatar')
+                ->get();
+            return response()->json($clients);
+        } else {
+            return response()->json(['error' => __('Permission denied')], 403);
         }
     }
 
@@ -604,8 +706,8 @@ class DealController extends Controller
     public function removeClient(Deal $deal, User $client)
     {
         if (Auth::user()->can('delete-deal-clients')) {
-            ClientDeal::where('deal_id', $deal->id)->where('client_id', $client->id)->delete();
             DestroyDealClient::dispatch($deal);
+            ClientDeal::where('deal_id', $deal->id)->where('client_id', $client->id)->delete();
             return back()->with('success', __('The client has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));

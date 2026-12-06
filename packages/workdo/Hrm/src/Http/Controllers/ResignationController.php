@@ -102,7 +102,23 @@ class ResignationController extends Controller
             $resignation->last_working_date = $validated['last_working_date'];
             $resignation->reason = $validated['reason'];
             $resignation->description = $validated['description'];
-            $resignation->document = basename($validated['document']);
+            
+            if ($request->hasFile('document_file')) {
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'resignations');
+                if($upload['flag'] == 1)
+                {
+                    $resignation->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $resignation->creator_id = Auth::id();
             $resignation->created_by = creatorId();
@@ -136,7 +152,27 @@ class ResignationController extends Controller
             $resignation->last_working_date = $validated['last_working_date'];
             $resignation->reason = $validated['reason'];
             $resignation->description = $validated['description'];
-            $resignation->document = basename($validated['document']);
+            
+            if($request->hasFile('document_file')){
+                $filenameWithExt = $request->file('document_file')->getClientOriginalName();
+                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
+                $extension       = $request->file('document_file')->getClientOriginalExtension();
+                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+
+                $upload = upload_file($request, 'document_file', $fileNameToStore, 'resignations');
+                if($upload['flag'] == 1)
+                {
+                    if($resignation->document){
+                        delete_file($resignation->document);
+                    }
+                    
+                    $resignation->document = $upload['url'];
+                }
+                else
+                {
+                    return redirect()->back()->with('error', $upload['msg']);
+                }
+            }
 
             $resignation->save();
 
@@ -152,6 +188,11 @@ class ResignationController extends Controller
     {
         if (Auth::user()->can('delete-resignations')) {
             DestroyResignation::dispatch($resignation);
+            
+            if($resignation->document){
+                delete_file($resignation->document);
+            }
+            
             $resignation->delete();
 
             return redirect()->back()->with('success', __('The resignation has been deleted.'));
@@ -198,8 +239,14 @@ class ResignationController extends Controller
             });
         }
 
+        $employeeIds = $employeeQuery->pluck('user_id');
+        $employeesWithResignation = Resignation::whereIn('employee_id', $employeeIds)
+            ->distinct()
+            ->pluck('employee_id');
+
         return User::emp([], ['hr'])->where('created_by', creatorId())
-            ->whereIn('id', $employeeQuery->pluck('user_id'))
+            ->whereIn('id', $employeeIds)
+            ->whereNotIn('id', $employeesWithResignation)
             ->select('id', 'name')->get();
     }
 }
