@@ -139,6 +139,9 @@ class BrowserSettingsPayloadService
                 'email_username',
                 'email_encryption',
                 'email_fromAddress',
+                // AI Business Advisor switch and retention (no secrets).
+                'ai_advisor_enabled',
+                'ai_advisor_retention_days',
             ]));
         }
 

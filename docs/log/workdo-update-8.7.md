@@ -196,3 +196,26 @@ AIAssistant test pass (2026-12-06, user asked "test everything"):
 - New `tests/Smoke/AIAssistantTest.php` (11 tests, AI providers faked, no paid calls): own company key only (never another company's), result count max 5 and length max 500, missing settings, o-series fields, Anthropic max 5 calls, Google one result per call, no key -> clear error and no call, provider error -> message not crash, settings save keeps the stored key, unknown keys rejected, staff without permission cannot change the key, model list has no glued names and no key in the response.
 - Real call with company 4's saved key reached OpenAI but OpenAI rejected the key (old key in the local copy). Local PHP also has no SSL certificate bundle (needed -d curl.cainfo for the test). Customer keys (148, 664) not used.
 - Full smoke 183/185 (same 2 old test-data failures).
+
+## Addon 2 done: AIBusinessAdvisor 1.1, new addon (2026-12-07)
+
+What it does: once a day sends a company's totals (sales, expenses, stock, staff counts) to the AI provider saved in its AI Agent settings, with the company's own key, and shows a health score, alerts and advice. Off until the superadmin turns on "AI Advisor" in Settings.
+
+Security fixes (for Codex):
+- The daily run took every company with a saved AI Agent key, even without the addon. Now only companies with the addon and a valid plan.
+- One analysis per company per day: lock, unique index (created_by, analysis_date), and at most 3 failed (possibly paid) attempts a day. The AI call is no longer inside a database transaction.
+- AI answer is checked before saving (allowed values, lengths, number of items).
+- Google key moved from the URL to a header. Provider error bodies, AI answers and business figures are no longer logged.
+- Raw company figures (`raw_metrics`) no longer sent to the browser; date filter validated.
+- Platform settings can be saved only by the superadmin. Employee name no longer sent to the AI.
+- Removed `DailyHealthScoreTestSeeder` (test data).
+
+Other fixes:
+- Income and expenses now follow the Profit & Loss report (accounts 4000-4999 / 5000-5999). WorkDo added invoices and their payments together (double) and missed the Zoho journals.
+- Draft invoices no longer count as overdue; "overdue" invoices and bills count in receivable/payable; foreign currency uses the exchange rate; services are not "out of stock"; project budget not multiplied by milestones; month figures also check the year.
+- Refresh says the real result (it always said "completed"); it shows when today has no analysis; OpenAI reasoning models work; missing currency no longer stops the run.
+- Superadmin settings page shows the saved switch (added to `BrowserSettingsPayloadService`, superadmin only).
+
+Live: enable it in Add-on Manager (runs its 4 migrations and adds only its 3 permissions; also clears the cache), then add it to the wanted plans/companies. The daily run needs the Laravel scheduler cron.
+
+Tests: `tests/Smoke/AIBusinessAdvisorTest.php` (12, AI faked).

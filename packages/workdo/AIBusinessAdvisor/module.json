@@ -1,0 +1,10 @@
+{
+    "name": "AIBusinessAdvisor",
+    "alias": "AI Business Advisor",
+    "description": "",
+    "priority": 101,
+    "version": 1.1,
+    "monthly_price": 0,
+    "yearly_price": 0,
+    "package_name": "aibusiness-advisor"
+}
