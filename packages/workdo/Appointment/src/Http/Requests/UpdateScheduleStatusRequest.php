@@ -3,8 +3,9 @@
 namespace Workdo\Appointment\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class ApproveScheduleRequest extends FormRequest
+class UpdateScheduleStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -14,7 +15,7 @@ class ApproveScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|exists:users,id',
+            'user_id' => ['nullable', Rule::exists('users', 'id')->where('created_by', creatorId())],
         ];
     }
 }

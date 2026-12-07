@@ -1,25 +1,25 @@
 import { useTranslation } from 'react-i18next';
-import { sanitizeHtml } from '@/utils/sanitize-html';
 import { FileText } from 'lucide-react';
 import PublicLayout from './components/PublicLayout';
+import { sanitizeHtml } from '@/utils/sanitize-html';
 
 interface TermsConditionsProps {
     termsSettings?: {
-        content: string;
-        enabled: boolean;
-        userSlug: string;
-    };
+        content: string | null;
+    } | null;
 }
 
 export default function TermsConditions({ termsSettings }: TermsConditionsProps) {
     const { t } = useTranslation();
+
+    const hasContent = !!termsSettings?.content?.replace(/<[^>]*>/g, '').trim();
 
     return (
         <PublicLayout
             title={t('Terms & Conditions')}
         >
             {/* Hero Section */}
-            <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-20">
+            <section className="bg-gradient-to-br from-blue-50 dark:from-blue-950/40 to-indigo-100 dark:to-indigo-950/40 py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
                         <FileText className="h-10 w-10 text-white" />
@@ -41,12 +41,10 @@ export default function TermsConditions({ termsSettings }: TermsConditionsProps)
                             <h2 className="text-2xl font-bold text-white">{t('Legal Terms')}</h2>
                         </div>
                         <div className="p-8">
-                            {termsSettings?.content ? (
+                            {hasContent ? (
                                 <div
                                     className="prose max-w-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h2]:mb-4 [&_p]:text-gray-700 [&_p]:mb-6 [&_ul]:text-gray-700 [&_li]:mb-2"
-                                    dangerouslySetInnerHTML={{
-                                        __html: sanitizeHtml(termsSettings.content)
-                                    }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(termsSettings!.content!) }}
                                 />
                             ) : (
                                 <div className="text-center py-12">

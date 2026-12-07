@@ -14,10 +14,10 @@ class StoreQuestionRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'question_name' => 'required|string|max:255',
-            'question_type' => 'required',
+            'question_name'   => 'required|string|max:255',
+            'question_type'   => 'required',
             'required_answer' => 'boolean',
-            'enabled' => 'boolean'
+            'enabled'         => 'boolean'
         ];
 
         if ($this->question_type !== '2') {

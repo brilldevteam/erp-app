@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         if (!Schema::hasTable('appointment_callbacks')) {
@@ -35,15 +34,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasTable('appointment_callbacks')) {
-            Schema::table('appointment_callbacks', function (Blueprint $table) {
-                $table->dropForeign('appointment_callbacks_schedule_id_foreign');
-                $table->dropForeign('appointment_callbacks_user_id_foreign');
-                $table->dropForeign('appointment_callbacks_appointment_id_foreign');
-                $table->dropForeign('appointment_callbacks_creator_id_foreign');
-                $table->dropForeign('appointment_callbacks_created_by_foreign');
-            });
-        }
         Schema::dropIfExists('appointment_callbacks');
     }
 };

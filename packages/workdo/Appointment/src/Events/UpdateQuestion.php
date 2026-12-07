@@ -13,5 +13,6 @@ class UpdateQuestion
     public function __construct(
         public Request $request,
         public Question $question
-    ) {}
+    ) {
+    }
 }

@@ -1,178 +1,255 @@
-import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { Button } from "@/components/ui/button";
-import { Label } from '@/components/ui/label';
-import InputError from '@/components/ui/input-error';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import { useFormFields } from '@/hooks/useFormFields';
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MultiSelectEnhanced } from '@/components/ui/multi-select-enhanced';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { EditAppointmentProps, EditAppointmentFormData } from './types';
-import { usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
+import InputError from '@/components/ui/input-error';
+import { ArrowLeft, Calendar, Phone, HelpCircle, ToggleLeft } from 'lucide-react';
+import QuestionPicker from '../../components/QuestionPicker';
+import { EditAppointmentFormData, WEEK_DAYS, parseWeekDays, parseQuestionIds, EditPageProps } from './types';
 
-export default function EditAppointment({ appointment, onSuccess }: EditAppointmentProps) {
-    const {  } = usePage<any>().props;
-
+export default function Edit() {
     const { t } = useTranslation();
-    const parseJsonField = (field: any) => {
-        if (Array.isArray(field)) return field;
-        try {
-            return JSON.parse(field || '[]');
-        } catch {
-            return [];
-        }
-    };
+    const { appointment, questions, auth } = usePage<EditPageProps>().props;
+    const from = new URLSearchParams(window.location.search).get('from');
+    const backRoute = from === 'active-forms' ? route('appointment.appointments.active-forms') : route('appointment.appointments.index');
+
+    useFlashMessages();
 
     const { data, setData, put, processing, errors } = useForm<EditAppointmentFormData>({
         appointment_name: appointment.appointment_name ?? '',
         appointment_type: appointment.appointment_type?.toString() ?? '0',
-        week_day: parseJsonField(appointment.week_day),
+        week_day: parseWeekDays(appointment.week_day),
         duration: appointment.duration?.toString() ?? '',
         phone_enabled: appointment.phone_enabled ?? false,
-        question_ids: parseJsonField(appointment.question_ids),
+        question_ids: parseQuestionIds(appointment.question_ids),
         enabled: appointment.enabled ?? true,
+        redirect_to: from === 'active-forms' ? 'active' : 'index',
     });
 
-    const [availableQuestions, setAvailableQuestions] = useState([]);
-
-    useEffect(() => {
-        axios.get(route('appointment.questions.api'))
-            .then(response => {
-                setAvailableQuestions(response.data || []);
-            })
-            .catch(() => setAvailableQuestions([]));
-    }, []);
+    const appointmentNameAI = useFormFields('aiField', data, setData, errors, 'edit', 'appointment_name', 'Appointment Name', 'appointment', 'appointment');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('appointment.appointments.update', appointment.id), {
-            onSuccess: () => {
-                onSuccess();
-            }
-        });
+        put(route('appointment.appointments.update', appointment.id));
     };
 
     return (
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{t('Edit Appointment')}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="appointment_name">{t('Appointment Name')}</Label>
-                    <Input
-                        id="appointment_name"
-                        value={data.appointment_name}
-                        onChange={(e) => setData('appointment_name', e.target.value)}
-                        placeholder={t('Enter Appointment Name')}
-                        required
-                    />
-                    <InputError message={errors.appointment_name} />
+        <AuthenticatedLayout
+            breadcrumbs={[
+                { label: t('Appointment'), url: route('appointment.index') },
+                { label: t('Appointments'), url: backRoute },
+                { label: t('Edit Appointment') },
+            ]}
+            pageTitle={t('Edit Appointment')}
+            pageActions={
+                <div className="hidden sm:flex gap-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.visit(backRoute)}
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span className="hidden sm:inline">{t('Back')}</span>
+                    </Button>
                 </div>
+            }
+        >
+            <Head title={t('Edit Appointment')} />
 
-                <div>
-                    <Label htmlFor="appointment_type">{t('Appointment Type')}</Label>
-                    <Select value={data.appointment_type?.toString() || '0'} onValueChange={(value) => setData('appointment_type', value)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="0">{t('paid')}</SelectItem>
-                            <SelectItem value="1">{t('free')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.appointment_type} />
-                </div>
+            <div className="flex sm:hidden flex-wrap gap-2 mb-4 w-full">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(backRoute)}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="hidden sm:inline">{t('Back')}</span>
+                </Button>
+            </div>
 
-                <div>
-                    <Label required>{t('Week Day')} </Label>
-                    <MultiSelectEnhanced
-                        options={[{ value: 'monday', label: t('monday') }, { value: 'tuesday', label: t('tuesday') }, { value: 'wednesday', label: t('wednesday') }, { value: 'thursday', label: t('thursday') }, { value: 'friday', label: t('friday') }, { value: 'saturday', label: t('saturday') }, { value: 'sunday', label: t('sunday') }]}
-                        value={data.week_day}
-                        onValueChange={(value) => setData('week_day', value)}
-                        placeholder={t('Select Week Day...')}
-                        searchable={false}
-                    />
-                    <InputError message={errors.week_day} />
-                </div>
+            <form onSubmit={submit}>
+                <div className="w-full max-w-4xl mx-auto space-y-6 px-4 sm:px-6 lg:px-0">
 
-                <div>
-                    <Label htmlFor="duration" required>{t('Duration (Minutes)')} </Label>
-                    <Input
-                        id="duration"
-                        type="number"
-                        step="1"
-                        min="0"
-                        value={data.duration}
-                        onChange={(e) => setData('duration', e.target.value)}
-                        placeholder={t('Enter duration')}
-                    />
-                    <InputError message={errors.duration} />
-                </div>
+                    <div className="space-y-6">
 
-                <div className="flex items-center space-x-2">
-                    <Checkbox
-                        id="phone_enabled"
-                        checked={data.phone_enabled || false}
-                        onCheckedChange={(checked) => setData('phone_enabled', !!checked)}
-                    />
-                    <Label htmlFor="phone_enabled" className="cursor-pointer">{t('Phone Enabled')}</Label>
-                    <InputError message={errors.phone_enabled} />
-                </div>
+                        {/* Basic Info */}
+                        <Card className="shadow-sm">
+                            <CardHeader className="pb-3 border-b bg-muted/40">
+                                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                                    {t('Basic Information')}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="pt-5 space-y-4">
 
-                <div>
-                    <Label>{t('Questions & Custom Field')}</Label>
-                    <div className="flex flex-col gap-3 mt-2">
-                        {availableQuestions.map((question: any) => (
-                            <div key={question.id} className="flex items-center space-x-2">
-                                <Checkbox
-                                    id={`question_${question.id}`}
-                                    checked={data.question_ids.includes(question.id.toString()) || data.question_ids.includes(question.id)}
-                                    onCheckedChange={(checked) => {
-                                        const questionIdStr = question.id.toString();
-                                        if (checked) {
-                                            if (!data.question_ids.includes(questionIdStr) && !data.question_ids.includes(question.id)) {
-                                                setData('question_ids', [...data.question_ids, questionIdStr]);
-                                            }
-                                        } else {
-                                            setData('question_ids', data.question_ids.filter(id => id !== questionIdStr && id !== question.id));
-                                        }
-                                    }}
+                                {/* Name */}
+                                <div>
+                                    <Label htmlFor="edit_appointment_name">{t('Appointment Name')}</Label>
+                                    <div className="flex gap-2 items-center">
+                                        <Input
+                                            id="edit_appointment_name"
+                                            value={data.appointment_name}
+                                            onChange={e => setData('appointment_name', e.target.value)}
+                                            placeholder={t('Enter appointment name')}
+                                            className="flex-1"
+                                            required
+                                        />
+                                        {appointmentNameAI.map(field => <div key={field.id}>{field.component}</div>)}
+                                    </div>
+                                    <InputError message={errors.appointment_name} />
+                                </div>
 
-                                />
-                                <Label htmlFor={`question_${question.id}`} className="cursor-pointer">
-                                    {question.question_name}
-                                    {question.required_answer && <span className="text-red-500 ml-1">*</span>}
-                                </Label>
-                            </div>
-                        ))}
+                                {/* Type + Duration */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <Label htmlFor="edit_appointment_type">{t('Appointment Type')}</Label>
+                                        <Select
+                                            value={data.appointment_type}
+                                            onValueChange={value => setData('appointment_type', value)}
+                                        >
+                                            <SelectTrigger id="edit_appointment_type" required>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="0">{t('Paid')}</SelectItem>
+                                                <SelectItem value="1">{t('Free')}</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError message={errors.appointment_type} />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="edit_duration">{t('Duration (Minutes)')}</Label>
+                                        <Input
+                                            id="edit_duration"
+                                            type="number"
+                                            step="1"
+                                            min="1"
+                                            value={data.duration}
+                                            onChange={e => setData('duration', e.target.value)}
+                                            placeholder={t('e.g. 30')}
+                                            required
+                                        />
+                                        <InputError message={errors.duration} />
+                                    </div>
+                                </div>
+
+                                {/* Available Days */}
+                                <div>
+                                    <Label htmlFor="week_day" required>{t('Available Days')}</Label>
+                                    <MultiSelectEnhanced
+                                        id="week_day"
+                                        options={WEEK_DAYS.map(day => ({
+                                            value: day,
+                                            label: t(day.charAt(0).toUpperCase() + day.slice(1))
+                                        }))}
+                                        value={data.week_day}
+                                        onValueChange={value => setData('week_day', value)}
+                                        placeholder={t('Select available days...')}
+                                        searchable={false}
+                                        required
+                                    />
+                                    <InputError message={errors.week_day} />
+                                </div>
+
+                                {/* Toggles */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                                    <div className="flex items-center justify-between rounded-lg border px-4 py-3 bg-muted/20">
+                                        <div>
+                                            <p className="text-sm font-medium flex items-center gap-1.5">
+                                                <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                                                {t('Phone Enabled')}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mt-0.5 ps-5">
+                                                {t('Collect phone number')}
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            id="edit_phone_enabled"
+                                            checked={data.phone_enabled}
+                                            onCheckedChange={checked => setData('phone_enabled', checked)}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between rounded-lg border px-4 py-3 bg-muted/20">
+                                        <div>
+                                            <p className="text-sm font-medium flex items-center gap-1.5">
+                                                <ToggleLeft className="h-3.5 w-3.5 text-muted-foreground" />
+                                                {t('Active')}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mt-0.5 ps-5">
+                                                {t('Make appointment bookable')}
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            id="edit_enabled"
+                                            checked={data.enabled}
+                                            onCheckedChange={checked => setData('enabled', checked)}
+                                        />
+                                    </div>
+                                </div>
+
+                            </CardContent>
+                        </Card>
+
+                        {/* Questions */}
+                        <Card className="shadow-sm">
+                            <CardHeader className="pb-3 border-b bg-muted/40">
+                                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                                    <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                                    {t('Questions & Custom Fields')}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="pt-5">
+                                {questions.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-8 text-center gap-3">
+                                        <HelpCircle className="h-10 w-10 text-muted-foreground/30" />
+                                        <div>
+                                            <p className="text-sm font-medium">{t('No questions available')}</p>
+                                            <p className="text-xs text-muted-foreground mt-1">{t('Create questions first to attach them to appointments.')}</p>
+                                        </div>
+                                        {auth.user?.permissions?.includes('manage-questions') && (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.visit(route('appointment.questions.index'))}
+                                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                                            >
+                                                {t('Manage Questions')}
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        <QuestionPicker
+                                            questions={questions}
+                                            value={data.question_ids}
+                                            onChange={value => setData('question_ids', value)}
+                                        />
+                                        <InputError message={errors.question_ids} />
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Actions */}
+                        <div className="flex justify-end gap-2">
+                            <Button type="button" variant="outline" onClick={() => router.visit(backRoute)}>
+                                {t('Cancel')}
+                            </Button>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? t('Updating...') : t('Update')}
+                            </Button>
+                        </div>
+
                     </div>
-                    <InputError message={errors.question_ids} />
-                </div>
-
-                <div className="flex items-center space-x-2">
-                    <Switch
-                        id="enabled"
-                        checked={data.enabled || false}
-                        onCheckedChange={(checked) => setData('enabled', !!checked)}
-                    />
-                    <Label htmlFor="enabled" className="cursor-pointer">{t('Enabled')}</Label>
-                    <InputError message={errors.enabled} />
-                </div>
-
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={onSuccess}>
-                        {t('Cancel')}
-                    </Button>
-                    <Button type="submit" disabled={processing}>
-                        {processing ? t('Updating...') : t('Update')}
-                    </Button>
                 </div>
             </form>
-        </DialogContent>
+        </AuthenticatedLayout>
     );
 }

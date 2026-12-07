@@ -5,7 +5,6 @@ namespace Workdo\Appointment\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-
 class Question extends Model
 {
     use HasFactory;
@@ -23,9 +22,9 @@ class Question extends Model
     protected function casts(): array
     {
         return [
-            'question_type' => 'string',
+            'question_type'   => 'string',
             'required_answer' => 'boolean',
-            'enabled' => 'boolean'
+            'enabled'         => 'boolean'
         ];
     }
 }

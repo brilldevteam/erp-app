@@ -1,9 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { Palette, HelpCircle, Shield, FileText, Clock } from "lucide-react";
+import { Palette, HelpCircle, Shield, FileText, Clock } from 'lucide-react';
 
 interface SidebarItem {
     key: string;
@@ -29,36 +29,36 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
             label: t('Appointment Hours'),
             icon: Clock,
             route: 'appointment.settings.hours',
-            permission: 'manage-appointment-settings'
+            permission: 'manage-appointment-hours-settings',
         },
         {
             key: 'brand-settings',
             label: t('Brand Settings'),
             icon: Palette,
             route: 'appointment.settings.index',
-            permission: 'manage-appointment-settings'
+            permission: 'manage-appointment-brand-settings',
         },
         {
             key: 'faq-settings',
             label: t('FAQ Settings'),
             icon: HelpCircle,
             route: 'appointment.settings.faq',
-            permission: 'manage-appointment-settings'
+            permission: 'manage-appointment-faq-settings',
         },
         {
             key: 'privacy-policy',
             label: t('Privacy Policy'),
             icon: Shield,
             route: 'appointment.settings.privacy',
-            permission: 'manage-appointment-settings'
+            permission: 'manage-appointment-privacy-policy-settings',
         },
         {
             key: 'terms-conditions',
             label: t('Terms & Conditions'),
             icon: FileText,
             route: 'appointment.settings.terms',
-            permission: 'manage-appointment-settings'
-        }
+            permission: 'manage-appointment-terms-conditions-settings',
+        },
     ];
 
     const filteredItems = sidebarItems.filter(item =>
@@ -85,7 +85,7 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
                                     onSectionChange?.(item.key);
                                 }}
                             >
-                                <Icon className="h-4 w-4 mr-2" />
+                                <Icon className="h-4 w-4 me-2" />
                                 {item.label}
                             </Button>
                         );

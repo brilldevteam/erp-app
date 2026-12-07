@@ -2,190 +2,239 @@
 
 namespace Workdo\Appointment\Http\Controllers;
 
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+
 use Workdo\Appointment\Models\Appointment;
+use Workdo\Appointment\Models\AppointmentCallback;
+use Workdo\Appointment\Models\Question;
 use Workdo\Appointment\Models\Schedule;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        if(Auth::user()->can('manage-appointment-dashboard')){
+        if (Auth::user()->can('manage-appointment-dashboard')) {
             $user = Auth::user();
 
             switch ($user->type) {
                 case 'company':
-                    return $this->companyDashboard($request);
+                    return $this->companyDashboard();
                 default:
-                    return $this->userDashboard($request);
+                    return $this->userDashboard();
             }
         } else {
             return back()->with('error', __('Permission denied'));
         }
     }
 
-    private function companyDashboard(Request $request)
+    private function companyDashboard()
     {
-            // Appointment stats
-            $totalAppointments = Appointment::where('created_by', creatorId())->count();
+        $createdBy = creatorId();
 
-            // Schedule stats
-            $totalSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })->count();
+        // Appointment stats
+        $totalAppointments       = Appointment::where('created_by', $createdBy)->count();
+        $activeAppointmentsCount = Appointment::where('created_by', $createdBy)->where('enabled', true)->count();
 
-            $approvedSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })->where('status', 'approved')->count();
+        // Schedule stats
+        $scheduleBase      = fn() => Schedule::whereHas('appointment', fn($q) => $q->where('created_by', $createdBy));
+        $totalSchedules    = $scheduleBase()->count();
+        $approvedSchedules = $scheduleBase()->where('status', 'approved')->count();
+        $rejectedSchedules = $scheduleBase()->where('status', 'reject')->count();
+        $pendingSchedules  = $scheduleBase()->where('status', 'pending')->count();
+        $completeSchedules = $scheduleBase()->where('status', 'complete')->count();
+        $cancelSchedules   = $scheduleBase()->where('status', 'cancel')->count();
+        $todaySchedules    = $scheduleBase()->whereDate('date', today())->count();
+        $thisWeekSchedules = $scheduleBase()->whereBetween('date', [now()->startOfWeek(), now()->endOfWeek()])->count();
 
-            $rejectedSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })->where('status', 'reject')->count();
+        // Callback stats
+        $callbackBase      = fn() => AppointmentCallback::whereHas('appointment', fn($q) => $q->where('created_by', $createdBy));
+        $totalCallbacks    = $callbackBase()->count();
+        $pendingCallbacks  = $callbackBase()->where('status', 'pending')->count();
+        $approvedCallbacks = $callbackBase()->where('status', 'approved')->count();
+        $completeCallbacks = $callbackBase()->where('status', 'complete')->count();
+        $rejectedCallbacks = $callbackBase()->where('status', 'reject')->count();
+        $cancelCallbacks   = $callbackBase()->where('status', 'cancel')->count();
+        $todayCallbacks    = $callbackBase()->whereDate('date', today())->count();
+        $thisWeekCallbacks = $callbackBase()->whereBetween('date', [now()->startOfWeek(), now()->endOfWeek()])->count();
 
-            $pendingSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })->where('status', 'pending')->count();
+        // Question stats
+        $totalQuestions  = Question::where('created_by', $createdBy)->count();
+        $activeQuestions = Question::where('created_by', $createdBy)->where('enabled', true)->count();
 
-            $completeSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })->where('status', 'complete')->count();
-
-            // Recent appointments
-            $recentAppointments = Appointment::where('created_by', creatorId())
-                ->get()
-                ->map(function ($appointment) {
-                    return [
-                        'id' => $appointment->id,
-                        'encrypted_id' => $appointment->getEncryptedId(),
-                        'appointment_name' => $appointment->appointment_name,
-                        'appointment_type' => $appointment->appointment_type,
-                        'week_day' => $appointment->week_day,
-                        'created_at' => $appointment->created_at,
-                    ];
-                });
-
-            // Recent schedules
-            $recentSchedules = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })
-            ->with(['appointment'])
+        // Active appointments for slider
+        $activeAppointments = Appointment::where('created_by', $createdBy)
+            ->where('enabled', true)
+            ->withCount('schedules')
             ->latest()
-            ->take(6)
-            ->get();
-
-            // Calendar events
-            $calendarEvents = Schedule::whereHas('appointment', function($q) {
-                $q->where('created_by', creatorId());
-            })
-            ->with(['appointment'])
             ->get()
-            ->map(function ($schedule) {
-                return [
-                    'id' => $schedule->id,
-                    'title' => $schedule->appointment->appointment_name ?? 'Appointment',
-                    'startDate' => $schedule->date,
-                    'endDate' => $schedule->date,
-                    'time' => date('H:i', strtotime($schedule->start_time)),
-                    'status' => $schedule->status,
-                    'name' => $schedule->name,
-                    'description' => $schedule->name . ' - ' . $schedule->status,
-                    'type' => 'Appointment'
-                ];
-            });
-
-            return Inertia::render('Appointment/Index', [
-                'stats' => [
-                    'total_appointments' => $totalAppointments,
-                    'total_approved' => $approvedSchedules,
-                    'total_rejected' => $rejectedSchedules,
-                    'total_pending' => $pendingSchedules,
-                ],
-                'recent_appointments' => $recentAppointments,
-                'recent_schedules' => $recentSchedules,
-                'calendar_events' => $calendarEvents,
-                'chart_data' => [
-                    'total' => $totalSchedules,
-                    'approved' => $approvedSchedules,
-                    'rejected' => $rejectedSchedules,
-                    'pending' => $pendingSchedules,
-                    'complete' => $completeSchedules,
-                ]
+            ->map(fn($a) => [
+                'id'               => $a->id,
+                'appointment_name' => $a->appointment_name,
+                'appointment_type' => $a->appointment_type,
+                'schedules_count'  => $a->schedules_count,
+                'encrypted_id'     => $a->getEncryptedId(),
+                'week_day'         => $a->week_day,
+                'duration'         => $a->duration,
             ]);
-        }
 
-    private function userDashboard(Request $request)
+        // Recent schedules
+        $recentSchedules = $scheduleBase()
+            ->with('appointment')
+            ->latest()
+            ->take(8)
+            ->get()
+            ->map(fn($s) => [
+                'id'          => $s->id,
+                'unique_id'   => $s->unique_id,
+                'name'        => $s->name,
+                'date'        => $s->date,
+                'start_time'  => $s->start_time,
+                'end_time'    => $s->end_time,
+                'status'      => $s->status,
+                'appointment' => ['appointment_name' => $s->appointment->appointment_name ?? '-'],
+            ]);
+
+        // Recent callbacks
+        $recentCallbacks = $callbackBase()
+            ->with('appointment', 'schedule')
+            ->latest()
+            ->take(8)
+            ->get()
+            ->map(fn($c) => [
+                'id'          => $c->id,
+                'unique_id'   => $c->unique_code,
+                'date'        => $c->date,
+                'start_time'  => $c->start_time,
+                'end_time'    => $c->end_time,
+                'status'      => $c->status,
+                'appointment' => ['appointment_name' => $c->appointment->appointment_name ?? '-'],
+                'schedule'    => ['name' => $c->schedule->name ?? '-'],
+            ]);
+
+        return Inertia::render('Appointment/Dashboard/Index', [
+            'stats'               => [
+                'total_appointments'  => $totalAppointments,
+                'active_appointments' => $activeAppointmentsCount,
+
+                'total_schedules'     => $totalSchedules,
+                'today_schedules'     => $todaySchedules,
+                'this_week_schedules' => $thisWeekSchedules,
+
+                'total_callbacks'     => $totalCallbacks,
+                'today_callbacks'     => $todayCallbacks,
+                'this_week_callbacks' => $thisWeekCallbacks,
+
+                'total_questions'     => $totalQuestions,
+                'active_questions'    => $activeQuestions,
+            ],
+            'active_appointments' => $activeAppointments,
+            'recent_schedules'    => $recentSchedules,
+            'recent_callbacks'    => $recentCallbacks,
+            'chart_data'          => [
+                'schedules' => [
+                    'complete' => $completeSchedules,
+                    'approved' => $approvedSchedules,
+                    'pending'  => $pendingSchedules,
+                    'rejected' => $rejectedSchedules,
+                    'cancel'   => $cancelSchedules,
+                ],
+                'callbacks' => [
+                    'complete' => $completeCallbacks,
+                    'approved' => $approvedCallbacks,
+                    'pending'  => $pendingCallbacks,
+                    'rejected' => $rejectedCallbacks,
+                    'cancel'   => $cancelCallbacks,
+                ],
+            ],
+        ]);
+    }
+
+    private function userDashboard()
     {
-        $user = Auth::user();
+        $user   = Auth::user();
         $userId = $user->id;
 
-        // Get assigned schedules (where user is assigned) and created schedules
         $assignedSchedules = Schedule::where('created_by', creatorId())
-            ->where(function($q) use ($userId) {
+            ->where(function ($q) use ($userId) {
                 $q->where('user_id', $userId)
-                  ->orWhere('creator_id', $userId);
+                    ->orWhere('creator_id', $userId);
             })
             ->pluck('id');
 
-        // Overview Statistics for staff
         $assignedSchedulesCount = $assignedSchedules->count();
-        $pendingSchedules = Schedule::whereIn('id', $assignedSchedules)->where('status', 'pending')->count();
-        $approvedSchedules = Schedule::whereIn('id', $assignedSchedules)->where('status', 'approved')->count();
-        $completedSchedules = Schedule::whereIn('id', $assignedSchedules)->where('status', 'complete')->count();
+        $approvedSchedules      = Schedule::whereIn('id', $assignedSchedules)->where('status', 'approved')->count();
+        $completedSchedules     = Schedule::whereIn('id', $assignedSchedules)->where('status', 'complete')->count();
+        $todaySchedules         = Schedule::whereIn('id', $assignedSchedules)->whereDate('date', today())->count();
+        $thisWeekSchedules      = Schedule::whereIn('id', $assignedSchedules)->whereBetween('date', [now()->startOfWeek(), now()->endOfWeek()])->count();
 
-        // Recent assigned schedules
+        // Callbacks assigned to this user
+        $assignedCallbacks = AppointmentCallback::where('created_by', creatorId())
+            ->where(function ($q) use ($userId) {
+                $q->where('user_id', $userId)
+                    ->orWhere('creator_id', $userId);
+            })
+            ->pluck('id');
+
+        $assignedCallbacksCount = $assignedCallbacks->count();
+        $approvedCallbacks      = AppointmentCallback::whereIn('id', $assignedCallbacks)->where('status', 'approved')->count();
+        $completedCallbacks     = AppointmentCallback::whereIn('id', $assignedCallbacks)->where('status', 'complete')->count();
+        $todayCallbacks         = AppointmentCallback::whereIn('id', $assignedCallbacks)->whereDate('date', today())->count();
+        $thisWeekCallbacks      = AppointmentCallback::whereIn('id', $assignedCallbacks)->whereBetween('date', [now()->startOfWeek(), now()->endOfWeek()])->count();
+
+        // Recent schedules — exclude pending & reject
         $recentSchedules = Schedule::whereIn('id', $assignedSchedules)
-            ->with(['appointment'])
+            ->whereNotIn('status', ['pending', 'reject'])
+            ->with('appointment')
             ->latest()
-            ->take(6)
-            ->get();
-
-        // Calendar events from assigned schedules
-        $calendarEvents = Schedule::whereIn('id', $assignedSchedules)
-            ->with(['appointment'])
+            ->take(8)
             ->get()
-            ->map(function ($schedule) {
-                return [
-                    'id' => $schedule->id,
-                    'title' => $schedule->appointment->appointment_name ?? 'Appointment',
-                    'startDate' => $schedule->date,
-                    'endDate' => $schedule->date,
-                    'time' => date('H:i', strtotime($schedule->start_time)),
-                    'status' => $schedule->status,
-                    'name' => $schedule->name,
-                    'description' => $schedule->name . ' - ' . $schedule->status,
-                    'type' => 'Appointment'
-                ];
-            });
+            ->map(fn($s) => [
+                'id'          => $s->id,
+                'unique_id'   => $s->unique_id,
+                'name'        => $s->name,
+                'date'        => $s->date,
+                'start_time'  => $s->start_time,
+                'end_time'    => $s->end_time,
+                'status'      => $s->status,
+                'appointment' => ['appointment_name' => $s->appointment->appointment_name ?? '-'],
+            ]);
+
+        // Recent callbacks — exclude pending & reject
+        $recentCallbacks = AppointmentCallback::whereIn('id', $assignedCallbacks)
+            ->whereNotIn('status', ['pending', 'reject'])
+            ->with('appointment', 'schedule')
+            ->latest()
+            ->take(8)
+            ->get()
+            ->map(fn($c) => [
+                'id'          => $c->id,
+                'unique_id'   => $c->unique_code,
+                'date'        => $c->date,
+                'start_time'  => $c->start_time,
+                'end_time'    => $c->end_time,
+                'status'      => $c->status,
+                'appointment' => ['appointment_name' => $c->appointment->appointment_name ?? '-'],
+                'schedule'    => ['name' => $c->schedule->name ?? '-'],
+            ])->values();
 
         return Inertia::render('Appointment/Dashboard/UserDashboard', [
-            'stats' => [
-                'assigned_schedules' => $assignedSchedulesCount,
-                'pending_schedules' => $pendingSchedules,
-                'approved_schedules' => $approvedSchedules,
+            'stats'            => [
+                'assigned_schedules'  => $assignedSchedulesCount,
+                'approved_schedules'  => $approvedSchedules,
                 'completed_schedules' => $completedSchedules,
-                'rejected_schedules' => 0,
+                'today_schedules'     => $todaySchedules,
+                'this_week_schedules' => $thisWeekSchedules,
+
+                'assigned_callbacks'  => $assignedCallbacksCount,
+                'approved_callbacks'  => $approvedCallbacks,
+                'completed_callbacks' => $completedCallbacks,
+                'today_callbacks'     => $todayCallbacks,
+                'this_week_callbacks' => $thisWeekCallbacks,
             ],
-            'recent_schedules' => $recentSchedules->map(function($schedule) {
-                return [
-                    'id' => $schedule->id,
-                    'unique_id' => $schedule->unique_id,
-                    'name' => $schedule->name,
-                    'email' => $schedule->email,
-                    'date' => $schedule->date,
-                    'start_time' => $schedule->start_time,
-                    'status' => $schedule->status,
-                    'appointment_name' => $schedule->appointment->appointment_name ?? 'N/A',
-                ];
-            }),
-            'calendar_events' => $calendarEvents,
-            'performance_chart' => [
-                ['name' => 'Completed', 'value' => $completedSchedules, 'color' => '#3b82f6'],
-                ['name' => 'Approved', 'value' => $approvedSchedules, 'color' => '#10b981'],
-                ['name' => 'Pending', 'value' => $pendingSchedules, 'color' => '#f59e0b'],
-            ],
+            'recent_schedules' => $recentSchedules,
+            'recent_callbacks' => $recentCallbacks,
         ]);
     }
 }

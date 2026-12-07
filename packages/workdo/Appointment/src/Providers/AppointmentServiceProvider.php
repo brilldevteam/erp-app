@@ -9,12 +9,12 @@ class AppointmentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerTranslations();
-        $routesPath = __DIR__.'/../Routes/web.php';
+        $routesPath = __DIR__ . '/../Routes/web.php';
         if (file_exists($routesPath)) {
             $this->loadRoutesFrom($routesPath);
         }
-        
-        $migrationsPath = __DIR__.'/../Database/Migrations';
+
+        $migrationsPath = __DIR__ . '/../Database/Migrations';
         if (is_dir($migrationsPath)) {
             $this->loadMigrationsFrom($migrationsPath);
         }
@@ -38,7 +38,7 @@ class AppointmentServiceProvider extends ServiceProvider
         }
 
         // Load from package lang folder (fallback)
-        $packageLangPath = __DIR__.'/../Resources/lang';
+        $packageLangPath = __DIR__ . '/../Resources/lang';
         if (is_dir($packageLangPath)) {
             $this->loadJsonTranslationsFrom($packageLangPath);
         }

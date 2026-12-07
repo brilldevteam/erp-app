@@ -1,141 +1,115 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from 'react-i18next';
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Calendar, Clock, Phone, Users, CheckCircle, XCircle } from "lucide-react";
-import { ViewAppointmentProps } from './types';
+import { Calendar, Clock, Phone, HelpCircle, ToggleLeft } from "lucide-react";
+import { ViewAppointmentProps, DAY_MAP, parseWeekDays, parseQuestionIds } from './types';
 
-export default function ViewAppointment({ appointment, onClose }: ViewAppointmentProps) {
+export default function ViewAppointment({ appointment, allQuestions }: ViewAppointmentProps) {
     const { t } = useTranslation();
+    const weekDays = parseWeekDays(appointment.week_day);
+    const questionIds = parseQuestionIds(appointment.question_ids);
 
-    const formatWeekDays = (weekDays: string[] | string) => {
-        let days = [];
-        if (typeof weekDays === 'string') {
-            try {
-                days = JSON.parse(weekDays);
-            } catch {
-                days = [weekDays];
-            }
-        } else if (Array.isArray(weekDays)) {
-            days = weekDays;
-        }
+    const appointmentQuestions = questionIds
+        .map(id => allQuestions.find(q => q.id === id))
+        .filter(Boolean) as { id: number; question_name: string }[];
 
-        const dayMap: Record<string, string> = {
-            'monday': t('Monday'),
-            'tuesday': t('Tuesday'),
-            'wednesday': t('Wednesday'),
-            'thursday': t('Thursday'),
-            'friday': t('Friday'),
-            'saturday': t('Saturday'),
-            'sunday': t('Sunday')
-        };
-
-        return days.map(day => dayMap[day] || day).join(', ');
-    };
-
-    const formatQuestions = (questionIds: string[] | string) => {
-        let ids = [];
-        if (typeof questionIds === 'string') {
-            try {
-                ids = JSON.parse(questionIds);
-            } catch {
-                ids = [questionIds];
-            }
-        } else if (Array.isArray(questionIds)) {
-            ids = questionIds;
-        }
-        return ids.length;
-    };
+    const Row = ({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) => (
+        <div className="flex items-start gap-3 py-2.5 border-b last:border-0">
+            <div className="mt-0.5 text-muted-foreground shrink-0">{icon}</div>
+            <span className="text-sm text-muted-foreground w-36 shrink-0">{label}</span>
+            <div className="flex-1">{children}</div>
+        </div>
+    );
 
     return (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-lg">
             <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 mb-2">
-                    <Calendar className="h-5 w-5 text-primary" />
+                <DialogTitle>
                     {t('Appointment Details')}
                 </DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-6">
-                {/* Basic Information */}
-                <Card>
-                    <CardContent className="p-4">
-                        <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                            <Calendar className="h-4 w-4" />
-                            {t('Basic Information')}
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Appointment Name')}</label>
-                                <p className="text-sm font-semibold text-gray-900 dark:text-slate-100 mt-1">{appointment.appointment_name}</p>
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Type')}</label>
-                                <div className="mt-1">
-                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.appointment_type === '0' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
-                                        {appointment.appointment_type === '0' ? t('Paid') : t('Free')}
-                                    </span>
-                                </div>
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300 flex items-center gap-1">
-                                    {t('Duration')}
-                                </label>
-                                <p className="text-sm text-gray-900 dark:text-slate-100 mt-1">{appointment.duration} {t('minutes')}</p>
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Enabled')}</label>
-                                <div className="mt-1 flex items-center gap-2">
-                                    <span className={`px-2 py-1 rounded-full text-sm ${appointment.enabled ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
-                                        {appointment.enabled ? t('On') : t('Off')}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+            <div className="space-y-4 mt-2">
 
-                {/* Schedule Information */}
-                <Card>
-                    <CardContent className="p-4">
-                        <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                            <Calendar className="h-4 w-4" />
-                            {t('Schedule Information')}
-                        </h3>
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Available Days')}</label>
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {formatWeekDays(appointment.week_day).split(', ').map((day, index) => (
-                                        <Badge key={index} variant="outline">{day}</Badge>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Phone Enabled')}</label>
-                                <span className={`px-2 py-1 rounded-full text-sm ${appointment.phone_enabled ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
-                                    {appointment.phone_enabled ? t('Yes') : t('No')}
-                                </span>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                {/* Basic Info */}
+                <div className="rounded-lg border px-4 py-1">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide py-2 border-b">
+                        {t('Basic Information')}
+                    </p>
 
-                {/* Questions Information */}
-                <Card>
-                    <CardContent className="p-4">
-                        <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                            <Users className="h-4 w-4" />
-                            {t('Questions & Custom Fields')}
-                        </h3>
-                        <div>
-                            <label className="text-sm font-medium text-gray-600 dark:text-slate-300">{t('Total Questions')}</label>
-                            <p className="text-sm text-gray-900 dark:text-slate-100 mt-1">
-                                {formatQuestions(appointment.question_ids)} {t('questions configured')}
-                            </p>
+                    <Row icon={<Calendar className="h-3.5 w-3.5" />} label={t('Appointment Name')}>
+                        <span className="text-sm font-medium">{appointment.appointment_name}</span>
+                    </Row>
+
+                    <Row icon={<Calendar className="h-3.5 w-3.5" />} label={t('Type')}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${appointment.appointment_type === '0' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
+                            {appointment.appointment_type === '0' ? t('Paid') : t('Free')}
+                        </span>
+                    </Row>
+
+                    <Row icon={<Clock className="h-3.5 w-3.5" />} label={t('Duration')}>
+                        <span className="text-sm">{appointment.duration} {t('Minutes')}</span>
+                    </Row>
+
+                    <Row icon={<ToggleLeft className="h-3.5 w-3.5" />} label={t('Status')}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${appointment.enabled ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}`}>
+                            {appointment.enabled ? t('Active') : t('Inactive')}
+                        </span>
+                    </Row>
+                </div>
+
+                {/* Schedule */}
+                <div className="rounded-lg border px-4 py-1">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide py-2 border-b">
+                        {t('Schedule')}
+                    </p>
+
+                    <Row icon={<Calendar className="h-3.5 w-3.5" />} label={t('Available Days')}>
+                        {weekDays.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                                {weekDays.map(day => (
+                                    <span key={day} className="px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                                        {t(DAY_MAP[day] ?? day)}
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <span className="text-sm text-muted-foreground">-</span>
+                        )}
+                    </Row>
+
+                    <Row icon={<Phone className="h-3.5 w-3.5" />} label={t('Phone Enabled')}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${appointment.phone_enabled ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'}`}>
+                            {appointment.phone_enabled ? t('Yes') : t('No')}
+                        </span>
+                    </Row>
+                </div>
+
+                {/* Questions */}
+                <div className="rounded-lg border px-4 py-1">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide py-2 border-b">
+                        {t('Questions')} {appointmentQuestions.length > 0 && (
+                            <span className="ms-1 px-1.5 py-0.5 rounded-full text-xs bg-muted text-muted-foreground font-normal">
+                                {appointmentQuestions.length}
+                            </span>
+                        )}
+                    </p>
+
+                    {appointmentQuestions.length > 0 ? (
+                        <div className="py-2 space-y-1.5">
+                            {appointmentQuestions.map((q, index) => (
+                                <div key={q.id} className="flex items-center gap-2">
+                                    <span className="text-xs text-muted-foreground w-5 text-right shrink-0">{index + 1}.</span>
+                                    <span className="text-sm">{q.question_name}</span>
+                                </div>
+                            ))}
                         </div>
-                    </CardContent>
-                </Card>
+                    ) : (
+                        <div className="flex items-center gap-2 py-2.5">
+                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="text-sm text-muted-foreground">{t('No questions configured')}</span>
+                        </div>
+                    )}
+                </div>
 
             </div>
         </DialogContent>

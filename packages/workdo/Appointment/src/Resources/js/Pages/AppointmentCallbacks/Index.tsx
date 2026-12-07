@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import View from './View';
-import { Trash2, CalendarDays, Eye, Check, X } from "lucide-react";
+import { Trash2, CalendarDays, Eye } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -18,181 +18,169 @@ import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { DatePicker } from '@/components/ui/date-picker';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import NoRecordsFound from '@/components/no-records-found';
 import { formatDate, formatTime } from '@/utils/helpers';
-
-interface AppointmentCallback {
-    id: number;
-    unique_code: string;
-    reason: string;
-    date: string;
-    start_time: string;
-    end_time: string;
-    status: string;
-    schedule: {
-        name: string;
-        email: string;
-        phone: string;
-    };
-    appointment: {
-        appointment_name: string;
-        appointment_type: string;
-    };
-}
-
-interface User {
-    id: number;
-    name: string;
-}
-
-interface CallbacksIndexProps {
-    callbacks: {
-        data: AppointmentCallback[];
-        links: any[];
-        meta: any;
-    };
-    users: User[];
-    auth: {
-        user: {
-            permissions: string[];
-        };
-    };
-}
+import { AppointmentCallback, CallbacksIndexProps } from './types';
+import { SCHEDULE_STATUS_CONFIG } from '../../components/scheduleStatus';
 
 export default function Index() {
     const { t } = useTranslation();
-    const { callbacks, users, auth } = usePage<CallbacksIndexProps>().props;
+    const { callbacks, appointmentForms, users, auth } = usePage<CallbacksIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
+
+    const perPage = urlParams.get('per_page') || '10';
+    const sortField = urlParams.get('sort') || '';
+    const sortDirection = urlParams.get('direction') || 'asc';
+    const viewMode = (urlParams.get('view') as 'list' | 'grid') || 'list';
 
     const [filters, setFilters] = useState({
         name: urlParams.get('name') || '',
         status: urlParams.get('status') || '',
-        date_from: urlParams.get('date_from') || '',
-        date_to: urlParams.get('date_to') || '',
+        appointment_id: urlParams.get('appointment_id') || '',
+        date_range: (() => {
+            const from = urlParams.get('date_from');
+            const to = urlParams.get('date_to');
+            return from && to ? `${from} - ${to}` : '';
+        })(),
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
-    const [sortField, setSortField] = useState(urlParams.get('sort') || '');
-    const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
-    const [showFilters, setShowFilters] = useState(false);
+    const [showFilters, setShowFilters] = useState(
+        !!(urlParams.get('status') || urlParams.get('date_from') || urlParams.get('date_to') || urlParams.get('appointment_id'))
+    );
     const [selectedCallback, setSelectedCallback] = useState<AppointmentCallback | null>(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
-    const [isProcessing, setIsProcessing] = useState(false);
 
     useFlashMessages();
 
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'appointment.callbacks.destroy',
-        defaultMessage: t('Are you sure you want to delete this callback?')
+        defaultMessage: t('Are you sure you want to delete this callback?'),
     });
 
-    const handleFilter = () => {
-        router.get(route('appointment.callbacks.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
+    const buildParams = (extra: Record<string, string> = {}) => {
+        const params: Record<string, string> = {
+            name: filters.name,
+            status: filters.status,
+            appointment_id: filters.appointment_id,
+            per_page: perPage,
+            sort: sortField,
+            direction: sortDirection,
+            view: viewMode,
+        };
+        if (filters.date_range) {
+            const parts = filters.date_range.split(' - ');
+            const from = parts[0]?.trim();
+            const to = parts[1]?.trim();
+            if (from) params.date_from = from;
+            if (to) params.date_to = to;
+        }
+        return { ...params, ...extra };
+    };
+
+    const navigate = (extra: Record<string, string> = {}) => {
+        router.get(route('appointment.callbacks.index'), buildParams(extra), { preserveState: true, replace: true });
     };
 
     const handleSort = (field: string) => {
-        const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
-        setSortField(field);
-        setSortDirection(direction);
-        router.get(route('appointment.callbacks.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
+        const dir = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: field, direction: dir });
     };
 
     const clearFilters = () => {
-        setFilters({ name: '', status: '', date_from: '', date_to: '' });
-        router.get(route('appointment.callbacks.index'), {per_page: perPage, view: viewMode});
+        setFilters({ name: '', status: '', appointment_id: '', date_range: '' });
+        router.get(route('appointment.callbacks.index'), { per_page: perPage, view: viewMode, sort: sortField, direction: sortDirection });
     };
 
     const getStatusBadge = (status: string) => {
-        const colors = {
-            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
-            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
-            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
-            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
-        };
+        const cfg = SCHEDULE_STATUS_CONFIG[status] ?? { label: status, cls: 'bg-muted text-muted-foreground' };
         return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
-                {t(status)}
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+                {t(cfg.label)}
             </span>
         );
     };
+
+    const openView = (callback: AppointmentCallback) => {
+        setSelectedCallback(callback);
+        setShowDetailModal(true);
+    };
+
+    const canView = !!auth.user?.permissions?.includes('view-appointment-callbacks');
+    const canDelete = !!auth.user?.permissions?.includes('delete-appointment-callbacks');
+    const hasActions = canView || canDelete;
+    const activeFilterCount = [filters.status, filters.appointment_id, filters.date_range].filter(Boolean).length;
+    const hasFilters = !!(filters.name || filters.status || filters.appointment_id || filters.date_range);
 
     const tableColumns = [
         {
             key: 'unique_code',
             header: t('Unique Code'),
-            sortable: true,
-            render: (value: string, callback: AppointmentCallback) =>
-                auth.user?.permissions?.includes('view-appointment-callbacks') ? (
-                    <span className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => {
-                        setSelectedCallback(callback);
-                        setShowDetailModal(true);
-                    }}>{value || '-'}</span>
+            sortable: false,
+            render: (value: string, cb: AppointmentCallback) =>
+                canView ? (
+                    <span className="font-mono text-xs text-blue-600 dark:text-blue-400 cursor-pointer" onClick={() => openView(cb)}>
+                        {value || '-'}
+                    </span>
                 ) : (
-                    value || '-'
-                )
+                    <span className="font-mono text-xs text-muted-foreground">{value || '-'}</span>
+                ),
         },
         {
             key: 'schedule.name',
-            header: t('Name'),
+            header: t('Customer'),
             sortable: false,
-            render: (_: any, callback: AppointmentCallback) => callback.schedule?.name || '-'
-        },
-        {
-            key: 'date',
-            header: t('Date'),
-            sortable: true,
-            render: (value: string) => formatDate(value)
-        },
-        {
-            key: 'start_time',
-            header: t('Starting Time'),
-            sortable: false,
-            render: (value: string) => formatTime(value)
-        },
-        {
-            key: 'end_time',
-            header: t('Ending Time'),
-            sortable: false,
-            render: (value: string) => formatTime(value)
+            render: (_: any, cb: AppointmentCallback) => (
+                <div>
+                    <p className="text-sm font-medium">{cb.schedule?.name || '-'}</p>
+                    <p className="text-xs text-muted-foreground">{cb.schedule?.email}</p>
+                    {cb.schedule?.phone && <p className="text-xs text-muted-foreground">{cb.schedule.phone}</p>}
+                </div>
+            ),
         },
         {
             key: 'appointment.appointment_name',
-            header: t('Appointment Name'),
+            header: t('Appointment'),
             sortable: false,
-            render: (_: any, callback: AppointmentCallback) => callback.appointment?.appointment_name || '-'
+            render: (_: any, cb: AppointmentCallback) => (
+                <span className="text-sm">{cb.appointment?.appointment_name || '-'}</span>
+            ),
+        },
+        {
+            key: 'date',
+            header: t('Date & Time'),
+            sortable: true,
+            render: (_: any, cb: AppointmentCallback) => (
+                <div>
+                    <div className="text-sm">
+                        {formatDate(cb.date)}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                        {formatTime(cb.start_time)} - {formatTime(cb.end_time)}
+                    </div>
+                </div>
+            ),
         },
         {
             key: 'status',
             header: t('Status'),
-            sortable: true,
+            sortable: false,
             render: (value: string) => getStatusBadge(value)
         },
-        ...(auth.user?.permissions?.some((p: string) => ['view-appointment-callbacks', 'delete-appointment-callbacks'].includes(p)) ? [{
+        ...(hasActions ? [{
             key: 'actions',
             header: t('Actions'),
-            render: (_: any, callback: AppointmentCallback) => (
+            render: (_: any, cb: AppointmentCallback) => (
                 <div className="flex gap-1">
                     <TooltipProvider>
-                        {auth.user?.permissions?.includes('view-appointment-callbacks') && (
+                        {canView && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => {
-                                            setSelectedCallback(callback);
-                                            setShowDetailModal(true);
-                                        }}
-                                        className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
+                                        onClick={() => openView(cb)}
+                                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
                                     >
                                         <Eye className="h-4 w-4" />
                                     </Button>
@@ -202,13 +190,13 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('delete-appointment-callbacks') && (
+                        {canDelete && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => openDeleteDialog(callback.id)}
+                                        onClick={() => openDeleteDialog(cb.id)}
                                         className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                                     >
                                         <Trash2 className="h-4 w-4" />
@@ -221,95 +209,103 @@ export default function Index() {
                         )}
                     </TooltipProvider>
                 </div>
-            )
-        }] : [])
+            ),
+        }] : []),
     ];
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[
                 { label: t('Appointment'), url: route('appointment.index') },
-                {label: t('Appointment Callbacks')}
+                { label: t('Appointment Callbacks') },
             ]}
             pageTitle={t('Manage Appointment Callbacks')}
         >
             <Head title={t('Appointment Callbacks')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.name}
-                                onChange={(value) => setFilters({...filters, name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Callbacks...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="appointment.callbacks.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="appointment.callbacks.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-muted/40">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.name}
+                                    onChange={(v) => setFilters({ ...filters, name: v })}
+                                    onSearch={() => navigate()}
+                                    placeholder={t('Search Callbacks...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status, filters.date_from, filters.date_to].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="appointment.callbacks.index"
+                                    filters={buildParams()}
+                                />
+                                <PerPageSelector
+                                    routeName="appointment.callbacks.index"
+                                    filters={buildParams()}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {activeFilterCount > 0 && (
+                                        <span className="absolute -top-2 -end-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                            {activeFilterCount}
                                         </span>
-                                    );
-                                })()}
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-6 bg-muted/20 border-b">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
+                                <label className="block text-sm font-medium text-foreground mb-2">{t('Status')}</label>
+                                <Select value={filters.status || 'all'} onValueChange={(v) => setFilters({ ...filters, status: v === 'all' ? '' : v })}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
+                                        <SelectValue placeholder={t('All Statuses')} />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="all">{t('All Statuses')}</SelectItem>
                                         <SelectItem value="pending">{t('Pending')}</SelectItem>
                                         <SelectItem value="approved">{t('Approved')}</SelectItem>
-                                        <SelectItem value="reject">{t('Reject')}</SelectItem>
+                                        <SelectItem value="reject">{t('Rejected')}</SelectItem>
                                         <SelectItem value="complete">{t('Complete')}</SelectItem>
+                                        <SelectItem value="cancel">{t('Cancel')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
-                                <DatePicker
-                                    value={filters.date_from}
-                                    onChange={(value) => setFilters({...filters, date_from: value})}
-                                    placeholder={t('Select start date')}
-                                />
+                                <label className="block text-sm font-medium text-foreground mb-2">{t('Appointment')}</label>
+                                <Select value={filters.appointment_id || 'all'} onValueChange={(v) => setFilters({ ...filters, appointment_id: v === 'all' ? '' : v })}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t('All Appointments')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">{t('All Appointments')}</SelectItem>
+                                        {appointmentForms?.map((a) => (
+                                            <SelectItem key={a.id} value={String(a.id)}>{a.appointment_name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('End Date')}</label>
-                                <DatePicker
-                                    value={filters.date_to}
-                                    onChange={(value) => setFilters({...filters, date_to: value})}
-                                    placeholder={t('Select end date')}
-                                    minDate={filters.date_from ? new Date(filters.date_from) : undefined}
+                                <label className="block text-sm font-medium text-foreground mb-2">{t('Callback Date')}</label>
+                                <DateRangePicker
+                                    value={filters.date_range}
+                                    onChange={(v) => setFilters({ ...filters, date_range: v })}
+                                    placeholder={t('Select date range')}
                                 />
                             </div>
                             <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
+                                <Button onClick={() => navigate()} size="sm">{t('Apply')}</Button>
                                 <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
                             </div>
                         </div>
@@ -320,134 +316,126 @@ export default function Index() {
                     {viewMode === 'list' ? (
                         <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
                             <div className="min-w-[800px]">
-                            <DataTable
-                                data={callbacks?.data || []}
-                                columns={tableColumns}
-                                onSort={handleSort}
-                                sortKey={sortField}
-                                sortDirection={sortDirection as 'asc' | 'desc'}
-                                className="rounded-none"
-                                emptyState={
-                                    <NoRecordsFound
-                                        icon={CalendarDays}
-                                        title={t('No Callbacks found')}
-                                        description={t('No callbacks have been created yet.')}
-                                        hasFilters={!!(filters.name || filters.status)}
-                                        onClearFilters={clearFilters}
-                                        className="h-auto"
-                                    />
-                                }
-                            />
+                                <DataTable
+                                    data={callbacks?.data || []}
+                                    columns={tableColumns}
+                                    onSort={handleSort}
+                                    sortKey={sortField}
+                                    sortDirection={sortDirection as 'asc' | 'desc'}
+                                    className="rounded-none"
+                                    emptyState={
+                                        <NoRecordsFound
+                                            icon={CalendarDays}
+                                            title={t('No Callbacks found')}
+                                            description={t('No callbacks match your current filters.')}
+                                            hasFilters={hasFilters}
+                                            onClearFilters={clearFilters}
+                                            className="h-auto"
+                                        />
+                                    }
+                                />
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="overflow-auto max-h-[70vh] p-4">
                             {callbacks?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {callbacks?.data?.map((callback) => (
-                                        <Card key={callback.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                                    {callbacks.data.map((callback: AppointmentCallback) => (
+                                        <Card key={callback.id} className="overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+                                            <div className={`h-1 w-full ${callback.status === 'approved' ? 'bg-green-500' :
+                                                callback.status === 'pending' ? 'bg-amber-400' :
+                                                    callback.status === 'reject' ? 'bg-red-500' :
+                                                        callback.status === 'complete' ? 'bg-blue-500' :
+                                                            'bg-muted-foreground/40'
+                                                }`} />
 
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <CalendarDays className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{callback.schedule?.name}</h3>
-                                                        {auth.user?.permissions?.includes('view-appointment-callbacks') ? (
-                                                            <p className="text-xs text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer" onClick={() => {
-                                                                setSelectedCallback(callback);
-                                                                setShowDetailModal(true);
-                                                            }}>#{callback.unique_code || callback.id}</p>
-                                                        ) : (
-                                                            <p className="text-xs text-muted-foreground">#{callback.unique_code || callback.id}</p>
-                                                        )}
-                                                    </div>
+                                            <div className="px-3 pt-2.5 pb-2 flex items-start justify-between gap-2 border-b">
+                                                <div className="min-w-0 flex-1 order-first rtl:order-last">
+                                                    <p className="text-sm font-semibold truncate">{callback.schedule?.name || '-'}</p>
+                                                    {canView ? (
+                                                        <span className="text-xs font-mono text-blue-600 dark:text-blue-400 cursor-pointer" onClick={() => openView(callback)}>
+                                                            {callback.unique_code}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-xs font-mono text-muted-foreground">
+                                                            {callback.unique_code}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="order-first rtl:order-last">
+                                                    {getStatusBadge(callback.status)}
                                                 </div>
                                             </div>
 
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-1 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Customer Name')}</p>
-                                                        <p className="font-medium">{callback.schedule?.name}</p>
-                                                    </div>
+                                            <div className="px-3 py-2 flex flex-col gap-2 flex-1">
+                                                <div className="min-w-0">
+                                                    <p className="text-xs text-muted-foreground mb-0.5">{t('Appointment')}</p>
+                                                    <p className="text-sm font-medium text-foreground truncate">{callback.appointment?.appointment_name || '-'}</p>
                                                 </div>
-
-                                                <div className="grid grid-cols-1 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Email')}</p>
-                                                        <p className="font-medium">{callback.schedule?.email}</p>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs text-muted-foreground mb-0.5">{t('Email')}</p>
+                                                        <p className="text-xs font-medium text-foreground truncate">{callback.schedule?.email || '-'}</p>
                                                     </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-1 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Date & Time')}</p>
-                                                        <div className="flex flex-wrap gap-1">
-                                                            <span className="px-2 py-1 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 rounded-full text-xs">
-                                                                {formatDate(callback.date)}
-                                                            </span>
-                                                            <span className="px-2 py-1 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-slate-300 rounded-full text-xs">
-                                                                {formatTime(callback.start_time)} - {formatTime(callback.end_time)}
-                                                            </span>
+                                                    {callback.schedule?.phone && (
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs text-muted-foreground mb-0.5">{t('Phone')}</p>
+                                                            <p className="text-xs font-medium text-foreground">{callback.schedule?.phone}</p>
                                                         </div>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground mb-0.5">{t('Date')}</p>
+                                                        <p className="text-xs font-medium text-foreground">{formatDate(callback.date)}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground mb-0.5">{t('Time')}</p>
+                                                        <p className="text-xs font-medium text-foreground">{formatTime(callback.start_time)} - {formatTime(callback.end_time)}</p>
                                                     </div>
                                                 </div>
-
-                                                <div className="text-xs min-w-0">
-                                                    <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Appointment')}</p>
-                                                    <p className="font-medium">{callback.appointment?.appointment_name || '-'}</p>
-                                                </div>
                                             </div>
 
-                                            {/* Actions Footer */}
-                                            <div className="flex justify-between items-center p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
-                                                {getStatusBadge(callback.status)}
-                                                <div className="flex gap-2">
-                                                <TooltipProvider>
-                                                    {auth.user?.permissions?.includes('view-appointment-callbacks') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => {
-                                                                        setSelectedCallback(callback);
-                                                                        setShowDetailModal(true);
-                                                                    }}
-                                                                    className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300"
-                                                                >
-                                                                    <Eye className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('View')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('delete-appointment-callbacks') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => openDeleteDialog(callback.id)}
-                                                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Delete')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                </TooltipProvider>
+                                            {hasActions && (
+                                                <div className="px-3 py-1.5 border-t bg-muted/40 flex justify-end gap-1">
+                                                    <TooltipProvider>
+                                                        {canView && (
+                                                            <Tooltip delayDuration={0}>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => openView(callback)}
+                                                                        className="h-7 w-7 p-0 text-green-600 hover:text-green-700"
+                                                                    >
+                                                                        <Eye className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{t('View')}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {canDelete && (
+                                                            <Tooltip delayDuration={0}>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => openDeleteDialog(callback.id)}
+                                                                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                                                    >
+                                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{t('Delete')}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                    </TooltipProvider>
                                                 </div>
-                                            </div>
+                                            )}
                                         </Card>
                                     ))}
                                 </div>
@@ -455,20 +443,21 @@ export default function Index() {
                                 <NoRecordsFound
                                     icon={CalendarDays}
                                     title={t('No Callbacks found')}
-                                    description={t('No callbacks have been created yet.')}
-                                    hasFilters={!!(filters.name || filters.status)}
+                                    description={t('No callbacks match your current filters.')}
+                                    hasFilters={hasFilters}
                                     onClearFilters={clearFilters}
+                                    className="h-auto"
                                 />
                             )}
                         </div>
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-4 py-2 border-t bg-muted/30">
                     <Pagination
                         data={callbacks || { data: [], links: [], meta: {} }}
                         routeName="appointment.callbacks.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
+                        filters={buildParams()}
                     />
                 </CardContent>
             </Card>
@@ -477,6 +466,8 @@ export default function Index() {
                 {selectedCallback && (
                     <View
                         callback={selectedCallback}
+                        users={users}
+                        auth={auth}
                         onClose={() => setShowDetailModal(false)}
                     />
                 )}

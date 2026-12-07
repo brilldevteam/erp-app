@@ -2,10 +2,13 @@
 
 namespace Workdo\Appointment\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AppointmentHour extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'day_name',
         'start_time',
@@ -15,22 +18,10 @@ class AppointmentHour extends Model
         'created_by',
     ];
 
-    protected $casts = [
-        'day_off' => 'boolean',
-    ];
-
-    public static $weekdays = [
-        'monday',
-        'tuesday',
-        'wednesday',
-        'thursday',
-        'friday',
-        'saturday',
-        'sunday',
-    ];
-
-    public static function dayWiseData($day)
+    protected function casts(): array
     {
-        return AppointmentHour::where('created_by',creatorId())->where('day_name',$day)->first();
+        return [
+            'day_off' => 'boolean',
+        ];
     }
 }

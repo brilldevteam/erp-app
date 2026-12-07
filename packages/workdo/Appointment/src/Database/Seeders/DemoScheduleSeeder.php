@@ -2,270 +2,315 @@
 
 namespace Workdo\Appointment\Database\Seeders;
 
-use Workdo\Appointment\Models\Schedule;
 use Workdo\Appointment\Models\Appointment;
-use Workdo\Appointment\Models\Question;
 use Workdo\Appointment\Models\AppointmentHour;
-use Illuminate\Database\Seeder;
+use Workdo\Appointment\Models\Question;
+use Workdo\Appointment\Models\Schedule;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class DemoScheduleSeeder extends Seeder
 {
     public function run($userId): void
     {
-        if (Schedule::where('created_by', $userId)->exists()) {
-            return;
-        }
+        if (!empty($userId)) {
+            if (Schedule::where('created_by', $userId)->exists()) {
+                return;
+            }
 
-        if (!empty($userId))
-        {
-            $appointments = Appointment::where('created_by', $userId)->get();
-            $questions = Question::where('created_by', $userId)->get();
-            $appointmentHours = AppointmentHour::where('created_by', $userId)->get()->keyBy('day_name');
+            $appointments    = Appointment::where('created_by', $userId)->where('enabled', true)->get();
+            $allAppointments = Appointment::where('created_by', $userId)->get();
+
+            if ($appointments->isEmpty()) {
+                $appointments = $allAppointments;
+            }
 
             if ($appointments->isEmpty()) {
                 return;
             }
 
+            $appointmentHours = AppointmentHour::where('created_by', $userId)
+                ->get()
+                ->keyBy('day_name');
+
+            $allQuestions = Question::where('created_by', $userId)
+                ->get()
+                ->keyBy('id');
+
+            $staffUsers = User::emp()->where('created_by', $userId)->select('id', 'name')->get();
+
             $cancelReasons = [
-                'Client requested appointment reschedule due to conflicting business priorities and scheduling conflicts with board meeting',
-                'Appointment cancelled due to budget constraints and financial approval delays from management team',
-                'Meeting postponed pending internal approval process and stakeholder review for project continuation',
-                'Emergency situation arose requiring immediate attention from key decision makers and executive team',
-                'Key stakeholder unavailable for scheduled appointment time due to unexpected travel and business commitments',
-                'Technical difficulties prevented virtual appointment connection and system integration issues with meeting platform',
-                'Travel restrictions impacted client attendance and international business travel policies changed unexpectedly',
-                'Company restructuring delayed appointment scheduling and organizational changes affected meeting priorities',
-                'Legal review required before proceeding with appointment and compliance documentation needs additional verification',
-                'Vendor selection process still in progress and appointment timing conflicts with evaluation schedule',
-                'Budget approval pending from finance department and quarterly review process delayed funding decisions',
-                'Project timeline shifted affecting appointment relevance and deliverable schedules changed due to client requirements',
-                'Client requested different consultant for appointment session and expertise alignment with project needs',
-                'Compliance issues need resolution first before appointment and regulatory requirements must be addressed',
-                'Market conditions changed requiring strategy revision and appointment objectives need realignment with business goals'
+                'Client requested reschedule due to a conflicting personal commitment.',
+                'Appointment cancelled due to unexpected travel plans.',
+                'Emergency situation arose requiring immediate attention.',
+                'Client unavailable due to work obligations on the scheduled day.',
+                'Technical difficulties prevented virtual appointment connection.',
+                'Client requested cancellation — will rebook at a later date.',
+                'Appointment rejected: slot no longer available after system update.',
+                'Rejected due to incomplete pre-appointment information provided.',
             ];
 
-            $baseDates = [
-                // Past 6 months to current (25 records) - oldest first
-                Carbon::now()->subMonths(6)->setDay(5), Carbon::now()->subMonths(6)->setDay(12), Carbon::now()->subMonths(5)->setDay(8),
-                Carbon::now()->subMonths(5)->setDay(15), Carbon::now()->subMonths(5)->setDay(22), Carbon::now()->subMonths(4)->setDay(3),
-                Carbon::now()->subMonths(4)->setDay(10), Carbon::now()->subMonths(4)->setDay(18), Carbon::now()->subMonths(3)->setDay(5),
-                Carbon::now()->subMonths(3)->setDay(12), Carbon::now()->subMonths(3)->setDay(20), Carbon::now()->subMonths(2)->setDay(7),
-                Carbon::now()->subMonths(2)->setDay(14), Carbon::now()->subMonths(2)->setDay(21), Carbon::now()->subMonths(1)->setDay(4),
-                Carbon::now()->subMonths(1)->setDay(11), Carbon::now()->subMonths(1)->setDay(18), Carbon::now()->subMonths(1)->setDay(25),
-                Carbon::now()->subDays(25), Carbon::now()->subDays(20), Carbon::now()->subDays(15), Carbon::now()->subDays(12),
-                Carbon::now()->subDays(8), Carbon::now()->subDays(5), Carbon::now()->subDays(2),
-                // Future 2 months (15 records)
-                Carbon::now()->addDays(3), Carbon::now()->addDays(7), Carbon::now()->addDays(12), Carbon::now()->addDays(18),
-                Carbon::now()->addDays(25), Carbon::now()->addMonth()->setDay(5), Carbon::now()->addMonth()->setDay(10),
-                Carbon::now()->addMonth()->setDay(15), Carbon::now()->addMonth()->setDay(20), Carbon::now()->addMonth()->setDay(25),
-                Carbon::now()->addMonths(2)->setDay(5), Carbon::now()->addMonths(2)->setDay(10), Carbon::now()->addMonths(2)->setDay(15),
-                Carbon::now()->addMonths(2)->setDay(20), Carbon::now()->addMonths(2)->setDay(25)
+            $clients = [
+                ['name' => 'John Anderson', 'email' => 'john.anderson@example.com', 'phone' => '+12135550101'],
+                ['name' => 'Sarah Mitchell', 'email' => 'sarah.mitchell@example.com', 'phone' => '+14045550102'],
+                ['name' => 'Michael Chen', 'email' => 'michael.chen@example.com', 'phone' => '+22175550103'],
+                ['name' => 'Emily Rodriguez', 'email' => 'emily.rodriguez@example.com', 'phone' => '+33145550104'],
+                ['name' => 'David Thompson', 'email' => 'david.thompson@example.com', 'phone' => '+44207550105'],
+                ['name' => 'Lisa Wang', 'email' => 'lisa.wang@example.com', 'phone' => '+49305550106'],
+                ['name' => 'Robert Johnson', 'email' => 'robert.johnson@example.com', 'phone' => '+81335550107'],
+                ['name' => 'Amanda Davis', 'email' => 'amanda.davis@example.com', 'phone' => '+86105550108'],
+                ['name' => 'James Wilson', 'email' => 'james.wilson@example.com', 'phone' => '+55115550109'],
+                ['name' => 'Jennifer Brown', 'email' => 'jennifer.brown@example.com', 'phone' => '+52555550110'],
+                ['name' => 'Christopher Lee', 'email' => 'christopher.lee@example.com', 'phone' => '+61295550111'],
+                ['name' => 'Michelle Garcia', 'email' => 'michelle.garcia@example.com', 'phone' => '+91805550112'],
+                ['name' => 'Kevin Martinez', 'email' => 'kevin.martinez@example.com', 'phone' => '+12125550113'],
+                ['name' => 'Rachel Taylor', 'email' => 'rachel.taylor@example.com', 'phone' => '+14155550114'],
+                ['name' => 'Daniel White', 'email' => 'daniel.white@example.com', 'phone' => '+22175550115'],
+                ['name' => 'Nicole Harris', 'email' => 'nicole.harris@example.com', 'phone' => '+33145550116'],
+                ['name' => 'Andrew Clark', 'email' => 'andrew.clark@example.com', 'phone' => '+44207550117'],
+                ['name' => 'Stephanie Lewis', 'email' => 'stephanie.lewis@example.com', 'phone' => '+49305550118'],
+                ['name' => 'Matthew Walker', 'email' => 'matthew.walker@example.com', 'phone' => '+81335550119'],
+                ['name' => 'Laura Hall', 'email' => 'laura.hall@example.com', 'phone' => '+86105550120'],
+                ['name' => 'Ryan Allen', 'email' => 'ryan.allen@example.com', 'phone' => '+55115550121'],
+                ['name' => 'Kimberly Young', 'email' => 'kimberly.young@example.com', 'phone' => '+52555550122'],
+                ['name' => 'Brandon King', 'email' => 'brandon.king@example.com', 'phone' => '+61295550123'],
+                ['name' => 'Megan Scott', 'email' => 'megan.scott@example.com', 'phone' => '+91805550124'],
+                ['name' => 'Tyler Adams', 'email' => 'tyler.adams@example.com', 'phone' => '+12125550125'],
+                ['name' => 'Samantha Baker', 'email' => 'samantha.baker@example.com', 'phone' => '+14155550126'],
+                ['name' => 'Jonathan Green', 'email' => 'jonathan.green@example.com', 'phone' => '+22175550127'],
+                ['name' => 'Ashley Nelson', 'email' => 'ashley.nelson@example.com', 'phone' => '+33145550128'],
+                ['name' => 'Joshua Carter', 'email' => 'joshua.carter@example.com', 'phone' => '+44207550129'],
+                ['name' => 'Brittany Mitchell', 'email' => 'brittany.mitchell@example.com', 'phone' => '+49305550130'],
             ];
 
-            $schedules = [
-                ['name' => 'John Anderson', 'email' => 'john.anderson123@gmail.com', 'phone' => '+12135550101', 'status' => 'complete'],
-                ['name' => 'Sarah Mitchell', 'email' => 'sarah.mitchell456@yahoo.com', 'phone' => '+14045550102', 'status' => 'complete'],
-                ['name' => 'Michael Chen', 'email' => 'michael.chen789@hotmail.com', 'phone' => '+22175550103', 'status' => 'complete'],
-                ['name' => 'Emily Rodriguez', 'email' => 'emily.rodriguez321@outlook.com', 'phone' => '+33145550104', 'status' => 'reject'],
-                ['name' => 'David Thompson', 'email' => 'david.thompson654@gmail.com', 'phone' => '+44207550105', 'status' => 'complete'],
-                ['name' => 'Lisa Wang', 'email' => 'lisa.wang987@icloud.com', 'phone' => '+49305550106', 'status' => 'complete'],
-                ['name' => 'Robert Johnson', 'email' => 'robert.johnson147@yahoo.com', 'phone' => '+81335550107', 'status' => 'complete'],
-                ['name' => 'Amanda Davis', 'email' => 'amanda.davis258@gmail.com', 'phone' => '+86105550108', 'status' => 'reject'],
-                ['name' => 'James Wilson', 'email' => 'james.wilson369@hotmail.com', 'phone' => '+55115550109', 'status' => 'complete'],
-                ['name' => 'Jennifer Brown', 'email' => 'jennifer.brown741@outlook.com', 'phone' => '+52555550110', 'status' => 'complete'],
-                ['name' => 'Christopher Lee', 'email' => 'christopher.lee852@gmail.com', 'phone' => '+61295550111', 'status' => 'complete'],
-                ['name' => 'Michelle Garcia', 'email' => 'michelle.garcia963@yahoo.com', 'phone' => '+91805550112', 'status' => 'complete'],
-                ['name' => 'Kevin Martinez', 'email' => 'kevin.martinez159@icloud.com', 'phone' => '+12125550113', 'status' => 'complete'],
-                ['name' => 'Rachel Taylor', 'email' => 'rachel.taylor357@gmail.com', 'phone' => '+14155550114', 'status' => 'reject'],
-                ['name' => 'Daniel White', 'email' => 'daniel.white468@hotmail.com', 'phone' => '+22175550115', 'status' => 'complete'],
-                ['name' => 'Nicole Harris', 'email' => 'nicole.harris579@outlook.com', 'phone' => '+33145550116', 'status' => 'complete'],
-                ['name' => 'Andrew Clark', 'email' => 'andrew.clark681@gmail.com', 'phone' => '+44207550117', 'status' => 'complete'],
-                ['name' => 'Stephanie Lewis', 'email' => 'stephanie.lewis792@yahoo.com', 'phone' => '+49305550118', 'status' => 'reject'],
-                ['name' => 'Matthew Walker', 'email' => 'matthew.walker813@icloud.com', 'phone' => '+81335550119', 'status' => 'complete'],
-                ['name' => 'Laura Hall', 'email' => 'laura.hall924@gmail.com', 'phone' => '+86105550120', 'status' => 'complete'],
-                ['name' => 'Ryan Allen', 'email' => 'ryan.allen135@hotmail.com', 'phone' => '+55115550121', 'status' => 'complete'],
-                ['name' => 'Kimberly Young', 'email' => 'kimberly.young246@outlook.com', 'phone' => '+52555550122', 'status' => 'complete'],
-                ['name' => 'Brandon King', 'email' => 'brandon.king357@gmail.com', 'phone' => '+61295550123', 'status' => 'complete'],
-                ['name' => 'Megan Scott', 'email' => 'megan.scott468@yahoo.com', 'phone' => '+91805550124', 'status' => 'complete'],
-                ['name' => 'Tyler Adams', 'email' => 'tyler.adams579@icloud.com', 'phone' => '+12125550125', 'status' => 'complete'],
-                ['name' => 'Samantha Baker', 'email' => 'samantha.baker681@gmail.com', 'phone' => '+14155550126', 'status' => 'approved'],
-                ['name' => 'Jonathan Green', 'email' => 'jonathan.green792@hotmail.com', 'phone' => '+22175550127', 'status' => 'pending'],
-                ['name' => 'Ashley Nelson', 'email' => 'ashley.nelson813@outlook.com', 'phone' => '+33145550128', 'status' => 'approved'],
-                ['name' => 'Joshua Carter', 'email' => 'joshua.carter924@gmail.com', 'phone' => '+44207550129', 'status' => 'pending'],
-                ['name' => 'Brittany Mitchell', 'email' => 'brittany.mitchell135@yahoo.com', 'phone' => '+49305550130', 'status' => 'approved'],
-                ['name' => 'Nathan Rodriguez', 'email' => 'nathan.rodriguez246@icloud.com', 'phone' => '+81335550131', 'status' => 'pending'],
-                ['name' => 'Alexis Thompson', 'email' => 'alexis.thompson357@gmail.com', 'phone' => '+86105550132', 'status' => 'approved'],
-                ['name' => 'Marcus Johnson', 'email' => 'marcus.johnson468@hotmail.com', 'phone' => '+55115550133', 'status' => 'pending'],
-                ['name' => 'Vanessa Davis', 'email' => 'vanessa.davis579@outlook.com', 'phone' => '+52555550134', 'status' => 'approved'],
-                ['name' => 'Gregory Wilson', 'email' => 'gregory.wilson681@gmail.com', 'phone' => '+61295550135', 'status' => 'pending'],
-                ['name' => 'Tiffany Brown', 'email' => 'tiffany.brown792@yahoo.com', 'phone' => '+91805550136', 'status' => 'approved'],
-                ['name' => 'Derek Garcia', 'email' => 'derek.garcia813@icloud.com', 'phone' => '+12125550137', 'status' => 'pending'],
-                ['name' => 'Crystal Martinez', 'email' => 'crystal.martinez924@gmail.com', 'phone' => '+14155550138', 'status' => 'approved'],
-                ['name' => 'Trevor Lee', 'email' => 'trevor.lee135@hotmail.com', 'phone' => '+22175550139', 'status' => 'pending'],
-                ['name' => 'Monica White', 'email' => 'monica.white246@outlook.com', 'phone' => '+33145550140', 'status' => 'approved']
+            $buckets = [
+                // ── Past (history) ────────────────────────────────────────────
+                ['-6 months', 'complete', 4],
+                ['-5 months +8 days', 'complete', 3],
+                ['-5 months +20 days', 'reject', 2],
+                ['-4 months +5 days', 'complete', 4],
+                ['-4 months +18 days', 'cancel', 2],
+                ['-3 months +3 days', 'complete', 3],
+                ['-3 months +15 days', 'complete', 4],
+                ['-3 months +25 days', 'reject', 2],
+                ['-2 months +7 days', 'complete', 3],
+                ['-2 months +20 days', 'cancel', 2],
+                ['-1 month +5 days', 'complete', 4],
+                ['-1 month +18 days', 'complete', 3],
+                ['-20 days', 'reject', 2],
+                ['-10 days', 'complete', 3],
+                ['-3 days', 'complete', 2],
+                // ── Current month ─────────────────────────────────────────────
+                ['+2 days', 'pending', 3],
+                ['+5 days', 'approved', 3],
+                ['+8 days', 'pending', 2],
+                ['+12 days', 'approved', 3],
+                ['+15 days', 'pending', 2],
+                ['+18 days', 'approved', 2],
+                ['+22 days', 'pending', 3],
+                ['+25 days', 'approved', 2],
+                // ── Month +1 ──────────────────────────────────────────────────
+                ['+1 month', 'pending', 3],
+                ['+1 month +5 days', 'pending', 4],
+                ['+1 month +10 days', 'approved', 2],
+                ['+1 month +15 days', 'pending', 3],
+                ['+1 month +20 days', 'pending', 4],
+                ['+1 month +25 days', 'approved', 2],
+                // ── Month +2 ──────────────────────────────────────────────────
+                ['+2 months', 'pending', 3],
+                ['+2 months +5 days', 'pending', 3],
+                ['+2 months +12 days', 'pending', 4],
+                ['+2 months +20 days', 'pending', 2],
+                ['+2 months +25 days', 'pending', 3],
+                // ── Month +3 ──────────────────────────────────────────────────
+                ['+3 months', 'pending', 3],
+                ['+3 months +8 days', 'pending', 4],
+                ['+3 months +15 days', 'pending', 3],
+                ['+3 months +22 days', 'pending', 2],
+                // ── Month +4 ──────────────────────────────────────────────────
+                ['+4 months +5 days', 'pending', 3],
+                ['+4 months +15 days', 'pending', 4],
+                ['+4 months +25 days', 'pending', 2],
+                // ── Month +5 ──────────────────────────────────────────────────
+                ['+5 months +5 days', 'pending', 3],
+                ['+5 months +18 days', 'pending', 3],
+                // ── Month +6 ──────────────────────────────────────────────────
+                ['+6 months', 'pending', 2],
+                ['+6 months +10 days', 'pending', 3],
             ];
 
-            foreach ($schedules as $index => $schedule) {
-                $appointment = $appointments->random();
-                if (!$appointment) continue;
+            $usedSlots = [];
 
-                // Get appointment week days and find valid date
-                $appointmentWeekDays = json_decode($appointment->week_day, true) ?? [];
-                $baseDate = $baseDates[$index];
+            $clientIdx = 0;
 
-                // Find next valid day for this appointment
-                $validDate = $baseDate->copy();
-                for ($i = 0; $i < 7; $i++) {
-                    $dayName = strtolower($validDate->format('l'));
-                    if (in_array($dayName, $appointmentWeekDays)) {
+            foreach ($buckets as [$offset, $status, $count]) {
+                $baseDate = $this->resolveDate($offset);
+                $apptPool = $appointments->shuffle()->take(min($count, $appointments->count()));
+
+                foreach ($apptPool as $appointment) {
+                    $client = $clients[$clientIdx % count($clients)];
+                    $clientIdx++;
+
+                    $weekDays = is_array($appointment->week_day)
+                        ? $appointment->week_day
+                        : (json_decode($appointment->week_day, true) ?? []);
+
+                    $validDate = null;
+                    for ($i = 0; $i < 14; $i++) {
+                        $candidate = $baseDate->copy()->addDays($i);
+                        $dayKey    = strtolower($candidate->format('l'));
+
+                        if (!in_array($dayKey, $weekDays)) {
+                            continue;
+                        }
+
+                        $bh = $appointmentHours->get($dayKey);
+                        if (!$bh || $bh->day_off) {
+                            continue;
+                        }
+
+                        $validDate = $candidate;
                         break;
                     }
-                    $validDate->addDay();
-                }
 
-                $dayName = strtolower($validDate->format('l'));
-                $businessHour = $appointmentHours->get($dayName);
-
-                // Use default business hours if not found or day is off
-                if (!$businessHour || $businessHour->day_off) {
-                    $startHour = '09:00:00';
-                    $endHour = '17:00:00';
-                } else {
-                    $startHour = $businessHour->start_time;
-                    $endHour = $businessHour->end_time;
-                }
-
-                // Calculate appointment times based on duration - use exact time slots
-                $dayStart = Carbon::parse($startHour);
-                $dayEnd = Carbon::parse($endHour);
-                $duration = $appointment->duration ?? 60;
-
-                // Generate available time slots based on duration
-                $availableSlots = [];
-                $currentSlot = $dayStart->copy();
-
-                while ($currentSlot->copy()->addMinutes($duration)->lte($dayEnd)) {
-                    $availableSlots[] = $currentSlot->copy();
-                    $currentSlot->addMinutes($duration);
-                }
-
-                if (empty($availableSlots)) {
-                    $startTime = $dayStart->copy();
-                } else {
-                    $startTime = $availableSlots[array_rand($availableSlots)];
-                }
-
-                $endTime = $startTime->copy()->addMinutes($duration);
-
-                // Get questions for this appointment and generate suitable answers
-                $appointmentQuestionIds = json_decode($appointment->question_ids, true) ?? [];
-                $appointmentQuestions = $questions->whereIn('id', $appointmentQuestionIds);
-
-                $questionAnswers = [];
-                foreach ($appointmentQuestions as $question) {
-                    $availableAnswers = json_decode($question->available_answers, true);
-
-                    if ($question->question_type == '2') {
-                        // Text input - generate specific answers based on actual questions
-                        switch ($question->question_name) {
-                            case 'Do you have any specific concerns or symptoms?':
-                                $options = [
-                                    'Experiencing frequent headaches and fatigue',
-                                    'Having trouble sleeping and feeling anxious',
-                                    'Joint pain and stiffness in the morning',
-                                    'Digestive issues and stomach discomfort',
-                                    'No specific concerns, just routine checkup'
-                                ];
-                                $questionAnswers[$question->question_name] = $options[array_rand($options)];
-                                break;
-
-                            case 'Any allergies or medical conditions?':
-                                $options = [
-                                    'Allergic to penicillin and shellfish',
-                                    'Diabetes type 2, controlled with medication',
-                                    'High blood pressure, taking daily medication',
-                                    'No known allergies or medical conditions',
-                                    'Asthma, use inhaler as needed'
-                                ];
-                                $questionAnswers[$question->question_name] = $options[array_rand($options)];
-                                break;
-
-                            case 'Additional notes or requests':
-                                $options = [
-                                    'Please schedule early morning appointment if possible',
-                                    'Need parking assistance due to mobility issues',
-                                    'Prefer female doctor for consultation',
-                                    'Will bring medical records from previous doctor',
-                                    'No special requests at this time'
-                                ];
-                                $questionAnswers[$question->question_name] = $options[array_rand($options)];
-                                break;
-
-                            case 'Do you have chronic illnesses?':
-                                $options = [
-                                    'Hypertension managed with medication',
-                                    'Type 2 diabetes, diet controlled',
-                                    'Arthritis in knees and hands',
-                                    'No chronic illnesses',
-                                    'Heart condition, regular monitoring required'
-                                ];
-                                $questionAnswers[$question->question_name] = $options[array_rand($options)];
-                                break;
-
-                            case 'Emergency contact phone':
-                                $countryCodes = ['+91', '+1', '+44', '+61', '+98', '+22', '+33', '+55', '+66', '+77', '+88', '+99', '+11', '+22'];
-                                $phone = $countryCodes[array_rand($countryCodes)] . mt_rand(1000000000, 9999999999);
-                                $questionAnswers[$question->question_name] = $phone;
-                                break;
-
-                            case 'Emergency contact name':
-                                $names = ['John Doe', 'Jane Smith', 'Michael Brown', 'Emily Johnson', 'David Lee'];
-                                $questionAnswers[$question->question_name] = $names[array_rand($names)];
-                                break;
-
-                            default:
-                                $sentences = [
-                                    'Yes', 'No', 'Not applicable', 'Will discuss during meeting', 'No comment'
-                                ];
-                                $questionAnswers[$question->question_name] = $sentences[array_rand($sentences)];
-                        }
-
-                    } elseif (!empty($availableAnswers)) {
-                        // Dropdown/Radio/Checkbox - use available options from question
-                        if ($question->question_type == '3') {
-                            // Checkbox - can select multiple
-                            $count = rand(1, min(3, count($availableAnswers)));
-                            shuffle($availableAnswers);
-                            $questionAnswers[$question->question_name] = array_slice($availableAnswers, 0, $count);
-                        } else {
-                            // Radio/Dropdown - single selection
-                            $questionAnswers[$question->question_name] = $availableAnswers[array_rand($availableAnswers)];
-                        }
-                    } else {
-                        // Fallback for questions without available answers
-                        $defaults = ['Yes', 'No', 'Not applicable', 'Will discuss during meeting'];
-                        $questionAnswers[$question->question_name] = $defaults[array_rand($defaults)];
+                    if (!$validDate) {
+                        continue;
                     }
-                }
 
-                Schedule::create([
-                    'unique_id' => 'SCH-' . strtoupper(uniqid()),
-                    'user_id' => $userId,
-                    'name' => $schedule['name'],
-                    'email' => $schedule['email'],
-                    'phone' => $schedule['phone'],
-                    'date' => $validDate->format('Y-m-d'),
-                    'start_time' => $startTime->format('H:i:s'),
-                    'end_time' => $endTime->format('H:i:s'),
-                    'appointment_id' => $appointment->id,
-                    'questions' => json_encode($questionAnswers),
-                    'cancel_description' => $schedule['status'] === 'reject' ? $cancelReasons[array_rand($cancelReasons)] : null,
-                    'status' => $schedule['status'],
-                    'creator_id' => $userId,
-                    'created_by' => $userId,
-                ]);
+                    $dayKey   = strtolower($validDate->format('l'));
+                    $bh       = $appointmentHours->get($dayKey);
+                    $duration = max(15, (int) ($appointment->duration ?? 30));
+
+                    $dayStart = Carbon::parse($bh->start_time);
+                    $dayEnd   = Carbon::parse($bh->end_time);
+
+                    // Build all slots for this day
+                    $slots  = [];
+                    $cursor = $dayStart->copy();
+                    while ($cursor->copy()->addMinutes($duration)->lte($dayEnd)) {
+                        $slots[] = $cursor->copy();
+                        $cursor->addMinutes($duration);
+                    }
+
+                    if (empty($slots)) {
+                        continue;
+                    }
+
+                    // Shuffle slots and pick the first one not already used
+                    // by this appointment on this date — same logic as getBookedSlots()
+                    shuffle($slots);
+                    $startTime = null;
+                    foreach ($slots as $slot) {
+                        $slotKey = $validDate->format('Y-m-d') . ' ' . $slot->format('H:i');
+                        if (!isset($usedSlots[$appointment->id][$slotKey])) {
+                            $startTime                             = $slot;
+                            $usedSlots[$appointment->id][$slotKey] = true;
+                            break;
+                        }
+                    }
+
+                    if (!$startTime) {
+                        continue; // all slots taken for this appointment on this date
+                    }
+
+                    $endTime = $startTime->copy()->addMinutes($duration);
+
+                    $questionAnswers = $this->buildAnswers($appointment, $allQuestions);
+
+                    $scheduleUserId = in_array($status, ['approved', 'complete'])
+                        ? ($staffUsers->isNotEmpty() ? $staffUsers->random()->id : null)
+                        : null;
+
+                    $cancelDesc = $status === 'cancel'
+                        ? $cancelReasons[array_rand($cancelReasons)]
+                        : null;
+
+                    $phone = $appointment->phone_enabled
+                        ? $client['phone']
+                        : null;
+
+                    Schedule::create([
+                        'unique_id'          => 'SCH-' . strtoupper(uniqid()),
+                        'user_id'            => $scheduleUserId,
+                        'name'               => $client['name'],
+                        'email'              => $client['email'],
+                        'phone'              => $phone,
+                        'date'               => $validDate->format('Y-m-d'),
+                        'start_time'         => $startTime->format('H:i:s'),
+                        'end_time'           => $endTime->format('H:i:s'),
+                        'appointment_id'     => $appointment->id,
+                        'questions'          => json_encode($questionAnswers),
+                        'cancel_description' => $cancelDesc,
+                        'status'             => $status,
+                        'creator_id'         => $userId,
+                        'created_by'         => $userId,
+                    ]);
+                }
             }
         }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private function resolveDate(string $offset): Carbon
+    {
+        $base = Carbon::now();
+        preg_match_all('/([+-]\d+)\s*(month|months|day|days)/', $offset, $matches, PREG_SET_ORDER);
+        foreach ($matches as $m) {
+            $value = (int) $m[1];
+            $unit  = str_contains($m[2], 'month') ? 'months' : 'days';
+            $base  = $value > 0 ? $base->add($unit, $value) : $base->sub($unit, abs($value));
+        }
+        return $base;
+    }
+
+    private function buildAnswers(object $appointment, $allQuestions): array
+    {
+        $ids = is_array($appointment->question_ids)
+            ? $appointment->question_ids
+            : (json_decode($appointment->question_ids, true) ?? []);
+
+        $answers  = [];
+        $textPool = [
+            'No specific concerns at this time.',
+            'Mild discomfort for the past few days.',
+            'Occasional headaches, nothing severe.',
+            'Feeling generally well, routine check.',
+            'Some fatigue and low energy recently.',
+        ];
+
+        foreach ($ids as $id) {
+            $question = $allQuestions->get($id);
+            if (!$question || !$question->enabled) {
+                continue;
+            }
+
+            $options = json_decode($question->available_answers, true) ?? [];
+
+            switch ($question->question_type) {
+                case '0': // Radio — pick one option
+                case '1': // Dropdown — pick one option
+                    if (!empty($options)) {
+                        $answers[$question->question_name] = $options[array_rand($options)];
+                    }
+                    break;
+
+                case '2': // Text — free text answer
+                    $answers[$question->question_name] = $textPool[array_rand($textPool)];
+                    break;
+
+                case '3': // Checkbox — pick 1–3 options
+                    if (!empty($options)) {
+                        $shuffled = $options;
+                        shuffle($shuffled);
+                        $picked                            = array_slice($shuffled, 0, rand(1, min(3, count($shuffled))));
+                        $answers[$question->question_name] = implode(', ', $picked);
+                    }
+                    break;
+            }
+        }
+
+        return $answers;
     }
 }

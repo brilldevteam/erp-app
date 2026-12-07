@@ -3,15 +3,17 @@
 namespace Workdo\Appointment\Http\Controllers;
 
 use Workdo\Appointment\Models\Question;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
+
 use Workdo\Appointment\Http\Requests\StoreQuestionRequest;
 use Workdo\Appointment\Http\Requests\UpdateQuestionRequest;
+
 use Workdo\Appointment\Events\CreateQuestion;
 use Workdo\Appointment\Events\UpdateQuestion;
 use Workdo\Appointment\Events\DestroyQuestion;
+
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 
 class QuestionController extends Controller
@@ -19,8 +21,7 @@ class QuestionController extends Controller
     public function index()
     {
         if (Auth::user()->can('manage-questions')) {
-            $questions = Question::query()
-
+            $baseQuery = Question::query()
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-questions')) {
                         $q->where('created_by', creatorId());
@@ -29,7 +30,17 @@ class QuestionController extends Controller
                     } else {
                         $q->whereRaw('1 = 0');
                     }
-                })
+                });
+
+            $stats = [
+                'total'    => (clone $baseQuery)->count(),
+                'active'   => (clone $baseQuery)->where('enabled', true)->count(),
+                'inactive' => (clone $baseQuery)->where('enabled', false)->count(),
+                'required' => (clone $baseQuery)->where('required_answer', true)->count(),
+                'optional' => (clone $baseQuery)->where('required_answer', false)->count(),
+            ];
+
+            $questions = $baseQuery
                 ->when(request('question_name'), function ($q) {
                     $q->where(function ($query) {
                         $query->where('question_name', 'like', '%' . request('question_name') . '%');
@@ -38,13 +49,13 @@ class QuestionController extends Controller
                 ->when(request('question_type') !== null && request('question_type') !== '', fn($q) => $q->where('question_type', request('question_type')))
                 ->when(request('required_answer') !== null && request('required_answer') !== '', fn($q) => $q->where('required_answer', request('required_answer') === '1'))
                 ->when(request('enabled') !== null && request('enabled') !== '', fn($q) => $q->where('enabled', request('enabled') === '1'))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->when(in_array(request('sort'), ['question_name', 'question_type', 'required_answer', 'enabled', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
+                ->paginate(request('per_page', 9))
                 ->withQueryString();
 
             return Inertia::render('Appointment/Questions/Index', [
                 'questions' => $questions,
-
+                'stats'     => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -57,14 +68,14 @@ class QuestionController extends Controller
             $validated = $request->validated();
 
             $validated['required_answer'] = $request->boolean('required_answer', false);
-            $validated['enabled'] = $request->boolean('enabled', false);
+            $validated['enabled']         = $request->boolean('enabled', false);
 
-            $question = new Question();
-            $question->question_name = $validated['question_name'];
-            $question->question_type = $validated['question_type'];
+            $question                    = new Question();
+            $question->question_name     = $validated['question_name'];
+            $question->question_type     = $validated['question_type'];
             $question->available_answers = $validated['available_answers'] ?? '[]';
-            $question->required_answer = $validated['required_answer'];
-            $question->enabled = $validated['enabled'];
+            $question->required_answer   = $validated['required_answer'];
+            $question->enabled           = $validated['enabled'];
 
             $question->creator_id = Auth::id();
             $question->created_by = creatorId();
@@ -85,13 +96,13 @@ class QuestionController extends Controller
             $validated = $request->validated();
 
             $validated['required_answer'] = $request->boolean('required_answer', false);
-            $validated['enabled'] = $request->boolean('enabled', false);
+            $validated['enabled']         = $request->boolean('enabled', false);
 
-            $question->question_name = $validated['question_name'];
-            $question->question_type = $validated['question_type'];
+            $question->question_name     = $validated['question_name'];
+            $question->question_type     = $validated['question_type'];
             $question->available_answers = $validated['available_answers'] ?? '[]';
-            $question->required_answer = $validated['required_answer'];
-            $question->enabled = $validated['enabled'];
+            $question->required_answer   = $validated['required_answer'];
+            $question->enabled           = $validated['enabled'];
 
             $question->save();
 
@@ -111,26 +122,21 @@ class QuestionController extends Controller
 
             $question->delete();
 
-            return redirect()->route('appointment.questions.index')->with('success', __('The question has been deleted.'));
+            return redirect()->back()->with('success', __('The question has been deleted.'));
         } else {
-            return redirect()->route('appointment.questions.index')->with('error', __('Permission denied'));
+            return redirect()->back()->with('error', __('Permission denied'));
         }
     }
 
-    public function api()
+    public function toggle(Question $question)
     {
-        if (Auth::user()->can('manage-questions')) {
-            try {
-                $questions = Question::where('created_by', creatorId())->where('creator_id', Auth::id())
-                    ->where('enabled', true)
-                    ->get(['id', 'question_name', 'required_answer']);
+        if (Auth::user()->can('edit-questions')) {
+            $question->enabled = !$question->enabled;
+            $question->save();
 
-                return response()->json($questions);
-            } catch (\Exception $e) {
-                return response()->json(['error' => __('Failed to fetch questions')], 500);
-            }
+            return back()->with('success', __('The question details are updated successfully.'));
         } else {
-            return response()->json(['error' => __('Permission denied')], 403);
+            return back()->with('error', __('Permission denied'));
         }
     }
 }

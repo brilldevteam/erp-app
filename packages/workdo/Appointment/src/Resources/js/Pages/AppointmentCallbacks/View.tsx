@@ -1,154 +1,150 @@
-import { DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
 import { formatDate, formatTime } from '@/utils/helpers';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ViewProps } from './types';
+import { SCHEDULE_STATUS_CONFIG } from '../../components/scheduleStatus';
 
-interface AppointmentCallback {
-    id: number;
-    unique_code: string;
-    reason: string;
-    date: string;
-    start_time: string;
-    end_time: string;
-    status: string;
-    schedule: {
-        name: string;
-        email: string;
-        phone: string;
-    };
-    appointment: {
-        appointment_name: string;
-        appointment_type: string;
-    };
-}
-
-interface ViewProps {
-    callback: AppointmentCallback;
-    onClose: () => void;
-}
-
-export default function View({ callback, onClose }: ViewProps) {
+export default function View({ callback, users, onClose, auth }: ViewProps) {
     const { t } = useTranslation();
     const [isProcessing, setIsProcessing] = useState(false);
+    const [selectedUserId, setSelectedUserId] = useState<string>(callback.schedule?.user_id?.toString() || '');
+    const [userSelectionError, setUserSelectionError] = useState<string>('');
 
-    const getStatusBadge = (status: string) => {
-        const colors = {
-            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
-            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
-            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
-            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
-        };
-        return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
-                {t(status)}
-            </span>
-        );
-    };
+    const cfg = SCHEDULE_STATUS_CONFIG[callback.status] ?? { label: callback.status, cls: 'bg-muted text-muted-foreground' };
 
     return (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-full max-w-lg sm:max-w-xl">
             <DialogHeader>
                 <DialogTitle>{t('Callback Details')}</DialogTitle>
-                <DialogDescription>
-                    {t('Callback')}: {callback.unique_code}
-                </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Name')}</Label>
-                        <div className="mt-1 font-medium">{callback.schedule?.name}</div>
+            {/* Info grid */}
+            <div className="px-4 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 sm:gap-y-4 border-b">
+                {[
+                    { label: t('Unique Code'), value: callback.unique_code },
+                    { label: t('Name'), value: callback.schedule?.name },
+                    { label: t('Email'), value: callback.schedule?.email },
+                    { label: t('Phone'), value: callback.schedule?.phone || '-' },
+                    { label: t('Date'), value: formatDate(callback.date) },
+                    { label: t('Time'), value: `${formatTime(callback.start_time)} - ${formatTime(callback.end_time)}` },
+                    { label: t('Appointment'), value: callback.appointment?.appointment_name || '-' },
+                    { label: t('Assigned User'), value: callback.user?.name || '-' },
+                ].map(({ label, value }) => (
+                    <div key={label}>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
+                        <p className="text-sm font-medium mt-0.5">{value}</p>
                     </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Email')}</Label>
-                        <div className="mt-1 font-medium">{callback.schedule?.email}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Phone')}</Label>
-                        <div className="mt-1 font-medium">{callback.schedule?.phone}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Date')}</Label>
-                        <div className="mt-1 font-medium">{formatDate(callback.date)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Start Time')}</Label>
-                        <div className="mt-1 font-medium">{formatTime(callback.start_time)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('End Time')}</Label>
-                        <div className="mt-1 font-medium">{formatTime(callback.end_time)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment')}</Label>
-                        <div className="mt-1 font-medium">{callback.appointment?.appointment_name || '-'}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Status')}</Label>
-                        <div className="mt-1">{getStatusBadge(callback.status)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment Type')}</Label>
-                        <div className="mt-1">
-                            <span className={`px-2 py-1 rounded-full text-sm ${callback.appointment?.appointment_type === '0' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
-                                {callback.appointment?.appointment_type === '0' ? t('Paid') : t('Free')}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                ))}
 
                 <div>
-                    <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Reason')}</Label>
-                    <div className="mt-2 bg-gray-50 dark:bg-white/5 p-4 rounded-lg">
-                        <p className="text-sm text-gray-900 dark:text-slate-100 whitespace-pre-wrap">{callback.reason}</p>
-                    </div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('Status')}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+                        {t(cfg.label)}
+                    </span>
+                </div>
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('Type')}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${callback.appointment?.appointment_type === '0' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
+                        {callback.appointment?.appointment_type === '0' ? t('Paid') : t('Free')}
+                    </span>
                 </div>
             </div>
 
-            {callback.status === 'pending' && (
-                <DialogFooter className="flex justify-end gap-2 pt-4">
-                    <Button
-                        onClick={() => {
-                            setIsProcessing(true);
-                            router.post(route('appointment.callbacks.approve', callback.id), {}, {
-                                onFinish: () => {
-                                    setIsProcessing(false);
-                                    onClose();
-                                }
-                            });
-                        }}
-                        disabled={isProcessing}
-                        className="bg-green-600 hover:bg-green-700"
-                    >
-                        <Check className="w-4 h-4" />
-                        {t('Approve')}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={() => {
-                            setIsProcessing(true);
-                            router.post(route('appointment.callbacks.reject', callback.id), {}, {
-                                onFinish: () => {
-                                    setIsProcessing(false);
-                                    onClose();
-                                }
-                            });
-                        }}
-                        disabled={isProcessing}
-                    >
-                        <X className="w-4 h-4" />
-                        {t('Reject')}
-                    </Button>
-                </DialogFooter>
+            {/* Reason */}
+            {callback.reason && (
+                <div className="px-4 sm:px-5 py-4 border-b">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">{t('Reason')}</p>
+                    <p className="text-sm text-foreground whitespace-pre-wrap">{callback.reason}</p>
+                </div>
             )}
 
-            {callback.status === 'approved' && (
+            {/* Cancel Description */}
+            {callback.status === 'cancel' && callback.cancel_description && (
+                <div className="px-4 sm:px-5 py-4 border-b">
+                    <div className="px-3 py-2.5 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40">
+                        <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-0.5">{t('Cancel Reason')}</p>
+                        <p className="text-xs text-red-600 dark:text-red-300">{callback.cancel_description}</p>
+                    </div>
+                </div>
+            )}
+
+            {callback.status === 'pending' && auth?.user?.permissions?.includes('appointment-callbacks-actions') && (
+                <>
+                    <div className="px-4 sm:px-5 py-4">
+                        <Label htmlFor="assign-user-select" className="text-xs font-medium text-muted-foreground mb-1">{t('Assign User')}</Label>
+                        <Select
+                            value={selectedUserId}
+                            onValueChange={(value) => {
+                                setSelectedUserId(value);
+                                setUserSelectionError('');
+                            }}
+                        >
+                            <SelectTrigger id="assign-user-select" required>
+                                <SelectValue placeholder={t('Select User')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {users?.map((user) => (
+                                    <SelectItem key={user.id} value={user.id.toString()}>
+                                        {user.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {userSelectionError && (
+                            <p className="text-red-500 text-sm mt-1">{userSelectionError}</p>
+                        )}
+                    </div>
+
+                    <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4">
+                        <Button
+                            onClick={() => {
+                                if (!selectedUserId) {
+                                    setUserSelectionError(t('Please select a user before approving'));
+                                    return;
+                                }
+                                setIsProcessing(true);
+                                router.post(route('appointment.callbacks.approve', callback.id), {
+                                    user_id: selectedUserId
+                                }, {
+                                    onFinish: () => {
+                                        setIsProcessing(false);
+                                        onClose();
+                                    }
+                                });
+                            }}
+                            disabled={isProcessing}
+                            className="bg-green-600 hover:bg-green-700"
+                        >
+                            <Check className="w-4 h-4" />
+                            {t('Approve')}
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                setIsProcessing(true);
+                                router.post(route('appointment.callbacks.reject', callback.id), {}, {
+                                    onFinish: () => {
+                                        setIsProcessing(false);
+                                        onClose();
+                                    }
+                                });
+                            }}
+                            disabled={isProcessing}
+                        >
+                            <X className="w-4 h-4" />
+                            {t('Reject')}
+                        </Button>
+                    </DialogFooter>
+                </>
+            )}
+
+            {callback.status === 'approved' && auth?.user?.permissions?.includes('appointment-callbacks-actions') && (
                 <DialogFooter className="flex justify-end gap-2 pt-4">
                     <Button
                         onClick={() => {
@@ -168,6 +164,6 @@ export default function View({ callback, onClose }: ViewProps) {
                     </Button>
                 </DialogFooter>
             )}
-        </DialogContent>
+        </DialogContent >
     );
 }

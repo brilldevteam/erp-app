@@ -1,6 +1,5 @@
-import { DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
@@ -9,38 +8,9 @@ import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormFields } from '@/hooks/useFormFields';
-interface Schedule {
-    id: number;
-    unique_id: string;
-    name: string;
-    email: string;
-    phone: string;
-    date: string;
-    start_time: string;
-    end_time: string;
-    status: string;
-    questions: string;
-    questions_with_names?: Record<string, string>;
-    cancel_description: string;
-    appointment: {
-        appointment_name: string;
-        appointment_type: string;
-    };
-}
-interface User {
-    id: number;
-    name: string;
-}
-interface ViewProps {
-    schedule: Schedule;
-    users: User[];
-    onClose: () => void;
-    auth?: {
-        user: {
-            permissions: string[];
-        };
-    };
-}
+import { ViewProps } from './types';
+import { SCHEDULE_STATUS_CONFIG } from '../../components/scheduleStatus';
+
 export default function View({ schedule, users, onClose, auth }: ViewProps) {
     const { t } = useTranslation();
     const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -52,116 +22,103 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
         sync_to_outlook_calendar: false,
     });
 
-    // Calendar sync fields
     const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Appointment');
 
-    const getStatusBadge = (status: string) => {
-        const colors = {
-            'pending': 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
-            'approved': 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300',
-            'reject': 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300',
-            'complete': 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300'
-        };
-        return (
-            <span className={`px-2 py-1 rounded-full text-sm ${colors[status as keyof typeof colors] || 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100'}`}>
-                {t(status)}
-            </span>
-        );
-    };
-    const parseQuestions = (questionsStr: string) => {
+    const cfg = SCHEDULE_STATUS_CONFIG[schedule.status] ?? { label: schedule.status, cls: 'bg-muted text-muted-foreground' };
+
+
+    const parseQuestions = (questionsStr: string): Record<string, string> => {
         try {
             return JSON.parse(questionsStr || '{}');
         } catch {
             return {};
         }
     };
+
+    const questions = parseQuestions(schedule.questions);
+    const hasQuestions = Object.keys(questions).length > 0;
+
     return (
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-full max-w-lg sm:max-w-xl">
             <DialogHeader>
                 <DialogTitle>{t('Schedule Details')}</DialogTitle>
-                <DialogDescription>
-                    {t('Schedule')}: {schedule.unique_id}
-                </DialogDescription>
             </DialogHeader>
-            <div className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Name')}</Label>
-                        <div className="mt-1 font-medium">{schedule.name}</div>
+
+            {/* Info grid */}
+            <div className="px-4 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 sm:gap-y-4 border-b">
+                {[
+                    { label: t('Unique Code'), value: schedule.unique_id || '-' },
+                    { label: t('Name'), value: schedule.name },
+                    { label: t('Email'), value: schedule.email },
+                    { label: t('Phone'), value: schedule.phone || '-' },
+                    { label: t('Date'), value: formatDate(schedule.date) },
+                    { label: t('Time'), value: `${formatTime(schedule.start_time)} - ${formatTime(schedule.end_time)}` },
+                    { label: t('Appointment'), value: schedule.appointment?.appointment_name || '-' },
+                    { label: t('Assigned User'), value: schedule.user?.name || '-' },
+                ].map(({ label, value }) => (
+                    <div key={label}>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
+                        <p className="text-sm font-medium mt-0.5">{value}</p>
                     </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Email')}</Label>
-                        <div className="mt-1 font-medium">{schedule.email}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Phone')}</Label>
-                        <div className="mt-1 font-medium">{schedule.phone}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Date')}</Label>
-                        <div className="mt-1 font-medium">{formatDate(schedule.date)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Start Time')}</Label>
-                        <div className="mt-1 font-medium">{formatTime(schedule.start_time)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('End Time')}</Label>
-                        <div className="mt-1 font-medium">{formatTime(schedule.end_time)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment')}</Label>
-                        <div className="mt-1 font-medium">{schedule.appointment?.appointment_name || '-'}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Status')}</Label>
-                        <div className="mt-1">{getStatusBadge(schedule.status)}</div>
-                    </div>
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Appointment Type')}</Label>
-                        <div className="mt-1">
-                            <span className={`px-2 py-1 rounded-full text-sm ${schedule.appointment?.appointment_type === '0' ? 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300' : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'}`}>
-                                {schedule.appointment?.appointment_type === '0' ? t('Paid') : t('Free')}
-                            </span>
-                        </div>
+                ))}
+
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('Status')}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+                        {t(cfg.label)}
+                    </span>
+                </div>
+                <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('Type')}</p>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${schedule.appointment?.appointment_type === '0' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
+                        {schedule.appointment?.appointment_type === '0' ? t('Paid') : t('Free')}
+                    </span>
+                </div>
+            </div>
+
+            {/* Questions & Answers */}
+            {hasQuestions && (
+                <div className="px-4 sm:px-5 py-4 border-b space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3">
+                        {t('Questions & Answers')}
+                    </p>
+                    <div className="overflow-y-auto space-y-2" style={{ maxHeight: '180px' }}>
+                        {Object.entries(questions).map(([q, a], i) => (
+                            <div key={i} className="rounded-md border px-3 py-2.5">
+                                <p className="text-xs font-medium text-foreground">{q}</p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    {String(a) || t('No answer')}
+                                </p>
+                            </div>
+                        ))}
                     </div>
                 </div>
-                {schedule.questions && Object.keys(parseQuestions(schedule.questions)).length > 0 && (
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Questions & Answers')}</Label>
-                        <div className="mt-2 space-y-2">
-                            {Object.entries(parseQuestions(schedule.questions)).map(([question, answer], index) => (
-                                <div key={index} className="space-y-2 border border-gray-200 dark:border-white/10 rounded p-3">
-                                    <div className="font-medium text-gray-900 dark:text-slate-100">
-                                        {t('Question')}: {question}
-                                    </div>
-                                    <div className="text-gray-700 dark:text-slate-300 bg-gray-50 dark:bg-white/5 p-1 rounded">
-                                        {t('Answer')}: {answer || t('No answer')}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+            )}
+
+            {/* Cancel reason */}
+            {schedule.status === 'cancel' && schedule.cancel_description && (
+                <div className="px-4 sm:px-5 py-4 border-b">
+                    <div className="px-3 py-2.5 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40">
+                        <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-0.5">{t('Cancel Reason')}</p>
+                        <p className="text-xs text-red-600 dark:text-red-300">{schedule.cancel_description}</p>
                     </div>
-                )}
-                {schedule.status === 'cancel' && schedule.cancel_description && (
-                    <div>
-                        <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Cancel Description')}</Label>
-                        <div className="mt-2 bg-red-50 dark:bg-red-950/40 p-3 rounded-lg">
-                            <p className="text-sm text-red-800 dark:text-red-300">{schedule.cancel_description}</p>
-                        </div>
-                    </div>
-                )}
-                {schedule.status === 'pending' && (
-                    <>
+                </div>
+            )}
+
+            {/* Footer - Pending actions */}
+            {schedule.status === 'pending' && auth?.user?.permissions?.includes('schedule-actions') && (
+                <>
+                    <div className="px-4 sm:px-5 py-4 space-y-3">
                         <div>
-                            <Label className="text-sm font-medium text-gray-500 dark:text-slate-400">
-                                {t('Assign User')}
-                            </Label>
-                            <Select value={selectedUserId} onValueChange={(value) => {
-                                setSelectedUserId(value);
-                                setUserSelectionError('');
-                            }}>
-                                <SelectTrigger>
+                            <Label htmlFor="assign-user-select" className="text-xs font-medium text-muted-foreground mb-1">{t('Assign User')}</Label>
+                            <Select
+                                value={selectedUserId}
+                                onValueChange={(value) => {
+                                    setSelectedUserId(value);
+                                    setUserSelectionError('');
+                                }}
+                            >
+                                <SelectTrigger id="assign-user-select" required>
                                     <SelectValue placeholder={t('Select User')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -183,56 +140,57 @@ export default function View({ schedule, users, onClose, auth }: ViewProps) {
                                 {field.component}
                             </div>
                         ))}
-                    </>
-                )}
-            </div>
-            {schedule.status === 'pending' && auth?.user?.permissions?.includes('schedule-actions') && (
-                <DialogFooter className="flex justify-end gap-2 pt-4">
-                    <Button
-                        onClick={() => {
-                            if (!selectedUserId) {
-                                setUserSelectionError(t('Please select a user before approving'));
-                                return;
-                            }
-                            setIsProcessing(true);
-                            router.post(route('appointment.schedules.approve', schedule.id), {
-                                user_id: selectedUserId,
-                                sync_to_google_calendar: data.sync_to_google_calendar,
-                                sync_to_outlook_calendar: data.sync_to_outlook_calendar
-                            }, {
-                                onFinish: () => {
-                                    setIsProcessing(false);
-                                    onClose();
+                    </div>
+
+                    <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4">
+                        <Button
+                            onClick={() => {
+                                if (!selectedUserId) {
+                                    setUserSelectionError(t('Please select a user before approving'));
+                                    return;
                                 }
-                            });
-                        }}
-                        disabled={isProcessing}
-                        className="bg-green-600 hover:bg-green-700"
-                    >
-                        <Check className="w-4 h-4" />
-                        {t('Approve')}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={() => {
-                            setIsProcessing(true);
-                            router.post(route('appointment.schedules.reject', schedule.id), {
-                                sync_to_google_calendar: data.sync_to_google_calendar,
-                                sync_to_outlook_calendar: data.sync_to_outlook_calendar
-                            }, {
-                                onFinish: () => {
-                                    setIsProcessing(false);
-                                    onClose();
-                                }
-                            });
-                        }}
-                        disabled={isProcessing}
-                    >
-                        <X className="w-4 h-4" />
-                        {t('Reject')}
-                    </Button>
-                </DialogFooter>
+                                setIsProcessing(true);
+                                router.post(route('appointment.schedules.approve', schedule.id), {
+                                    user_id: selectedUserId,
+                                    sync_to_google_calendar: data.sync_to_google_calendar,
+                                    sync_to_outlook_calendar: data.sync_to_outlook_calendar
+                                }, {
+                                    onFinish: () => {
+                                        setIsProcessing(false);
+                                        onClose();
+                                    }
+                                });
+                            }}
+                            disabled={isProcessing}
+                            className="bg-green-600 hover:bg-green-700"
+                        >
+                            <Check className="w-4 h-4" />
+                            {t('Approve')}
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                setIsProcessing(true);
+                                router.post(route('appointment.schedules.reject', schedule.id), {
+                                    sync_to_google_calendar: data.sync_to_google_calendar,
+                                    sync_to_outlook_calendar: data.sync_to_outlook_calendar
+                                }, {
+                                    onFinish: () => {
+                                        setIsProcessing(false);
+                                        onClose();
+                                    }
+                                });
+                            }}
+                            disabled={isProcessing}
+                        >
+                            <X className="w-4 h-4" />
+                            {t('Reject')}
+                        </Button>
+                    </DialogFooter>
+                </>
             )}
+
+            {/* Footer - Approved action */}
             {schedule.status === 'approved' && auth?.user?.permissions?.includes('schedule-actions') && (
                 <DialogFooter className="flex justify-end gap-2 pt-4">
                     <Button

@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Repeater } from '@/components/ui/repeater';
-import { toast } from 'sonner';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import InputError from '@/components/ui/input-error';
 import { Save } from 'lucide-react';
 import SystemSetupSidebar from '../SystemSetupSidebar';
 
@@ -23,13 +24,15 @@ interface FAQSettingsProps {
         faq_questions: FAQQuestion[];
     };
     auth: any;
+    [key: string]: unknown;
 }
 
 export default function FAQSettings() {
     const { t } = useTranslation();
     const { settings, auth } = usePage<FAQSettingsProps>().props;
     const [isLoading, setIsLoading] = useState(false);
-    const canEdit = auth?.user?.permissions?.includes('manage-appointment-settings');
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+    const canEdit = auth?.user?.permissions?.includes('edit-appointment-faq-settings');
 
     const [formSettings, setFormSettings] = useState({
         faq_title: settings?.faq_title || '',
@@ -41,7 +44,7 @@ export default function FAQSettings() {
         }))
     });
 
-    const [errors, setErrors] = useState<{[key: string]: string}>({});
+    useFlashMessages();
 
     useEffect(() => {
         if (settings) {
@@ -69,35 +72,9 @@ export default function FAQSettings() {
         }));
     };
 
-    const validateForm = () => {
-        const newErrors: {[key: string]: string} = {};
-
-        if (!formSettings.faq_title.trim()) {
-            newErrors.faq_title = t('FAQ title is required');
-        }
-        if (!formSettings.faq_description.trim()) {
-            newErrors.faq_description = t('FAQ description is required');
-        }
-
-        formSettings.faq_questions.forEach((question, index) => {
-            if (!question.title?.trim()) {
-                newErrors[`question_title_${index}`] = t('Question title is required');
-            }
-            if (!question.description?.trim()) {
-                newErrors[`question_description_${index}`] = t('Question description is required');
-            }
-        });
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
     const saveSettings = () => {
-        if (!validateForm()) {
-            return;
-        }
-
         setIsLoading(true);
+        setErrors({});
 
         router.post(route('appointment.settings.faq.update'), {
             settings: {
@@ -109,14 +86,15 @@ export default function FAQSettings() {
             }
         }, {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: () => setIsLoading(false),
+            onError: (errs) => {
                 setIsLoading(false);
-                toast.success(t('FAQ settings saved successfully'));
-            },
-            onError: (errors) => {
-                setIsLoading(false);
-                const errorMessage = errors.error || Object.values(errors).join(', ') || t('Failed to save FAQ settings');
-                toast.error(errorMessage);
+                const mapped: { [key: string]: string } = {};
+                Object.keys(errs).forEach(key => {
+                    const short = key.replace('settings.', '');
+                    mapped[short] = errs[key];
+                });
+                setErrors(mapped);
             }
         });
     };
@@ -125,7 +103,9 @@ export default function FAQSettings() {
         <AuthenticatedLayout
             breadcrumbs={[
                 { label: t('Appointment'), url: route('appointment.index') },
-                { label: t('System Setup') },
+                auth.user?.permissions?.includes('manage-appointment-hours-settings')
+                    ? { label: t('System Setup'), url: route('appointment.settings.hours') }
+                    : { label: t('System Setup') },
                 { label: t('FAQ Settings') }
             ]}
             pageTitle={t('System Setup')}
@@ -139,80 +119,75 @@ export default function FAQSettings() {
 
                 <div className="flex-1">
                     <Card className="shadow-sm">
-                        <CardContent className="p-6">
-                            <div className="mb-6">
-                                <h3 className="text-lg font-medium">{t('FAQ Settings')}</h3>
+                        <CardContent className="p-6 space-y-6">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-base font-semibold order-first rtl:order-last">{t('FAQ Settings')}</h3>
+                                <Button onClick={saveSettings} disabled={isLoading || !canEdit} size="sm" className="order-first rtl:order-last">
+                                    <Save className="h-4 w-4" />
+                                    {isLoading ? t('Saving...') : t('Save Changes')}
+                                </Button>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-3">
-                                        <Label htmlFor="faq_title" required>{t('FAQ Title')} </Label>
-                                        <Input
-                                            id="faq_title"
-                                            name="faq_title"
-                                            value={formSettings.faq_title}
-                                            onChange={handleInputChange}
-                                            placeholder={t('Enter FAQ title')}
-                                            disabled={!canEdit}
-                                            className={errors.faq_title ? 'border-red-500' : ''}
-                                        />
-                                        {errors.faq_title && <p className="text-sm text-red-500">{errors.faq_title}</p>}
-                                    </div>
-                                    <div className="space-y-3">
-                                        <Label htmlFor="faq_description" required>{t('FAQ Description')} </Label>
-                                        <Input
-                                            id="faq_description"
-                                            name="faq_description"
-                                            value={formSettings.faq_description}
-                                            onChange={handleInputChange}
-                                            placeholder={t('Enter FAQ description')}
-                                            disabled={!canEdit}
-                                            className={errors.faq_description ? 'border-red-500' : ''}
-                                        />
-                                        {errors.faq_description && <p className="text-sm text-red-500">{errors.faq_description}</p>}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <Label className="text-base font-medium">{t('FAQ Questions')}</Label>
-                                    <Repeater
-                                        fields={[
-                                            {
-                                                name: 'title',
-                                                label: t('Question Title'),
-                                                type: 'text',
-                                                placeholder: t('Enter question title'),
-                                                required: true
-                                            },
-                                            {
-                                                name: 'description',
-                                                label: t('Question Description'),
-                                                type: 'textarea',
-                                                placeholder: t('Enter question description'),
-                                                required: true,
-                                                rows: 4
-                                            }
-                                        ]}
-                                        value={formSettings.faq_questions}
-                                        onChange={handleQuestionChange}
-                                        addButtonText={t('Add Question')}
-                                        deleteTooltipText={t('Delete')}
-                                        minItems={1}
-                                        showDefault={true}
-                                        className="space-y-4"
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-3">
+                                    <Label htmlFor="faq_title">{t('FAQ Title')} </Label>
+                                    <Input
+                                        id="faq_title"
+                                        name="faq_title"
+                                        value={formSettings.faq_title}
+                                        onChange={handleInputChange}
+                                        placeholder={t('Enter FAQ title')}
+                                        disabled={!canEdit}
+                                        required
                                     />
+                                    <InputError message={errors.faq_title} />
+                                </div>
+                                <div className="space-y-3">
+                                    <Label htmlFor="faq_description">{t('FAQ Description')} </Label>
+                                    <Input
+                                        id="faq_description"
+                                        name="faq_description"
+                                        value={formSettings.faq_description}
+                                        onChange={handleInputChange}
+                                        placeholder={t('Enter FAQ description')}
+                                        disabled={!canEdit}
+                                        required
+                                    />
+                                    <InputError message={errors.faq_description} />
                                 </div>
                             </div>
 
-                            {canEdit && (
-                                <div className="flex justify-end pt-6 border-t">
-                                    <Button onClick={saveSettings} disabled={isLoading}>
-                                        <Save className="h-4 w-4 mr-2" />
-                                        {isLoading ? t('Saving...') : t('Save Changes')}
-                                    </Button>
-                                </div>
-                            )}
+                            <div className="space-y-4">
+                                <Label className="text-base font-medium">{t('FAQ Questions')}</Label>
+                                <Repeater
+                                    fields={[
+                                        {
+                                            name: 'title',
+                                            label: t('Question Title'),
+                                            type: 'text',
+                                            placeholder: t('Enter question title'),
+                                            required: true
+                                        },
+                                        {
+                                            name: 'description',
+                                            label: t('Question Description'),
+                                            type: 'textarea',
+                                            placeholder: t('Enter question description'),
+                                            required: true,
+                                            rows: 3
+                                        }
+                                    ]}
+                                    value={formSettings.faq_questions}
+                                    onChange={handleQuestionChange}
+                                    addButtonText={t('Add Question')}
+                                    deleteTooltipText={t('Delete')}
+                                    minItems={1}
+                                    showDefault={true}
+                                    className="space-y-4"
+                                    layout="grid"
+                                    gridCols={2}
+                                />
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

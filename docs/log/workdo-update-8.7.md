@@ -219,3 +219,19 @@ Other fixes:
 Live: enable it in Add-on Manager (runs its 4 migrations and adds only its 3 permissions; also clears the cache), then add it to the wanted plans/companies. The daily run needs the Laravel scheduler cron.
 
 Tests: `tests/Smoke/AIBusinessAdvisorTest.php` (12, AI faked).
+
+## Addon 3 done: Appointment 5.0 -> 5.2 (2026-12-07)
+
+WorkDo rewrote almost every file, so 5.2 was taken whole and our changes were put back: no double booking, wazely.io name, menu position, cleaned HTML on privacy/terms, dark mode on the public pages. New from WorkDo: new dashboard, calendar, appointment cards, question cards, callback cancel reason, language menu on the public pages, separate permissions for each settings page. The old Contact page is gone.
+
+Security fixes (for Codex):
+- Public pages: only display settings go to the browser (was: all company settings with AI keys; hotfixed on live the same day).
+- A booking form works only under its own company's link, and only while enabled. Another company's question names no longer show.
+- Cancelling a callback needs the booking number (an ID alone could be guessed). Callback rules checked on the server. Booking numbers are random (were time-based).
+- Public forms limited to 20 posts a minute; text lengths and times checked; language from the visitor checked.
+- Assigned user and questions must belong to the same company; list sorting limited to real columns (some columns crashed).
+- Broken default logo on the public pages fixed (shows icon + title).
+
+Live: run the 1 new migration (cancel reason) and `php artisan package:seed Appointment` (adds only missing permissions, templates, notifications; clears the cache). Without the new permissions the Appointment settings pages are closed. Custom staff roles need the new ones ticked by hand. The footer text "WorkDo Dash" is saved data: each company changes it in Appointment > System Setup > Brand Settings.
+
+Tests: `tests/Smoke/AppointmentTest.php` (6).

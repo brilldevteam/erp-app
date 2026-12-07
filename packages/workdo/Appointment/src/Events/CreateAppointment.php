@@ -13,5 +13,6 @@ class CreateAppointment
     public function __construct(
         public Request $request,
         public Appointment $appointment
-    ) {}
+    ) {
+    }
 }

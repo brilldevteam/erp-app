@@ -3,11 +3,14 @@
 namespace Workdo\Appointment\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AppointmentCallback extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'schedule_id',
         'unique_code',
@@ -18,15 +21,17 @@ class AppointmentCallback extends Model
         'start_time',
         'end_time',
         'status',
+        'cancel_description',
         'creator_id',
         'created_by'
     ];
 
-    protected $casts = [
-        'date' => 'date',
-        'start_time' => 'datetime:H:i',
-        'end_time' => 'datetime:H:i',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+        ];
+    }
 
     public function schedule(): BelongsTo
     {
