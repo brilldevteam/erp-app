@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,7 @@ export const AIGenerationModal = ({
     submodule
 }: AIGenerationModalProps) => {
     const { t } = useTranslation();
+    const creativityId = useId();
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<string[]>([]);
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -139,16 +140,16 @@ export const AIGenerationModal = ({
                             className="flex gap-6 mt-2"
                         >
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="low" />
-                                <Label>{t('Low')}</Label>
+                                <RadioGroupItem value="low" id={`${creativityId}-low`} />
+                                <Label htmlFor={`${creativityId}-low`} className="cursor-pointer">{t('Low')}</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="medium" />
-                                <Label>{t('Medium')}</Label>
+                                <RadioGroupItem value="medium" id={`${creativityId}-medium`} />
+                                <Label htmlFor={`${creativityId}-medium`} className="cursor-pointer">{t('Medium')}</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="high" />
-                                <Label>{t('High')}</Label>
+                                <RadioGroupItem value="high" id={`${creativityId}-high`} />
+                                <Label htmlFor={`${creativityId}-high`} className="cursor-pointer">{t('High')}</Label>
                             </div>
                         </RadioGroup>
                     </div>

@@ -22,7 +22,9 @@ export const useAIField = (
         }
     };
 
-    const AIButton = () => (
+    // A plain element, not a component made on each render: that would reset the open pop-up
+    // every time the form re-renders (for example when the window is resized).
+    const aiButton = (
         <>
             <Tooltip>
                 <TooltipTrigger asChild>
@@ -42,7 +44,7 @@ export const useAIField = (
                 </TooltipContent>
             </Tooltip>
 
-            <AIGenerationModal
+            {isModalOpen && <AIGenerationModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 fieldType={fieldType}
@@ -51,9 +53,9 @@ export const useAIField = (
                 context={context}
                 module={module}
                 submodule={submodule}
-            />
+            />}
         </>
     );
 
-    return { AIButton };
+    return { aiButton };
 };

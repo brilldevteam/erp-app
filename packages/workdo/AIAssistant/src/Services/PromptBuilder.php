@@ -39,27 +39,58 @@ class PromptBuilder
 
     private function buildContextPrompt($context)
     {
-        if (empty($context)) {
+        if (empty($context) || !is_array($context)) {
             return '';
         }
 
         $contextParts = [];
         foreach ($context as $key => $value) {
             // Skip ID fields as they're not useful in prompts
-            if (str_ends_with($key, '_id') || str_ends_with($key, '_ids') || $key === 'id') {
+            if ($this->isIdField($key)) {
                 continue;
             }
 
             if (!empty($value)) {
                 // Handle array values by converting to string
                 if (is_array($value)) {
-                    $value = implode(', ', $value);
+                    $value = $this->flattenValue($value);
+                    if ($value === '') {
+                        continue;
+                    }
                 }
                 $contextParts[] = "{$key}: {$value}";
             }
         }
 
         return $contextParts ? "\n\nContext: " . implode(', ', $contextParts) : '';
+    }
+
+    private function isIdField($key): bool
+    {
+        $key = (string) $key;
+
+        return $key === 'id' || str_ends_with($key, '_id') || str_ends_with($key, '_ids');
+    }
+
+    /** Turn a list, or a list of rows such as invoice lines, into readable text. */
+    private function flattenValue(array $value): string
+    {
+        $parts = [];
+        foreach ($value as $key => $item) {
+            if ($this->isIdField($key)) {
+                continue;
+            }
+
+            $text = is_array($item) ? $this->flattenValue($item) : (string) $item;
+            if ($text === '') {
+                continue;
+            }
+
+            $text = is_array($item) && is_int($key) ? "({$text})" : $text;
+            $parts[] = is_int($key) ? $text : "{$key}: {$text}";
+        }
+
+        return implode(', ', $parts);
     }
 
     private function buildSettingsPrompt($settings)

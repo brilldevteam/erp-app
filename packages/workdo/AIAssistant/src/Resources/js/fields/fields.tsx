@@ -31,7 +31,7 @@ export const aiField = (data: any, setData: any, errors: any, mode: string = 'cr
         return [];
     }
 
-    const { AIButton } = useAIField(
+    const { aiButton } = useAIField(
         actualFieldName,
         actualFieldLabel,
         (content: string) => setData(actualFieldName, content),
@@ -43,6 +43,6 @@ export const aiField = (data: any, setData: any, errors: any, mode: string = 'cr
     return [{
         id: `ai-${actualFieldName}`,
         order: 999, // Always appear last
-        component: <AIButton />
+        component: aiButton
     }];
 };

@@ -153,6 +153,29 @@ class AIAssistantTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_form_with_a_list_of_rows_does_not_crash(): void
+    {
+        $this->fakeOpenAi(1);
+
+        $this->postJson(route('ai-assistant.generate'), [
+            'fieldType' => 'description',
+            'context' => ['name' => 'Order', 'tags' => ['a', 'b'], 'items' => [
+                ['product_id' => 987654, 'title' => 'Chair', 'quantity' => 2, 'taxes' => [['rate' => 5]]],
+                ['product_id' => 987655, 'title' => 'Desk', 'quantity' => 1, 'taxes' => []],
+            ]],
+        ])->assertOk()->assertJson(['success' => true]);
+
+        Http::assertSent(function (Request $request) {
+            $prompt = $request['messages'][0]['content'];
+
+            return str_contains($prompt, 'tags: a, b')
+                && str_contains($prompt, 'items: (title: Chair, quantity: 2, taxes: (rate: 5)), (title: Desk, quantity: 1)')
+                && !str_contains($prompt, '987654');
+        });
+
+        $this->postJson(route('ai-assistant.generate'), ['fieldType' => 'description', 'context' => 'text'])->assertOk();
+    }
+
     public function test_provider_error_is_shown_not_a_crash(): void
     {
         Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'Invalid API key']], 401)]);
