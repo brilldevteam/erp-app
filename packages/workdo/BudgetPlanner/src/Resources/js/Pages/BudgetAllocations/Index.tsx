@@ -32,12 +32,11 @@ interface BudgetAllocation {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { budgetAllocations, budgets, accounts, auth } = usePage<any>().props;
+    const { budgetAllocations, accounts, auth } = usePage<any>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState({
         search: urlParams.get('search') || '',
-        budget_id: urlParams.get('budget_id') || '',
         account_id: urlParams.get('account_id') || '',
     });
 
@@ -78,7 +77,6 @@ export default function Index() {
     const clearFilters = () => {
         setFilters({
             search: '',
-            budget_id: '',
             account_id: '',
         });
         router.get(route('budget-planner.budget-allocations.index'), {per_page: perPage});
@@ -219,7 +217,7 @@ export default function Index() {
                                     onToggle={() => setShowFilters(!showFilters)}
                                 />
                                 {(() => {
-                                    const activeFilters = [filters.budget_id, filters.account_id].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                    const activeFilters = [filters.account_id].filter(f => f !== '' && f !== null && f !== undefined).length;
                                     return activeFilters > 0 && (
                                         <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
                                             {activeFilters}
@@ -235,21 +233,6 @@ export default function Index() {
                 {showFilters && (
                     <CardContent className="p-6 bg-blue-50/30 border-b">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Budget')}</label>
-                                <Select value={filters.budget_id} onValueChange={(value) => setFilters({...filters, budget_id: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Budget')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {budgets?.map((budget: any) => (
-                                            <SelectItem key={budget.id} value={budget.id.toString()}>
-                                                {budget.budget_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Account')}</label>
                                 <Select value={filters.account_id} onValueChange={(value) => setFilters({...filters, account_id: value})}>
@@ -289,7 +272,7 @@ export default function Index() {
                                         icon={DollarSign}
                                         title={t('No Budget Allocations found')}
                                         description={t('Get started by creating your first Budget Allocation.')}
-                                        hasFilters={!!(filters.search || filters.budget_id || filters.account_id)}
+                                        hasFilters={!!(filters.search || filters.account_id)}
                                         onClearFilters={clearFilters}
                                         createPermission="create-budget-allocations"
                                         onCreateClick={() => openModal('add')}

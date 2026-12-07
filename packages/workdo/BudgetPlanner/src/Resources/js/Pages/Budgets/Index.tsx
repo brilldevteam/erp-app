@@ -21,7 +21,7 @@ import NoRecordsFound from '@/components/no-records-found';
 import { formatCurrency } from '@/utils/helpers';
 import Create from './Create';
 import Edit from './Edit';
-
+import { usePageButtons } from '@/hooks/usePageButtons';
 interface Budget {
     id: number;
     budget_name: string;
@@ -34,6 +34,7 @@ interface Budget {
 
 export default function Index() {
     const { t } = useTranslation();
+    const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'BudgetPlanner', submodule: 'Budget' });
     const { budgets, budgetPeriods, auth } = usePage<any>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -56,7 +57,8 @@ export default function Index() {
     });
 
     useFlashMessages();
-
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Budgets', settingKey: 'GoogleDrive Budgets' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Budgets', settingKey: 'OneDrive Budgets' });
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'budget-planner.budgets.destroy',
         defaultMessage: t('Are you sure you want to delete this budget?')
@@ -110,6 +112,12 @@ export default function Index() {
             render: (value: any, row: Budget) => row.budget_period?.period_name || '-'
         },
         {
+            key: 'total_budget_amount',
+            header: t('Amount'),
+            sortable: false,
+            render: (value: number) => formatCurrency(value)
+        },
+        {
             key: 'budget_type',
             header: t('Type'),
             sortable: false,
@@ -128,12 +136,6 @@ export default function Index() {
                     </span>
                 );
             }
-        },
-        {
-            key: 'total_budget_amount',
-            header: t('Amount'),
-            sortable: false,
-            render: (value: number) => formatCurrency(value)
         },
         {
             key: 'status',
@@ -282,26 +284,37 @@ export default function Index() {
             ]}
             pageTitle={t('Manage Budget')}
             pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-budgets') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
+                <div className="flex gap-2">
+                    <TooltipProvider>
+                        {businessProcessMappingButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {googleDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {auth.user?.permissions?.includes('create-budgets') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={() => openModal('add')}>
+                                        <Plus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Create')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </TooltipProvider>
+                </div>
             }
         >
             <Head title={t('Budgets')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
+                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-gray-900/50 dark:border-gray-700">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
@@ -330,10 +343,10 @@ export default function Index() {
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
+                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/20 border-b dark:border-gray-700">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Budget Period')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Budget Period')}</label>
                                 <Select value={filters.period_id} onValueChange={(value) => setFilters({...filters, period_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Period')} />
@@ -348,7 +361,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Type')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Type')}</label>
                                 <Select value={filters.budget_type} onValueChange={(value) => setFilters({...filters, budget_type: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Type')} />
@@ -361,7 +374,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by Status')} />
@@ -412,12 +425,12 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {budgets?.data && budgets.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                                     {budgets.data.map((budget) => (
-                                        <Card key={budget.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={budget.id} className="border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow dark:bg-gray-800">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
-                                                    <h3 className="font-semibold text-base text-gray-900">{budget.budget_name}</h3>
+                                                    <h3 className="font-semibold text-base text-gray-900 dark:text-white">{budget.budget_name}</h3>
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
                                                         budget.status === 'draft' ? 'bg-gray-100 text-gray-800' :
                                                         budget.status === 'approved' ? 'bg-green-100 text-green-800' :
@@ -431,12 +444,12 @@ export default function Index() {
 
                                                 <div className="space-y-3 mb-4">
                                                     <div>
-                                                        <p className="text-xs font-medium text-gray-600 mb-1">{t('Period')}</p>
-                                                        <p className="text-sm text-gray-900 truncate font-medium">{budget.budget_period?.period_name || '-'}</p>
+                                                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Period')}</p>
+                                                        <p className="text-sm text-gray-900 dark:text-gray-100 truncate font-medium">{budget.budget_period?.period_name || '-'}</p>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Type')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Type')}</p>
                                                             <span className={`px-2 py-1 rounded-full text-xs capitalize ${
                                                                 budget.budget_type === 'operational' ? 'bg-purple-100 text-purple-800' :
                                                                 budget.budget_type === 'capital' ? 'bg-orange-100 text-orange-800' :
@@ -447,19 +460,19 @@ export default function Index() {
                                                             </span>
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1 text-end">{t('Approved By')}</p>
-                                                            <p className="text-xs text-gray-900 text-end">{budget.approved_by?.name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 text-end">{t('Approved By')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-gray-100 text-end">{budget.approved_by?.name || '-'}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Amount')}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-white">{t('Amount')}</span>
                                                             <span className="text-lg font-bold text-green-600">{formatCurrency(budget.total_budget_amount)}</span>
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="flex justify-end gap-1 pt-3 border-t">
+                                                <div className="flex justify-end gap-1 pt-3 border-t dark:border-gray-700">
                                                     <TooltipProvider>
                                                         {budget.status === 'draft' && auth.user?.permissions?.includes('approve-budgets') && (
                                                             <Tooltip delayDuration={0}>
@@ -568,7 +581,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-4 py-2 border-t dark:border-gray-700 bg-gray-50/30 dark:bg-gray-900/30">
                     <Pagination
                         data={budgets || { data: [], links: [], meta: {} }}
                         routeName="budget-planner.budgets.index"

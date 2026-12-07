@@ -22,7 +22,7 @@ class DemoBudgetMonitoringSeeder extends Seeder
 
         $monitorings = [
             [
-                'monitoring_date' => '2024-01-31',
+                'monitoring_date' => '2025-01-31',
                 'total_allocated' => 50000.00,
                 'total_spent' => 12000.00,
                 'total_remaining' => 38000.00,
@@ -30,7 +30,7 @@ class DemoBudgetMonitoringSeeder extends Seeder
                 'variance_percentage' => -4.00,
             ],
             [
-                'monitoring_date' => '2024-02-29',
+                'monitoring_date' => '2025-02-29',
                 'total_allocated' => 50000.00,
                 'total_spent' => 25000.00,
                 'total_remaining' => 25000.00,
@@ -38,7 +38,7 @@ class DemoBudgetMonitoringSeeder extends Seeder
                 'variance_percentage' => 0.00,
             ],
             [
-                'monitoring_date' => '2024-03-31',
+                'monitoring_date' => '2025-03-31',
                 'total_allocated' => 50000.00,
                 'total_spent' => 42000.00,
                 'total_remaining' => 8000.00,
@@ -46,7 +46,7 @@ class DemoBudgetMonitoringSeeder extends Seeder
                 'variance_percentage' => 10.00,
             ],
             [
-                'monitoring_date' => '2024-04-30',
+                'monitoring_date' => '2025-04-30',
                 'total_allocated' => 50000.00,
                 'total_spent' => 48500.00,
                 'total_remaining' => 1500.00,
@@ -54,7 +54,7 @@ class DemoBudgetMonitoringSeeder extends Seeder
                 'variance_percentage' => 3.00,
             ],
             [
-                'monitoring_date' => '2024-05-31',
+                'monitoring_date' => '2025-05-31',
                 'total_allocated' => 50000.00,
                 'total_spent' => 50000.00,
                 'total_remaining' => 0.00,

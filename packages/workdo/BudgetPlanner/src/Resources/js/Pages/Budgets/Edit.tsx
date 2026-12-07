@@ -7,6 +7,7 @@ import InputError from '@/components/ui/input-error';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CurrencyInput } from '@/components/ui/currency-input';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface EditProps {
     budget: any;
@@ -21,6 +22,12 @@ export default function Edit({ budget, onSuccess }: EditProps) {
         period_id: budget.period_id?.toString() ?? '',
         budget_type: budget.budget_type ?? '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'BudgetPlanner', sub_module: 'Budget', id: budget.id }, setData, errors, 'edit', t);
+
+    // AI field hook for budget name (ref: CMMS WorkOrders/Create.tsx)
+    const budgetNameAI = useFormFields('aiField', data, setData, errors, 'edit', 'budget_name', 'Budget Name', 'budgetplanner', 'budget');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -37,17 +44,20 @@ export default function Edit({ budget, onSuccess }: EditProps) {
                 <DialogTitle>{t('Edit Budget')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="budget_name">{t('Budget Name')}</Label>
-                    <Input
-                        id="budget_name"
-                        type="text"
-                        value={data.budget_name}
-                        onChange={(e) => setData('budget_name', e.target.value)}
-                        placeholder={t('Enter Budget Name')}
-                        required
-                    />
-                    <InputError message={errors.budget_name} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="budget_name">{t('Budget Name')}</Label>
+                        <Input
+                            id="budget_name"
+                            type="text"
+                            value={data.budget_name}
+                            onChange={(e) => setData('budget_name', e.target.value)}
+                            placeholder={t('Enter Budget Name')}
+                            required
+                        />
+                        <InputError message={errors.budget_name} />
+                    </div>
+                    {budgetNameAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div>
@@ -82,9 +92,18 @@ export default function Edit({ budget, onSuccess }: EditProps) {
                     <InputError message={errors.budget_type} />
                 </div>
 
-
-
-
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

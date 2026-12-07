@@ -7,6 +7,7 @@ import InputError from '@/components/ui/input-error';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useFormFields } from '@/hooks/useFormFields';
 import { EditBudgetPeriodProps, EditBudgetPeriodFormData } from './types';
 import { usePage } from '@inertiajs/react';
 
@@ -20,6 +21,9 @@ export default function Edit({ budgetperiod, onSuccess }: EditBudgetPeriodProps)
         end_date: budgetperiod.end_date || '',
         status: budgetperiod.status ?? '',
     });
+
+    // AI field hook for period name (ref: CMMS WorkOrders/Create.tsx)
+    const periodNameAI = useFormFields('aiField', data, setData, errors, 'edit', 'period_name', 'Period Name', 'budgetplanner', 'budgetperiod');
 
 
 
@@ -38,17 +42,20 @@ export default function Edit({ budgetperiod, onSuccess }: EditBudgetPeriodProps)
                 <DialogTitle>{t('Edit Budget Period')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="period_name">{t('Period Name')}</Label>
-                    <Input
-                        id="period_name"
-                        type="text"
-                        value={data.period_name}
-                        onChange={(e) => setData('period_name', e.target.value)}
-                        placeholder={t('Enter Period Name')}
-                        required
-                    />
-                    <InputError message={errors.period_name} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="period_name">{t('Period Name')}</Label>
+                        <Input
+                            id="period_name"
+                            type="text"
+                            value={data.period_name}
+                            onChange={(e) => setData('period_name', e.target.value)}
+                            placeholder={t('Enter Period Name')}
+                            required
+                        />
+                        <InputError message={errors.period_name} />
+                    </div>
+                    {periodNameAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div>

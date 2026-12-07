@@ -4,6 +4,7 @@ use Workdo\BudgetPlanner\Http\Controllers\BudgetPeriodController;
 use Workdo\BudgetPlanner\Http\Controllers\BudgetController;
 use Workdo\BudgetPlanner\Http\Controllers\BudgetAllocationController;
 use Workdo\BudgetPlanner\Http\Controllers\BudgetMonitoringController;
+use Workdo\BudgetPlanner\Http\Controllers\BudgetCategoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:BudgetPlanner'])->group(function () {
@@ -15,6 +16,13 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:BudgetPlanner'])-
         Route::post('/{budget_period}/active', [BudgetPeriodController::class, 'active'])->name('active');
         Route::post('/{budget_period}/close', [BudgetPeriodController::class, 'close'])->name('close');
         Route::delete('/{budget_period}', [BudgetPeriodController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('budget-planner/categories')->name('budget-planner.categories.')->group(function () {
+        Route::get('/', [BudgetCategoryController::class, 'index'])->name('index');
+        Route::post('/', [BudgetCategoryController::class, 'store'])->name('store');
+        Route::put('/{budget_category}', [BudgetCategoryController::class, 'update'])->name('update');
+        Route::delete('/{budget_category}', [BudgetCategoryController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('budget-planner/budgets')->name('budget-planner.budgets.')->group(function () {

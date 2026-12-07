@@ -57,7 +57,6 @@ class BudgetPeriodController extends Controller
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
-
             return Inertia::render('BudgetPlanner/BudgetPeriods/Index', [
                 'budgetperiods' => $budgetperiods,
             ]);

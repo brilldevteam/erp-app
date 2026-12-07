@@ -9,13 +9,9 @@ import { BarChart3 } from "lucide-react";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { FilterButton } from '@/components/ui/filter-button';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DateRangePicker } from '@/components/ui/date-range-picker';
 import NoRecordsFound from '@/components/no-records-found';
 import { formatCurrency, formatDate } from '@/utils/helpers';
-
+import { usePageButtons } from '@/hooks/usePageButtons';
 interface BudgetMonitoring {
     id: number;
     budget?: { budget_name: string; };
@@ -29,43 +25,25 @@ interface BudgetMonitoring {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { budgetMonitorings, budgets } = usePage<any>().props;
+    const { budgetMonitorings } = usePage<any>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
-    const [filters, setFilters] = useState({
-        search: urlParams.get('search') || '',
-        budget_id: urlParams.get('budget_id') || '',
-        date_range: (() => {
-            const fromDate = urlParams.get('date_from');
-            const toDate = urlParams.get('date_to');
-            return (fromDate && toDate) ? `${fromDate} - ${toDate}` : '';
-        })(),
-    });
-
+    const [search, setSearch] = useState(urlParams.get('search') || '');
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
 
-    const [showFilters, setShowFilters] = useState(false);
-
     useFlashMessages();
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Budget Monitoring', settingKey: 'GoogleDrive Budget Monitoring' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Budget Monitoring', settingKey: 'OneDrive Budget Monitoring' });
 
-    const handleFilter = () => {
-        const filterParams: any = {
-            search: filters.search,
-            budget_id: filters.budget_id,
+    const handleSearch = () => {
+        router.get(route('budget-planner.budget-monitorings.index'), {
+            search: search,
             per_page: perPage,
             sort: sortField,
             direction: sortDirection
-        };
-
-        if (filters.date_range) {
-            const [fromDate, toDate] = filters.date_range.split(' - ');
-            filterParams.date_from = fromDate;
-            filterParams.date_to = toDate;
-        }
-
-        router.get(route('budget-planner.budget-monitorings.index'), filterParams, {
+        }, {
             preserveState: true,
             replace: true
         });
@@ -76,28 +54,20 @@ export default function Index() {
         setSortField(field);
         setSortDirection(direction);
 
-        const filterParams = { ...filters };
-        if (filters.date_range) {
-            const [fromDate, toDate] = filters.date_range.split(' - ');
-            filterParams.date_from = fromDate;
-            filterParams.date_to = toDate;
-        }
-        delete filterParams.date_range;
-
-        router.get(route('budget-planner.budget-monitorings.index'), {...filterParams, per_page: perPage, sort: field, direction}, {
+        router.get(route('budget-planner.budget-monitorings.index'), {
+            search: search,
+            per_page: perPage,
+            sort: field,
+            direction: direction
+        }, {
             preserveState: true,
             replace: true
         });
     };
 
-    const clearFilters = () => {
-        setFilters({ search: '', budget_id: '', date_range: '' });
-        router.get(route('budget-planner.budget-monitorings.index'));
-    };
-
     const tableColumns = [
         {
-            key: 'budget',
+            key: 'budget_id',
             header: t('Budget'),
             sortable: true,
             render: (value: any, row: BudgetMonitoring) => row.budget?.budget_name || '-'
@@ -141,6 +111,16 @@ export default function Index() {
                 {label: t('Budget Monitoring')}
             ]}
             pageTitle={t('Budget Monitoring')}
+            pageActions={
+                <div className="flex gap-2">
+                    {googleDriveBtn.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                    {oneDriveBtn.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                </div>
+            }
         >
             <Head title={t('Budget Monitoring')} />
 
@@ -149,68 +129,20 @@ export default function Index() {
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">
                             <SearchInput
-                                value={filters.search}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
+                                value={search}
+                                onChange={(value) => setSearch(value)}
+                                onSearch={handleSearch}
                                 placeholder={t('Search Budget Monitoring...')}
                             />
                         </div>
                         <div className="flex items-center gap-3">
                             <PerPageSelector
                                 routeName="budget-planner.budget-monitorings.index"
-                                filters={{...filters}}
+                                filters={{ search, per_page: perPage }}
                             />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.budget_id, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
                         </div>
                     </div>
                 </CardContent>
-
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Budget')}</label>
-                                <Select value={filters.budget_id} onValueChange={(value) => setFilters({...filters, budget_id: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Budget')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {budgets?.map((budget: any) => (
-                                            <SelectItem key={budget.id} value={budget.id.toString()}>
-                                                {budget.budget_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
-                                <DateRangePicker
-                                    value={filters.date_range}
-                                    onChange={(value) => setFilters({...filters, date_range: value})}
-                                    placeholder={t('Select date range')}
-                                />
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
 
                 <CardContent className="p-0">
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
@@ -227,8 +159,7 @@ export default function Index() {
                                         icon={BarChart3}
                                         title={t('No Budget Monitoring found')}
                                         description={t('Budget monitoring data will appear here.')}
-                                        hasFilters={!!(filters.search || filters.budget_id || filters.date_range)}
-                                        onClearFilters={clearFilters}
+                                        hasFilters={!!search}
                                         className="h-auto"
                                     />
                                 }
@@ -241,7 +172,7 @@ export default function Index() {
                     <Pagination
                         data={budgetMonitorings || { data: [], links: [], meta: {} }}
                         routeName="budget-planner.budget-monitorings.index"
-                        filters={{...filters, per_page: perPage}}
+                        filters={{ search, per_page: perPage }}
                     />
                 </CardContent>
             </Card>

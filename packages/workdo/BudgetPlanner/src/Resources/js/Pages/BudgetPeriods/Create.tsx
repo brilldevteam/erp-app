@@ -9,6 +9,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateBudgetPeriodProps, CreateBudgetPeriodFormData } from './types';
 import { usePage } from '@inertiajs/react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateBudgetPeriodProps) {
     const { users } = usePage<any>().props;
@@ -19,6 +20,12 @@ export default function Create({ onSuccess }: CreateBudgetPeriodProps) {
         start_date: '',
         end_date: '',
     });
+
+    // Calendar sync fields
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'BudgetPeriod');
+
+    // AI field hook for period name (ref: CMMS WorkOrders/Create.tsx)
+    const periodNameAI = useFormFields('aiField', data, setData, errors, 'create', 'period_name', 'Period Name', 'budgetplanner', 'budgetperiod');
 
 
 
@@ -37,17 +44,20 @@ export default function Create({ onSuccess }: CreateBudgetPeriodProps) {
                 <DialogTitle>{t('Create Budget Period')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="period_name">{t('Period Name')}</Label>
-                    <Input
-                        id="period_name"
-                        type="text"
-                        value={data.period_name}
-                        onChange={(e) => setData('period_name', e.target.value)}
-                        placeholder={t('Enter Period Name')}
-                        required
-                    />
-                    <InputError message={errors.period_name} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="period_name">{t('Period Name')}</Label>
+                        <Input
+                            id="period_name"
+                            type="text"
+                            value={data.period_name}
+                            onChange={(e) => setData('period_name', e.target.value)}
+                            placeholder={t('Enter Period Name')}
+                            required
+                        />
+                        <InputError message={errors.period_name} />
+                    </div>
+                    {periodNameAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div>
@@ -82,6 +92,13 @@ export default function Create({ onSuccess }: CreateBudgetPeriodProps) {
                     />
                     <InputError message={errors.end_date} />
                 </div>
+
+                {/* Calendar Sync Fields */}
+                {calendarFields.map((field) => (
+                    <div key={field.id}>
+                        {field.component}
+                    </div>
+                ))}
 
 
 
