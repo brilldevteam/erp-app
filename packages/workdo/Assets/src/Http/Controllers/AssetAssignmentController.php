@@ -40,13 +40,57 @@ class AssetAssignmentController extends Controller
             ->when(request('asset_name'), fn($q) => $q->whereHas('asset', fn($sq) => $sq->where('name', 'like', '%' . request('asset_name') . '%')))
             ->when(request('user_name') && request('user_name') !== 'all', fn($q) => $q->where('user_id', request('user_name')))
             ->when(request('status') && request('status') !== 'all', fn($q) => $q->where('status', request('status')))
-            ->when(request('condition') && request('condition') !== 'all', fn($q) => $q->where('condition_on_assignment', request('condition')))
+            ->when(request('condition') && request('condition') !== 'all', function($q) {
+                $condition = request('condition');
+                $status = request('status');
+                
+                // If filtering by returned status, check condition_on_return, otherwise check condition_on_assignment
+                if ($status === 'returned') {
+                    $q->where('condition_on_return', $condition);
+                } elseif ($status === 'active' || $status === 'all' || !$status) {
+                    $q->where('condition_on_assignment', $condition);
+                } else {
+                    // For other statuses or when status not selected, check both
+                    $q->where(function($sq) use ($condition) {
+                        $sq->where('condition_on_assignment', $condition)
+                           ->orWhere('condition_on_return', $condition);
+                    });
+                }
+            })
+            ->when(request('date_range'), function($q) {
+                $parts = array_map('trim', explode(' - ', request('date_range')));
+                if (count($parts) === 2 && !empty($parts[0]) && !empty($parts[1])) {
+                    $q->whereBetween('assigned_date', [$parts[0], $parts[1]]);
+                }
+            })
             ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
             ->paginate(request('per_page', 10))
             ->withQueryString();
 
+        $statsQuery = AssetAssignment::query()->where(function($q) {
+            if(Auth::user()->can('manage-asset-assignments')) {
+                if(Auth::user()->can('manage-any-asset-assignments')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-asset-assignments')) {
+                    $q->where('creator_id', Auth::id())->orWhere('user_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            } else {
+                $q->where('user_id', Auth::id());
+            }
+        });
+
+        $stats = [
+            'total'    => (clone $statsQuery)->count(),
+            'active'   => (clone $statsQuery)->where('status', 'active')->count(),
+            'returned' => (clone $statsQuery)->where('status', 'returned')->count(),
+            'overdue'  => (clone $statsQuery)->where('status', 'active')->where('expected_return_date', '<', now()->toDateString())->count(),
+        ];
+
         return Inertia::render('Assets/AssetAssignments/Index', [
             'assetAssignments' => $assetAssignments,
+            'stats'            => $stats,
         ]);
     }
 
@@ -130,34 +174,6 @@ class AssetAssignmentController extends Controller
         }
         else{
             return redirect()->route('assets.asset-assignments.index')->with('error', __('Permission denied'));
-        }
-    }
-
-    public function overdue()
-    {
-        if(Auth::user()->can('manage-asset-assignments')){
-            $overdueAssignments = AssetAssignment::query()
-                ->with(['asset.category', 'user', 'assignedBy'])
-                ->where('status', 'active')
-                ->where('expected_return_date', '<', now())
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-asset-assignments')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-asset-assignments')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
-
-            return Inertia::render('Assets/AssetAssignments/Overdue', [
-                'overdueAssignments' => $overdueAssignments,
-            ]);
-        }
-        else{
-            return back()->with('error', __('Permission denied'));
         }
     }
 

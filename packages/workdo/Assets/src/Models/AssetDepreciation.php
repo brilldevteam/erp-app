@@ -40,13 +40,4 @@ class AssetDepreciation extends Model
         return $this->belongsTo(Asset::class);
     }
 
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'creator_id');
-    }
-
-    public function updater(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'updater_id');
-    }
 }

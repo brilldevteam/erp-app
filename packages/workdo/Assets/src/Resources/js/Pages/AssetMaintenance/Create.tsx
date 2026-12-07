@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm, usePage } from "@inertiajs/react";
+import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
 import { CurrencyInput } from '@/components/ui/currency-input';
-
+import { useFormFields } from '@/hooks/useFormFields';
 import { CreateAssetMaintenanceProps, AssetMaintenanceFormData } from './types';
 
 export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
@@ -29,6 +29,14 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
         notes: '',
         next_maintenance_date: '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Maintenance' }, setData, errors, 'create', t);
+
+    // AI hooks for maintenance fields
+    const titleAI = useFormFields('aiField', data, setData, errors, 'create', 'title', 'Maintenance Title', 'assets', 'maintenance');
+    const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'assets', 'maintenance');
+    const notesAI = useFormFields('aiField', data, setData, errors, 'create', 'notes', 'Notes', 'assets', 'maintenance');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -60,6 +68,9 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
                                 ))}
                             </SelectContent>
                         </Select>
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create asset here.')} <button type="button" onClick={() => router.get(route('assets.assets.index'))} className="text-blue-600 hover:underline">{t('Create asset')}</button>
+                        </p>
                         <InputError message={errors.asset_id} />
                     </div>
 
@@ -79,20 +90,28 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
                     </div>
                 </div>
 
-                <div>
-                    <Label htmlFor="title">{t('Title')}</Label>
-                    <Input
-                        id="title"
-                        value={data.title}
-                        onChange={(e) => setData('title', e.target.value)}
-                        placeholder={t('Enter title')}
-                        required
-                    />
-                    <InputError message={errors.title} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="title">{t('Title')}</Label>
+                        <Input
+                            id="title"
+                            value={data.title}
+                            onChange={(e) => setData('title', e.target.value)}
+                            placeholder={t('Enter title')}
+                            required
+                        />
+                        <InputError message={errors.title} />
+                    </div>
+                    {titleAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div>
-                    <Label htmlFor="description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {descriptionAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="description"
                         value={data.description}
@@ -193,7 +212,12 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="notes">{t('Notes')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="notes">{t('Notes')}</Label>
+                        <div className="flex gap-2">
+                            {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="notes"
                         value={data.notes}
@@ -202,6 +226,19 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => onSuccess()}>

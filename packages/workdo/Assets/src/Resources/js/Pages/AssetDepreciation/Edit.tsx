@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormFields } from '@/hooks/useFormFields';
 
 import { EditAssetDepreciationProps, AssetDepreciationFormData } from './types';
 
@@ -22,6 +23,9 @@ export default function EditAssetDepreciation({ depreciation, onSuccess }: EditA
         depreciation_start_date: depreciation.depreciation_start_date,
         notes: depreciation.notes || '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Depreciation', id: depreciation.id }, setData, errors, 'edit', t);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -124,6 +128,19 @@ export default function EditAssetDepreciation({ depreciation, onSuccess }: EditA
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => onSuccess()}>

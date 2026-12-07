@@ -14,6 +14,7 @@ import { EditAssetProps, EditAssetFormData } from './types';
 import { usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
     const { categories, locations } = usePage<any>().props;
@@ -35,7 +36,13 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
         category_id: asset.category_id?.toString() || '',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Assets', id: asset.id }, setData, errors, 'edit', t);
 
+    // AI hooks for asset fields
+    const assetNameAI = useFormFields('aiField', data, setData, errors, 'edit', 'name', 'Asset Name', 'assets', 'asset');
+    const descriptionAI = useFormFields('aiField', data, setData, errors, 'edit', 'description', 'Description', 'assets', 'asset');
+    const serialCodeAI = useFormFields('aiField', data, setData, errors, 'edit', 'serial_code', 'Serial Code', 'assets', 'asset');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -52,17 +59,20 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                 <DialogTitle>{t('Edit Asset')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="name">{t('Name')}</Label>
-                    <Input
-                        id="name"
-                        type="text"
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
-                        placeholder={t('Enter Name')}
-                        required
-                    />
-                    <InputError message={errors.name} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="name">{t('Name')}</Label>
+                        <Input
+                            id="name"
+                            type="text"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            placeholder={t('Enter Name')}
+                            required
+                        />
+                        <InputError message={errors.name} />
+                    </div>
+                    {assetNameAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -87,7 +97,7 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="category_id"  required>{t('Category')}</Label>
+                    <Label htmlFor="category_id" required>{t('Category')}</Label>
                     <Select value={data.category_id?.toString() || ''} onValueChange={(value) => setData('category_id', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Category')} />
@@ -104,17 +114,20 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label htmlFor="serial_code">{t('Serial Code')}</Label>
-                        <Input
-                            id="serial_code"
-                            type="text"
-                            value={data.serial_code}
-                            onChange={(e) => setData('serial_code', e.target.value)}
-                            placeholder={t('Enter Serial Code')}
-                            required
-                        />
-                        <InputError message={errors.serial_code} />
+                    <div className="flex gap-2 items-end">
+                        <div className="flex-1">
+                            <Label htmlFor="serial_code">{t('Serial Code')}</Label>
+                            <Input
+                                id="serial_code"
+                                type="text"
+                                value={data.serial_code}
+                                onChange={(e) => setData('serial_code', e.target.value)}
+                                placeholder={t('Enter Serial Code')}
+                                required
+                            />
+                            <InputError message={errors.serial_code} />
+                        </div>
+                        {serialCodeAI.map(field => <div key={field.id}>{field.component}</div>)}
                     </div>
                     <div>
                         <Label htmlFor="quantity">{t('Quantity')}</Label>
@@ -198,7 +211,12 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {descriptionAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="description"
                         value={data.description}
@@ -220,6 +238,19 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                     />
                     <InputError message={errors.image} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

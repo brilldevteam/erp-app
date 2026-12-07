@@ -29,7 +29,19 @@ class AssetMaintenanceController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('title'), fn($q) => $q->where('title', 'like', '%' . request('title') . '%'))
+                ->when(request('title'), function($q) {
+                    $q->where(function($inner) {
+                        $inner->where('title', 'like', '%' . request('title') . '%')
+                            ->orWhere('cost', 'like', '%' . request('title') . '%');
+                    });
+                })
+                ->when(request('asset_id') && request('asset_id') !== 'all', fn($q) => $q->where('asset_id', request('asset_id')))
+                ->when(request('date_range'), function($q) {
+                    $parts = array_map('trim', explode(' - ', request('date_range')));
+                    if (count($parts) === 2 && !empty($parts[0]) && !empty($parts[1])) {
+                        $q->whereBetween('scheduled_date', [$parts[0], $parts[1]]);
+                    }
+                })
                 ->when(request('maintenance_type') && request('maintenance_type') !== 'all', fn($q) => $q->where('maintenance_type', request('maintenance_type')))
                 ->when(request('status') && request('status') !== 'all', fn($q) => $q->where('status', request('status')))
                 ->when(request('priority') && request('priority') !== 'all', fn($q) => $q->where('priority', request('priority')))

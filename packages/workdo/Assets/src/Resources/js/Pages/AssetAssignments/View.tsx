@@ -1,9 +1,7 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { FileImage, Package, User, Calendar, Clock, CheckCircle, AlertCircle } from 'lucide-react';
-import { formatDate, getImagePath, formatCurrency } from '@/utils/helpers';
+import { Package, User, Calendar, Clock, CheckCircle, AlertCircle, Hash, Tag, Mail, UserCheck, RotateCcw, FileText, ClipboardList } from 'lucide-react';
+import { formatDate } from '@/utils/helpers';
 
 interface AssetAssignment {
     id: number;
@@ -12,15 +10,9 @@ interface AssetAssignment {
         name: string;
         image?: string;
         serial_code?: string;
-        category?: {
-            name: string;
-        };
+        category?: { name: string };
     };
-    user: {
-        id: number;
-        name: string;
-        email: string;
-    };
+    user: { id: number; name: string; email: string };
     assigned_date: string;
     expected_return_date?: string;
     returned_date?: string;
@@ -29,12 +21,8 @@ interface AssetAssignment {
     condition_on_return?: 'excellent' | 'good' | 'fair' | 'poor';
     assignment_notes?: string;
     return_notes?: string;
-    assigned_by: {
-        name: string;
-    };
-    returned_by?: {
-        name: string;
-    };
+    assigned_by: { name: string };
+    returned_by?: { name: string };
 }
 
 interface ViewProps {
@@ -44,176 +32,192 @@ interface ViewProps {
 export default function View({ assignment }: ViewProps) {
     const { t } = useTranslation();
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'active': return 'bg-blue-100 text-blue-800';
-            case 'returned': return 'bg-green-100 text-green-800';
-            case 'overdue': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
+    const statusConfig: Record<string, { label: string; class: string; icon: React.ReactNode }> = {
+        active: { label: 'Active', class: 'bg-blue-100 text-blue-800', icon: <Clock className="w-3.5 h-3.5" /> },
+        returned: { label: 'Returned', class: 'bg-red-100 text-red-800', icon: <CheckCircle className="w-3.5 h-3.5" /> },
+        overdue: { label: 'Overdue', class: 'bg-red-100 text-red-800', icon: <AlertCircle className="w-3.5 h-3.5" /> },
     };
 
-    const getConditionColor = (condition: string) => {
-        switch (condition) {
-            case 'excellent': return 'text-green-600 bg-green-50';
-            case 'good': return 'text-blue-600 bg-blue-50';
-            case 'fair': return 'text-yellow-600 bg-yellow-50';
-            case 'poor': return 'text-red-600 bg-red-50';
-            default: return 'text-gray-600 bg-gray-50';
-        }
+    const conditionConfig: Record<string, string> = {
+        excellent: 'bg-green-100 text-green-800',
+        good: 'bg-blue-100 text-blue-800',
+        fair: 'bg-yellow-100 text-yellow-800',
+        poor: 'bg-red-100 text-red-800',
     };
+
+    const status = statusConfig[assignment.status] ?? statusConfig.active;
 
     return (
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
-            <DialogHeader className="pb-4 border-b bg-gradient-to-r from-primary/5 to-transparent">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-lg">
-                            <Package className="h-5 w-5 text-primary" />
-                        </div>
-                        <div>
-                            <DialogTitle className="text-xl font-bold text-gray-900">{t('Assignment Details')}</DialogTitle>
-                            <p className="text-sm text-muted-foreground mt-1">
-                                {assignment.asset.name} → {assignment.user.name}
-                            </p>
-                        </div>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-0 gap-0 rounded-xl">
+            {/* Header */}
+
+            <DialogHeader className="px-6 py-5 border-b bg-gray-50 dark:bg-gray-800">
+                <div className="flex items-center gap-3 min-w-0">
+                    <div className="min-w-0">
+                        <DialogTitle className="text-gray-900 dark:text-gray-100 text-xl font-semibold">{t('Assignment Details')}</DialogTitle>
                     </div>
-                    <Badge className={`${getStatusColor(assignment.status)}`}>
-                        {assignment.status === 'active' && <Clock className="w-3 h-3 mr-1" />}
-                        {assignment.status === 'returned' && <CheckCircle className="w-3 h-3 mr-1" />}
-                        {assignment.status === 'overdue' && <AlertCircle className="w-3 h-3 mr-1" />}
-                        {t(assignment.status)}
-                    </Badge>
                 </div>
             </DialogHeader>
+            <div className="overflow-y-auto p-6 space-y-5 bg-gradient-to-br from-gray-50/50 to-blue-50/30 dark:from-gray-900/50 dark:to-blue-900/10">
+                {/* Two column grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {/* Asset Info */}
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-5 shadow-sm">
+                        <div className="flex items-center gap-2 mb-4">
+                            <div className="w-1 h-5 bg-blue-500 rounded-full" />
+                            <p className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">{t('Asset Information')}</p>
+                        </div>
+                        <div className="space-y-3">
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <Package className="h-3 w-3 text-blue-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Asset Name')}</p>
+                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.asset.name}</p>
+                            </div>
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <Hash className="h-3 w-3 text-orange-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Serial Code')}</p>
+                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.asset.serial_code || '-'}</p>
+                            </div>
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <Tag className="h-3 w-3 text-purple-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Category')}</p>
+                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.asset.category?.name || '-'}</p>
+                            </div>
+                        </div>
+                    </div>
 
-            <div className="overflow-y-auto flex-1 p-6 space-y-6">
-                {/* Asset and User Info */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <Card className="shadow-sm">
-                        <CardHeader className="pb-3">
-                            <div className="flex items-center gap-2">
-                                <Package className="h-4 w-4 text-primary" />
-                                <h3 className="font-semibold text-gray-900">{t('Asset Information')}</h3>
+                    {/* Assignment Info */}
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-5 shadow-sm">
+                        <div className="flex items-center gap-2 mb-4">
+                            <div className="w-1 h-5 bg-purple-500 rounded-full" />
+                            <p className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">{t('Assignment Information')}</p>
+                        </div>
+                        <div className="space-y-3">
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <User className="h-3 w-3 text-blue-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Assigned To')}</p>
+                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.user.name}</p>
                             </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <div className="space-y-3">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Asset Name')}</span>
-                                    <span className="text-sm font-semibold text-gray-900 text-right">{assignment.asset.name}</span>
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <Mail className="h-3 w-3 text-green-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Email')}</p>
                                 </div>
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Serial Code')}</span>
-                                    <span className="text-sm text-gray-900 text-right">{assignment.asset.serial_code || '-'}</span>
-                                </div>
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Category')}</span>
-                                    <span className="text-sm text-gray-900 text-right">{assignment.asset.category?.name || '-'}</span>
-                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.user.email}</p>
                             </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="shadow-sm">
-                        <CardHeader className="pb-3">
-                            <div className="flex items-center gap-2">
-                                <User className="h-4 w-4 text-primary" />
-                                <h3 className="font-semibold text-gray-900">{t('Assignment Information')}</h3>
+                            <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                <div className="flex items-center gap-1.5 mb-1">
+                                    <UserCheck className="h-3 w-3 text-indigo-500" />
+                                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Assigned By')}</p>
+                                </div>
+                                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.assigned_by.name}</p>
                             </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <div className="space-y-3">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Assigned To')}</span>
-                                    <span className="text-sm font-semibold text-gray-900 text-right">{assignment.user.name}</span>
-                                </div>
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Email')}</span>
-                                    <span className="text-sm text-gray-900 text-right">{assignment.user.email}</span>
-                                </div>
-                                <div className="flex justify-between items-start">
-                                    <span className="text-sm text-gray-600 font-medium">{t('Assigned By')}</span>
-                                    <span className="text-sm text-gray-900 text-right">{assignment.assigned_by.name}</span>
-                                </div>
-                                {assignment.returned_by && (
-                                    <div className="flex justify-between items-start">
-                                        <span className="text-sm text-gray-600 font-medium">{t('Returned By')}</span>
-                                        <span className="text-sm text-gray-900 text-right">{assignment.returned_by.name}</span>
+                            {assignment.returned_by && (
+                                <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                        <RotateCcw className="h-3 w-3 text-rose-500" />
+                                        <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Returned By')}</p>
                                     </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                                    <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{assignment.returned_by.name}</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 {/* Timeline */}
-                <Card className="shadow-sm">
-                    <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-primary" />
-                            <h3 className="font-semibold text-gray-900">{t('Timeline')}</h3>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <div className="bg-blue-50 p-4 rounded-lg">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                                    <span className="text-sm font-medium text-blue-700">{t('Assigned Date')}</span>
-                                </div>
-                                <p className="text-sm font-semibold text-blue-900">{formatDate(assignment.assigned_date)}</p>
+                <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-5 shadow-sm">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-1 h-5 bg-green-500 rounded-full" />
+                        <p className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">{t('Timeline')}</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/20 rounded-xl px-4 py-3 border border-blue-200 dark:border-blue-700 shadow-sm">
+                            <div className="flex items-center gap-2 mb-2">
+                                <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                <p className="text-[10px] font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wide">{t('Assigned Date')}</p>
                             </div>
-
-                            {assignment.expected_return_date && (
-                                <div className="bg-yellow-50 p-4 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                                        <span className="text-sm font-medium text-yellow-700">{t('Expected Return')}</span>
-                                    </div>
-                                    <p className="text-sm font-semibold text-yellow-900">{formatDate(assignment.expected_return_date)}</p>
-                                </div>
-                            )}
-
-                            {assignment.returned_date && (
-                                <div className="bg-green-50 p-4 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                        <span className="text-sm font-medium text-green-700">{t('Returned Date')}</span>
-                                    </div>
-                                    <p className="text-sm font-semibold text-green-900">{formatDate(assignment.returned_date)}</p>
-                                </div>
-                            )}
+                            <p className="text-sm font-extrabold text-blue-900 dark:text-blue-300">{formatDate(assignment.assigned_date)}</p>
                         </div>
-                    </CardContent>
-                </Card>
+                        {assignment.expected_return_date && (
+                            <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/20 rounded-xl px-4 py-3 border border-orange-200 dark:border-orange-700 shadow-sm">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Clock className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                                    <p className="text-[10px] font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wide">{t('Expected Return')}</p>
+                                </div>
+                                <p className="text-sm font-extrabold text-orange-900 dark:text-orange-300">{formatDate(assignment.expected_return_date)}</p>
+                            </div>
+                        )}
+                        {assignment.returned_date && (
+                            <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/20 rounded-xl px-4 py-3 border border-green-200 dark:border-green-700 shadow-sm">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                    <p className="text-[10px] font-bold text-green-700 dark:text-green-400 uppercase tracking-wide">{t('Returned Date')}</p>
+                                </div>
+                                <p className="text-sm font-extrabold text-green-900 dark:text-green-300">{formatDate(assignment.returned_date)}</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Status & Condition */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-4 shadow-sm">
+                        <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">{t('Status')}</p>
+                        <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold ${status.class}`}>
+                            {t(status.label)}
+                        </span>
+                    </div>
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-4 shadow-sm">
+                        <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">{t('Condition on Assignment')}</p>
+                        <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold ${conditionConfig[assignment.condition_on_assignment] ?? 'bg-gray-100 text-gray-800'}`}>
+                            {t(assignment.condition_on_assignment?.charAt(0).toUpperCase() + assignment.condition_on_assignment?.slice(1))}
+                        </span>
+                    </div>
+                    {assignment.condition_on_return && (
+                        <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-4 shadow-sm">
+                            <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">{t('Condition on Return')}</p>
+                            <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold ${conditionConfig[assignment.condition_on_return] ?? 'bg-gray-100 text-gray-800'}`}>
+                                {t(assignment.condition_on_return?.charAt(0).toUpperCase() + assignment.condition_on_return?.slice(1))}
+                            </span>
+                        </div>
+                    )}
+                </div>
 
                 {/* Notes */}
                 {(assignment.assignment_notes || assignment.return_notes) && (
-                    <Card className="shadow-sm">
-                        <CardHeader className="pb-3">
-                            <div className="flex items-center gap-2">
-                                <FileImage className="h-4 w-4 text-primary" />
-                                <h3 className="font-semibold text-gray-900">{t('Notes')}</h3>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <div className="space-y-4">
-                                {assignment.assignment_notes && (
-                                    <div className="bg-gray-50 p-4 rounded-lg">
-                                        <h4 className="text-sm font-medium text-gray-700 mb-2">{t('Assignment Notes')}</h4>
-                                        <p className="text-sm text-gray-600 leading-relaxed">{assignment.assignment_notes}</p>
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 p-5 shadow-sm">
+                        <div className="flex items-center gap-2 mb-4">
+                            <div className="w-1 h-5 bg-yellow-500 rounded-full" />
+                            <p className="text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">{t('Notes')}</p>
+                        </div>
+                        <div className="space-y-3">
+                            {assignment.assignment_notes && (
+                                <div>
+                                    <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{t('Assignment Notes')}</p>
+                                    <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-lg p-3 shadow-sm">
+                                        <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{assignment.assignment_notes}</p>
                                     </div>
-                                )}
-                                {assignment.return_notes && (
-                                    <div className="bg-gray-50 p-4 rounded-lg">
-                                        <h4 className="text-sm font-medium text-gray-700 mb-2">{t('Return Notes')}</h4>
-                                        <p className="text-sm text-gray-600 leading-relaxed">{assignment.return_notes}</p>
+                                </div>
+                            )}
+                            {assignment.return_notes && (
+                                <div>
+                                    <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{t('Return Notes')}</p>
+                                    <div className="bg-white dark:bg-gray-600 border border-gray-200 dark:border-gray-500 rounded-lg p-3 shadow-sm">
+                                        <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{assignment.return_notes}</p>
                                     </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 )}
             </div>
         </DialogContent>

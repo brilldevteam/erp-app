@@ -14,34 +14,96 @@ class DemoAssetAssignmentSeeder extends Seeder
         if (AssetAssignment::where('created_by', $userId)->exists()) {
             return;
         }
-        
-        $assets = Asset::where('created_by', $userId)->limit(10)->get();
-        $users = User::where('created_by', $userId)->where('type', '!=', 'super admin')->limit(5)->get();
 
-        if ($assets->isEmpty() || $users->isEmpty()) {
+        $assets = Asset::where('created_by', $userId)->get();
+
+        if ($assets->isEmpty()) {
             return;
         }
 
-        $assignments = [
-            ['assigned_date' => '2024-01-20', 'expected_return_date' => '2024-12-31', 'condition_on_assignment' => 'excellent', 'assignment_notes' => 'Assigned for daily work use', 'status' => 'active'],
-            ['assigned_date' => '2024-02-01', 'expected_return_date' => '2024-11-30', 'condition_on_assignment' => 'good', 'assignment_notes' => 'Temporary assignment for project', 'status' => 'active'],
-            ['assigned_date' => '2024-01-15', 'expected_return_date' => '2024-06-30', 'condition_on_assignment' => 'excellent', 'assignment_notes' => 'Long-term assignment', 'status' => 'active'],
-            ['assigned_date' => '2024-03-01', 'expected_return_date' => '2024-09-30', 'condition_on_assignment' => 'good', 'assignment_notes' => 'Field work equipment', 'status' => 'active'],
-            ['assigned_date' => '2024-02-15', 'expected_return_date' => '2024-08-15', 'condition_on_assignment' => 'fair', 'assignment_notes' => 'Replacement device', 'status' => 'active'],
-            ['assigned_date' => '2023-12-01', 'expected_return_date' => '2024-03-01', 'returned_date' => '2024-02-28', 'condition_on_assignment' => 'excellent', 'condition_on_return' => 'good', 'assignment_notes' => 'Short-term project', 'return_notes' => 'Returned in good condition', 'status' => 'returned'],
-            ['assigned_date' => '2024-01-10', 'expected_return_date' => '2024-04-10', 'condition_on_assignment' => 'good', 'assignment_notes' => 'Training equipment', 'status' => 'active'],
-            ['assigned_date' => '2024-02-20', 'expected_return_date' => '2024-10-20', 'condition_on_assignment' => 'excellent', 'assignment_notes' => 'Department head assignment', 'status' => 'active'],
-        ];
+        $users = User::where('created_by', $userId)->where('type', '!=', 'super admin')->limit(5)->get();
+
+        if ($users->isEmpty()) {
+            return;
+        }
+
+        $today          = now();
+        $prevMonthStart = $today->copy()->subMonth()->startOfMonth();
+        $prevMonthEnd   = $today->copy()->subMonth()->endOfMonth();
+        $currMonthStart = $today->copy()->startOfMonth();
+        $currMonthEnd   = $today->copy()->endOfMonth();
+        $nextMonthStart = $today->copy()->addMonth()->startOfMonth();
+        $nextMonthEnd   = $today->copy()->addMonth()->endOfMonth();
+
+        $assignments = [];
+
+        // Previous month: 5 records — 3 active, 2 returned
+        $prevStatuses = array_merge(array_fill(0, 3, 'active'), array_fill(0, 2, 'returned'));
+        for ($i = 0; $i < 5; $i++) {
+            $assignedDate       = $prevMonthStart->copy()->addDays(rand(0, 20));
+            $expectedReturnDate = $assignedDate->copy()->addDays(rand(5, 15));
+            if ($expectedReturnDate->gt($prevMonthEnd)) {
+                $expectedReturnDate = $prevMonthEnd->copy();
+            }
+            $status = $prevStatuses[$i];
+            $assignments[] = [
+                'assigned_date'          => $assignedDate->format('Y-m-d'),
+                'expected_return_date'   => $expectedReturnDate->format('Y-m-d'),
+                'returned_date'          => $status === 'returned' ? $expectedReturnDate->copy()->addDay()->format('Y-m-d') : null,
+                'condition_on_assignment'=> ['excellent', 'good', 'fair', 'poor'][rand(0, 3)],
+                'condition_on_return'    => $status === 'returned' ? ['excellent', 'good', 'fair'][rand(0, 2)] : null,
+                'assignment_notes'       => 'Previous month equipment assignment.',
+                'return_notes'           => $status === 'returned' ? 'Returned in good condition.' : null,
+                'status'                 => $status,
+            ];
+        }
+
+        // Current month: 10 records — 6 active, 4 returned
+        $currStatuses = array_merge(array_fill(0, 6, 'active'), array_fill(0, 4, 'returned'));
+        for ($i = 0; $i < 10; $i++) {
+            $assignedDate       = $currMonthStart->copy()->addDays(rand(0, 20));
+            $expectedReturnDate = $assignedDate->copy()->addDays(rand(5, 15));
+            if ($expectedReturnDate->gt($currMonthEnd)) {
+                $expectedReturnDate = $currMonthEnd->copy();
+            }
+            $status = $currStatuses[$i];
+            $assignments[] = [
+                'assigned_date'          => $assignedDate->format('Y-m-d'),
+                'expected_return_date'   => $expectedReturnDate->format('Y-m-d'),
+                'returned_date'          => $status === 'returned' ? $expectedReturnDate->copy()->addDay()->format('Y-m-d') : null,
+                'condition_on_assignment'=> ['excellent', 'good', 'fair', 'poor'][rand(0, 3)],
+                'condition_on_return'    => $status === 'returned' ? ['excellent', 'good', 'fair'][rand(0, 2)] : null,
+                'assignment_notes'       => 'Current month equipment assignment.',
+                'return_notes'           => $status === 'returned' ? 'Returned in good condition.' : null,
+                'status'                 => $status,
+            ];
+        }
+
+        // Next month: 5 records — all active
+        for ($i = 0; $i < 5; $i++) {
+            $assignedDate       = $nextMonthStart->copy()->addDays(rand(0, 20));
+            $expectedReturnDate = $assignedDate->copy()->addDays(rand(5, 15));
+            if ($expectedReturnDate->gt($nextMonthEnd)) {
+                $expectedReturnDate = $nextMonthEnd->copy();
+            }
+            $assignments[] = [
+                'assigned_date'          => $assignedDate->format('Y-m-d'),
+                'expected_return_date'   => $expectedReturnDate->format('Y-m-d'),
+                'returned_date'          => null,
+                'condition_on_assignment'=> ['excellent', 'good', 'fair', 'poor'][rand(0, 3)],
+                'condition_on_return'    => null,
+                'assignment_notes'       => 'Next month planned equipment assignment.',
+                'return_notes'           => null,
+                'status'                 => 'active',
+            ];
+        }
 
         foreach ($assignments as $index => $assignment) {
-            $assetIndex = $index % $assets->count();
-            $userIndex = $index % $users->count();
-
             AssetAssignment::create(array_merge($assignment, [
-                'asset_id' => $assets[$assetIndex]->id,
-                'user_id' => $users[$userIndex]->id,
-                'assigned_by' => $userId,
-                'returned_by' => isset($assignment['returned_date']) ? $userId : null,
+                'asset_id'   => $assets[$index % $assets->count()]->id,
+                'user_id'    => $users[$index % $users->count()]->id,
+                'assigned_by'=> $userId,
+                'returned_by'=> isset($assignment['returned_date']) ? $userId : null,
                 'creator_id' => $userId,
                 'created_by' => $userId,
             ]));

@@ -103,7 +103,9 @@ export default function ReturnAsset({ assetAssignment, onSuccess }: ReturnAssetP
                     />
                     <InputError message={errors.return_notes} />
                 </div>
-                
+                <p className="text-xs text-red-500">
+                    <span className="font-semibold">{t('Note')}</span> : {t('The Return action can only be performed once for each asset. After a successful return, the Return & Edit buttons will no longer appear.')}
+                </p>
                 {formFields.map((field) => (
                     <div key={field.id}>{field.component}</div>
                 ))}

@@ -44,5 +44,20 @@ export interface AssetDepreciationIndexProps {
     depreciations: PaginatedAssetDepreciation;
     assets: Array<{ id: number; name: string; purchase_cost: number }>;
     auth: AuthContext;
+    kpiStats: {
+        total: number;
+        totalBookValue: number;
+        totalAnnual: number;
+        avgLife: number;
+        fullyDep: number;
+    };
+    statusBreakdown: {
+        active: number;
+        partial: number;
+        fully_dep: number;
+        disposed: number;
+    };
+    methodBreakdown: Record<string, number>;
+    trendData: Array<{ month: string; annual: number; accumulated: number }>;
     [key: string]: unknown;
 }

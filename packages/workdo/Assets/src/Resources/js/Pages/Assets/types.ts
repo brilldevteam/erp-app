@@ -76,6 +76,12 @@ export interface AssetsIndexProps {
     auth: AuthContext;
     categories: any[];
     locations: any[];
+    summary: {
+        totalAssets: number;
+        availableAssets: number;
+        underMaintenance: number;
+        totalPurchaseCost: number;
+    };
     [key: string]: unknown;
 }
 

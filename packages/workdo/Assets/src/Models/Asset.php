@@ -50,9 +50,9 @@ class Asset extends Model
         return $this->hasMany(AssetAssignment::class);
     }
 
-    public function activeAssignment()
+    public function maintenance()
     {
-        return $this->hasOne(AssetAssignment::class)->where('status', 'active');
+        return $this->hasMany(AssetMaintenance::class);
     }
 
     public function location()

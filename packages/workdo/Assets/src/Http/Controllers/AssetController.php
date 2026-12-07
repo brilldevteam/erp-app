@@ -15,31 +15,48 @@ use Workdo\Assets\Events\CreateAsset;
 use Workdo\Assets\Events\DestroyAsset;
 use Workdo\Assets\Events\UpdateAsset;
 use Workdo\Assets\Models\AssetLocation;
+use Workdo\Assets\Models\AssetAssignment;
+use Workdo\Assets\Models\AssetMaintenance;
 
 class AssetController extends Controller
 {
     public function index()
     {
         if(Auth::user()->can('manage-assets')){
-            $assets = Asset::query()
+            $baseQuery = Asset::query()->where(function($q) {
+                if(Auth::user()->can('manage-any-assets')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-assets')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+
+            $totalAssets = (clone $baseQuery)->count();
+            $underMaintenance = (clone $baseQuery)->whereHas('maintenance', fn($q) => $q->whereIn('status', ['scheduled', 'in_progress']))->count();
+            $availableAssets = $totalAssets - $underMaintenance;
+            $totalPurchaseCost = (clone $baseQuery)->sum('purchase_cost');
+
+            $assets = (clone $baseQuery)
                 ->with(['category', 'location'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-assets')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-assets')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
                 ->when(request('name'), function($q) {
                     $q->where(function($query) {
-                    $query->where('name', 'like', '%' . request('name') . '%');
-                    $query->orWhere('serial_code', 'like', '%' . request('name') . '%');
-                    $query->orWhere('location', 'like', '%' . request('name') . '%');
+                        $query->where('name', 'like', '%' . request('name') . '%')
+                            ->orWhere('serial_code', 'like', '%' . request('name') . '%')
+                            ->orWhere('quantity', 'like', '%' . request('name') . '%')
+                            ->orWhere('unit_price', 'like', '%' . request('name') . '%')
+                            ->orWhere('purchase_cost', 'like', '%' . request('name') . '%');
                     });
                 })
                 ->when(request('category_id') && request('category_id') !== 'all', fn($q) => $q->where('category_id', request('category_id')))
+                ->when(request('location_id') && request('location_id') !== 'all', fn($q) => $q->where('location_id', request('location_id')))
+                ->when(request('date_range'), function($q) {
+                    $parts = array_map('trim', explode(' - ', request('date_range')));
+                    if (count($parts) === 2 && !empty($parts[0]) && !empty($parts[1])) {
+                        $q->whereBetween('purchase_date', [$parts[0], $parts[1]]);
+                    }
+                })
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
@@ -48,6 +65,12 @@ class AssetController extends Controller
                 'assets' => $assets,
                 'categories' => AssetsCategory::where('created_by', creatorId())->select('id', 'name')->get(),
                 'locations' => AssetLocation::where('created_by', creatorId())->where('is_active', true)->select('id', 'name', 'code')->get(),
+                'summary' => [
+                    'totalAssets' => $totalAssets,
+                    'availableAssets' => $availableAssets,
+                    'underMaintenance' => $underMaintenance,
+                    'totalPurchaseCost' => $totalPurchaseCost,
+                ],
             ]);
         }
         else{
@@ -68,7 +91,7 @@ class AssetController extends Controller
             $asset->quantity = $validated['quantity'];
             $asset->unit_price = $validated['unit_price'];
             $asset->purchase_cost = $validated['purchase_cost'];
-            $asset->warranty_period = $validated['warranty_period'];            
+            $asset->warranty_period = $validated['warranty_period'];
             $asset->location_id = $validated['location_id'];
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
@@ -99,7 +122,7 @@ class AssetController extends Controller
             $asset->quantity = $validated['quantity'];
             $asset->unit_price = $validated['unit_price'];
             $asset->purchase_cost = $validated['purchase_cost'];
-            $asset->warranty_period = $validated['warranty_period'];            
+            $asset->warranty_period = $validated['warranty_period'];
             $asset->location_id = $validated['location_id'];
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
