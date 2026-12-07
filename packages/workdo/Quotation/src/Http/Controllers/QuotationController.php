@@ -26,6 +26,7 @@ use Workdo\Quotation\Events\RejectSalesQuotation;
 use Workdo\Quotation\Events\SentSalesQuotation;
 use Workdo\Account\Models\Customer;
 use App\Models\DocumentTemplate;
+use App\Support\SalesItemTypes;
 use App\Services\DocumentTemplates\DocumentTemplateService;
 
 class QuotationController extends Controller
@@ -119,10 +120,16 @@ class QuotationController extends Controller
     public function create(Request $request)
     {
         if (Auth::user()->can('create-quotations')) {
+            // Service-only staff land on the service form, and the other way round.
+            $type = $request->query('type') === 'service' ? 'service' : 'product';
+            if (!SalesItemTypes::allows(Auth::user(), $type)) {
+                return redirect()->route('quotations.create', ['type' => SalesItemTypes::allowed(Auth::user())[0]] + $request->query());
+            }
+
             $customers  = $this->quotationCustomers();
             $warehouses = Warehouse::where('is_active', true)->select('id', 'name', 'address')->where('created_by', creatorId())->get();
             return Inertia::render('Quotation/Quotations/Create', [
-                'quotationType' => $request->query('type') === 'service' ? 'service' : 'product',
+                'quotationType' => $type,
                 'customers'  => $customers,
                 'warehouses' => $warehouses,
                 'documentTemplates' => $this->activeTemplates(DocumentTemplate::TYPE_QUOTATION),
@@ -498,6 +505,10 @@ class QuotationController extends Controller
     {
         if (Auth::user()->can('duplicate-quotations')) {
             $quotation->load(['items.taxes']);
+
+            if (!SalesItemTypes::allows(Auth::user(), $quotation->resolvedType())) {
+                return back()->with('error', __('Permission denied'));
+            }
 
             // Create duplicate
             $duplicate = $quotation->replicate();

@@ -20,6 +20,7 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import NoRecordsFound from '@/components/no-records-found';
 import DualCurrencyAmount from '@/components/dual-currency-amount';
 import { formatDate } from '@/utils/helpers';
+import { allowedSalesItemTypes } from '@/utils/sales-item-types';
 import { getStatusBadgeClasses } from './utils';
 import { InvoiceCustomerOption, SalesInvoice } from './types';
 
@@ -81,6 +82,8 @@ export default function Index() {
     });
 
     const can = (permission: string) => Boolean(auth.user?.permissions?.includes(permission));
+    // With only one kind allowed, "new" opens that form directly.
+    const itemTypes = allowedSalesItemTypes(auth.user?.permissions);
     const activeView = filters.view || 'all';
     const activeFilterCount = [filters.customer_id, filters.warehouse_id, filters.status, filters.date_range].filter(Boolean).length;
     const hasFilters = Boolean(filters.search || activeFilterCount || activeView !== 'all');
@@ -145,7 +148,13 @@ export default function Index() {
                         {headerButtons.map((button) => (
                             <div key={button.id}>{button.component}</div>
                         ))}
-                        {can('create-sales-invoices') && (
+                        {can('create-sales-invoices') && itemTypes.length === 1 && (
+                            <Button size="sm" onClick={() => router.visit(route('sales-invoices.create', { type: itemTypes[0] }))}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t('New invoice')}
+                            </Button>
+                        )}
+                        {can('create-sales-invoices') && itemTypes.length > 1 && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button size="sm">

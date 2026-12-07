@@ -28,6 +28,7 @@ use App\Models\EmailTemplate;
 use App\Models\DocumentTemplate;
 use App\Services\SalesInvoiceService;
 use App\Services\InvoiceReversionService;
+use App\Support\SalesItemTypes;
 use App\Services\DocumentTemplates\DocumentTemplateService;
 use Workdo\Quotation\Events\ConvertSalesQuotation;
 use Workdo\Account\Models\ChartOfAccount;
@@ -195,9 +196,15 @@ class SalesInvoiceController extends Controller
             ->get(['id', 'name', 'is_active']);
     }
 
-    public function create()
+    public function create(Request $request)
     {
         if(Auth::user()->can('create-sales-invoices')){
+            // Service-only staff land on the service form, and the other way round.
+            $type = $request->query('type') === 'service' ? 'service' : 'product';
+            if (!SalesItemTypes::allows(Auth::user(), $type)) {
+                return redirect()->route('sales-invoices.create', ['type' => SalesItemTypes::allowed(Auth::user())[0]] + $request->query());
+            }
+
             $customers = $this->invoiceCustomers();
             $warehouses = Warehouse::where('is_active', true)->select('id', 'name', 'address')->where('created_by', creatorId())->get();
 
@@ -629,6 +636,10 @@ class SalesInvoiceController extends Controller
     public function duplicate(SalesInvoice $salesInvoice)
     {
         if (!Auth::user()->can('create-sales-invoices') || $salesInvoice->created_by != creatorId()) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        if (!SalesItemTypes::allows(Auth::user(), $salesInvoice->type)) {
             return back()->with('error', __('Permission denied'));
         }
 

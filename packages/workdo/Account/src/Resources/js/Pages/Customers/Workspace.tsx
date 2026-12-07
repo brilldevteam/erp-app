@@ -7,6 +7,7 @@ import {
   Menu, MoreHorizontal, Phone, ReceiptText, Search, UserRound, WalletCards,
 } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import { allowedSalesItemTypes } from '@/utils/sales-item-types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -125,6 +126,7 @@ export default function Workspace() {
   const currency = summary.base_currency;
   const maxTrend = Math.max(1, ...workspace.revenue_trend.map(item => item.value));
   const query = (extra: Record<string, unknown>) => router.get(route('account.customers.workspace', customer.id), { ...filters, tab: workspace.tab, ...extra }, { preserveState: true, preserveScroll: true, replace: true });
+  const itemTypes = allowedSalesItemTypes(auth.user?.permissions);
   const create = (name: string) => router.visit(route(name) + `?customer_id=${customer.user_id}`);
   const statementPdfUrl = () => {
     const params = new URLSearchParams({
@@ -155,8 +157,8 @@ export default function Workspace() {
               <div className="flex min-w-0 flex-1 items-start gap-3"><Button variant="outline" size="icon" className="shrink-0 lg:hidden" onClick={() => setDirectoryOpen(true)}><Menu className="h-5 w-5" /><span className="sr-only">{t('Open customers')}</span></Button><div className="shrink-0 rounded-xl bg-primary/10 p-3 text-primary"><Building2 className="h-6 w-6" /></div><div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-2"><h1 className="min-w-0 truncate text-xl font-semibold sm:text-2xl" title={customer.company_name}>{customer.company_name}</h1><Badge variant="outline" className="shrink-0">{customer.customer_code}</Badge></div><div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><Badge className={`shrink-0 ${customer.user?.is_enable_login && !customer.user?.is_disable ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>{customer.user?.is_enable_login && !customer.user?.is_disable ? t('Portal enabled') : t('Portal disabled')}</Badge><p className="min-w-0 truncate text-sm text-muted-foreground">{customer.contact_person_name || t('No primary contact')} · {customer.contact_person_email || t('No email')}</p></div></div></div>
               <div className="flex shrink-0 flex-wrap gap-2 xl:flex-nowrap">
                 <DropdownMenu><DropdownMenuTrigger asChild><Button><FilePlus2 className="mr-2 h-4 w-4" />{t('New transaction')}<ChevronDown className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-                  {workspace.available_actions.quotation && <DropdownMenuItem onClick={() => router.visit(route('quotations.create', { type: 'product', customer_id: customer.user_id }))}>{t('Product Quotation')}</DropdownMenuItem>}
-                  {workspace.available_actions.quotation && <DropdownMenuItem onClick={() => router.visit(route('quotations.create', { type: 'service', customer_id: customer.user_id }))}>{t('Service Quotation')}</DropdownMenuItem>}
+                  {workspace.available_actions.quotation && itemTypes.includes('product') && <DropdownMenuItem onClick={() => router.visit(route('quotations.create', { type: 'product', customer_id: customer.user_id }))}>{t('Product Quotation')}</DropdownMenuItem>}
+                  {workspace.available_actions.quotation && itemTypes.includes('service') && <DropdownMenuItem onClick={() => router.visit(route('quotations.create', { type: 'service', customer_id: customer.user_id }))}>{t('Service Quotation')}</DropdownMenuItem>}
                   {workspace.available_actions.invoice && <DropdownMenuItem onClick={() => create('sales-invoices.create')}>{t('Invoice')}</DropdownMenuItem>}
                   {workspace.available_actions.payment && <DropdownMenuItem onClick={() => create('account.customer-payments.index')}>{t('Payment')}</DropdownMenuItem>}
                   {workspace.available_actions.credit_note && <DropdownMenuItem onClick={() => create('account.credit-notes.create')}>{t('Credit note')}</DropdownMenuItem>}

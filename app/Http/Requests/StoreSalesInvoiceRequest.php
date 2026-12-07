@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Rules\TenantAccountingCustomer;
+use App\Support\SalesItemTypes;
 use Workdo\Account\Models\ChartOfAccount;
 
 class StoreSalesInvoiceRequest extends FormRequest
@@ -23,7 +24,8 @@ class StoreSalesInvoiceRequest extends FormRequest
             'salesperson_id' => ['nullable', 'integer', Rule::exists('quotation_salespersons', 'id')->where(fn ($query) => $query->where('created_by', creatorId())->where('is_active', true))],
             'quotation_id' => ['nullable', 'integer', Rule::exists('sales_quotations', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'document_template_id' => ['nullable', 'integer', Rule::exists('document_templates', 'id')->where(fn ($query) => $query->where('company_id', creatorId())->where('type', 'invoice'))],
-            'type' => 'required|in:product,service',
+            // An invoice made from a quotation keeps the quotation's type.
+            'type' => ['required', Rule::in($this->filled('quotation_id') ? ['product', 'service'] : SalesItemTypes::allowed($this->user()))],
             'warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'revenue_account_id' => ['nullable', 'integer', Rule::in(ChartOfAccount::salesRevenueOptions(creatorId())->pluck('id')->all())],
             'payment_terms' => 'nullable|string|max:255',

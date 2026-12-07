@@ -4,6 +4,7 @@ namespace Workdo\Quotation\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\SalesItemTypes;
 
 class StoreQuotationRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class StoreQuotationRequest extends FormRequest
         $type = $this->input('type');
 
         return [
-            'type' => 'required|in:product,service',
+            'type' => ['required', Rule::in(SalesItemTypes::allowed($this->user()))],
             'invoice_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:invoice_date',
             'currency_code' => 'required|string|size:3',
