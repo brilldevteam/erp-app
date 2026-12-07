@@ -93,6 +93,8 @@ class BudgetService
         $totalRemaining = $allocations->sum('remaining_amount');
         $varianceAmount = $totalAllocated - $totalSpent;
         $variancePercentage = $totalAllocated > 0 ? ($varianceAmount / $totalAllocated) * 100 : 0;
+        // The column holds up to 999.99: a far overspent budget must not stop the journal from posting.
+        $variancePercentage = max(-999.99, min(999.99, $variancePercentage));
 
         // Create monitoring record
         $monitoring = new BudgetMonitoring();

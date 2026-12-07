@@ -22,7 +22,7 @@ class BudgetPeriodController extends Controller
     {
         if(Auth::user()->can('manage-budget-periods')){
             $budgetperiods = BudgetPeriod::query()
-                ->with(['approvedBy'])
+                ->with(['approvedBy:id,name'])
             ->where(function($q) {
                     if(Auth::user()->can('manage-any-budget-periods')) {
                         $q->where('created_by', creatorId());
@@ -54,10 +54,9 @@ class BudgetPeriodController extends Controller
                               ->orWhereDate('end_date', '<=', request('date_to'));
                     });
                 })
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['period_name', 'financial_year', 'start_date', 'end_date', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
-
             return Inertia::render('BudgetPlanner/BudgetPeriods/Index', [
                 'budgetperiods' => $budgetperiods,
             ]);

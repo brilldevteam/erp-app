@@ -256,3 +256,18 @@ Known, not changed (same in 5.0): each record's accumulated depreciation and boo
 Live: no migrations. `php artisan package:seed Assets` adds the 1 new permission (view-asset-depreciation); tick it by hand for custom staff roles.
 
 Tests: `tests/Smoke/AssetsTest.php` (6).
+
+## Addon 5 done: BudgetPlanner 5.0 -> 5.2 (2026-12-07)
+
+New from WorkDo: AI button on budget and period names, "create" links in the forms, five cards per row, only active accounts in allocations, places for add-ons we do not have (Google Drive, OneDrive, calendar, custom fields). Kept ours: spending refreshed when a budget is activated, company checks, dark mode, menu position, wazely.io name. Also kept: the budget and date filters WorkDo removed from Allocations and Monitoring.
+
+Security fixes (for Codex). The first two are old bugs, ALSO ON LIVE (no allocation or monitoring records in the local copy of live data, so no hotfix made):
+- Allocation search: ungrouped OR returned other companies' allocations.
+- Monitoring list had no company filter: staff with only manage-budget-monitoring saw every company. Company owners missed budgets made by their staff.
+- Budget, account and period IDs in the forms must belong to the same company. Approver: only id and name sent. Sorting only by known columns.
+
+Other fixes: removed WorkDo's category routes (their controller does not exist); form links no longer submit the form; moving an allocation also corrects the old budget's total; a budget overspent more than about 11 times no longer stops journals from posting.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/BudgetPlannerTest.php` (6).

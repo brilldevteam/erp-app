@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import NoRecordsFound from '@/components/no-records-found';
 import { formatCurrency, formatDate } from '@/utils/helpers';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 interface BudgetMonitoring {
     id: number;
@@ -49,6 +50,8 @@ export default function Index() {
     const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Budget Monitoring', settingKey: 'GoogleDrive Budget Monitoring' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Budget Monitoring', settingKey: 'OneDrive Budget Monitoring' });
 
     const handleFilter = () => {
         const filterParams: any = {
@@ -97,7 +100,7 @@ export default function Index() {
 
     const tableColumns = [
         {
-            key: 'budget',
+            key: 'budget_id',
             header: t('Budget'),
             sortable: true,
             render: (value: any, row: BudgetMonitoring) => row.budget?.budget_name || '-'
@@ -141,6 +144,13 @@ export default function Index() {
                 {label: t('Budget Monitoring')}
             ]}
             pageTitle={t('Budget Monitoring')}
+            pageActions={
+                <div className="flex gap-2">
+                    {[...googleDriveBtn, ...oneDriveBtn].map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                </div>
+            }
         >
             <Head title={t('Budget Monitoring')} />
 

@@ -3,6 +3,7 @@
 namespace Workdo\BudgetPlanner\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBudgetRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class StoreBudgetRequest extends FormRequest
             'budget_name' => 'required|string|max:255',
             'period_id' => [
                 'required',
-                'exists:budget_periods,id',
+                Rule::exists('budget_periods', 'id')->where('created_by', creatorId()),
                 function ($attribute, $value, $fail) {
                     $period = \Workdo\BudgetPlanner\Models\BudgetPeriod::find($value);
                     if ($period && $period->status !== 'active') {

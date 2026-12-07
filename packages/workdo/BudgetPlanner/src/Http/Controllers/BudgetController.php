@@ -23,7 +23,7 @@ class BudgetController extends Controller
     {
         if(Auth::user()->can('manage-budgets')){
             $budgets = Budget::query()
-                ->with(['budgetPeriod', 'approvedBy'])
+                ->with(['budgetPeriod', 'approvedBy:id,name'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-budgets')) {
                         $q->where('created_by', creatorId());
@@ -39,7 +39,7 @@ class BudgetController extends Controller
                 ->when(request('budget_type') && request('budget_type') !== '', fn($q) => $q->where('budget_type', request('budget_type')))
                 ->when(request('status') && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('period_id') && request('period_id') !== '', fn($q) => $q->where('period_id', request('period_id')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['budget_name', 'period_id', 'total_budget_amount', 'budget_type', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 

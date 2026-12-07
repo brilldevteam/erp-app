@@ -21,7 +21,7 @@ import NoRecordsFound from '@/components/no-records-found';
 import { formatCurrency } from '@/utils/helpers';
 import Create from './Create';
 import Edit from './Edit';
-
+import { usePageButtons } from '@/hooks/usePageButtons';
 interface Budget {
     id: number;
     budget_name: string;
@@ -34,6 +34,7 @@ interface Budget {
 
 export default function Index() {
     const { t } = useTranslation();
+    const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'BudgetPlanner', submodule: 'Budget' });
     const { budgets, budgetPeriods, auth } = usePage<any>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -56,7 +57,8 @@ export default function Index() {
     });
 
     useFlashMessages();
-
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Budgets', settingKey: 'GoogleDrive Budgets' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Budgets', settingKey: 'OneDrive Budgets' });
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'budget-planner.budgets.destroy',
         defaultMessage: t('Are you sure you want to delete this budget?')
@@ -110,6 +112,12 @@ export default function Index() {
             render: (value: any, row: Budget) => row.budget_period?.period_name || '-'
         },
         {
+            key: 'total_budget_amount',
+            header: t('Amount'),
+            sortable: false,
+            render: (value: number) => formatCurrency(value)
+        },
+        {
             key: 'budget_type',
             header: t('Type'),
             sortable: false,
@@ -128,12 +136,6 @@ export default function Index() {
                     </span>
                 );
             }
-        },
-        {
-            key: 'total_budget_amount',
-            header: t('Amount'),
-            sortable: false,
-            render: (value: number) => formatCurrency(value)
         },
         {
             key: 'status',
@@ -282,20 +284,31 @@ export default function Index() {
             ]}
             pageTitle={t('Manage Budget')}
             pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-budgets') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
+                <div className="flex gap-2">
+                    <TooltipProvider>
+                        {businessProcessMappingButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {googleDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {auth.user?.permissions?.includes('create-budgets') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={() => openModal('add')}>
+                                        <Plus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Create')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </TooltipProvider>
+                </div>
             }
         >
             <Head title={t('Budgets')} />
@@ -412,7 +425,7 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {budgets?.data && budgets.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                                     {budgets.data.map((budget) => (
                                         <Card key={budget.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
                                             <div className="p-4">
@@ -459,7 +472,7 @@ export default function Index() {
                                                     </div>
                                                 </div>
 
-                                                <div className="flex justify-end gap-1 pt-3 border-t">
+                                                <div className="flex justify-end gap-1 pt-3 border-t dark:border-gray-700">
                                                     <TooltipProvider>
                                                         {budget.status === 'draft' && auth.user?.permissions?.includes('approve-budgets') && (
                                                             <Tooltip delayDuration={0}>

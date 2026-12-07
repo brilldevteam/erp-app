@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm, usePage } from "@inertiajs/react";
+import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ interface CreateProps {
 }
 
 export default function Create({ onSuccess }: CreateProps) {
-    const { budgets, accounts } = usePage<any>().props;
+    const { budgets, accounts, auth } = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({
         budget_id: '',
@@ -49,6 +49,11 @@ export default function Create({ onSuccess }: CreateProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('manage-budgets') && (
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
+                            {t('Create budget here.')} <button type="button" onClick={() => router.get(route('budget-planner.budgets.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create budget')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.budget_id} />
                 </div>
 

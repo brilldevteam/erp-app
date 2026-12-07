@@ -32,12 +32,15 @@ class BudgetAllocationController extends Controller
                 })
                 ->when(request('search'), function($q) {
                     $search = request('search');
-                    $q->whereHas('budget', fn($query) => $query->where('budget_name', 'like', "%{$search}%"))
-                      ->orWhereHas('account', fn($query) => $query->where('account_name', 'like', "%{$search}%"));
+                    // Grouped: a bare OR would also return other companies' allocations.
+                    $q->where(function($inner) use ($search) {
+                        $inner->whereHas('budget', fn($query) => $query->where('budget_name', 'like', "%{$search}%"))
+                            ->orWhereHas('account', fn($query) => $query->where('account_name', 'like', "%{$search}%"));
+                    });
                 })
                 ->when(request('budget_id'), fn($q) => $q->where('budget_id', request('budget_id')))
                 ->when(request('account_id'), fn($q) => $q->where('account_id', request('account_id')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['budget_id', 'account_id', 'allocated_amount', 'spent_amount', 'remaining_amount', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -46,6 +49,7 @@ class BudgetAllocationController extends Controller
                 ->get();
 
             $accounts = ChartOfAccount::where('created_by', creatorId())
+                ->where('is_active', true)
                 ->whereBetween('account_code', ['5000', '5999'])
                 ->select('id', 'account_code', 'account_name')
                 ->orderBy('account_code')
@@ -102,16 +106,18 @@ class BudgetAllocationController extends Controller
         if(Auth::user()->can('edit-budget-allocations')){
             $validated = $request->validated();
 
+            $previousBudgetId = $budget_allocation->budget_id;
             $budget_allocation->budget_id = $validated['budget_id'];
             $budget_allocation->account_id = $validated['account_id'];
             $budget_allocation->allocated_amount = $validated['allocated_amount'];
             $budget_allocation->remaining_amount = $validated['allocated_amount'] - $budget_allocation->spent_amount;
             $budget_allocation->save();
 
-            // Update budget total amount
-            $budget = Budget::find($budget_allocation->budget_id);
-            $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
-            $budget->save();
+            // Update budget total amount, also of the budget it was moved out of
+            foreach (Budget::whereIn('id', [$budget_allocation->budget_id, $previousBudgetId])->get() as $budget) {
+                $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
+                $budget->save();
+            }
 
             UpdateBudgetAllocation::dispatch($request, $budget_allocation);
 
