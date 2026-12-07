@@ -19,7 +19,7 @@ class WorkspacePhase2Test extends TestCase
 {
     use DatabaseTransactions;
 
-    private const OTHER_COMPANY = 1215;
+    private const OTHER_COMPANY = 4;
 
     private User $company;
 

@@ -18,7 +18,7 @@ class WorkspaceDefaultTest extends TestCase
 
     private const COMPANY = 950;
 
-    private const OTHER_COMPANY = 1215;
+    private const OTHER_COMPANY = 4;
 
     private function signIn(User $user): void
     {
