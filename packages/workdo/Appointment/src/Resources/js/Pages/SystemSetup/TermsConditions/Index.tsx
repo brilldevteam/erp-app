@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { toast } from 'sonner';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { Save } from 'lucide-react';
+import InputError from '@/components/ui/input-error';
 import SystemSetupSidebar from '../SystemSetupSidebar';
 
 interface TermsConditionsProps {
@@ -17,20 +18,22 @@ interface TermsConditionsProps {
         enabled: boolean;
     };
     auth: any;
+    [key: string]: unknown;
 }
 
 export default function TermsConditions() {
     const { t } = useTranslation();
     const { settings, auth } = usePage<TermsConditionsProps>().props;
     const [isLoading, setIsLoading] = useState(false);
-    const canEdit = auth?.user?.permissions?.includes('manage-appointment-settings');
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+    const canEdit = auth?.user?.permissions?.includes('edit-appointment-terms-conditions-settings');
 
     const [formSettings, setFormSettings] = useState({
         content: settings?.content || '',
         enabled: settings?.enabled || false
     });
 
-    const [errors, setErrors] = useState<{[key: string]: string}>({});
+    useFlashMessages();
 
     useEffect(() => {
         if (settings) {
@@ -50,9 +53,10 @@ export default function TermsConditions() {
     };
 
     const validateForm = () => {
-        const newErrors: {[key: string]: string} = {};
+        const newErrors: { [key: string]: string } = {};
+        const plainText = formSettings.content.replace(/<[^>]*>/g, '').trim();
 
-        if (!formSettings.content.trim()) {
+        if (!plainText) {
             newErrors.content = t('Terms & conditions content is required');
         }
 
@@ -66,19 +70,20 @@ export default function TermsConditions() {
         }
 
         setIsLoading(true);
+        setErrors({});
 
         router.post(route('appointment.settings.terms.update'), {
             settings: formSettings
         }, {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: () => setIsLoading(false),
+            onError: (errs) => {
                 setIsLoading(false);
-                toast.success(t('Terms & Conditions settings saved successfully'));
-            },
-            onError: (errors) => {
-                setIsLoading(false);
-                const errorMessage = errors.error || Object.values(errors).join(', ') || t('Failed to save Terms & Conditions settings');
-                toast.error(errorMessage);
+                const mapped: { [key: string]: string } = {};
+                Object.keys(errs).forEach(key => {
+                    mapped[key.replace('settings.', '')] = errs[key];
+                });
+                setErrors(mapped);
             }
         });
     };
@@ -87,7 +92,9 @@ export default function TermsConditions() {
         <AuthenticatedLayout
             breadcrumbs={[
                 { label: t('Appointment'), url: route('appointment.index') },
-                { label: t('System Setup') },
+                auth.user?.permissions?.includes('manage-appointment-hours-settings')
+                    ? { label: t('System Setup'), url: route('appointment.settings.hours') }
+                    : { label: t('System Setup') },
                 { label: t('Terms & Conditions') }
             ]}
             pageTitle={t('System Setup')}
@@ -101,44 +108,37 @@ export default function TermsConditions() {
 
                 <div className="flex-1">
                     <Card className="shadow-sm">
-                        <CardContent className="p-6">
-                            <div className="mb-6">
-                                <h3 className="text-lg font-medium">{t('Terms & Conditions')}</h3>
+                        <CardContent className="p-6 space-y-6">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-base font-semibold order-first rtl:order-last">{t('Terms & Conditions')}</h3>
+                                <Button onClick={saveSettings} disabled={isLoading || !canEdit} size="sm" className="order-first rtl:order-last">
+                                    <Save className="h-4 w-4" />
+                                    {isLoading ? t('Saving...') : t('Save Changes')}
+                                </Button>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="flex items-center space-x-2">
-                                    <Switch
-                                        id="enabled"
-                                        checked={formSettings.enabled}
-                                        onCheckedChange={handleEnabledChange}
-                                        disabled={!canEdit}
-                                    />
-                                    <Label htmlFor="enabled">{t('Enable Terms & Conditions')}</Label>
-                                </div>
-
-                                <div className="space-y-3">
-                                    <Label htmlFor="content">{t('Terms & Conditions Content')}</Label>
-                                    <div className={errors.content ? 'border border-red-500 rounded-md' : ''}>
-                                        <RichTextEditor
-                                            content={formSettings.content}
-                                            onChange={handleContentChange}
-                                            placeholder={t('Enter terms & conditions content...')}
-                                            disabled={!canEdit}
-                                        />
-                                    </div>
-                                    {errors.content && <p className="text-sm text-red-500">{errors.content}</p>}
-                                </div>
+                            <div className="flex items-center gap-2">
+                                <Switch
+                                    id="enabled"
+                                    checked={formSettings.enabled}
+                                    onCheckedChange={handleEnabledChange}
+                                    disabled={!canEdit}
+                                />
+                                <Label htmlFor="enabled">{t('Enable Terms & Conditions')}</Label>
                             </div>
 
-                            {canEdit && (
-                                <div className="flex justify-end pt-6 border-t">
-                                    <Button onClick={saveSettings} disabled={isLoading}>
-                                        <Save className="h-4 w-4 mr-2" />
-                                        {isLoading ? t('Saving...') : t('Save Changes')}
-                                    </Button>
-                                </div>
-                            )}
+                            <div className="space-y-3">
+                                <Label htmlFor="content" required>{t('Terms & Conditions Content')}</Label>
+                                <RichTextEditor
+                                    id="content"
+                                    content={formSettings.content}
+                                    onChange={handleContentChange}
+                                    placeholder={t('Enter terms & conditions content...')}
+                                    disabled={!canEdit}
+                                    required
+                                />
+                                <InputError message={errors.content} />
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

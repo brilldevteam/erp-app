@@ -11,7 +11,7 @@ use Workdo\Appointment\Listeners\GiveRoleToPermission;
 class EventServiceProvider extends ServiceProvider
 {
     protected $listen = [
-        DefaultData::class => [
+        DefaultData::class          => [
             DataDefault::class,
         ],
         GivePermissionToRole::class => [

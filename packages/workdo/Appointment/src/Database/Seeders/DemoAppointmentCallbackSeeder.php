@@ -3,158 +3,177 @@
 namespace Workdo\Appointment\Database\Seeders;
 
 use Workdo\Appointment\Models\AppointmentCallback;
+use Workdo\Appointment\Models\AppointmentHour;
 use Workdo\Appointment\Models\Schedule;
-use Workdo\Appointment\Models\Appointment;
-use Illuminate\Database\Seeder;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class DemoAppointmentCallbackSeeder extends Seeder
 {
     public function run($userId): void
     {
-        if (AppointmentCallback::where('created_by', $userId)->exists()) {
-            return;
-        }
-
-        if (!empty($userId))
-        {
-            // Get only completed schedules for callbacks
-            $completedSchedules = Schedule::where('created_by', $userId)->where('status', 'complete')->orderBy('date', 'asc')->get();
-
-            if ($completedSchedules->isEmpty()) {
+        if (!empty($userId)) {
+            if (AppointmentCallback::where('created_by', $userId)->exists()) {
                 return;
             }
 
-            // Callback reasons for different scenarios
-            $callbackReasons = [
-                'Need follow-up appointment to discuss additional project requirements and clarify technical specifications with stakeholders for better understanding and alignment.',
-                'Client requested second meeting to review detailed proposal presentation and address specific concerns raised by management team during evaluation.',
-                'Additional consultation session needed to demonstrate advanced product features and answer technical questions from development team members.',
-                'Follow-up appointment required to finalize contract terms, discuss implementation timeline, and coordinate with decision makers for project approval.',
-                'Client wants extended consultation to explore customization options, integration possibilities, and discuss specific business requirements for their organization.',
-                'Second meeting needed to present revised proposal based on feedback received during initial consultation and address stakeholder concerns.',
-                'Additional time required to discuss detailed budget allocation, payment terms, ongoing support requirements, and service level agreements.',
-                'Follow-up appointment to address compliance concerns, security requirements, and regulatory standards raised by legal and IT teams.',
-                'Client requested demonstration session with technical team to evaluate system compatibility, features, and integration capabilities with existing infrastructure.',
-                'Need another meeting to discuss comprehensive training requirements, user onboarding process, and change management strategies for implementation.',
-                'Follow-up consultation to review competitive analysis, market positioning, and demonstrate our solution advantages against alternative options.',
-                'Additional session needed to involve procurement team, discuss vendor requirements, documentation needs, and compliance with organizational policies.',
-                'Client wants detailed discussion about ongoing maintenance services, support levels, response times, and comprehensive service level agreements.',
-                'Second appointment required to address integration challenges, provide technical solutions, and discuss implementation roadmap with engineering team.',
-                'Follow-up meeting to discuss project phases, milestone deliverables, resource allocation, and timeline coordination for successful deployment and launch.',
-                'Additional consultation needed to review specific use cases, workflow optimization opportunities, and business process improvements for efficiency.',
-                'Client requested extended session to discuss scalability options, future expansion possibilities, and long-term growth strategy alignment.',
-                'Follow-up appointment to address detailed questions from finance team regarding return on investment calculations and comprehensive cost-benefit analysis.',
-                'Need second meeting to discuss data migration strategy, system backup procedures, disaster recovery planning, and business continuity measures.',
-                'Additional session required to finalize user roles, permission structures, access control configurations, and security protocols for system implementation.',
-                'Client wants follow-up to discuss reporting capabilities, analytics features, dashboard customization options, and business intelligence integration possibilities.',
-                'Second appointment needed to address performance requirements, system capacity planning, optimization strategies, and infrastructure scaling considerations for deployment.',
-                'Follow-up consultation to discuss mobile access capabilities, remote work functionality, cross-platform compatibility, and user experience optimization.',
-                'Additional meeting required to review comprehensive documentation, user manuals, training materials, and knowledge transfer processes for team.',
-            ];
+            $eligibleSchedules = Schedule::where('created_by', $userId)
+                ->where('status', 'complete')
+                ->orderBy('date')
+                ->get();
 
-            // Date ranges for callbacks (oldest to newest)
-            $baseDates = [
-                // Past 6 months to current (18 records) - oldest first
-                Carbon::now()->subMonths(6)->setDay(8), Carbon::now()->subMonths(6)->setDay(15), Carbon::now()->subMonths(5)->setDay(12),
-                Carbon::now()->subMonths(5)->setDay(20), Carbon::now()->subMonths(4)->setDay(5), Carbon::now()->subMonths(4)->setDay(18),
-                Carbon::now()->subMonths(3)->setDay(10), Carbon::now()->subMonths(3)->setDay(22), Carbon::now()->subMonths(2)->setDay(8),
-                Carbon::now()->subMonths(2)->setDay(18), Carbon::now()->subMonths(1)->setDay(6), Carbon::now()->subMonths(1)->setDay(20),
-                Carbon::now()->subDays(28), Carbon::now()->subDays(18), Carbon::now()->subDays(10), Carbon::now()->subDays(6),
-                Carbon::now()->subDays(3), Carbon::now()->subDays(1),
-                // Future 2 months (10 records)
-                Carbon::now()->addDays(2), Carbon::now()->addDays(8), Carbon::now()->addDays(15), Carbon::now()->addDays(22),
-                Carbon::now()->addMonth()->setDay(5), Carbon::now()->addMonth()->setDay(12), Carbon::now()->addMonth()->setDay(20),
-                Carbon::now()->addMonths(2)->setDay(8), Carbon::now()->addMonths(2)->setDay(18), Carbon::now()->addMonths(2)->setDay(25)
-            ];
-
-            $callbackData = [];
-            $usedScheduleIds = [];
-
-            // Skip 3 completed schedules (they won't have callbacks)
-            $skipSchedules = $completedSchedules->random(min(3, $completedSchedules->count()))->pluck('id')->toArray();
-
-            // Create callbacks for remaining completed schedules
-            $availableSchedules = $completedSchedules->whereNotIn('id', $skipSchedules);
-
-            foreach ($baseDates as $index => $baseDate) {
-                if ($availableSchedules->isEmpty()) break;
-
-                // Select schedule (allow 2-3 callbacks for same schedule)
-                $reuseChance = 30; // 30% chance
-                $randPercent = rand(1, 100); // Random number between 1 and 100
-
-                if (!empty($usedScheduleIds) && $randPercent <= $reuseChance) {
-                    // 30% chance to reuse existing schedule
-                    $filtered = $availableSchedules->whereIn('id', $usedScheduleIds)->values()->all(); // convert to array
-                    $schedule = $filtered[array_rand($filtered)];
-                } else {
-                    // Select new schedule
-                    $allSchedules = $availableSchedules->values()->all();
-                    $schedule = $allSchedules[array_rand($allSchedules)];
-                    $usedScheduleIds[] = $schedule->id;
-                }
-
-                // Calculate callback date (should be after original appointment)
-                $originalDate = Carbon::parse($schedule->date);
-                $callbackDate = $baseDate->copy();
-
-                // Ensure callback is after original appointment for past dates
-                if ($callbackDate->lt($originalDate)) {
-                    $daysToAdd = rand(1, 7); // Random number between 1 and 7
-                    $callbackDate = $originalDate->copy()->addDays($daysToAdd);
-                }
-
-                // Generate time slots (usually different from original appointment)
-                $originalStartTime = Carbon::parse($schedule->start_time);
-                // Random number of hours between -2 and 4
-                $hoursToAdd = rand(-2, 4);
-                $callbackStartTime = $originalStartTime->copy()->addHours($hoursToAdd);
-
-
-                // Ensure time is within business hours
-                if ($callbackStartTime->hour < 9) {
-                    $callbackStartTime->setTime(9, 0);
-                } elseif ($callbackStartTime->hour > 17) {
-                    $callbackStartTime->setTime(17, 0);
-                }
-
-                // Generate end time by adding 30 to 90 minutes
-                $minutesToAdd = rand(30, 90);
-                $callbackEndTime = $callbackStartTime->copy()->addMinutes($minutesToAdd);
-
-                // Determine status based on date
-                if ($callbackDate->lt(Carbon::now())) {
-                    // For past dates, pick randomly from array (weighted)
-                    $statuses = ['complete', 'complete', 'approved', 'reject'];
-                    $status = $statuses[array_rand($statuses)];
-                } elseif ($callbackDate->lte(Carbon::now()->addDays(7))) {
-                    // For upcoming week, choose between approved or pending
-                    $statuses = ['approved', 'pending'];
-                    $status = $statuses[array_rand($statuses)];
-                } else {
-                    $status = 'pending';
-                }
-
-                $callbackData[] = [
-                    'schedule_id' => $schedule->id,
-                    'unique_code' => $schedule->unique_id,
-                    'user_id' => $schedule->user_id,
-                    'appointment_id' => $schedule->appointment_id,
-                    'reason' => $callbackReasons[array_rand($callbackReasons)],
-                    'date' => $callbackDate->format('Y-m-d'),
-                    'start_time' => $callbackStartTime->format('H:i:s'),
-                    'end_time' => $callbackEndTime->format('H:i:s'),
-                    'status' => $status,
-                    'creator_id' => $userId,
-                    'created_by' => $userId,
-                ];
+            if ($eligibleSchedules->isEmpty()) {
+                return;
             }
 
-            // Insert data in chronological order (oldest first)
-            foreach ($callbackData as $data) {
-                AppointmentCallback::create($data);
+            $appointmentHours = AppointmentHour::where('created_by', $userId)
+                ->get()
+                ->keyBy('day_name');
+
+            $staffUsers = User::emp()
+                ->where('created_by', $userId)
+                ->select('id', 'name')
+                ->get();
+
+            $callbackReasons = [
+                'Need a follow-up to discuss test results and next steps in treatment.',
+                'Client requested a second session to review the prescribed medication plan.',
+                'Additional consultation needed to clarify post-appointment care instructions.',
+                'Follow-up required to discuss specialist referral and further diagnostics.',
+                'Client wants to review progress since last appointment and adjust treatment.',
+                'Second session requested to address new symptoms that appeared after visit.',
+                'Follow-up to discuss lab results and update the ongoing treatment plan.',
+                'Client requested callback to ask questions about prescribed therapy routine.',
+                'Additional session needed to complete the full assessment started earlier.',
+                'Follow-up consultation to monitor recovery progress and adjust medication.',
+                'Client needs clarification on dietary and lifestyle recommendations given.',
+                'Callback requested to discuss insurance coverage for recommended procedures.',
+            ];
+
+            $cancelReasons = [
+                'Client cancelled callback — personal emergency came up unexpectedly.',
+                'Callback cancelled due to scheduling conflict on the requested date.',
+                'Client no longer requires follow-up, condition has improved significantly.',
+                'Cancelled due to transportation issues on the day of the callback.',
+                'Client requested cancellation — will reschedule at a more convenient time.',
+            ];
+
+            $usedSlots = [];
+
+            foreach ($eligibleSchedules as $schedule) {
+                $scheduleDate = Carbon::parse($schedule->date);
+
+                $callbackDefs = [['daysAfter' => rand(3, 10)]];
+
+                if (rand(1, 100) <= 35) {
+                    $callbackDefs[] = ['daysAfter' => rand(12, 25)];
+                }
+
+                foreach ($callbackDefs as $def) {
+                    $callbackDate = $scheduleDate->copy()->addDays($def['daysAfter']);
+
+                    $status = $this->resolveStatus($callbackDate);
+
+                    $validDate = null;
+                    for ($i = 0; $i < 14; $i++) {
+                        $candidate = $callbackDate->copy()->addDays($i);
+                        $dayKey    = strtolower($candidate->format('l'));
+                        $bh        = $appointmentHours->get($dayKey);
+
+                        if (!$bh || $bh->day_off) {
+                            continue;
+                        }
+
+                        $validDate = $candidate;
+                        break;
+                    }
+
+                    if (!$validDate) {
+                        continue;
+                    }
+
+                    $dayKey   = strtolower($validDate->format('l'));
+                    $bh       = $appointmentHours->get($dayKey);
+                    $duration = max(15, (int) ($schedule->appointment?->duration ?? 30));
+
+                    $dayStart = Carbon::parse($bh->start_time);
+                    $dayEnd   = Carbon::parse($bh->end_time);
+
+                    // Build all slots for this day
+                    $slots  = [];
+                    $cursor = $dayStart->copy();
+                    while ($cursor->copy()->addMinutes($duration)->lte($dayEnd)) {
+                        $slots[] = $cursor->copy();
+                        $cursor->addMinutes($duration);
+                    }
+
+                    if (empty($slots)) {
+                        continue;
+                    }
+
+                    // Shuffle and pick first slot not already used by this
+                    // appointment on this date — mirrors getBookedSlots() scope
+                    shuffle($slots);
+                    $startTime = null;
+                    foreach ($slots as $slot) {
+                        $slotKey = $validDate->format('Y-m-d') . ' ' . $slot->format('H:i');
+                        if (!isset($usedSlots[$schedule->appointment_id][$slotKey])) {
+                            $startTime                                      = $slot;
+                            $usedSlots[$schedule->appointment_id][$slotKey] = true;
+                            break;
+                        }
+                    }
+
+                    if (!$startTime) {
+                        continue; // all slots taken for this appointment on this date
+                    }
+
+                    $endTime = $startTime->copy()->addMinutes($duration);
+
+                    $cbUserId = in_array($status, ['approved', 'complete'])
+                        ? ($staffUsers->isNotEmpty() ? $staffUsers->random()->id : null)
+                        : null;
+
+                    $cancelDesc = $status === 'cancel'
+                        ? $cancelReasons[array_rand($cancelReasons)]
+                        : null;
+
+                    AppointmentCallback::create([
+                        'schedule_id'        => $schedule->id,
+                        'unique_code'        => $schedule->unique_id,
+                        'user_id'            => $cbUserId,
+                        'appointment_id'     => $schedule->appointment_id,
+                        'reason'             => $callbackReasons[array_rand($callbackReasons)],
+                        'date'               => $validDate->format('Y-m-d'),
+                        'start_time'         => $startTime->format('H:i:s'),
+                        'end_time'           => $endTime->format('H:i:s'),
+                        'status'             => $status,
+                        'cancel_description' => $cancelDesc,
+                        'creator_id'         => $userId,
+                        'created_by'         => $userId,
+                    ]);
+                }
             }
         }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private function resolveStatus(Carbon $callbackDate): string
+    {
+        $now = Carbon::now();
+
+        if ($callbackDate->lt($now)) {
+            $pool = ['complete', 'complete', 'complete', 'reject', 'cancel'];
+            return $pool[array_rand($pool)];
+        }
+
+        if ($callbackDate->lte($now->copy()->addDays(7))) {
+            $pool = ['approved', 'approved', 'pending'];
+            return $pool[array_rand($pool)];
+        }
+
+        return 'pending';
     }
 }

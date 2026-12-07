@@ -11,5 +11,6 @@ class DestroyQuestion
 
     public function __construct(
         public Question $question
-    ) {}
+    ) {
+    }
 }

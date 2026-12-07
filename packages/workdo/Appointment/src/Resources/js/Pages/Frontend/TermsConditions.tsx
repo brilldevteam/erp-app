@@ -4,14 +4,14 @@ import PublicLayout from './components/PublicLayout';
 
 interface TermsConditionsProps {
     termsSettings?: {
-        content: string;
-        enabled: boolean;
-        userSlug: string;
-    };
+        content: string | null;
+    } | null;
 }
 
 export default function TermsConditions({ termsSettings }: TermsConditionsProps) {
     const { t } = useTranslation();
+
+    const hasContent = !!termsSettings?.content?.replace(/<[^>]*>/g, '').trim();
 
     return (
         <PublicLayout
@@ -40,12 +40,10 @@ export default function TermsConditions({ termsSettings }: TermsConditionsProps)
                             <h2 className="text-2xl font-bold text-white">{t('Legal Terms')}</h2>
                         </div>
                         <div className="p-8">
-                            {termsSettings?.content ? (
+                            {hasContent ? (
                                 <div
                                     className="prose max-w-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h2]:mb-4 [&_p]:text-gray-700 [&_p]:mb-6 [&_ul]:text-gray-700 [&_li]:mb-2"
-                                    dangerouslySetInnerHTML={{
-                                        __html: termsSettings.content
-                                    }}
+                                    dangerouslySetInnerHTML={{ __html: termsSettings!.content! }}
                                 />
                             ) : (
                                 <div className="text-center py-12">

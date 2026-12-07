@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { toast } from 'sonner';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { Save } from 'lucide-react';
 import MediaPicker from '@/components/MediaPicker';
 import { getImagePath } from '@/utils/helpers';
+import InputError from '@/components/ui/input-error';
 import SystemSetupSidebar from '../SystemSetupSidebar';
 
 interface SettingsProps {
@@ -20,15 +21,16 @@ interface SettingsProps {
         footerText: string;
     };
     auth: any;
+    [key: string]: unknown;
 }
 
 export default function BrandSettings() {
     const { t } = useTranslation();
     const { settings, auth } = usePage<SettingsProps>().props;
     const [isLoading, setIsLoading] = useState(false);
-    const canEdit = auth?.user?.permissions?.includes('manage-appointment-settings');
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
+    const canEdit = auth?.user?.permissions?.includes('edit-appointment-brand-settings');
 
-    // Default logo paths
     const defaultLogos = {
         logo_dark: getImagePath('/packages/workdo/Appointment/src/Resources/images/logo.png'),
         favicon: getImagePath('/packages/workdo/Appointment/src/Resources/images/favicon.svg')
@@ -41,7 +43,7 @@ export default function BrandSettings() {
         footerText: settings?.footerText || '',
     });
 
-    const [errors, setErrors] = useState<{[key: string]: string}>({});
+    useFlashMessages();
 
     useEffect(() => {
         if (settings) {
@@ -61,51 +63,26 @@ export default function BrandSettings() {
 
     const handleMediaSelect = (name: string, url: string | string[]) => {
         const urlString = Array.isArray(url) ? url[0] || '' : url;
-        // Extract only the base name (filename) from the URL path
         const baseName = urlString ? urlString.split('/').pop() || urlString : '';
         setFormSettings(prev => ({ ...prev, [name]: baseName }));
     };
 
-    const validateForm = () => {
-        const newErrors: {[key: string]: string} = {};
-
-        if (!formSettings.titleText.trim()) {
-            newErrors.titleText = t('Title text is required');
-        }
-        if (!formSettings.footerText.trim()) {
-            newErrors.footerText = t('Footer text is required');
-        }
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
     const saveSettings = () => {
-        if (!validateForm()) {
-            return;
-        }
-
         setIsLoading(true);
+        setErrors({});
 
         router.post(route('appointment.settings.update'), {
             settings: formSettings
         }, {
             preserveScroll: true,
-            onSuccess: (page) => {
+            onSuccess: () => setIsLoading(false),
+            onError: (errs) => {
                 setIsLoading(false);
-                const successMessage = (page.props.flash as any)?.success;
-                const errorMessage = (page.props.flash as any)?.error;
-
-                if (successMessage) {
-                    toast.success(successMessage);
-                } else if (errorMessage) {
-                    toast.error(errorMessage);
-                }
-            },
-            onError: (errors) => {
-                setIsLoading(false);
-                const errorMessage = errors.error || Object.values(errors).join(', ') || t('Failed to save settings');
-                toast.error(errorMessage);
+                const mapped: { [key: string]: string } = {};
+                Object.keys(errs).forEach(key => {
+                    mapped[key.replace('settings.', '')] = errs[key];
+                });
+                setErrors(mapped);
             }
         });
     };
@@ -114,7 +91,9 @@ export default function BrandSettings() {
         <AuthenticatedLayout
             breadcrumbs={[
                 { label: t('Appointment'), url: route('appointment.index') },
-                { label: t('System Setup') },
+                auth.user?.permissions?.includes('manage-appointment-hours-settings')
+                    ? { label: t('System Setup'), url: route('appointment.settings.hours') }
+                    : { label: t('System Setup') },
                 { label: t('Brand Settings') }
             ]}
             pageTitle={t('System Setup')}
@@ -128,88 +107,81 @@ export default function BrandSettings() {
 
                 <div className="flex-1">
                     <Card className="shadow-sm">
-                        <CardContent className="p-6">
-                            <div className="mb-6">
-                                <h3 className="text-lg font-medium">{t('Brand Settings')}</h3>
+                        <CardContent className="space-y-6 p-6">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-base font-semibold order-first rtl:order-last">{t('Brand Settings')}</h3>
+                                <Button onClick={saveSettings} disabled={isLoading || !canEdit} size="sm" className="order-first rtl:order-last">
+                                    <Save className="h-4 w-4" />
+                                    {isLoading ? t('Saving...') : t('Save Changes')}
+                                </Button>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-3">
-                                        <Label>{t('Logo')}</Label>
-                                        <div className="border rounded-md p-4 flex items-center justify-center bg-muted/30 h-32">
-                                                <img
-                                                    src={formSettings.logo_dark ? getImagePath(formSettings.logo_dark) : defaultLogos.logo_dark}
-                                                    alt={t('Dark Logo')}
-                                                    className="max-h-full max-w-full object-contain"
-                                                />
-                                        </div>
-                                        <MediaPicker
-                                            value={formSettings.logo_dark || 'appointment_logo.png'}
-                                            onChange={(url) => handleMediaSelect('logo_dark', url)}
-                                            placeholder={t('Browse')}
-                                            showPreview={false}
-                                            disabled={!canEdit}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-3">
+                                    <Label>{t('Logo')}</Label>
+                                    <div className="border rounded-md p-4 flex items-center justify-center bg-muted/30 h-32">
+                                        <img
+                                            src={formSettings.logo_dark ? getImagePath(formSettings.logo_dark) : defaultLogos.logo_dark}
+                                            alt={t('Dark Logo')}
+                                            className="max-h-full max-w-full object-contain"
                                         />
                                     </div>
-
-                                    <div className="space-y-3">
-                                        <Label>{t('Favicon')}</Label>
-                                        <div className="border rounded-md p-4 flex items-center justify-center bg-muted/30 h-32">
-                                                <img
-                                                    src={formSettings.favicon ? getImagePath(formSettings.favicon) : defaultLogos.favicon}
-                                                    alt={t('Favicon')}
-                                                    className="h-16 w-16 object-contain"
-                                                />
-                                        </div>
-                                        <MediaPicker
-                                            value={formSettings.favicon || 'appointment_favicon.png'}
-                                            onChange={(url) => handleMediaSelect('favicon', url)}
-                                            placeholder={t('Browse')}
-                                            showPreview={false}
-                                            disabled={!canEdit}
-                                        />
-                                    </div>
+                                    <MediaPicker
+                                        value={formSettings.logo_dark || 'appointment_logo.png'}
+                                        onChange={(url) => handleMediaSelect('logo_dark', url)}
+                                        placeholder={t('Browse')}
+                                        showPreview={false}
+                                        disabled={!canEdit}
+                                    />
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-3">
-                                        <Label htmlFor="titleText" required>{t('Title Text')} </Label>
-                                        <Input
-                                            id="titleText"
-                                            name="titleText"
-                                            value={formSettings.titleText}
-                                            onChange={handleInputChange}
-                                            placeholder={t('Enter title text')}
-                                            disabled={!canEdit}
-                                            className={errors.titleText ? 'border-red-500' : ''}
+                                <div className="space-y-3">
+                                    <Label>{t('Favicon')}</Label>
+                                    <div className="border rounded-md p-4 flex items-center justify-center bg-muted/30 h-32">
+                                        <img
+                                            src={formSettings.favicon ? getImagePath(formSettings.favicon) : defaultLogos.favicon}
+                                            alt={t('Favicon')}
+                                            className="h-16 w-16 object-contain"
                                         />
-                                        {errors.titleText && <p className="text-sm text-red-500">{errors.titleText}</p>}
                                     </div>
-                                    <div className="space-y-3">
-                                        <Label htmlFor="footerText" required>{t('Footer Text')} </Label>
-                                        <Input
-                                            id="footerText"
-                                            name="footerText"
-                                            value={formSettings.footerText}
-                                            onChange={handleInputChange}
-                                            placeholder={t('Enter footer text')}
-                                            disabled={!canEdit}
-                                            className={errors.footerText ? 'border-red-500' : ''}
-                                        />
-                                        {errors.footerText && <p className="text-sm text-red-500">{errors.footerText}</p>}
-                                    </div>
+                                    <MediaPicker
+                                        value={formSettings.favicon || 'appointment_favicon.png'}
+                                        onChange={(url) => handleMediaSelect('favicon', url)}
+                                        placeholder={t('Browse')}
+                                        showPreview={false}
+                                        disabled={!canEdit}
+                                    />
                                 </div>
                             </div>
 
-                            {canEdit && (
-                                <div className="flex justify-end pt-6 border-t">
-                                    <Button onClick={saveSettings} disabled={isLoading}>
-                                        <Save className="h-4 w-4 mr-2" />
-                                        {isLoading ? t('Saving...') : t('Save Changes')}
-                                    </Button>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-3">
+                                    <Label htmlFor="titleText">{t('Title Text')}</Label>
+                                    <Input
+                                        id="titleText"
+                                        name="titleText"
+                                        value={formSettings.titleText}
+                                        onChange={handleInputChange}
+                                        placeholder={t('Enter title text')}
+                                        disabled={!canEdit}
+                                        required
+                                    />
+                                    <InputError message={errors.titleText} />
                                 </div>
-                            )}
+                                <div className="space-y-3">
+                                    <Label htmlFor="footerText">{t('Footer Text')}</Label>
+                                    <Input
+                                        id="footerText"
+                                        name="footerText"
+                                        value={formSettings.footerText}
+                                        onChange={handleInputChange}
+                                        placeholder={t('Enter footer text')}
+                                        disabled={!canEdit}
+                                        required
+                                    />
+                                    <InputError message={errors.footerText} />
+                                </div>
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

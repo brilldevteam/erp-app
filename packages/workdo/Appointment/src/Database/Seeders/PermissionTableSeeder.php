@@ -23,7 +23,7 @@ class PermissionTableSeeder extends Seeder
             // Single Appointment management
             ['name' => 'manage-appointment', 'module' => 'appointment', 'label' => 'Manage Appointment'],
 
-            // Appointment management
+            // Appointments management
             ['name' => 'manage-appointments', 'module' => 'appointments', 'label' => 'Manage Appointments'],
             ['name' => 'manage-any-appointments', 'module' => 'appointments', 'label' => 'Manage All Appointments'],
             ['name' => 'manage-own-appointments', 'module' => 'appointments', 'label' => 'Manage Own Appointments'],
@@ -34,10 +34,6 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'view-appointments-calendar', 'module' => 'appointments', 'label' => 'View Appointment Calendar'],
             ['name' => 'copy-appointment-link', 'module' => 'appointments', 'label' => 'Copy Appointment Link'],
 
-            // Appointment Hours management
-            ['name' => 'manage-appointment-hours', 'module' => 'appointments', 'label' => 'Manage Appointment Hours'],
-            ['name' => 'create-appointment-hours', 'module' => 'appointments', 'label' => 'Create Appointment Hours'],
-
             // Questions management
             ['name' => 'manage-questions', 'module' => 'questions', 'label' => 'Manage Questions'],
             ['name' => 'manage-any-questions', 'module' => 'questions', 'label' => 'Manage All Questions'],
@@ -45,7 +41,6 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'create-questions', 'module' => 'questions', 'label' => 'Create Questions'],
             ['name' => 'edit-questions', 'module' => 'questions', 'label' => 'Edit Questions'],
             ['name' => 'delete-questions', 'module' => 'questions', 'label' => 'Delete Questions'],
-
 
             // Schedules management
             ['name' => 'manage-schedules', 'module' => 'schedules', 'label' => 'Manage Schedules'],
@@ -61,9 +56,30 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'manage-own-appointment-callbacks', 'module' => 'appointment-callbacks', 'label' => 'Manage Own Appointment Callbacks'],
             ['name' => 'view-appointment-callbacks', 'module' => 'appointment-callbacks', 'label' => 'View Appointment Callbacks'],
             ['name' => 'delete-appointment-callbacks', 'module' => 'appointment-callbacks', 'label' => 'Delete Appointment Callbacks'],
+            ['name' => 'appointment-callbacks-actions', 'module' => 'appointment-callbacks', 'label' => 'Appointment Callbacks Actions'],
 
             // Appointment Settings management
             ['name' => 'manage-appointment-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment Settings'],
+
+            // Appointment Hours Settings management
+            ['name' => 'manage-appointment-hours-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment Hours Settings'],
+            ['name' => 'edit-appointment-hours-settings', 'module' => 'appointment-settings', 'label' => 'Edit Appointment Hours Settings'],
+
+            // Appointment Brand Settings management
+            ['name' => 'manage-appointment-brand-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment Brand Settings'],
+            ['name' => 'edit-appointment-brand-settings', 'module' => 'appointment-settings', 'label' => 'Edit Appointment Brand Settings'],
+
+            // Appointment FAQ Settings management
+            ['name' => 'manage-appointment-faq-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment FAQ Settings'],
+            ['name' => 'edit-appointment-faq-settings', 'module' => 'appointment-settings', 'label' => 'Edit Appointment FAQ Settings'],
+
+            // Appointment Privacy Policy Settings management
+            ['name' => 'manage-appointment-privacy-policy-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment Privacy Policy Settings'],
+            ['name' => 'edit-appointment-privacy-policy-settings', 'module' => 'appointment-settings', 'label' => 'Edit Appointment Privacy Policy Settings'],
+
+            // Appointment Terms & Conditions Settings management
+            ['name' => 'manage-appointment-terms-conditions-settings', 'module' => 'appointment-settings', 'label' => 'Manage Appointment Terms & Conditions Settings'],
+            ['name' => 'edit-appointment-terms-conditions-settings', 'module' => 'appointment-settings', 'label' => 'Edit Appointment Terms & Conditions Settings'],
         ];
 
         $company_role = Role::where('name', 'company')->first();
@@ -72,9 +88,9 @@ class PermissionTableSeeder extends Seeder
             $permission_obj = Permission::firstOrCreate(
                 ['name' => $perm['name'], 'guard_name' => 'web'],
                 [
-                    'module' => $perm['module'],
-                    'label' => $perm['label'],
-                    'add_on' => 'Appointment',
+                    'module'     => $perm['module'],
+                    'label'      => $perm['label'],
+                    'add_on'     => 'Appointment',
                     'created_at' => now(),
                     'updated_at' => now()
                 ]

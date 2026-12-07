@@ -20,12 +20,14 @@ class AppointmentDatabaseSeeder extends Seeder
         if (config('app.run_demo_seeder')) {
             // Add here your demo data seeders
             $userId = User::where('email', 'company@example.com')->first()->id;
-            (new DemoQuestionSeeder())->run($userId);
-            (new DemoAppointmentSeeder())->run($userId);
-            (new DemoScheduleSeeder())->run($userId);
-            (new DemoAppointmentCallbackSeeder())->run($userId);
-            (new DemoAppointmentHourSeeder())->run($userId);
-            (new DemoAppointmentSettingsSeeder())->run($userId);
+            if ($userId) {
+                (new DemoQuestionSeeder())->run($userId);
+                (new DemoAppointmentSeeder())->run($userId);
+                (new DemoAppointmentHourSeeder())->run($userId);
+                (new DemoAppointmentSettingsSeeder())->run($userId);
+                (new DemoScheduleSeeder())->run($userId);
+                (new DemoAppointmentCallbackSeeder())->run($userId);
+            }
         }
     }
 }

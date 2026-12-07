@@ -1,16 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import PublicLayout from './components/PublicLayout';
+import { Shield } from 'lucide-react';
 
 interface PrivacyPolicyProps {
     privacySettings?: {
-        content: string;
-        enabled: boolean;
-        userSlug: string;
-    };
+        content: string | null;
+    } | null;
 }
 
 export default function PrivacyPolicy({ privacySettings }: PrivacyPolicyProps) {
     const { t } = useTranslation();
+
+    const hasContent = !!privacySettings?.content?.replace(/<[^>]*>/g, '').trim();
 
     return (
         <PublicLayout
@@ -20,7 +21,7 @@ export default function PrivacyPolicy({ privacySettings }: PrivacyPolicyProps) {
             <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
-                        <span className="text-3xl">🔒</span>
+                        <Shield className="h-10 w-10 text-white" />
                     </div>
                     <h1 className="text-5xl font-bold text-gray-900 mb-6">
                         {t('Privacy Policy')}
@@ -40,12 +41,17 @@ export default function PrivacyPolicy({ privacySettings }: PrivacyPolicyProps) {
                         </div>
 
                         <div className="p-8">
-                            <div
-                                className="prose max-w-none [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:text-gray-900 [&_h1]:mb-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h2]:mb-4 [&_h2]:mt-8 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-gray-800 [&_h3]:mb-3 [&_h3]:mt-6 [&_p]:text-gray-700 [&_p]:mb-4 [&_p]:leading-relaxed [&_ul]:text-gray-700 [&_ul]:mb-4 [&_li]:mb-2 [&_strong]:text-gray-900 [&_strong]:font-semibold"
-                                dangerouslySetInnerHTML={{
-                                    __html: privacySettings?.content || '<p class="text-gray-500 italic">No privacy policy content available.</p>'
-                                }}
-                            />
+                            {hasContent ? (
+                                <div
+                                    className="prose max-w-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h2]:mb-4 [&_p]:text-gray-700 [&_p]:mb-6 [&_ul]:text-gray-700 [&_li]:mb-2"
+                                    dangerouslySetInnerHTML={{ __html: privacySettings!.content! }}
+                                />
+                            ) : (
+                                <div className="text-center py-12">
+                                    <Shield className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                                    <p className="text-gray-500 text-lg">{t('privacy policy content is not available at the moment.')}</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

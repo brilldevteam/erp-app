@@ -4,10 +4,14 @@ namespace Workdo\Appointment\Models;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Schedule extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'unique_id',
         'user_id',
@@ -25,9 +29,17 @@ class Schedule extends Model
         'created_by'
     ];
 
-    protected $casts = [
-        'date' => 'date',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date',
+        ];
+    }
+
+    public function callbacks(): HasMany
+    {
+        return $this->hasMany(AppointmentCallback::class);
+    }
 
     public function appointment(): BelongsTo
     {
