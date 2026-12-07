@@ -15,7 +15,7 @@ class ContractSignatureController extends Controller
     public function store(StoreContractSignatureRequest $request, $contractId)
     {
         if (Auth::user()->can('signatures-contracts')) {
-            $contract = Contract::where('created_by', creatorId())->findOrFail($contractId);
+            $contract = Contract::visible()->findOrFail($contractId);
 
             try {
                 DB::transaction(function () use ($request, $contract) {
@@ -36,7 +36,7 @@ class ContractSignatureController extends Controller
                     $contract->refresh();
 
                     if ($contract->signatures()->count() >= 2) {
-                        $contract->update(['status' => '1']);
+                        $contract->update(['status' => 'accepted']);
                     }
                 });
             } catch (\Exception $e) {

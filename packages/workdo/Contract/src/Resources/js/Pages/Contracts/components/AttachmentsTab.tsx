@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 import MediaPicker from '@/components/MediaPicker';
-import { Upload, Download, Trash2, Eye, Paperclip, Grid, List, File, Image, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Upload, Download, Trash2, Eye, Paperclip, File, Image } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getImagePath, downloadFile, formatDate } from '@/utils/helpers';
 
@@ -23,9 +23,7 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
     const { auth } = pageProps;
     const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
     const [selectedMedia, setSelectedMedia] = useState<string[]>([]);
-    const [attachmentView, setAttachmentView] = useState<'list' | 'grid'>('list');
-    const [attachmentPage, setAttachmentPage] = useState(1);
-    const [attachmentsPerPage, setAttachmentsPerPage] = useState(18);
+    const [isUploading, setIsUploading] = useState(false);
 
     const getFileIcon = (fileName: string) => {
         const extension = fileName.split('.').pop()?.toLowerCase();
@@ -42,21 +40,22 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
         return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension || '');
     };
 
-    const paginatedAttachments = contract.attachments ? {
-        data: contract.attachments.slice((attachmentPage - 1) * attachmentsPerPage, attachmentPage * attachmentsPerPage),
-        total: contract.attachments.length,
-        last_page: Math.ceil(contract.attachments.length / attachmentsPerPage)
-    } : { data: [], total: 0, last_page: 1 };
+
 
     const handleAttachmentUpload = () => {
         if (selectedMedia.length > 0) {
+            setIsUploading(true);
             router.post(route('contract-attachments.store', contract.id), {
                 media_paths: selectedMedia
             }, {
                 onSuccess: () => {
+                    setIsUploading(false);
                     setAttachmentDialogOpen(false);
                     setSelectedMedia([]);
                     router.reload();
+                },
+                onError: () => {
+                    setIsUploading(false);
                 }
             });
         }
@@ -65,41 +64,9 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
     return (
         <>
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>{t('Attachments')}</CardTitle>
-                    <div className="flex items-center gap-2">
-                        <div className="flex border rounded-md">
-                            <Button
-                                size="sm"
-                                variant={attachmentView === 'list' ? 'default' : 'ghost'}
-                                onClick={() => setAttachmentView('list')}
-                                className="rounded-r-none px-2 h-9"
-                            >
-                                <List className="h-3 w-3" />
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant={attachmentView === 'grid' ? 'default' : 'ghost'}
-                                onClick={() => setAttachmentView('grid')}
-                                className="rounded-l-none px-2 h-9"
-                            >
-                                <Grid className="h-3 w-3" />
-                            </Button>
-                        </div>
-                        <Select value={attachmentsPerPage.toString()} onValueChange={(value) => {
-                            setAttachmentsPerPage(Number(value));
-                            setAttachmentPage(1);
-                        }}>
-                            <SelectTrigger className="w-[120px] h-9">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="18">{t('18 per page')}</SelectItem>
-                                <SelectItem value="36">{t('36 per page')}</SelectItem>
-                                <SelectItem value="54">{t('54 per page')}</SelectItem>
-                                <SelectItem value="100">{t('100 per page')}</SelectItem>
-                            </SelectContent>
-                        </Select>
+                <CardHeader className="settings-card-header">
+                    <CardTitle className="text-base order-1 rtl:order-2">{t('Attachments')}</CardTitle>
+                    <div className="flex items-center gap-2 order-2 rtl:order-1 flex-shrink-0">
                         {auth.user?.permissions?.includes('create-contract-attachments') && (
                             <TooltipProvider>
                                 <Tooltip >
@@ -117,38 +84,37 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                    {paginatedAttachments.data.length > 0 ? (
+                    {contract.attachments && contract.attachments.length > 0 ? (
                         <>
-                            {attachmentView === 'list' ? (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="w-16">{t('Preview')}</TableHead>
-                                            <TableHead>{t('File Name')}</TableHead>
-                                            <TableHead>{t('Uploaded By')}</TableHead>
-                                            <TableHead>{t('Date')}</TableHead>
-                                            <TableHead className="w-20">{t('Actions')}</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {paginatedAttachments.data.map((attachment: any) => (
+                            <Table>
+                                <TableHeader className="bg-gray-100 dark:bg-gray-800">
+                                    <TableRow className="hover:bg-gray-100 dark:hover:bg-gray-800">
+                                        <TableHead className="w-16">{t('Preview')}</TableHead>
+                                        <TableHead>{t('File Name')}</TableHead>
+                                        <TableHead>{t('Uploaded By')}</TableHead>
+                                        <TableHead>{t('Date')}</TableHead>
+                                        <TableHead className="w-20">{t('Actions')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                        {contract.attachments.map((attachment: any) => (
                                             <TableRow key={attachment.id}>
                                                 <TableCell>
                                                     {auth.user?.permissions?.includes('view-contracts') ? (
-                                                        isImageFile(attachment.file_name) ? (
+                                                        isImageFile(attachment.file_path) ? (
                                                             <img
                                                                 src={getImagePath(attachment.file_path, pageProps)}
                                                                 alt={attachment.file_name}
                                                                 className="w-10 h-10 object-cover rounded border"
                                                             />
                                                         ) : (
-                                                            <div className="w-10 h-10 bg-gray-100 dark:bg-white/5 rounded border flex items-center justify-center">
-                                                                {getFileIcon(attachment.file_name)}
+                                                            <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded border border-gray-200 dark:border-gray-600 flex items-center justify-center">
+                                                                {getFileIcon(attachment.file_path)}
                                                             </div>
                                                         )
                                                     ) : (
-                                                        <div className="w-10 h-10 bg-gray-100 dark:bg-white/5 rounded border flex items-center justify-center">
-                                                            {getFileIcon(attachment.file_name)}
+                                                        <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded border border-gray-200 dark:border-gray-600 flex items-center justify-center">
+                                                            {getFileIcon(attachment.file_path)}
                                                         </div>
                                                     )}
                                                 </TableCell>
@@ -159,21 +125,9 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                     <TooltipProvider>
                                                         <div className="flex gap-1">
                                                             {auth.user?.permissions?.includes('view-contracts') && (
-                                                                <Tooltip >
+                                                                <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
-                                                                            <Eye className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('View')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            )}
-                                                            {auth.user?.permissions?.includes('view-contracts') && (
-                                                                <Tooltip >
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
                                                                             <Download className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -182,15 +136,29 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                                     </TooltipContent>
                                                                 </Tooltip>
                                                             )}
+                                                            
+                                                            {auth.user?.permissions?.includes('view-contracts') && (
+                                                                <Tooltip delayDuration={0}>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                                                            <Eye className="h-4 w-4" />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>{t('View')}</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            )}
+                                                            
                                                             {auth.user?.permissions?.includes('delete-contract-attachments') && (attachment.uploaded_by === auth.user?.id || attachment.created_by === auth.user?.id) && (
-                                                                <Tooltip >
+                                                                <Tooltip delayDuration={0}>
                                                                     <TooltipTrigger asChild>
                                                                         <Button size="sm" variant="ghost" onClick={() => setDeleteConfig({
                                                                             type: 'attachment',
                                                                             id: attachment.id,
                                                                             route: 'contract-attachments.destroy',
                                                                             message: t('Are you sure you want to delete this attachment?')
-                                                                        })} className="text-destructive hover:text-destructive">
+                                                                        })} className="h-8 w-8 p-0 text-destructive hover:text-destructive">
                                                                             <Trash2 className="h-4 w-4" />
                                                                         </Button>
                                                                     </TooltipTrigger>
@@ -204,156 +172,13 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                                                 </TableCell>
                                             </TableRow>
                                         ))}
-                                    </TableBody>
-                                </Table>
-                            ) : (
-                                <div className="grid grid-cols-6 gap-4 p-4">
-                                    {paginatedAttachments.data.map((attachment: any) => (
-                                        <div key={attachment.id} className="group relative bg-white dark:bg-card border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200">
-                                            <div className="aspect-square bg-gray-50 dark:bg-white/5 flex items-center justify-center overflow-hidden">
-                                                {auth.user?.permissions?.includes('view-contracts') ? (
-                                                    isImageFile(attachment.file_name) ? (
-                                                        <img
-                                                            src={getImagePath(attachment.file_path, pageProps)}
-                                                            alt={attachment.file_name}
-                                                            className="w-full h-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="text-gray-400">
-                                                            {getFileIcon(attachment.file_name)}
-                                                        </div>
-                                                    )
-                                                ) : (
-                                                    <div className="text-gray-400">
-                                                        {getFileIcon(attachment.file_name)}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="p-3 border-t bg-white dark:bg-card">
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-2">
-                                                        <Avatar className="h-6 w-6">
-                                                            <AvatarImage src={attachment.uploader?.avatar ? getImagePath(attachment.uploader.avatar, pageProps) : attachment.uploader?.profile_photo_url} alt={attachment.uploader?.name} />
-                                                            <AvatarFallback className="text-xs bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
-                                                                {attachment.uploader?.name?.charAt(0)?.toUpperCase() || 'U'}
-                                                            </AvatarFallback>
-                                                        </Avatar>
-                                                        <span className="text-xs text-gray-700 dark:text-slate-300 font-medium">{attachment.uploader?.name || t('Unknown')}</span>
-                                                    </div>
-                                                    <TooltipProvider>
-                                                        <div className="flex gap-1">
-                                                            {auth.user?.permissions?.includes('view-contracts') && (
-                                                                <Tooltip >
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => window.open(getImagePath(attachment.file_path, pageProps), '_blank')} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
-                                                                            <Eye className="h-3 w-3" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('View')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            )}
-                                                            {auth.user?.permissions?.includes('view-contracts') && (
-                                                                <Tooltip >
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => downloadFile(getImagePath(attachment.file_path, pageProps))} className="h-6 w-6 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
-                                                                            <Download className="h-3 w-3" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('Download')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            )}
-                                                            {auth.user?.permissions?.includes('delete-contract-attachments') && (attachment.uploaded_by === auth.user?.id || attachment.created_by === auth.user?.id) && (
-                                                                <Tooltip >
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="ghost" onClick={() => setDeleteConfig({
-                                                                            type: 'attachment',
-                                                                            id: attachment.id,
-                                                                            route: 'contract-attachments.destroy',
-                                                                            message: t('Are you sure you want to delete this attachment?')
-                                                                        })} className="h-6 w-6 p-0 text-destructive hover:text-destructive">
-                                                                            <Trash2 className="h-3 w-3" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('Delete')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            )}
-                                                        </div>
-                                                    </TooltipProvider>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {contract.attachments && contract.attachments.length > attachmentsPerPage && (
-                                <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5">
-                                    <div className="flex items-center justify-between">
-                                        <div className="text-sm text-muted-foreground">
-                                            {t('Showing')} <span className="font-medium text-foreground">{((attachmentPage - 1) * attachmentsPerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(attachmentPage * attachmentsPerPage, contract.attachments.length)}</span> {t('of')} <span className="font-medium text-foreground">{contract.attachments.length}</span> {t('results')}
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setAttachmentPage(p => Math.max(1, p - 1))}
-                                                disabled={attachmentPage === 1}
-                                                className="h-8 px-3"
-                                            >
-                                                <ChevronLeft className="h-4 w-4" />
-                                                {t('Previous')}
-                                            </Button>
-                                            <div className="flex items-center space-x-1">
-                                                {Array.from({ length: Math.min(5, paginatedAttachments.last_page) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (paginatedAttachments.last_page <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (attachmentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (attachmentPage >= paginatedAttachments.last_page - 2) {
-                                                        pageNum = paginatedAttachments.last_page - 4 + i;
-                                                    } else {
-                                                        pageNum = attachmentPage - 2 + i;
-                                                    }
-
-                                                    return (
-                                                        <Button
-                                                            key={pageNum}
-                                                            variant={attachmentPage === pageNum ? "default" : "outline"}
-                                                            size="sm"
-                                                            onClick={() => setAttachmentPage(pageNum)}
-                                                            className="h-8 w-8 p-0"
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    );
-                                                })}
-                                            </div>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setAttachmentPage(p => Math.min(paginatedAttachments.last_page, p + 1))}
-                                                disabled={attachmentPage === paginatedAttachments.last_page}
-                                                className="h-8 px-3"
-                                            >
-                                                {t('Next')}
-                                                <ChevronRight className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
+                                </TableBody>
+                            </Table>
                         </>
                     ) : (
                         <div className="text-center py-12">
-                            <Paperclip className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                            <p className="text-gray-500 dark:text-slate-400 text-sm">{t('No attachments found')}</p>
+                            <Paperclip className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+                            <p className="text-gray-500 dark:text-gray-400 text-sm">{t('No attachments found')}</p>
                         </div>
                     )}
                 </CardContent>
@@ -377,8 +202,8 @@ export default function AttachmentsTab({ contract, setDeleteConfig }: Attachment
                         <Button variant="outline" onClick={() => setAttachmentDialogOpen(false)}>
                             {t('Cancel')}
                         </Button>
-                        <Button onClick={handleAttachmentUpload} disabled={selectedMedia.length === 0}>
-                            {t('Upload')}
+                        <Button onClick={handleAttachmentUpload} disabled={selectedMedia.length === 0 || isUploading}>
+                            {isUploading ? t('Uploading...') : t('Upload')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

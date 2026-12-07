@@ -62,10 +62,27 @@ class Contract extends Model
             'value' => 'decimal:2',
             'amount_paid' => 'decimal:2',
             'type_id' => 'integer',
-            'start_date' => 'date',
-            'end_date' => 'date',
+            'start_date' => 'date:Y-m-d', // plain date: a UTC time sent back by the page moved it one day
+            'end_date' => 'date:Y-m-d',
             'status' => 'string'
         ];
+    }
+
+    /** Contracts the signed-in user may see: all of the company's, or only the ones assigned to or made by them. */
+    public function scopeVisible($query)
+    {
+        return $query->where('source_type', 'contract')
+            ->where('created_by', creatorId())
+            ->where(function ($q) {
+                if (auth()->user()->can('manage-any-contracts')) {
+                    return;
+                }
+                if (auth()->user()->can('manage-own-contracts')) {
+                    $q->where('user_id', auth()->id())->orWhere('creator_id', auth()->id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
     }
 
     public function user()
@@ -85,22 +102,22 @@ class Contract extends Model
 
     public function comments()
     {
-        return $this->hasMany(ContractComment::class)->with('user')->latest();
+        return $this->hasMany(ContractComment::class)->with('user:id,name,avatar')->latest();
     }
 
     public function notes()
     {
-        return $this->hasMany(ContractNote::class)->with('user')->latest();
+        return $this->hasMany(ContractNote::class)->with('user:id,name,avatar')->latest();
     }
 
     public function renewals()
     {
-        return $this->hasMany(ContractRenewal::class)->with('creator')->latest();
+        return $this->hasMany(ContractRenewal::class)->with('creator:id,name,avatar')->latest();
     }
 
     public function signatures()
     {
-        return $this->hasMany(ContractSignature::class)->with('user')->latest();
+        return $this->hasMany(ContractSignature::class)->with('user:id,name,avatar')->latest();
     }
 
     public function getRemainingBalanceAttribute(): float
@@ -112,7 +129,7 @@ class Contract extends Model
 
     public static function generateNumber($type = 'contract', $created_by): string
     {
-        $prefix = company_setting('contract_prefix', $created_by)   ?? ($type === 'template' ? 'CT' : 'CON');
+        $prefix =  $type === 'template' ? 'CT' :  company_setting('contract_prefix', $created_by)   ??  'CON';
         $numberField = ($type === 'template') ? 'template_number' : 'contract_number';
         $lastContract = self::where('created_by', $created_by)
             ->where('source_type', $type)
@@ -129,5 +146,4 @@ class Contract extends Model
 
         return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
     }
-
 }

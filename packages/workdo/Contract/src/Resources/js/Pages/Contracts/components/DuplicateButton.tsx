@@ -62,6 +62,7 @@ export default function DuplicateButton({
 
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <Duplicate
+                    key={isOpen ? contract.id : 0}
                     contract={contract}
                     onSuccess={() => setIsOpen(false)}
                 />

@@ -19,25 +19,30 @@ use Workdo\Contract\Models\ContractType;
 
 class ContractController extends Controller
 {
+    private function fillContract(Contract $contract, array $validated): void
+    {
+        if (array_key_exists('amount_paid', $validated)) {
+            $validated['amount_paid'] ??= 0; // the column does not accept empty
+        }
+        $contract->fill($validated);
+    }
+
+    private function dateFilter(string $name): ?string
+    {
+        $time = is_string(request($name)) ? strtotime(request($name)) : false;
+
+        return $time ? date('Y-m-d', $time) : null;
+    }
+
     public function index()
     {
         if (Auth::user()->can('manage-contracts')) {
             $contract = Contract::query()
-                ->with(['user', 'contractType'])
-                ->where('source_type', 'contract')
-                ->where(function ($q) {
-                    if (Auth::user()->can('manage-any-contracts')) {
-                        $q->where('created_by', creatorId());
-                    } elseif (Auth::user()->can('manage-own-contracts')) {
-                        $q->where('user_id', Auth::id())->orWhere('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
+                ->with(['user:id,name,avatar', 'contractType', 'renewals' => function ($q) {
+                    $q->latest()->limit(1);
+                }])
+                ->visible()
                 ->when(request('subject'), function ($q) {
-                    $searchTerm = request('subject');
-                    $numericSearch = preg_replace('/[^0-9.]/', '', $searchTerm);
-
                     $searchTerm = request('subject');
                     $numericSearch = preg_replace('/[^0-9.]/', '', $searchTerm);
 
@@ -52,15 +57,20 @@ class ContractController extends Controller
                 })
                 ->when(request('type_id') && request('type_id') !== '', fn($q) => $q->where('type_id', request('type_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
+                ->when(request('expiring_soon') === '1', fn($q) => $q
+                    ->whereNotIn('status', ['closed', 'declined'])
+                    ->whereDate('end_date', '>=', now())
+                    ->whereDate('end_date', '<=', now()->addDays(30))
+                )
                 ->when(request('user_id') && request('user_id') !== '', fn($q) => $q->where('user_id', request('user_id')))
-                ->when(request('start_date') && request('start_date') !== '', fn($q) => $q->whereDate('start_date', '>=', request('start_date')))
-                ->when(request('end_date') && request('end_date') !== '', fn($q) => $q->whereDate('end_date', '<=', request('end_date')))
+                ->when($this->dateFilter('date_from'), fn($q, $date) => $q->whereDate('start_date', '>=', $date))
+                ->when($this->dateFilter('date_to'), fn($q, $date) => $q->whereDate('start_date', '<=', $date))
 
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['contract_number', 'subject', 'value', 'start_date', 'end_date', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
-            $users = User::select('id', 'name')->where(function ($q) {
+            $users = User::select('id', 'name')->emp([], ['vendor', 'client'])->where(function ($q) {
                 if (Auth::user()->id == creatorId()) {
                     $q->where('created_by', creatorId());
                 } else {
@@ -78,10 +88,36 @@ class ContractController extends Controller
                 }
             })->where('is_active', true)->select('id', 'name')->get();
 
+            // Shared base query for stats
+            $baseQuery = Contract::query()
+                ->visible();
+
+            $allContracts = (clone $baseQuery)
+                ->selectRaw('status, COUNT(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray();
+
+            $expiringSoon = (clone $baseQuery)
+                ->whereNotIn('status', ['closed', 'declined'])
+                ->whereDate('end_date', '>=', now())
+                ->whereDate('end_date', '<=', now()->addDays(30))
+                ->count();
+
+            $stats = [
+                'total' => array_sum($allContracts),
+                'pending' => $allContracts['pending'] ?? 0,
+                'accepted' => $allContracts['accepted'] ?? 0,
+                'closed' => $allContracts['closed'] ?? 0,
+                'declined' => $allContracts['declined'] ?? 0,
+                'expiring_soon' => $expiringSoon,
+            ];
+
             return Inertia::render('Contract/Contracts/Index', [
                 'contracts' => $contract,
                 'users' => $users,
                 'contracttypes' => $contracttypes,
+                'stats' => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -94,7 +130,7 @@ class ContractController extends Controller
             $validated = $request->validated();
 
             $contract = new Contract();
-            $contract->fill($validated);
+            $this->fillContract($contract, $validated);
             $contract->creator_id = Auth::id();
             $contract->created_by = creatorId();
             $contract->save();
@@ -110,17 +146,17 @@ class ContractController extends Controller
     public function update(UpdateContractRequest $request, $id)
     {
         if (Auth::user()->can('edit-contracts')) {
-            $contract = Contract::where('created_by', creatorId())->find($id);
+            $contract = Contract::visible()->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $validated = $request->validated();
 
-            $contract->fill($validated);
+            $this->fillContract($contract, $validated);
             $contract->save();
-            
+
             UpdateContract::dispatch($request, $contract);
 
             return redirect()->back()->with('success', __('The contract details are updated successfully.'));
@@ -132,14 +168,14 @@ class ContractController extends Controller
     public function updateStatus(Request $request, $id)
     {
         if (Auth::user()->can('edit-contracts')) {
-            $contract = Contract::where('created_by', creatorId())->find($id);
+            $contract = Contract::visible()->find($id);
 
             if (!$contract) {
                 return redirect()->route('contract.index')->with('error', __('Contract not found.'));
             }
 
             $request->validate([
-                'status' => 'required|string'
+                'status' => 'required|in:pending,accepted,declined,closed'
             ]);
 
             $contract->status = $request->status;
@@ -147,7 +183,7 @@ class ContractController extends Controller
 
             StatusChangeContract::dispatch($request, $contract);
 
-            return redirect()->back()->with('success', __('Contract status updated successfully.'));
+            return redirect()->back()->with('success', __('The contract status updated successfully.'));
         } else {
             return redirect()->route('contract.index')->with('error', __('Permission denied'));
         }
@@ -156,10 +192,10 @@ class ContractController extends Controller
     public function destroy($id)
     {
         if (Auth::user()->can('delete-contracts')) {
-            $contract = Contract::where('created_by', creatorId())->find($id);
+            $contract = Contract::visible()->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             DestroyContract::dispatch($contract);
@@ -174,23 +210,14 @@ class ContractController extends Controller
     public function show($id)
     {
         if (Auth::user()->can('view-contracts')) {
-            $contract = Contract::where('source_type', 'contract')
-                ->where(function ($q) {
-                    if (Auth::user()->can('manage-any-contracts')) {
-                        $q->where('created_by', creatorId());
-                    } elseif (Auth::user()->can('manage-own-contracts')) {
-                        $q->where('user_id', Auth::id())->orWhere('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })->find($id);
+            $contract = Contract::visible()->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $contract->load([
-                'user',
+                'user:id,name,avatar',
                 'contractType',
                 'attachments' => function ($query) {
                     if (Auth::user()->can('manage-any-contract-attachments')) {
@@ -201,7 +228,7 @@ class ContractController extends Controller
                         $query->whereRaw('1 = 0');
                     }
                 },
-                'attachments.uploader',
+                'attachments.uploader:id,name',
                 'comments' => function ($query) {
                     if (Auth::user()->can('manage-any-contract-comments')) {
                         $query->where('created_by', creatorId());
@@ -229,35 +256,9 @@ class ContractController extends Controller
                         $query->whereRaw('1 = 0');
                     }
 
-                    // Add search functionality
-                    if (request('renewal_search')) {
-                        $searchTerm = request('renewal_search');
-                        $numericSearch = preg_replace('/[^0-9.]/', '', $searchTerm);
-
-                        $query->where(function ($q) use ($searchTerm, $numericSearch) {
-                            $q->where('notes', 'like', '%' . $searchTerm . '%')
-                                ->orWhere('status', 'like', '%' . $searchTerm . '%')
-                                ->orWhere('start_date', 'like', '%' . $searchTerm . '%')
-                                ->orWhere('end_date', 'like', '%' . $searchTerm . '%')
-                                ->orWhereHas('creator', function ($userQuery) use ($searchTerm) {
-                                    $userQuery->where('name', 'like', '%' . $searchTerm . '%');
-                                });
-
-                            // Search for numeric value (handles formatted currency)
-                            if ($numericSearch) {
-                                $q->orWhere('value', 'like', '%' . $numericSearch . '%');
-                            }
-                        });
-                    }
-
-                    // Add pagination
-                    $perPage = request('renewal_per_page', 10);
-                    $page = request('renewal_page', 1);
-                    $query->skip(($page - 1) * $perPage)->take($perPage);
-
-                    $query->with('creator')->latest();
+                    $query->with('creator:id,name,avatar')->latest();
                 },
-                'signatures.user'
+                'signatures.user:id,name,avatar'
             ]);
 
             return Inertia::render('Contract/Contracts/Show', [
@@ -271,19 +272,10 @@ class ContractController extends Controller
     public function preview($id)
     {
         if (Auth::user()->can('preview-contracts')) {
-            $contract = Contract::where('source_type', 'contract')
-                ->where(function ($q) {
-                    if (Auth::user()->can('manage-any-contracts')) {
-                        $q->where('created_by', creatorId());
-                    } elseif (Auth::user()->can('manage-own-contracts')) {
-                        $q->where('user_id', Auth::id())->orWhere('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })->with(['user', 'contractType', 'signatures.user'])->find($id);
+            $contract = Contract::visible()->with(['user:id,name,avatar', 'contractType', 'signatures.user:id,name,avatar'])->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             return Inertia::render('Contract/Contracts/Preview', [
@@ -297,25 +289,17 @@ class ContractController extends Controller
     public function duplicate(DuplicateContractRequest $request, $id)
     {
         if (Auth::user()->can('duplicate-contracts')) {
-            $originalContract = Contract::where('source_type', 'contract')
-                ->where(function ($q) {
-                    if (Auth::user()->can('manage-any-contracts')) {
-                        $q->where('created_by', creatorId());
-                    } elseif (Auth::user()->can('manage-own-contracts')) {
-                        $q->where('user_id', Auth::id())->orWhere('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })->find($id);
+            $originalContract = Contract::visible()->find($id);
 
             if (!$originalContract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $validated = $request->validated();
 
             $duplicateContract = new Contract();
-            $duplicateContract->fill($validated);
+            $this->fillContract($duplicateContract, $validated);
+            $duplicateContract->scope_of_work = $originalContract->scope_of_work;
             $duplicateContract->source_type = 'contract';
             $duplicateContract->creator_id = Auth::id();
             $duplicateContract->created_by = creatorId();

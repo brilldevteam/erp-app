@@ -271,3 +271,24 @@ Other fixes: removed WorkDo's category routes (their controller does not exist);
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/BudgetPlannerTest.php` (6).
+
+## Addon 6 done: Contract 5.0 -> 5.3 (2026-12-07)
+
+New from WorkDo: summary cards with "Expiring Soon", progress bar in the list, new contract page, new preview and PDF, date range filter, renewal progress, AI/custom fields, "create" links in the form. WorkDo removed the grid view and the status menu on the contract page (status is changed in the list). Kept ours: Scope of Work, Amount Paid, Remaining Balance (WorkDo's new save code dropped them), short PDF names, cleaned HTML, dark mode, menu position, wazely.io name, and the old `/contract` addresses (WorkDo moved them to `/contracts`).
+
+Security fixes (for Codex). All except the PDF and attachment-name ones are old problems, also on live:
+- Staff and clients limited to their own contracts could edit, delete, sign or comment on any contract of the company by its ID, and change other people's comments, notes, renewals and attachments. The server now follows the same rules as the screen (`Contract::visible()`, `ownsEntry()`).
+- The new PDF put user-written text in the page as HTML. Cleaned. A signature must be a real PNG/JPEG picture.
+- User and contract type must belong to the same company. Attachments only from the company's own media (WorkDo's name lookup read all companies).
+- Contract settings saved any setting key sent to them; now only the prefix.
+- Users are sent with id, name and avatar only; contract types no longer send whole contracts. Sorting only by known columns; amounts, dates and status checked.
+
+Other fixes:
+- Saving the description moved both contract dates back one day (dates went to the page as UTC times). Old bug, also in the live code. Dates are now plain dates.
+- An empty Amount Paid crashed the save. A copied contract now keeps its Scope of Work.
+- PDF showed dollars instead of the company currency. Contracts without a user crashed the preview. Deleting a missing contract crashed.
+- Contracts that already started can still be entered (WorkDo allowed only today or later). Earlier renewals can be edited. Filters stay when changing page. Reactivating the add-on no longer resets the contract prefix.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/ContractTest.php` (6).

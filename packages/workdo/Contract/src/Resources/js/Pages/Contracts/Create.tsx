@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm,router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,7 @@ import { usePage } from '@inertiajs/react';
 import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateContractProps) {
-    const { users, contracttypes } = usePage<any>().props;
+    const { users, contracttypes,auth } = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, post, processing, errors, transform } = useForm<CreateContractFormData>({
         subject: '',
@@ -32,6 +32,8 @@ export default function Create({ onSuccess }: CreateContractProps) {
     // Calendar sync fields
     const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Contract');
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Contract', sub_module: 'Contract' }, setData, errors, 'create', t);
 
     const subjectAI = useFormFields('aiField', data, setData, errors, 'create', 'subject', 'Subject', 'contract', 'contract');
 
@@ -130,6 +132,7 @@ export default function Create({ onSuccess }: CreateContractProps) {
                             value={data.end_date}
                             onChange={(date) => setData('end_date', date)}
                             placeholder={t('Select End Date')}
+                            minDate={data.start_date ? new Date(data.start_date) : undefined}
                             required
                         />
                         <InputError message={errors.end_date} />
@@ -167,6 +170,11 @@ export default function Create({ onSuccess }: CreateContractProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.type_id} />
+                    {auth?.user?.permissions?.includes('create-contract-types') && (
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create contract type here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('contract-types.index')); }} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create contract type')}</button>
+                        </p>
+                    )}
                 </div>
 
                 <div>
@@ -184,7 +192,25 @@ export default function Create({ onSuccess }: CreateContractProps) {
                         </SelectContent>
                     </Select>
                     <InputError message={errors.user_id} />
+                    {auth?.user?.permissions?.includes('create-users') && (
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {t('Create user here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create user')}</button>
+                        </p>
+                    )}
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Calendar Sync Fields */}
                 {calendarFields.map((field) => (

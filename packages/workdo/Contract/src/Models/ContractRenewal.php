@@ -22,8 +22,8 @@ class ContractRenewal extends Model
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
-            'end_date' => 'date',
+            'start_date' => 'date:Y-m-d', // plain date: a UTC time sent back by the page moved it one day
+            'end_date' => 'date:Y-m-d',
             'value' => 'decimal:2',
         ];
     }
@@ -35,6 +35,6 @@ class ContractRenewal extends Model
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'creator_id');
     }
 }

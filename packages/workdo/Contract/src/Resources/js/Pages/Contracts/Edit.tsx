@@ -31,6 +31,9 @@ export default function EditContract({ contract, onSuccess }: EditContractProps)
 
     const subjectAI = useFormFields('aiField', data, setData, errors, 'edit', 'subject', 'Subject', 'contract', 'contract');
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Contract', sub_module: 'Contract', id: contract.id }, setData, errors, 'edit', t);
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const payload = {
@@ -127,6 +130,7 @@ export default function EditContract({ contract, onSuccess }: EditContractProps)
                             onChange={(date) => setData('end_date', date)}
                             placeholder={t('Select End Date')}
                             required
+                            minDate={data.start_date ? new Date(data.start_date) : undefined}
                         />
                         <InputError message={errors.end_date} />
                     </div>
@@ -183,6 +187,18 @@ export default function EditContract({ contract, onSuccess }: EditContractProps)
                 </div>
 
 
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

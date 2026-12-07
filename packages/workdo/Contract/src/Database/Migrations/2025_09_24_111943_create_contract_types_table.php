@@ -12,8 +12,8 @@ return new class extends Migration
         {
             Schema::create('contract_types', function (Blueprint $table) {
                 $table->id();
-            $table->string('name');
-            $table->boolean('is_active')->default(true);
+                $table->string('name');
+                $table->boolean('is_active')->default(true);
 
                 $table->foreignId('creator_id')->nullable()->index();
                 $table->foreignId('created_by')->nullable()->index();

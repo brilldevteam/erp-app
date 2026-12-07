@@ -20,13 +20,13 @@ class ContractSettingsController extends Controller
                 return back()->with('error', $validator->errors()->first());
             }
 
-            $settings = $request->input('settings', []);
+            $settings = $request->only('settings.contract_prefix')['settings'];
             try {
                 foreach ($settings as $key => $value) {
                     setSetting($key, $value, creatorId(), false);
                 }
 
-                return back()->with("success", __('Contract settings updated successfully.'));
+                return back()->with("success", __('The contract settings updated successfully.'));
             } catch (\Exception $e) {
                 return back()->with('error', __('Failed to update contract settings: ') . $e->getMessage());
             }

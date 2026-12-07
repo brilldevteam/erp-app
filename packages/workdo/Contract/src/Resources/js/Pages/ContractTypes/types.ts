@@ -33,9 +33,16 @@ export interface ContractTypeFilters {
 export type PaginatedContractTypes = PaginatedData<ContractType>;
 export type ContractTypeModalState = ModalState<ContractType>;
 
+export interface ContractTypeStats {
+    total: number;
+    active: number;
+    inactive: number;
+}
+
 export interface ContractTypesIndexProps {
     contracttypes: PaginatedContractTypes;
     auth: AuthContext;
+    stats: ContractTypeStats;
     [key: string]: unknown;
 }
 

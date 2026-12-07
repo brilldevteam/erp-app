@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { StickyNote, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { StickyNote, Edit, Trash2, Send } from 'lucide-react';
+
 import { SearchInput } from '@/components/ui/search-input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDateTime, getImagePath } from '@/utils/helpers';
@@ -25,14 +25,16 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
     const [editNoteId, setEditNoteId] = useState<number | null>(null);
     const [noteText, setNoteText] = useState('');
     const [createNoteText, setCreateNoteText] = useState('');
-    const [notePage, setNotePage] = useState(1);
-    const [notePerPage, setNotePerPage] = useState(10);
     const [noteSearch, setNoteSearch] = useState('');
     const [noteSearchInput, setNoteSearchInput] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleNoteSubmit = () => {
+        if (!noteText.trim() || isSubmitting) return;
+        setIsSubmitting(true);
         if (editNoteId) {
             router.put(route('contract-notes.update', editNoteId), { note: noteText }, {
+                onFinish: () => setIsSubmitting(false),
                 onSuccess: () => {
                     setNoteDialogOpen(false);
                     setNoteText('');
@@ -42,6 +44,7 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
             });
         } else {
             router.post(route('contract-notes.store', contract.id), { note: noteText }, {
+                onFinish: () => setIsSubmitting(false),
                 onSuccess: () => {
                     setNoteDialogOpen(false);
                     setNoteText('');
@@ -52,7 +55,10 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
     };
 
     const handleCreateNoteSubmit = () => {
+        if (!createNoteText.trim() || isSubmitting) return;
+        setIsSubmitting(true);
         router.post(route('contract-notes.store', contract.id), { note: createNoteText }, {
+            onFinish: () => setIsSubmitting(false),
             onSuccess: () => {
                 setCreateNoteText('');
                 router.reload();
@@ -69,63 +75,51 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
     return (
         <>
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>{t('Notes')}</CardTitle>
-                    <div className="flex items-center gap-3">
+                <CardHeader className="settings-card-header">
+                    <CardTitle className="text-base order-1 rtl:order-2">{t('Notes')}</CardTitle>
+                    <div className="order-2 rtl:order-1 flex-shrink-0">
                         <SearchInput
                             value={noteSearchInput}
                             onChange={(value) => setNoteSearchInput(value)}
-                            onSearch={() => {
-                                setNoteSearch(noteSearchInput);
-                                setNotePage(1);
-                            }}
+                            onSearch={() => setNoteSearch(noteSearchInput)}
                             onClear={() => {
                                 setNoteSearch('');
                                 setNoteSearchInput('');
-                                setNotePage(1);
                             }}
                             placeholder={t('Search notes...')}
-                            className="w-64"
+                            className="w-48 sm:w-64"
                         />
-                        <Select value={notePerPage.toString()} onValueChange={(value) => {
-                            setNotePerPage(Number(value));
-                            setNotePage(1);
-                        }}>
-                            <SelectTrigger className="w-[120px]">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="5">{t('5 per page')}</SelectItem>
-                                <SelectItem value="10">{t('10 per page')}</SelectItem>
-                                <SelectItem value="20">{t('20 per page')}</SelectItem>
-                                <SelectItem value="50">{t('50 per page')}</SelectItem>
-                            </SelectContent>
-                        </Select>
                     </div>
                 </CardHeader>
                 <CardContent className="p-4">
                     {auth.user?.permissions?.includes('create-contract-notes') && (
-                        <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800/60 rounded-lg p-4 mb-4">
+                        <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4 mb-4">
                             <div className="flex items-start gap-3">
                                 <Avatar className="h-8 w-8">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
                                     <p className="text-sm font-medium mb-2 text-green-900 dark:text-green-300">{auth.user?.name}</p>
-                                    <Textarea
-                                        value={createNoteText}
-                                        onChange={(e) => setCreateNoteText(e.target.value)}
-                                        placeholder={t('Write your note...')}
-                                        rows={4}
-                                        className="resize-none mb-3 bg-white dark:bg-card border-green-200 dark:border-green-800/60 focus:border-green-300 dark:hover:border-green-800/60"
-                                    />
-                                    <div className="flex justify-end">
-                                        <Button onClick={handleCreateNoteSubmit} disabled={!createNoteText.trim()} size="sm">
-                                            {t('Send')}
-                                        </Button>
+                                    <div className="relative">
+                                        <Textarea
+                                            value={createNoteText}
+                                            onChange={(e) => setCreateNoteText(e.target.value)}
+                                            placeholder={t('Write your note...')}
+                                            rows={4}
+                                            className="resize-none bg-white dark:bg-gray-900 border-green-200 dark:border-green-800 focus:border-green-300 dark:focus:border-green-600 pr-12"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleCreateNoteSubmit}
+                                            disabled={!createNoteText.trim() || isSubmitting}
+                                            className="absolute bottom-3 right-3 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 disabled:text-gray-400 dark:disabled:text-gray-600 transition-colors"
+                                            title={t('Send')}
+                                        >
+                                            <Send className="h-5 w-5" />
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -138,35 +132,28 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
                             note.user?.name.toLowerCase().includes(noteSearch.toLowerCase())
                         ) : [];
 
-                        const paginatedNotes = {
-                            data: filteredNotes.slice((notePage - 1) * notePerPage, notePage * notePerPage),
-                            total: filteredNotes.length,
-                            last_page: Math.ceil(filteredNotes.length / notePerPage)
-                        };
-
-                        return paginatedNotes.data.length > 0 ? (
-                            <>
-                                <div className="space-y-4">
-                                    {paginatedNotes.data.map((note: any) => (
-                                        <div key={note.id} className="border border-gray-200 dark:border-white/10 rounded-lg p-4 hover:shadow-md transition-shadow group">
+                        return filteredNotes.length > 0 ? (
+                            <div className="space-y-4">
+                                {filteredNotes.map((note: any) => (
+                                        <div key={note.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow group">
                                             <div className="flex items-start gap-3">
                                                 <Avatar className="h-8 w-8">
                                                     <AvatarImage src={note.user?.avatar ? getImagePath(note.user.avatar, pageProps) : note.user?.profile_photo_url} alt={note.user?.name} />
-                                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+                                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
                                                         {note.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-2 mb-1">
                                                         <span className="text-sm font-medium">{note.user?.name}</span>
-                                                        <span className="text-xs text-gray-500 dark:text-slate-400">{formatDateTime(note.created_at)}</span>
+                                                        <span className="text-xs text-gray-500 dark:text-gray-400">{formatDateTime(note.created_at)}</span>
                                                         {(note.user_id === auth.user?.id || note.created_by === auth.user?.id) && (
                                                             <TooltipProvider>
                                                                 <div className="flex gap-1">
                                                                     {auth.user?.permissions?.includes('edit-contract-notes') && (
                                                                         <Tooltip >
                                                                             <TooltipTrigger asChild>
-                                                                                <Button variant="ghost" size="sm" onClick={() => openEditNote(note)} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
+                                                                                <Button variant="ghost" size="sm" onClick={() => openEditNote(note)} className="h-6 w-6 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
                                                                                     <Edit className="h-3 w-3" />
                                                                                 </Button>
                                                                             </TooltipTrigger>
@@ -196,78 +183,19 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
                                                             </TooltipProvider>
                                                         )}
                                                     </div>
-                                                    <div className="mt-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-3">
-                                                        <p className="text-sm text-gray-700 dark:text-slate-300">{note.note}</p>
+                                                    <div className="mt-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                                                        <p className="text-sm text-gray-700 dark:text-gray-300">{note.note}</p>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
-
-                                {filteredNotes.length > notePerPage && (
-                                    <div className="px-4 py-3 border-t bg-gray-50/30 dark:bg-white/5 mt-4">
-                                        <div className="flex items-center justify-between">
-                                            <div className="text-sm text-muted-foreground">
-                                                {t('Showing')} <span className="font-medium text-foreground">{((notePage - 1) * notePerPage) + 1}</span> {t('to')} <span className="font-medium text-foreground">{Math.min(notePage * notePerPage, filteredNotes.length)}</span> {t('of')} <span className="font-medium text-foreground">{filteredNotes.length}</span> {t('results')}
-                                            </div>
-                                            <div className="flex items-center space-x-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setNotePage(p => Math.max(1, p - 1))}
-                                                    disabled={notePage === 1}
-                                                    className="h-8 px-3"
-                                                >
-                                                    <ChevronLeft className="h-4 w-4" />
-                                                    {t('Previous')}
-                                                </Button>
-                                                <div className="flex items-center space-x-1">
-                                                    {Array.from({ length: Math.min(5, paginatedNotes.last_page) }, (_, i) => {
-                                                        let pageNum;
-                                                        if (paginatedNotes.last_page <= 5) {
-                                                            pageNum = i + 1;
-                                                        } else if (notePage <= 3) {
-                                                            pageNum = i + 1;
-                                                        } else if (notePage >= paginatedNotes.last_page - 2) {
-                                                            pageNum = paginatedNotes.last_page - 4 + i;
-                                                        } else {
-                                                            pageNum = notePage - 2 + i;
-                                                        }
-
-                                                        return (
-                                                            <Button
-                                                                key={pageNum}
-                                                                variant={notePage === pageNum ? "default" : "outline"}
-                                                                size="sm"
-                                                                onClick={() => setNotePage(pageNum)}
-                                                                className="h-8 w-8 p-0"
-                                                            >
-                                                                {pageNum}
-                                                            </Button>
-                                                        );
-                                                    })}
-                                                </div>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setNotePage(p => Math.min(paginatedNotes.last_page, p + 1))}
-                                                    disabled={notePage === paginatedNotes.last_page}
-                                                    className="h-8 px-3"
-                                                >
-                                                    {t('Next')}
-                                                    <ChevronRight className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </>
+                                ))}
+                            </div>
                         ) : (
                             <div className="text-center py-12">
-                                <StickyNote className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                <p className="text-gray-500 dark:text-slate-400 text-sm">{noteSearch ? t('No notes found') : t('No notes yet')}</p>
-                                <p className="text-gray-400 text-xs mt-1">{noteSearch ? t('Try adjusting your search') : t('Be the first to add a note')}</p>
+                                <StickyNote className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
+                                <p className="text-gray-500 dark:text-gray-400 text-sm">{noteSearch ? t('No notes found') : t('No notes yet')}</p>
+                                <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">{noteSearch ? t('Try adjusting your search') : t('Be the first to add a note')}</p>
                             </div>
                         );
                     })()}
@@ -287,34 +215,33 @@ export default function NotesTab({ contract, setDeleteConfig }: NotesTabProps) {
                             <div className="flex gap-3">
                                 <Avatar className="h-8 w-8 flex-shrink-0">
                                     <AvatarImage src={auth.user?.avatar ? getImagePath(auth.user.avatar, pageProps) : auth.user?.profile_photo_url} alt={auth.user?.name} />
-                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+                                    <AvatarFallback className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
                                         {auth.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100 mb-2">{auth.user?.name}</p>
-                                    <Textarea
-                                        value={noteText}
-                                        onChange={(e) => setNoteText(e.target.value)}
-                                        placeholder={t('Write your note...')}
-                                        rows={4}
-                                        className="resize-none border-gray-200 dark:border-white/10 focus:border-green-300 dark:hover:border-green-800/60 focus:ring-green-200"
-                                    />
+                                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">{auth.user?.name}</p>
+                                    <div className="relative">
+                                        <Textarea
+                                            value={noteText}
+                                            onChange={(e) => setNoteText(e.target.value)}
+                                            placeholder={t('Write your note...')}
+                                            rows={4}
+                                            className="resize-none border-gray-200 dark:border-gray-700 focus:border-green-300 dark:focus:border-green-600 focus:ring-green-200 dark:focus:ring-green-900 pr-12"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleNoteSubmit}
+                                            disabled={!noteText.trim() || isSubmitting}
+                                            className="absolute bottom-3 right-3 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 disabled:text-gray-400 dark:disabled:text-gray-600 transition-colors"
+                                            title={t('Send')}
+                                        >
+                                            <Send className="h-5 w-5" />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <DialogFooter className="mt-6">
-                            <Button variant="outline" onClick={() => {
-                                setNoteDialogOpen(false);
-                                setNoteText('');
-                                setEditNoteId(null);
-                            }}>
-                                {t('Cancel')}
-                            </Button>
-                            <Button onClick={handleNoteSubmit} disabled={!noteText.trim()}>
-                                {t('Update')}
-                            </Button>
-                        </DialogFooter>
                     </DialogContent>
                 </Dialog>
             )}

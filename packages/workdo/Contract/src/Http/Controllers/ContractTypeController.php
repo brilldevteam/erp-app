@@ -15,11 +15,25 @@ class ContractTypeController extends Controller
     public function index()
     {
         if (Auth::user()->can('manage-contract-types')) {
+            $baseQuery = ContractType::query()
+                ->where(function ($q) {
+                    if (Auth::user()->can('manage-any-contract-types')) {
+                        $q->where('created_by', creatorId());
+                    } elseif (Auth::user()->can('manage-own-contract-types')) {
+                        $q->where('creator_id', Auth::id());
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
+
+            $stats = [
+                'total'    => (clone $baseQuery)->count(),
+                'active'   => (clone $baseQuery)->where('is_active', 1)->count(),
+                'inactive' => (clone $baseQuery)->where('is_active', 0)->count(),
+            ];
+
             $contracttypes = ContractType::query()
                 ->withCount(['contracts' => function ($query) {
-                    $query->where('source_type', 'contract');
-                }])
-                ->with(['contracts' => function ($query) {
                     $query->where('source_type', 'contract');
                 }])
                 ->where(function ($q) {
@@ -47,13 +61,13 @@ class ContractTypeController extends Controller
                     });
                 })
                 ->when(request('is_active') !== null && request('is_active') !== '', fn($q) => $q->where('is_active', request('is_active') === '1' ? 1 : 0))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['name', 'contracts_count', 'is_active', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
             return Inertia::render('Contract/ContractTypes/Index', [
                 'contracttypes' => $contracttypes,
-
+                'stats'         => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -85,7 +99,7 @@ class ContractTypeController extends Controller
         $type = ContractType::where('created_by', creatorId())->find($id);
         
         if (!$type) {
-            return redirect()->route('contract-types.index')->with('error', __('Contract type not found.'));
+            return redirect()->route('contract-types.index')->with('error', __('The contract type not found.'));
         }
 
         if (Auth::user()->can('edit-contract-types')) {
@@ -112,7 +126,7 @@ class ContractTypeController extends Controller
             $type = ContractType::where('created_by', creatorId())->find($id);
 
             if (!$type) {
-                return redirect()->route('contract-types.index')->with('error', __('Contract type not found.'));
+                return redirect()->route('contract-types.index')->with('error', __('The contract type not found.'));
             }
 
             try {
