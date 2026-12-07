@@ -567,9 +567,7 @@ class QuotationController extends Controller
             return back()->with('error', __('At least one line item is required before converting this quotation.'));
         }
 
-        $type = $quotation->type ?: ($quotation->items->every(
-            fn ($item) => $item->product?->type === 'service'
-        ) ? 'service' : 'product');
+        $type = $quotation->invoiceType();
 
         $customers = $this->quotationCustomers();
         $warehouses = Warehouse::where('is_active', true)

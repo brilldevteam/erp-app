@@ -94,6 +94,12 @@ class SalesQuotation extends Model
         return $itemTypes->contains('service') ? null : 'product';
     }
 
+    /** The type of invoice this quotation becomes. */
+    public function invoiceType(): string
+    {
+        return $this->type ?: ($this->items->every(fn ($item) => $item->product?->type === 'service') ? 'service' : 'product');
+    }
+
     /** Same rule as resolvedType(), for filtering a list. */
     public function scopeOfType(Builder $query, string $type): Builder
     {
