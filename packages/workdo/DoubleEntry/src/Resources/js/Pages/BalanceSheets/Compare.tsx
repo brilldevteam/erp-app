@@ -63,7 +63,7 @@ export default function Compare({ open, onOpenChange, balanceSheetId, otherBalan
                                 ))}
                             </SelectContent>
                         </Select>
-                        {errors.previous_period_id && <p className="text-red-500 text-sm">{errors.previous_period_id}</p>}
+                        {errors.previous_period_id && <p className="text-red-500 dark:text-red-400 text-sm">{errors.previous_period_id}</p>}
                     </div>
                     <div className="flex justify-end gap-2 pt-4">
                         <Button type="button" variant="outline" onClick={handleClose}>

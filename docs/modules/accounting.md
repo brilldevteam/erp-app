@@ -10,3 +10,5 @@ Code: `packages/workdo/Account/src/`, `packages/workdo/DoubleEntry/`, `packages/
 - Stock transfer create/delete runs stock + journal in one transaction; needs account 1200.
 - Document and journal numbers go past 999 / 1000 correctly (fixed Nov 2026).
 - `bank_accounts.account_type` is mixed: old rows store 0-3 (checking/savings/credit/loan), newer rows store text (checking, savings, cash). Filters must match both.
+- Do NOT use Year-End Close: it can double balances (see docs/log/workdo-update-8.7.md, addon 8).
+- Ledger Summary `?view=journals` makes draft journals; a draft counts in the books only once posted. Same permissions as Journal Entries.

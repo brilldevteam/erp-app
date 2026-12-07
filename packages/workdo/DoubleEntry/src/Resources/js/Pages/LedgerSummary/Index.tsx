@@ -17,6 +17,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { SearchInput } from "@/components/ui/search-input";
 import { formatDate, formatCurrency } from '@/utils/helpers';
+import LedgerTabs from './LedgerTabs';
 
 interface Account {
     id: number;
@@ -144,6 +145,7 @@ export default function Index() {
             <Head title={t('Ledger Summary')} />
 
             <Card className="shadow-sm">
+                <LedgerTabs active="lines" />
                 <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1 max-w-md">

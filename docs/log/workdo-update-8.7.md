@@ -315,3 +315,25 @@ WorkDo no longer gives template permissions to new staff and client roles by its
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/ContractTemplateTest.php` (5).
+
+## Addon 8 done: DoubleEntry 5.0 -> 5.3 (2026-12-07)
+
+New from WorkDo: better mobile, dark and right-to-left layouts on all reports, Back button on comparisons, Google Drive/OneDrive buttons on the balance sheet list, journals list in Ledger Summary with draft journals (create, edit, post, delete). Kept ours: Excel/PDF downloads, account transaction links, balance sheet periods, Trial Balance columns, date filters, dark mode.
+
+Ledger Summary has two tabs: our ledger lines (default) and WorkDo's journals (`?view=journals`).
+
+Security fixes (for Codex):
+- Draft journals had no permission checks. Now `create-journal-entries` and `delete-journal-entries`.
+- The account list showed accounts of ALL companies and accepted them. Now only the own company's active accounts; contacts too.
+- Finalize and Add Note on a balance sheet worked on other companies' balance sheets by ID. THIS HOLE IS ALSO ON LIVE until the update ships.
+- Posting is locked, so a double click cannot post twice. Sorting only by known columns. Journal search stays inside the company.
+
+Other fixes: one side per line and exact balance, date no longer moves a day, post asks for confirmation, WorkDo's missing journal page opens the Accounting one.
+
+Not fixed (older problems):
+- **Year-End Close is unsafe. Do not use it.** It uses the running `current_balance` (Accounting journals do not update it), then writes `opening_balance` while reports still add all journals, so balances double. It can also run twice.
+- Accounting > Journal Entries does not update `current_balance`. A journal posted from Ledger Summary and deleted there leaves the running total wrong. Reports read journal lines and stay right.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/DoubleEntryTest.php` (5).

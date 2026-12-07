@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Workdo\DoubleEntry\Services\LedgerSummaryService;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\JournalEntry;
 use Workdo\DoubleEntry\Services\AccountingReportExcelExportService;
 
 class LedgerSummaryController extends Controller
@@ -22,6 +23,10 @@ class LedgerSummaryController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-ledger-summary')){
+            if ($request->view === 'journals') {
+                return $this->journals($request);
+            }
+
             $entries = $this->ledgerSummaryService->getAllLedgerEntries(
                 $request->from_date,
                 $request->to_date,
@@ -42,6 +47,40 @@ class LedgerSummaryController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    /** The same books as whole journals, drafts included. */
+    private function journals(Request $request)
+    {
+        $entries = JournalEntry::with('items.account:id,account_code,account_name')
+            ->where('created_by', creatorId())
+            ->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q
+                ->where('journal_number', 'like', "%{$search}%")
+                ->orWhere('reference_type', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")))
+            ->when(in_array($request->status, ['draft', 'posted', 'reversed'], true), fn ($q) => $q->where('status', $request->status))
+            ->when($request->account_id, fn ($q, $account) => $q->whereHas('items', fn ($items) => $items->where('account_id', $account)))
+            ->when($request->date_from, fn ($q, $date) => $q->whereDate('journal_date', '>=', $date))
+            ->when($request->date_to, fn ($q, $date) => $q->whereDate('journal_date', '<=', $date))
+            ->orderByDesc('journal_date')->orderByDesc('id')
+            ->paginate($request->integer('per_page', 10) ?: 10)->withQueryString();
+
+        $entries->through(fn ($entry) => [
+            'journal_date' => $entry->journal_date->format('Y-m-d'),
+            'items' => $entry->items->map(fn ($item) => [
+                'id' => $item->id,
+                'account_code' => $item->account?->account_code,
+                'account_name' => $item->account?->account_name,
+                'description' => $item->description,
+                'debit_amount' => $item->debit_amount,
+                'credit_amount' => $item->credit_amount,
+            ])->all(),
+        ] + $entry->only(['id', 'journal_number', 'entry_type', 'reference_type', 'description', 'total_debit', 'total_credit', 'status']));
+
+        return Inertia::render('DoubleEntry/LedgerSummary/Journals', [
+            'entries' => $entries,
+            'accounts' => ChartOfAccount::where('created_by', creatorId())->orderBy('account_code')->get(['id', 'account_code', 'account_name']),
+        ]);
     }
 
     public function print(Request $request)

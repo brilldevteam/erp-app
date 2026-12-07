@@ -83,7 +83,7 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             <p className="text-sm text-red-600 dark:text-red-300">{errors.period_start_date}</p>
                         )}
                         {errors.balance_sheet_date && (
-                            <p className="text-sm text-red-600 dark:text-red-300">{errors.balance_sheet_date}</p>
+                            <p className="text-sm text-red-600 dark:text-red-400">{errors.balance_sheet_date}</p>
                         )}
                         <p className="text-xs text-gray-500 dark:text-slate-400">
                             {t('Select the reporting period for the balance sheet')}
@@ -105,9 +105,9 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             required
                         />
                         {errors.financial_year && (
-                            <p className="text-sm text-red-600 dark:text-red-300">{errors.financial_year}</p>
+                            <p className="text-sm text-red-600 dark:text-red-400">{errors.financial_year}</p>
                         )}
-                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                             {t('Enter the financial year (e.g., 2024)')}
                         </p>
                     </div>

@@ -100,18 +100,18 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('As of Date')}</label>
+            <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-wrap">
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('As of Date')}</label>
                         <DatePicker
                             value={asOfDate}
                             onChange={setAsOfDate}
                             placeholder={t('Select date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account Type')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Account Type')}</label>
                         <Select value={accountType} onValueChange={setAccountType}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('All Types')} />
@@ -126,21 +126,19 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-end">
-                        <div className="flex items-center space-x-2 mb-2">
-                            <Checkbox
-                                id="show-zero"
-                                checked={showZeroBalances}
-                                onCheckedChange={(checked) => setShowZeroBalances(checked as boolean)}
-                            />
-                            <Label htmlFor="show-zero" className="text-sm">{t('Show Zero Balances')}</Label>
-                        </div>
+                    <div className="flex items-center gap-2 h-10 w-full sm:w-auto">
+                        <Checkbox
+                            id="show-zero"
+                            checked={showZeroBalances}
+                            onCheckedChange={(checked) => setShowZeroBalances(checked as boolean)}
+                        />
+                        <Label htmlFor="show-zero" className="text-sm cursor-pointer whitespace-nowrap dark:text-gray-300">{t('Show Zero Balances')}</Label>
                     </div>
-                    <div className="flex items-end gap-2">
-                        <Button onClick={fetchData} disabled={loading} size="sm">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                        <Button onClick={fetchData} disabled={loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
                         </Button>
-                        <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                        <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         {data && auth.user?.permissions?.includes('print-account-balance') && (
                             <AccountingReportDownloadMenu onPdf={handleDownloadPDF} onExcel={handleDownloadExcel} />
                         )}
@@ -150,68 +148,68 @@ export default function AccountBalance({ financialYear }: AccountBalanceProps) {
 
             <CardContent className="p-0">
                 {data && Object.keys(data.grouped).length > 0 ? (
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
+                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             {data.as_of_date && (
-                                <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
+                                <div className="p-4 bg-gray-50 dark:bg-gray-800 border-b dark:border-gray-700 text-left rtl:text-right">
                                     <h3 className="font-semibold text-lg">
                                         {t('Account Balance Summary')}
                                     </h3>
-                                    <p className="text-sm text-gray-600 dark:text-slate-300">
-                                        {t('As of')}: {formatDate(data.as_of_date)}
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                        {t('As of')}: <span dir="ltr" className="inline-block">{formatDate(data.as_of_date)}</span>
                                     </p>
                                 </div>
                             )}
 
                             <table className="w-full">
-                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Code')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Name')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Type')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Debit')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Credit')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Net Balance')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Account Code')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Account Name')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Type')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Debit')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Credit')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Net Balance')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {Object.entries(data.grouped).map(([type, group]) => (
                                         <>
-                                            <tr key={`header-${type}`} className={`${typeColors[type] || 'bg-gray-50 dark:bg-white/5'} font-semibold`}>
-                                                <td colSpan={6} className="px-4 py-2 text-sm">{t(type)}</td>
+                                            <tr key={`header-${type}`} className={`${typeColors[type] || 'bg-gray-50'} ${typeColors[type]?.replace('bg-blue-50', 'dark:bg-blue-900/30').replace('bg-red-50', 'dark:bg-red-900/30').replace('bg-green-50', 'dark:bg-green-900/30').replace('bg-purple-50', 'dark:bg-purple-900/30').replace('bg-orange-50', 'dark:bg-orange-900/30')} font-semibold`}>
+                                                <td colSpan={6} className="px-4 py-2 text-sm text-left rtl:text-right">{t(type)}</td>
                                             </tr>
                                             {group.accounts.map((account, idx) => (
-                                                <tr key={`${type}-${idx}`} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
-                                                    <td className="px-4 py-2 text-sm">{account.account_code}</td>
-                                                    <td className="px-4 py-2 text-sm">{account.account_name}</td>
-                                                    <td className="px-4 py-2 text-sm">{t(type)}</td>
-                                                    <td className="px-4 py-2 text-sm text-right">
+                                                <tr key={`${type}-${idx}`} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800">
+                                                    <td className="px-4 py-2 text-sm text-left rtl:text-right font-mono whitespace-nowrap">{account.account_code}</td>
+                                                    <td className="px-4 py-2 text-sm text-left rtl:text-right">{account.account_name}</td>
+                                                    <td className="px-4 py-2 text-sm text-left rtl:text-right">{t(type)}</td>
+                                                    <td className="px-4 py-2 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                         {account.debit > 0 ? formatCurrency(account.debit) : '-'}
                                                     </td>
-                                                    <td className="px-4 py-2 text-sm text-right">
+                                                    <td className="px-4 py-2 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                         {account.credit > 0 ? formatCurrency(account.credit) : '-'}
                                                     </td>
-                                                    <td className="px-4 py-2 text-sm text-right font-medium">
+                                                    <td className="px-4 py-2 text-sm text-right rtl:text-left font-medium tabular-nums whitespace-nowrap">
                                                         {formatCurrency(account.net_balance)}
                                                     </td>
                                                 </tr>
                                             ))}
-                                            <tr key={`subtotal-${type}`} className="bg-gray-100 dark:bg-white/5 font-semibold border-t-2">
-                                                <td colSpan={3} className="px-4 py-3 text-sm">{t('Subtotal')} - {t(type)}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{formatCurrency(group.subtotal_debit)}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{formatCurrency(group.subtotal_credit)}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{formatCurrency(group.subtotal_net)}</td>
+                                            <tr key={`subtotal-${type}`} className="bg-gray-100 dark:bg-gray-800 font-semibold border-t-2 dark:border-gray-700">
+                                                <td colSpan={3} className="px-4 py-3 text-sm text-left rtl:text-right">{t('Subtotal')} - {t(type)}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(group.subtotal_debit)}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(group.subtotal_credit)}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(group.subtotal_net)}</td>
                                             </tr>
                                             <tr key={`space-${type}`} className="h-2">
                                                 <td colSpan={6}></td>
                                             </tr>
                                         </>
                                     ))}
-                                    <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4 border-gray-800 sticky bottom-0">
-                                        <td colSpan={3} className="px-4 py-3 text-sm">{t('Grand Total')}</td>
-                                        <td className="px-4 py-3 text-sm text-right">{formatCurrency(data.totals.debit)}</td>
-                                        <td className="px-4 py-3 text-sm text-right">{formatCurrency(data.totals.credit)}</td>
-                                        <td className="px-4 py-3 text-sm text-right">{formatCurrency(data.totals.net)}</td>
+                                    <tr className="bg-gray-200 dark:bg-gray-800 font-bold border-t-4 border-gray-800 dark:border-gray-600 sticky bottom-0">
+                                        <td colSpan={3} className="px-4 py-3 text-sm text-left rtl:text-right">{t('Grand Total')}</td>
+                                        <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(data.totals.debit)}</td>
+                                        <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(data.totals.credit)}</td>
+                                        <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(data.totals.net)}</td>
                                     </tr>
                                 </tbody>
                             </table>

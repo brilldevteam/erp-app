@@ -31,12 +31,6 @@ class DoubleEntryServiceProvider extends ServiceProvider
      */
     public function registerTranslations()
     {
-        // Load from main app lang folder (all languages)
-        $mainLangPath = resource_path('lang');
-        if (is_dir($mainLangPath)) {
-            $this->loadJsonTranslationsFrom($mainLangPath);
-        }
-
         // Load from package lang folder (fallback)
         $packageLangPath = __DIR__.'/../Resources/lang';
         if (is_dir($packageLangPath)) {

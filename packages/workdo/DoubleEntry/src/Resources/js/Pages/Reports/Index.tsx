@@ -49,7 +49,7 @@ export default function Index() {
             <Head title={t('Reports')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6">
+                <CardContent className="p-3 sm:p-4 lg:p-6">
                     <Tabs value={activeTab} onValueChange={setActiveTab}>
                         <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden h-auto p-1">
                             {tabs.map(tab => (
@@ -87,10 +87,10 @@ export default function Index() {
                             <TabsContent key={tab.id} value={tab.id} className="mt-4">
                                 <div className="flex flex-col items-center justify-center py-12 text-center">
                                     <FileText className="h-16 w-16 text-gray-400 mb-4" />
-                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
+                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
                                         {tab.label}
                                     </h3>
-                                    <p className="text-sm text-gray-500 dark:text-slate-400">
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
                                         {t('Coming soon...')}
                                     </p>
                                 </div>

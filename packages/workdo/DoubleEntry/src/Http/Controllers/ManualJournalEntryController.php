@@ -1,0 +1,206 @@
+<?php
+
+namespace Workdo\DoubleEntry\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\JournalEntry;
+use Workdo\Account\Services\JournalAttachmentService;
+use Workdo\Account\Services\JournalService;
+use Workdo\DoubleEntry\Http\Requests\StoreManualJournalEntryRequest;
+use Workdo\DoubleEntry\Http\Requests\UpdateManualJournalEntryRequest;
+
+/** Draft journals from the Ledger Summary page. Uses the same permissions as Accounting > Journal Entries. */
+class ManualJournalEntryController extends Controller
+{
+    public function __construct(protected JournalService $journalService)
+    {
+    }
+
+    public function index()
+    {
+        return $this->backToJournals();
+    }
+
+    public function create()
+    {
+        if (!Auth::user()->can('create-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        return inertia('DoubleEntry/ManualJournalEntry/Create', [
+            'accounts' => $this->accounts(),
+        ]);
+    }
+
+    public function store(StoreManualJournalEntryRequest $request)
+    {
+        if (!Auth::user()->can('create-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($validated) {
+            $entry = JournalEntry::create($this->header($validated) + [
+                'entry_type' => 'manual',
+                'reference_id' => null,
+                'status' => 'draft',
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId(),
+            ]);
+
+            $entry->items()->createMany($this->lines($validated));
+        });
+
+        return $this->backToJournals()->with('success', __('Journal entry created successfully'));
+    }
+
+    /** The journal page in Accounting shows everything about one journal. */
+    public function show($id)
+    {
+        return redirect()->route('account.journal-entries.show', $id);
+    }
+
+    public function edit($id)
+    {
+        if (!Auth::user()->can('create-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $entry = $this->manualJournals()->with('items')->findOrFail($id);
+
+        if (!$entry->isDraft()) {
+            return back()->with('error', __('Only draft entries can be edited.'));
+        }
+
+        return inertia('DoubleEntry/ManualJournalEntry/Edit', [
+            // Plain date: a UTC time sent back by the page would move it one day.
+            'entry' => ['journal_date' => $entry->journal_date->format('Y-m-d')] + $entry->toArray(),
+            'accounts' => $this->accounts(),
+        ]);
+    }
+
+    public function update(UpdateManualJournalEntryRequest $request, $id)
+    {
+        if (!Auth::user()->can('create-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $validated = $request->validated();
+
+        $updated = DB::transaction(function () use ($validated, $id) {
+            $entry = $this->manualJournals()->lockForUpdate()->findOrFail($id);
+
+            if (!$entry->isDraft()) {
+                return false;
+            }
+
+            $entry->update($this->header($validated));
+            $entry->items()->delete();
+            $entry->items()->createMany($this->lines($validated));
+
+            return true;
+        });
+
+        return $updated
+            ? $this->backToJournals()->with('success', __('Journal entry updated successfully'))
+            : back()->with('error', __('Only draft entries can be updated.'));
+    }
+
+    public function destroy($id)
+    {
+        if (!Auth::user()->can('delete-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $entry = $this->manualJournals()->findOrFail($id);
+
+        if (!$entry->isDraft()) {
+            return back()->with('error', __('Only draft entries can be deleted.'));
+        }
+
+        $paths = $entry->attachments()->withTrashed()->pluck('file_path')->all();
+        DB::transaction(function () use ($entry) {
+            $entry->items()->delete();
+            $entry->delete();
+        });
+        (new JournalAttachmentService())->cleanup($paths);
+
+        return $this->backToJournals()->with('success', __('Journal entry deleted successfully'));
+    }
+
+    /** Draft to posted: from now on the journal counts in the books. Locked, so a double click cannot post twice. */
+    public function post($id)
+    {
+        if (!Auth::user()->can('create-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        $error = DB::transaction(function () use ($id) {
+            $entry = $this->manualJournals()->with('items')->lockForUpdate()->findOrFail($id);
+
+            if (!$entry->isDraft()) {
+                return __('Only draft entries can be posted.');
+            }
+
+            $debit = round((float) $entry->items->sum('debit_amount'), 2);
+            if ($debit <= 0 || $debit !== round((float) $entry->items->sum('credit_amount'), 2)) {
+                return __('Journal entry is not balanced. Debit and credit must be equal.');
+            }
+
+            $entry->update(['status' => 'posted']);
+            $this->journalService->updateAccountBalances($entry);
+
+            return null;
+        });
+
+        return $error
+            ? back()->with('error', $error)
+            : $this->backToJournals()->with('success', __('Journal entry posted successfully.'));
+    }
+
+    private function manualJournals()
+    {
+        return JournalEntry::where('created_by', creatorId())->where('entry_type', 'manual');
+    }
+
+    private function accounts()
+    {
+        return ChartOfAccount::where('created_by', creatorId())
+            ->where('is_active', true)
+            ->orderBy('account_code')
+            ->get(['id', 'account_code', 'account_name', 'is_active']);
+    }
+
+    private function header(array $validated): array
+    {
+        return [
+            'journal_date' => $validated['journal_date'],
+            'reference_type' => ($validated['reference_type'] ?? null) ?: 'Manual Journal',
+            'description' => $validated['description'],
+            'total_debit' => round(collect($validated['items'])->sum(fn ($item) => round((float) ($item['debit_amount'] ?? 0), 2)), 2),
+            'total_credit' => round(collect($validated['items'])->sum(fn ($item) => round((float) ($item['credit_amount'] ?? 0), 2)), 2),
+        ];
+    }
+
+    private function lines(array $validated): array
+    {
+        return array_map(fn ($item) => [
+            'account_id' => $item['account_id'],
+            'contact_id' => $item['contact_id'] ?? null,
+            'description' => ($item['description'] ?? null) ?: $validated['description'],
+            'debit_amount' => round((float) ($item['debit_amount'] ?? 0), 2),
+            'credit_amount' => round((float) ($item['credit_amount'] ?? 0), 2),
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId(),
+        ], array_values($validated['items']));
+    }
+
+    private function backToJournals()
+    {
+        return redirect()->route('double-entry.ledger-summary.index', ['view' => 'journals']);
+    }
+}

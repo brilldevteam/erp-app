@@ -55,17 +55,19 @@ export default function Index() {
             <Head title={t('Trial Balance')} />
 
             <div className="max-w-7xl mx-auto space-y-6">
-                <Card className="shadow-lg border-0 bg-gradient-to-r from-white to-gray-50">
-                    <CardHeader className="pb-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950/40 rounded-lg border flex items-center justify-center">
-                                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
+                <Card className="shadow-lg border-0 bg-gradient-to-r rtl:bg-gradient-to-l from-white to-gray-50 dark:from-gray-900 dark:to-gray-800">
+                    <CardHeader className="p-4 sm:p-6 pb-4 sm:pb-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/30 rounded-lg border dark:border-blue-800 flex items-center justify-center shrink-0">
+                                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <CardTitle className="text-xl">{t('Trial Balance')}</CardTitle>
-                                    <p className="text-sm text-gray-600 dark:text-slate-300">
-                                        {formatDate(trialBalance.from_date)} - {formatDate(trialBalance.to_date)}
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 truncate sm:whitespace-normal">
+                                        <span dir="ltr" className="inline-block">
+                                            {formatDate(trialBalance.from_date)} - {formatDate(trialBalance.to_date)}
+                                        </span>
                                     </p>
                                 </div>
                             </div>
@@ -100,25 +102,26 @@ export default function Index() {
                         </div>
                     </CardHeader>
 
-                    <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 dark:border-green-800/60 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-green-700 dark:text-green-300 mb-2">{t('Total Debit')}</h4>
-                                <p className="text-3xl font-bold text-green-900 dark:text-green-300 tabular-nums">
+                    <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                            <div className="text-center p-4 sm:p-6 bg-gradient-to-br rtl:bg-gradient-to-bl from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/30 rounded-xl border border-green-200 dark:border-green-800 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-green-700 dark:text-green-400 mb-2">{t('Total Debit')}</h4>
+                                <p className="text-2xl sm:text-3xl font-bold text-green-900 dark:text-green-300 tabular-nums break-words">
                                     {formatCurrency(trialBalance.total_debit)}
                                 </p>
                             </div>
-                            <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 dark:border-blue-800/60 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-blue-700 dark:text-blue-300 mb-2">{t('Total Credit')}</h4>
-                                <p className="text-3xl font-bold text-blue-900 dark:text-blue-300 tabular-nums">
+                            <div className="text-center p-4 sm:p-6 bg-gradient-to-br rtl:bg-gradient-to-bl from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 rounded-xl border border-blue-200 dark:border-blue-800 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-blue-700 dark:text-blue-400 mb-2">{t('Total Credit')}</h4>
+                                <p className="text-2xl sm:text-3xl font-bold text-blue-900 dark:text-blue-300 tabular-nums break-words">
                                     {formatCurrency(trialBalance.total_credit)}
                                 </p>
                             </div>
                         </div>
 
                         {!trialBalance.is_balanced && (
-                            <div className="mt-4 p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-lg">
-                                <p className="text-red-800 dark:text-red-300 font-medium">
+                            <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2">
+                                
+                                <p className="text-red-800 dark:text-red-300 font-medium text-left rtl:text-right">
                                     {t('Warning: Trial balance is not balanced!')}
                                 </p>
                             </div>
@@ -135,7 +138,7 @@ export default function Index() {
                 </Card>
 
                 <Card className="shadow-lg border-0">
-                    <CardContent className="p-8">
+                    <CardContent className="p-4 sm:p-6 lg:p-8">
                         {trialBalance.accounts && trialBalance.accounts.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[760px] text-sm">

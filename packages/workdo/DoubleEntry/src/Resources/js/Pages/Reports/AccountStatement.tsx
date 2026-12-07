@@ -112,10 +112,10 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Account')}</label>
+            <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-wrap">
+                    <div className="w-full sm:w-64">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Account')}</label>
                         <Select value={accountId} onValueChange={setAccountId}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select Account')} />
@@ -123,33 +123,33 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                             <SelectContent searchable>
                                 {accounts.map(account => (
                                     <SelectItem key={account.id} value={account.id.toString()}>
-                                        {account.account_code} - {account.account_name}
+                                        <span className="font-mono">{account.account_code}</span> - <span>{account.account_name}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('From Date')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
                             placeholder={t('Select from date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('To Date')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
                             placeholder={t('Select to date')}
                         />
                     </div>
-                    <div className="flex items-end gap-2">
-                        <Button onClick={fetchData} disabled={!accountId || loading} size="sm">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                        <Button onClick={fetchData} disabled={!accountId || loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
                         </Button>
-                        <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                        <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         {data && auth.user?.permissions?.includes('print-account-statement') && (
                             <AccountingReportDownloadMenu onPdf={handleDownloadPDF} onExcel={handleDownloadExcel} />
                         )}
@@ -160,55 +160,59 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
             {data ? (
                 <CardContent className="p-0">
                     {selectedAccount && (
-                        <div className="p-4 bg-gray-50 dark:bg-white/5 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-gray-800 border-b dark:border-gray-700 text-left rtl:text-right">
                             <h3 className="font-semibold text-lg">
-                                {selectedAccount.account_code} - {selectedAccount.account_name}
+                                <span className="font-mono whitespace-nowrap">{selectedAccount.account_code}</span>
+                                <span className="mx-1.5 text-gray-400 dark:text-gray-600">-</span>
+                                <span>{selectedAccount.account_name}</span>
                             </h3>
                             {fromDate && toDate && (
-                                <p className="text-sm text-gray-600 dark:text-slate-300">
-                                    {t('Statement Period')}: {formatDate(fromDate)} {t('to')} {formatDate(toDate)}
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                    {t('Statement Period')}: <span dir="ltr" className="inline-block">{formatDate(fromDate)}</span> {t('to')} <span dir="ltr" className="inline-block">{formatDate(toDate)}</span>
                                 </p>
                             )}
                         </div>
                     )}
 
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
+                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 dark:bg-white/5 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Description')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Reference')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Debit')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Credit')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Balance')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Date')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Description')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Reference')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Debit')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Credit')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Balance')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.opening_balance !== 0 && (
-                                        <tr className="bg-blue-50 dark:bg-blue-950/40">
-                                            <td className="px-4 py-3 text-sm font-semibold" colSpan={5}>
+                                        <tr className="bg-blue-50 dark:bg-blue-900/30">
+                                            <td className="px-4 py-3 text-sm font-semibold text-left rtl:text-right" colSpan={5}>
                                                 {t('Opening Balance')}
                                             </td>
-                                            <td className="px-4 py-3 text-sm text-right font-semibold">
+                                            <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
                                                 {formatCurrency(data.opening_balance)}
                                             </td>
                                         </tr>
                                     )}
                                     {data.transactions.length > 0 ? (
                                         data.transactions.map((transaction) => (
-                                            <tr key={transaction.id} className="border-t hover:bg-gray-50 dark:hover:bg-white/5">
-                                                <td className="px-4 py-3 text-sm">{formatDate(transaction.date)}</td>
-                                                <td className="px-4 py-3 text-sm">{transaction.description}</td>
-                                                <td className="px-4 py-3 text-sm">{transaction.reference_type}</td>
-                                                <td className="px-4 py-3 text-sm text-right">
+                                            <tr key={transaction.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800">
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right whitespace-nowrap">
+                                                    <span dir="ltr" className="inline-block">{formatDate(transaction.date)}</span>
+                                                </td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.description}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.reference_type}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     {transaction.debit > 0 ? formatCurrency(transaction.debit) : '-'}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right">
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     {transaction.credit > 0 ? formatCurrency(transaction.credit) : '-'}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right font-medium">
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left font-medium tabular-nums whitespace-nowrap">
                                                     {formatCurrency(transaction.balance)}
                                                 </td>
                                             </tr>
@@ -227,23 +231,23 @@ export default function AccountStatement({ financialYear }: AccountStatementProp
                                     )}
                                     {data.transactions.length > 0 && (
                                         <>
-                                            <tr className="bg-gray-50 dark:bg-white/5 border-t-2">
-                                                <td className="px-4 py-3 text-sm font-semibold" colSpan={3}>
+                                            <tr className="bg-gray-50 dark:bg-gray-800 border-t-2 dark:border-gray-700">
+                                                <td className="px-4 py-3 text-sm font-semibold text-left rtl:text-right" colSpan={3}>
                                                     {t('Total')}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right font-semibold">
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
                                                     {formatCurrency(totalDebit)}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right font-semibold">
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
                                                     {formatCurrency(totalCredit)}
                                                 </td>
                                                 <td className="px-4 py-3 text-sm"></td>
                                             </tr>
-                                            <tr className="bg-gray-100 dark:bg-white/5 font-semibold sticky bottom-0">
-                                                <td className="px-4 py-3 text-sm" colSpan={5}>
+                                            <tr className="bg-gray-100 dark:bg-gray-800 font-semibold sticky bottom-0">
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right" colSpan={5}>
                                                     {t('Closing Balance')}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right">
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     {formatCurrency(data.closing_balance)}
                                                 </td>
                                             </tr>

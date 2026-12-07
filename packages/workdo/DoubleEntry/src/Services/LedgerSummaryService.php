@@ -37,7 +37,7 @@ class LedgerSummaryService
                       ->orWhere('journal_entry_items.description', 'like', '%' . request('search') . '%')
                       ->orWhere('journal_entries.description', 'like', '%' . request('search') . '%');
             }))
-            ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest());
+            ->when(in_array(request('sort'), ['journal_date', 'account_code', 'account_name'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest());
 
         if ($paginate) {
             return $query->paginate(request('per_page', 10))->withQueryString();

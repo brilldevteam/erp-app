@@ -59,7 +59,7 @@ class BalanceSheetController extends Controller
                 ->where('created_by', creatorId())
                 ->when(request('financial_year'), fn($q) => $q->where('financial_year', request('financial_year')))
                 ->when(request('status'), fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'desc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['balance_sheet_date', 'financial_year', 'total_assets', 'total_liabilities', 'total_equity', 'is_balanced', 'status'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'asc' ? 'asc' : 'desc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -148,6 +148,8 @@ class BalanceSheetController extends Controller
     public function finalize(Request $request, $id)
     {
         if(Auth::user()->can('finalize-balance-sheets')){
+            BalanceSheet::where('created_by', creatorId())->findOrFail($id); // only this company's
+
             try {
                 $balanceSheet = $this->balanceSheetService->finalizeBalanceSheet($id);
                 FinalizeBalanceSheet::dispatch($balanceSheet);
@@ -181,6 +183,8 @@ class BalanceSheetController extends Controller
     public function addNote(StoreBalanceSheetNoteRequest $request, $id)
     {
         if(Auth::user()->can('create-balance-sheet-notes')){
+            BalanceSheet::where('created_by', creatorId())->findOrFail($id); // only this company's
+
             $validated = $request->validated();
             $nextNoteNumber = BalanceSheetNote::where('balance_sheet_id', $id)->max('note_number') + 1;
 
@@ -248,7 +252,7 @@ class BalanceSheetController extends Controller
                     'previousPeriod:id,balance_sheet_date,period_start_date,financial_year'
                 ])
                 ->where('created_by', creatorId())
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'desc')), fn($q) => $q->orderBy('created_at', 'desc'))
+                ->orderBy('created_at', 'desc')
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
