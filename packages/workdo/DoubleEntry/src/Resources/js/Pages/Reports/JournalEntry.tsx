@@ -91,26 +91,26 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+            <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-wrap">
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
                             placeholder={t('Select from date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
                             placeholder={t('Select to date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Status')}</label>
                         <Select value={status} onValueChange={setStatus}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('All Status')} />
@@ -123,14 +123,14 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                         </Select>
                     </div>
 
-                    <div className="flex items-end gap-2">
-                        <Button onClick={fetchData} disabled={loading} size="sm">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                        <Button onClick={fetchData} disabled={loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
                         </Button>
-                        <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                        <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         {data.length > 0 && auth.user?.permissions?.includes('print-journal-entry') && (
-                            <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="gap-2">
-                                <Printer className="h-4 w-4" />
+                            <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="w-full sm:w-auto">
+                                <Printer className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
                                 {t('Download PDF')}
                             </Button>
                         )}
@@ -140,66 +140,66 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
             <CardContent className="p-0">
                 {data.length > 0 ? (
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
+                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
                             <table className="w-full">
-                                <thead className="bg-gray-100 sticky top-0">
+                                <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                     <tr>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold w-12"></th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Journal #')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Date')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Reference')}</th>
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Description')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Debit')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total Credit')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold w-12"></th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Journal #')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Date')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Reference')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Description')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Debit')}</th>
+                                        <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Credit')}</th>
                                         <th className="px-4 py-3 text-center text-sm font-semibold">{t('Status')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.map((entry) => (
                                         <>
-                                            <tr key={entry.id} className="border-t hover:bg-gray-50 cursor-pointer" onClick={() => toggleRow(entry.id)}>
-                                                <td className="px-4 py-3 text-sm">
-                                                    {expandedRows.has(entry.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                            <tr key={entry.id} className="border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer" onClick={() => toggleRow(entry.id)}>
+                                                <td className="px-4 py-3 text-sm text-center">
+                                                    {expandedRows.has(entry.id) ? <ChevronDown className="h-4 w-4 inline-block" /> : <ChevronRight className="h-4 w-4 inline-block rtl:rotate-180" />}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm font-medium">{entry.journal_number}</td>
-                                                <td className="px-4 py-3 text-sm">{formatDate(entry.date)}</td>
-                                                <td className="px-4 py-3 text-sm">{entry.reference_type}</td>
-                                                <td className="px-4 py-3 text-sm">{entry.description}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{formatCurrency(entry.total_debit)}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{formatCurrency(entry.total_credit)}</td>
+                                                <td className="px-4 py-3 text-sm font-medium text-left rtl:text-right">{entry.journal_number}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right whitespace-nowrap">{formatDate(entry.date)}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.reference_type}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.description}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_debit)}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_credit)}</td>
                                                 <td className="px-4 py-3 text-sm text-center">
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        entry.status === 'posted' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                                        entry.status === 'posted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
                                                     }`}>
                                                         {t(entry.status === 'posted' ? 'Posted' : 'Draft')}
                                                     </span>
                                                     {!entry.is_balanced && (
-                                                        <span className="px-2 py-1 rounded-full text-sm bg-red-100 text-red-800 ml-2">{t('Unbalanced')}</span>
+                                                        <span className="px-2 py-1 rounded-full text-sm bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 ml-2 rtl:ml-0 rtl:mr-2">{t('Unbalanced')}</span>
                                                     )}
                                                 </td>
                                             </tr>
                                             {expandedRows.has(entry.id) && (
                                                 <tr>
-                                                    <td colSpan={8} className="px-4 py-2 bg-gray-50">
+                                                    <td colSpan={8} className="px-4 py-2 bg-gray-50 dark:bg-gray-800">
                                                         <table className="w-full">
                                                             <thead>
-                                                                <tr className="text-xs text-gray-600">
-                                                                    <th className="px-4 py-2 text-left">{t('Account Code')}</th>
-                                                                    <th className="px-4 py-2 text-left">{t('Account Name')}</th>
-                                                                    <th className="px-4 py-2 text-left">{t('Description')}</th>
-                                                                    <th className="px-4 py-2 text-right">{t('Debit')}</th>
-                                                                    <th className="px-4 py-2 text-right">{t('Credit')}</th>
+                                                                <tr className="text-xs text-gray-600 dark:text-gray-400">
+                                                                    <th className="px-4 py-2 text-left rtl:text-right">{t('Account Code')}</th>
+                                                                    <th className="px-4 py-2 text-left rtl:text-right">{t('Account Name')}</th>
+                                                                    <th className="px-4 py-2 text-left rtl:text-right">{t('Description')}</th>
+                                                                    <th className="px-4 py-2 text-right rtl:text-left">{t('Debit')}</th>
+                                                                    <th className="px-4 py-2 text-right rtl:text-left">{t('Credit')}</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
                                                                 {entry.items.map((item, idx) => (
                                                                     <tr key={idx} className="text-sm">
-                                                                        <td className="px-4 py-2">{item.account_code}</td>
-                                                                        <td className="px-4 py-2">{item.account_name}</td>
-                                                                        <td className="px-4 py-2">{item.description}</td>
-                                                                        <td className="px-4 py-2 text-right">{item.debit > 0 ? formatCurrency(item.debit) : '-'}</td>
-                                                                        <td className="px-4 py-2 text-right">{item.credit > 0 ? formatCurrency(item.credit) : '-'}</td>
+                                                                        <td className="px-4 py-2 text-left rtl:text-right font-mono whitespace-nowrap">{item.account_code}</td>
+                                                                        <td className="px-4 py-2 text-left rtl:text-right">{item.account_name}</td>
+                                                                        <td className="px-4 py-2 text-left rtl:text-right">{item.description}</td>
+                                                                        <td className="px-4 py-2 text-right rtl:text-left tabular-nums whitespace-nowrap">{item.debit > 0 ? formatCurrency(item.debit) : '-'}</td>
+                                                                        <td className="px-4 py-2 text-right rtl:text-left tabular-nums whitespace-nowrap">{item.credit > 0 ? formatCurrency(item.credit) : '-'}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>

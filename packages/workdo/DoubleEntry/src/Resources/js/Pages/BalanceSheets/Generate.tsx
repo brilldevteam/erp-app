@@ -55,9 +55,9 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             required
                         />
                         {errors.balance_sheet_date && (
-                            <p className="text-sm text-red-600">{errors.balance_sheet_date}</p>
+                            <p className="text-sm text-red-600 dark:text-red-400">{errors.balance_sheet_date}</p>
                         )}
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                             {t('Select the date for which you want to generate the balance sheet')}
                         </p>
                     </div>
@@ -77,16 +77,16 @@ export default function Generate({ open, onOpenChange }: GenerateProps) {
                             required
                         />
                         {errors.financial_year && (
-                            <p className="text-sm text-red-600">{errors.financial_year}</p>
+                            <p className="text-sm text-red-600 dark:text-red-400">{errors.financial_year}</p>
                         )}
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
                             {t('Enter the financial year (e.g., 2024)')}
                         </p>
                     </div>
 
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                        <h4 className="font-medium text-blue-900 mb-2">{t('How it works')}</h4>
-                        <ul className="text-sm text-blue-800 space-y-1">
+                    <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                        <h4 className="font-medium text-blue-900 dark:text-blue-300 mb-2">{t('How it works')}</h4>
+                        <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
                             <li>• {t('System will calculate balances for all accounts up to the selected date')}</li>
                             <li>• {t('Accounts will be automatically categorized into Assets, Liabilities, and Equity')}</li>
                             <li>• {t('Balance sheet will be validated to ensure Assets = Liabilities + Equity')}</li>

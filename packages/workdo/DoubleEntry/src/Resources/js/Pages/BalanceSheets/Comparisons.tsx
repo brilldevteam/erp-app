@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
-import { GitCompare, Eye, Calendar } from "lucide-react";
+import { GitCompare, Eye, Calendar, ArrowLeft } from "lucide-react";
 import { Pagination } from "@/components/ui/pagination";
 import NoRecordsFound from '@/components/no-records-found';
 import { formatDate } from '@/utils/helpers';
@@ -41,6 +41,16 @@ export default function Comparisons() {
                 {label: t('Comparisons')}
             ]}
             pageTitle={t('Balance Sheet Comparisons')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('double-entry.balance-sheets.index'))}
+                >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Balance Sheet Comparisons')} />
 
@@ -49,16 +59,16 @@ export default function Comparisons() {
                     {comparisons.data.length > 0 ? (
                         <div className="space-y-4">
                             {comparisons.data.map((comparison) => (
-                                <div key={comparison.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border">
+                                <div key={comparison.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border dark:border-gray-700">
                                     <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 bg-blue-50 rounded-lg border flex items-center justify-center">
-                                            <GitCompare className="w-5 h-5 text-blue-600" />
+                                        <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/30 rounded-lg border dark:border-blue-800 flex items-center justify-center">
+                                            <GitCompare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                         </div>
                                         <div>
                                             <h3 className="font-medium">
                                                 {formatDate(comparison.current_period.balance_sheet_date)} vs {formatDate(comparison.previous_period.balance_sheet_date)}
                                             </h3>
-                                            <p className="text-sm text-gray-600 flex items-center gap-1">
+                                            <p className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
                                                 <Calendar className="h-3 w-3" />
                                                 {t('Compared on')} {formatDate(comparison.comparison_date)}
                                             </p>
@@ -86,7 +96,7 @@ export default function Comparisons() {
                 </CardContent>
 
                 {comparisons.data.length > 0 && (
-                    <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                    <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-gray-800/30">
                         <Pagination
                             data={comparisons}
                             routeName="double-entry.balance-sheets.comparisons"

@@ -73,38 +73,35 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
 
     return (
         <Card className="shadow-sm">
-            <CardContent className="p-6 border-b bg-gray-50/50">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('From Date')}</label>
+            <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-wrap">
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('From Date')}</label>
                         <DatePicker
                             value={fromDate}
                             onChange={setFromDate}
                             placeholder={t('Select from date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('To Date')}</label>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('To Date')}</label>
                         <DatePicker
                             value={toDate}
                             onChange={setToDate}
                             placeholder={t('Select to date')}
                         />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">&nbsp;</label>
-                        <div className="flex items-end gap-2">
-                            <Button onClick={fetchData} disabled={loading} size="sm">
-                                {loading ? t('Loading...') : t('Generate')}
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                        <Button onClick={fetchData} disabled={loading} size="sm" className="w-full sm:w-auto">
+                            {loading ? t('Loading...') : t('Generate')}
+                        </Button>
+                        <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
+                        {data && auth.user?.permissions?.includes('print-expense-report') && (
+                            <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="w-full sm:w-auto">
+                                <Printer className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
+                                {t('Download PDF')}
                             </Button>
-                            <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            {data && auth.user?.permissions?.includes('print-expense-report') && (
-                                <Button variant="outline" size="sm" onClick={handleDownloadPDF} className="gap-2">
-                                    <Printer className="h-4 w-4" />
-                                    {t('Download PDF')}
-                                </Button>
-                            )}
-                        </div>
+                        )}
                     </div>
                 </div>
             </CardContent>
@@ -112,46 +109,48 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
             <CardContent className="p-0">
                 {data && data.expenses.length > 0 ? (
                     <>
-                        <div className="p-4 bg-gray-50 border-b">
+                        <div className="p-4 bg-gray-50 dark:bg-gray-800 border-b dark:border-gray-700 text-left rtl:text-right">
                             <h3 className="font-semibold text-lg">{t('Expense Report by Category')}</h3>
-                            <p className="text-sm text-gray-600">
-                                {formatDate(data.from_date)} {t('to')} {formatDate(data.to_date)}
+                            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                <span dir="ltr" className="inline-block">{formatDate(data.from_date)}</span> {t('to')} <span dir="ltr" className="inline-block">{formatDate(data.to_date)}</span>
                             </p>
                             <p className="text-sm font-semibold mt-2">
-                                {t('Total Expenses')}: {formatCurrency(data.total_expenses)}
+                                {t('Total Expenses')}: <span className="tabular-nums">{formatCurrency(data.total_expenses)}</span>
                             </p>
                         </div>
 
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[60vh] w-full">
+                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
                             <div className="min-w-[700px]">
                                 <table className="w-full">
-                                    <thead className="bg-gray-100 sticky top-0">
+                                    <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                         <tr>
-                                            <th className="px-4 py-3 text-left text-sm font-semibold">{t('Rank')}</th>
-                                            <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account Code')}</th>
-                                            <th className="px-4 py-3 text-left text-sm font-semibold">{t('Expense Category')}</th>
-                                            <th className="px-4 py-3 text-right text-sm font-semibold">{t('Amount')}</th>
-                                            <th className="px-4 py-3 text-right text-sm font-semibold">{t('% of Total')}</th>
+                                            <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Rank')}</th>
+                                            <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Account Code')}</th>
+                                            <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Expense Category')}</th>
+                                            <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Amount')}</th>
+                                            <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('% of Total')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {data.expenses.map((expense, idx) => (
-                                            <tr key={idx} className={`border-t hover:bg-gray-50 ${idx < 5 ? 'bg-blue-50/30' : ''}`}>
-                                                <td className="px-4 py-3 text-sm font-medium">{idx + 1}</td>
-                                                <td className="px-4 py-3 text-sm">{expense.account_code}</td>
-                                                <td className="px-4 py-3 text-sm">{expense.account_name}</td>
-                                                <td className="px-4 py-3 text-sm text-right font-semibold">
+                                            <tr key={idx} className={`border-t dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 ${idx < 5 ? 'bg-blue-50/30 dark:bg-blue-900/20' : ''}`}>
+                                                <td className="px-4 py-3 text-sm font-medium text-left rtl:text-right tabular-nums">{idx + 1}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right font-mono whitespace-nowrap">{expense.account_code}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{expense.account_name}</td>
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
                                                     {formatCurrency(expense.amount)}
                                                 </td>
-                                                <td className="px-4 py-3 text-sm text-right">
-                                                    {getPercentage(expense.amount)}%
+                                                <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
+                                                    <span dir="ltr" className="inline-block">{getPercentage(expense.amount)}%</span>
                                                 </td>
                                             </tr>
                                         ))}
-                                        <tr className="bg-gray-200 font-bold border-t-4 border-gray-800 sticky bottom-0">
-                                            <td colSpan={3} className="px-4 py-4 text-base">{t('Total Expenses')}</td>
-                                            <td className="px-4 py-4 text-base text-right">{formatCurrency(data.total_expenses)}</td>
-                                            <td className="px-4 py-4 text-base text-right">100%</td>
+                                        <tr className="bg-gray-200 dark:bg-gray-800 font-bold border-t-4 border-gray-800 dark:border-gray-600 sticky bottom-0">
+                                            <td colSpan={3} className="px-4 py-4 text-base text-left rtl:text-right">{t('Total Expenses')}</td>
+                                            <td className="px-4 py-4 text-base text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(data.total_expenses)}</td>
+                                            <td className="px-4 py-4 text-base text-right rtl:text-left tabular-nums whitespace-nowrap">
+                                                <span dir="ltr" className="inline-block">100%</span>
+                                            </td>
                                         </tr>
                                     </tbody>
                                 </table>

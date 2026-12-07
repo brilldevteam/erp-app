@@ -1,0 +1,305 @@
+import React from 'react';
+import { Head, useForm, usePage, router } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import AuthenticatedLayout from '@/layouts/authenticated-layout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { InputError } from '@/components/ui/input-error';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Trash2, Plus, FileText, Package } from 'lucide-react';
+import { formatCurrency } from '@/utils/helpers';
+
+interface Account {
+    id: number;
+    account_code: string;
+    account_name: string;
+    is_active: boolean;
+}
+
+interface LineItem {
+    account_id: string;
+    description: string;
+    debit_amount: string;
+    credit_amount: string;
+}
+
+interface CreateManualJournalEntryProps {
+    accounts: Account[];
+    [key: string]: any;
+}
+
+export default function Create() {
+    const { t } = useTranslation();
+    const { accounts } = usePage<CreateManualJournalEntryProps>().props;
+
+    useFlashMessages();
+
+    const { data, setData, post, processing, errors } = useForm({
+        journal_date: new Date().toISOString().split('T')[0],
+        description: '',
+        reference_type: '',
+        items: [
+            { account_id: '', description: '', debit_amount: '', credit_amount: '' },
+            { account_id: '', description: '', debit_amount: '', credit_amount: '' }
+        ] as LineItem[]
+    });
+
+    const activeAccounts = accounts.filter((a) => a.is_active);
+
+    const calculateTotals = () => {
+        let totalDebit = 0;
+        let totalCredit = 0;
+        data.items.forEach((item) => {
+            totalDebit += parseFloat(item.debit_amount) || 0;
+            totalCredit += parseFloat(item.credit_amount) || 0;
+        });
+        return { totalDebit, totalCredit };
+    };
+
+    const { totalDebit, totalCredit } = calculateTotals();
+    const isBalanced = Math.abs(totalDebit - totalCredit) == 0;
+
+    const handleItemChange = (index: number, field: keyof LineItem, value: string) => {
+        const newItems = [...data.items];
+        newItems[index] = { ...newItems[index], [field]: value };
+        setData('items', newItems);
+    };
+
+    const addLineItem = () => {
+        setData('items', [...data.items, { account_id: '', description: '', debit_amount: '', credit_amount: '' }]);
+    };
+
+    const removeLineItem = (index: number) => {
+        if (data.items.length > 2) {
+            setData('items', data.items.filter((_, i) => i !== index));
+        }
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post(route('double-entry.manual-journal-entries.store'), {
+            onSuccess: () => {
+                // Success message will be shown via flash messages
+            }
+        });
+    };
+
+    return (
+        <AuthenticatedLayout
+            breadcrumbs={[
+                { label: t('Double Entry') },
+                { label: t('Ledger Summary'), url: route('double-entry.manual-journal-entries.index') },
+                { label: t('Create') }
+            ]}
+            pageTitle={t('Create Ledger Summary')}
+        >
+            <Head title={t('Create Ledger Summary')} />
+
+            <div className="max-w-6xl mx-auto">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Header Section */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <FileText className="h-5 w-5" />
+                                {t('Journal Entry Details')}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <Label htmlFor="journal_date" required>
+                                        {t('Journal Date')}
+                                    </Label>
+                                    <DatePicker
+                                        id="journal_date"
+                                        value={data.journal_date}
+                                        onChange={(value) => setData('journal_date', value)}
+                                        required
+                                    />
+                                    <InputError message={errors.journal_date} />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="reference_type">
+                                        {t('Reference Type')}
+                                    </Label>
+                                    <Input
+                                        id="reference_type"
+                                        type="text"
+                                        value={data.reference_type}
+                                        onChange={(e) => setData('reference_type', e.target.value)}
+                                        placeholder={t('e.g., adjustment, correction')}
+                                        maxLength={50}
+                                        required
+                                    />
+                                    <InputError message={errors.reference_type} />
+                                </div>
+
+                                <div className="md:col-span-2">
+                                    <Label htmlFor="description" required>
+                                        {t('Description')}
+                                    </Label>
+                                    <Input
+                                        id="description"
+                                        type="text"
+                                        value={data.description}
+                                        onChange={(e) => setData('description', e.target.value)}
+                                        placeholder={t('Enter description (minimum 5 characters)')}
+                                    />
+                                    <InputError message={errors.description} />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Line Items Section */}
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center justify-between">
+                                <CardTitle className="flex items-center gap-2 text-lg">
+                                </CardTitle>
+                                <Button
+                                    type="button"
+                                    onClick={addLineItem}
+                                    variant="default"
+                                    size="sm"
+                                    className="gap-2"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    {t('Add Item')}
+                                </Button>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="overflow-x-auto">
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="border-b bg-gray-50 dark:bg-gray-800">
+                                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Account')}</th>
+                                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Description')}</th>
+                                            <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Debit')}</th>
+                                            <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Credit')}</th>
+                                            <th className="px-4 py-3 text-center text-sm font-medium text-gray-700 dark:text-gray-300">{t('Action')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {data.items.map((item, index) => (
+                                            <tr key={index} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800">
+                                                <td className="px-4 py-3">
+                                                    <Select
+                                                        value={item.account_id}
+                                                        onValueChange={(value) => handleItemChange(index, 'account_id', value)}
+                                                    >
+                                                        <SelectTrigger className="w-full">
+                                                            <SelectValue placeholder={t('Select account')} />
+                                                        </SelectTrigger>
+                                                        <SelectContent searchable>
+                                                            {activeAccounts.map((account) => (
+                                                                <SelectItem key={account.id} value={account.id.toString()}>
+                                                                    {account.account_code} - {account.account_name}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Input
+                                                        type="text"
+                                                        value={item.description}
+                                                        onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                                                        placeholder={t('Description')}
+                                                        maxLength={255}
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={item.debit_amount}
+                                                        onChange={(e) => handleItemChange(index, 'debit_amount', e.target.value)}
+                                                        placeholder="0.00"
+                                                        className="text-right"
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={item.credit_amount}
+                                                        onChange={(e) => handleItemChange(index, 'credit_amount', e.target.value)}
+                                                        placeholder="0.00"
+                                                        className="text-right"
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    {data.items.length > 2 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeLineItem(index)}
+                                                            className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 inline-flex items-center justify-center"
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <InputError message={errors.items as string} />
+                        </CardContent>
+                    </Card>
+
+                    {/* Summary Section */}
+                    <Card>
+                        <CardContent className="p-6 pt-6">
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t('Total Debit')}</p>
+                                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(totalDebit)}</p>
+                                </div>
+                                <div className="bg-green-50 dark:bg-green-900/30 p-4 rounded-lg border border-green-200 dark:border-green-800">
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t('Total Credit')}</p>
+                                    <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(totalCredit)}</p>
+                                </div>
+                                <div className={`p-4 rounded-lg border ${isBalanced ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800' : 'bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-800'}`}>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t('Balance Status')}</p>
+                                    <p className={`text-2xl font-bold ${isBalanced ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                                        {isBalanced ? t('Balanced') : t('Unbalanced')}
+                                    </p>
+                                </div>
+                            </div>
+                            <InputError message={errors.balance} />
+                        </CardContent>
+                    </Card>
+
+                    {/* Action Buttons */}
+                    <div className="flex justify-end gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.visit(route('double-entry.manual-journal-entries.index'))}
+                        >
+                            {t('Cancel')}
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing || !isBalanced}
+                        >
+                            {processing ? t('Creating...') : t('Create')}
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AuthenticatedLayout>
+    );
+}

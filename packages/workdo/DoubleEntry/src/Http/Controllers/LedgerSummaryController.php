@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Workdo\DoubleEntry\Services\LedgerSummaryService;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\JournalEntry;
 
 class LedgerSummaryController extends Controller
 {
@@ -21,11 +22,34 @@ class LedgerSummaryController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-ledger-summary')){
-            $entries = $this->ledgerSummaryService->getAllLedgerEntries(
-                $request->from_date,
-                $request->to_date,
-                $request->account_id
-            );
+            $query = JournalEntry::with('items.account')
+                ->where('created_by', creatorId())
+                ->when($request->search, function($q) use ($request) {
+                    $q->where('journal_number', 'like', '%' . $request->search . '%')
+                      ->orWhere('description', 'like', '%' . $request->search . '%');
+                })
+                ->when($request->status, function($q) use ($request) {
+                    $q->where('status', $request->status);
+                })
+                ->when($request->date_from, function($q) use ($request) {
+                    $q->whereDate('journal_date', '>=', $request->date_from);
+                })
+                ->when($request->date_to, function($q) use ($request) {
+                    $q->whereDate('journal_date', '<=', $request->date_to);
+                })
+                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->orderBy('journal_date', 'desc'));
+
+            $entries = $query->paginate(request('per_page', 10))->withQueryString();
+
+            // Map items to include account data
+            $entries->getCollection()->transform(function($entry) {
+                $entry->items->transform(function($item) {
+                    $item->account_code = $item->account->account_code ?? '';
+                    $item->account_name = $item->account->account_name ?? '';
+                    return $item;
+                });
+                return $entry;
+            });
 
             $accounts = ChartOfAccount::query()
                 ->where('created_by', creatorId())

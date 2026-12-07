@@ -68,77 +68,83 @@ export default function Index() {
             <Head title={t('Profit & Loss')} />
 
             <div className="max-w-7xl mx-auto space-y-6">
-                <Card className="shadow-lg border-0 bg-gradient-to-r from-white to-gray-50">
-                    <CardHeader className="pb-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-50 rounded-lg border flex items-center justify-center">
-                                    <FileText className="w-5 h-5 text-blue-600" />
+                <Card className="shadow-lg border-0 bg-gradient-to-r rtl:bg-gradient-to-l from-white to-gray-50 dark:from-gray-900 dark:to-gray-800">
+                    <CardHeader className="p-4 sm:p-6 pb-4 sm:pb-4">
+                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/30 rounded-lg border dark:border-blue-800 flex items-center justify-center shrink-0">
+                                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <CardTitle className="text-xl">{t('Profit & Loss Statement')}</CardTitle>
-                                    <p className="text-sm text-gray-600">
-                                        {formatDate(profitLoss.from_date)} - {formatDate(profitLoss.to_date)}
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 truncate sm:whitespace-normal">
+                                        <span dir="ltr" className="inline-block">
+                                            {formatDate(profitLoss.from_date)} - {formatDate(profitLoss.to_date)}
+                                        </span>
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex items-end gap-3">
-                                <div>
-                                    <Label className="text-xs">{t('From Date')}</Label>
+                            <div className="flex flex-col sm:flex-row sm:items-end gap-3 flex-wrap">
+                                <div className="w-full sm:w-auto">
+                                    <Label className="text-xs text-left rtl:text-right block mb-1 dark:text-gray-300">{t('From Date')}</Label>
                                     <DatePicker
                                         value={fromDate}
                                         onChange={(value) => setFromDate(value)}
                                         placeholder={t('Select from date')}
+                                        className="w-full sm:w-44"
                                     />
                                 </div>
-                                <div>
-                                    <Label className="text-xs">{t('To Date')}</Label>
+                                <div className="w-full sm:w-auto">
+                                    <Label className="text-xs text-left rtl:text-right block mb-1 dark:text-gray-300">{t('To Date')}</Label>
                                     <DatePicker
                                         value={toDate}
                                         onChange={(value) => setToDate(value)}
                                         placeholder={t('Select to date')}
+                                        className="w-full sm:w-44"
                                     />
                                 </div>
-                                <Button onClick={handleGenerate} disabled={!fromDate || !toDate} size="sm">
-                                    <Search className="h-4 w-4 mr-2" />
-                                    {t('Generate')}
-                                </Button>
-                                {auth.user?.permissions?.includes('print-profit-loss') && (
-                                    <Button variant="outline" size="sm" onClick={() => {
-                                        const printUrl = route('double-entry.profit-loss.print') + `?from_date=${fromDate}&to_date=${toDate}&download=pdf`;
-                                        window.open(printUrl, '_blank');
-                                    }}>
-                                        <Printer className="h-4 w-4 mr-2" />
-                                        {t('Download PDF')}
+                                <div className="flex items-center gap-2 w-full sm:w-auto">
+                                    <Button onClick={handleGenerate} disabled={!fromDate || !toDate} size="sm" className="w-full sm:w-auto">
+                                        <Search className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
+                                        {t('Generate')}
                                     </Button>
-                                )}
+                                    {auth.user?.permissions?.includes('print-profit-loss') && (
+                                        <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => {
+                                            const printUrl = route('double-entry.profit-loss.print') + `?from_date=${fromDate}&to_date=${toDate}&download=pdf`;
+                                            window.open(printUrl, '_blank');
+                                        }}>
+                                            <Printer className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
+                                            {t('Download PDF')}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </CardHeader>
 
-                    <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-green-700 mb-2">{t('Total Revenue')}</h4>
-                                <p className="text-3xl font-bold text-green-900 tabular-nums">
+                    <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+                            <div className="text-center p-4 sm:p-6 bg-gradient-to-br rtl:bg-gradient-to-bl from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/30 rounded-xl border border-green-200 dark:border-green-800 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-green-700 dark:text-green-400 mb-2">{t('Total Revenue')}</h4>
+                                <p className="text-2xl sm:text-3xl font-bold text-green-900 dark:text-green-300 tabular-nums break-words">
                                     {formatCurrency(profitLoss.total_revenue)}
                                 </p>
                             </div>
-                            <div className="text-center p-6 bg-gradient-to-br from-red-50 to-red-100 rounded-xl border border-red-200 shadow-sm hover:shadow-md transition-shadow">
-                                <h4 className="font-semibold text-red-700 mb-2">{t('Total Expenses')}</h4>
-                                <p className="text-3xl font-bold text-red-900 tabular-nums">
+                            <div className="text-center p-4 sm:p-6 bg-gradient-to-br rtl:bg-gradient-to-bl from-red-50 to-red-100 dark:from-red-900/30 dark:to-red-800/30 rounded-xl border border-red-200 dark:border-red-800 shadow-sm hover:shadow-md transition-shadow">
+                                <h4 className="font-semibold text-red-700 dark:text-red-400 mb-2">{t('Total Expenses')}</h4>
+                                <p className="text-2xl sm:text-3xl font-bold text-red-900 dark:text-red-300 tabular-nums break-words">
                                     {formatCurrency(profitLoss.total_expenses)}
                                 </p>
                             </div>
-                            <div className={`text-center p-6 rounded-xl border shadow-sm hover:shadow-md transition-shadow ${
+                            <div className={`text-center p-4 sm:p-6 rounded-xl border shadow-sm hover:shadow-md transition-shadow ${
                                 profitLoss.net_profit >= 0
-                                    ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200'
-                                    : 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200'
+                                    ? 'bg-gradient-to-br rtl:bg-gradient-to-bl from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 border-blue-200 dark:border-blue-800'
+                                    : 'bg-gradient-to-br rtl:bg-gradient-to-bl from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/30 border-orange-200 dark:border-orange-800'
                             }`}>
-                                <h4 className={`font-semibold mb-2 ${profitLoss.net_profit >= 0 ? 'text-blue-700' : 'text-orange-700'}`}>
+                                <h4 className={`font-semibold mb-2 ${profitLoss.net_profit >= 0 ? 'text-blue-700 dark:text-blue-400' : 'text-orange-700 dark:text-orange-400'}`}>
                                     {profitLoss.net_profit >= 0 ? t('Net Profit') : t('Net Loss')}
                                 </h4>
-                                <p className={`text-3xl font-bold tabular-nums ${profitLoss.net_profit >= 0 ? 'text-blue-900' : 'text-orange-900'}`}>
+                                <p className={`text-2xl sm:text-3xl font-bold tabular-nums break-words ${profitLoss.net_profit >= 0 ? 'text-blue-900 dark:text-blue-300' : 'text-orange-900 dark:text-orange-300'}`}>
                                     {formatCurrency(Math.abs(profitLoss.net_profit))}
                                 </p>
                             </div>
@@ -147,18 +153,20 @@ export default function Index() {
                 </Card>
 
                 <Card className="shadow-lg border-0">
-                    <CardContent className="p-8">
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <CardContent className="p-4 sm:p-6 lg:p-8">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
                             <div>
-                                <h3 className="text-lg font-bold text-gray-800 mb-3">{t('Revenue')}</h3>
+                                <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200 mb-3 text-left rtl:text-right">{t('Revenue')}</h3>
                                 <div className="space-y-1">
                                     {profitLoss.revenue.length > 0 ? (
                                         profitLoss.revenue.map((account) => (
-                                            <div key={account.id} className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                                                <p className="font-medium text-sm">
-                                                    <span className="text-green-600">{account.account_code}</span> - {account.account_name}
+                                            <div key={account.id} className="flex justify-between items-center py-1.5 border-b border-gray-100 dark:border-gray-700 gap-3 hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
+                                                <p className="font-medium text-sm min-w-0 break-words text-left rtl:text-right">
+                                                    <span className="text-green-600 dark:text-green-400 font-mono whitespace-nowrap">{account.account_code}</span>
+                                                    <span className="mx-1.5 text-gray-400 dark:text-gray-600">-</span>
+                                                    <span>{account.account_name}</span>
                                                 </p>
-                                                <p className="font-semibold tabular-nums text-sm">{formatCurrency(account.balance)}</p>
+                                                <p className="font-semibold tabular-nums text-sm whitespace-nowrap shrink-0 text-right rtl:text-left">{formatCurrency(account.balance)}</p>
                                             </div>
                                         ))
                                     ) : (
@@ -168,15 +176,17 @@ export default function Index() {
                             </div>
 
                             <div>
-                                <h3 className="text-lg font-bold text-gray-800 mb-3">{t('Expenses')}</h3>
+                                <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200 mb-3 text-left rtl:text-right">{t('Expenses')}</h3>
                                 <div className="space-y-1">
                                     {profitLoss.expenses.length > 0 ? (
                                         profitLoss.expenses.map((account) => (
-                                            <div key={account.id} className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                                                <p className="font-medium text-sm">
-                                                    <span className="text-green-600">{account.account_code}</span> - {account.account_name}
+                                            <div key={account.id} className="flex justify-between items-center py-1.5 border-b border-gray-100 dark:border-gray-700 gap-3 hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
+                                                <p className="font-medium text-sm min-w-0 break-words text-left rtl:text-right">
+                                                    <span className="text-green-600 dark:text-green-400 font-mono whitespace-nowrap">{account.account_code}</span>
+                                                    <span className="mx-1.5 text-gray-400 dark:text-gray-600">-</span>
+                                                    <span>{account.account_name}</span>
                                                 </p>
-                                                <p className="font-semibold tabular-nums text-sm">{formatCurrency(account.balance)}</p>
+                                                <p className="font-semibold tabular-nums text-sm whitespace-nowrap shrink-0 text-right rtl:text-left">{formatCurrency(account.balance)}</p>
                                             </div>
                                         ))
                                     ) : (
@@ -186,23 +196,23 @@ export default function Index() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-3">
-                            <div className="flex justify-between items-center pt-3 border-t-2 border-gray-300">
-                                <p className="font-bold">{t('Total Revenue')}</p>
-                                <p className="font-bold tabular-nums">{formatCurrency(profitLoss.total_revenue)}</p>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mt-3">
+                            <div className="flex justify-between items-center pt-3 border-t-2 border-gray-300 dark:border-gray-600 gap-3">
+                                <p className="font-bold text-left rtl:text-right">{t('Total Revenue')}</p>
+                                <p className="font-bold tabular-nums whitespace-nowrap shrink-0 text-right rtl:text-left">{formatCurrency(profitLoss.total_revenue)}</p>
                             </div>
-                            <div className="flex justify-between items-center pt-3 border-t-2 border-gray-300">
-                                <p className="font-bold">{t('Total Expenses')}</p>
-                                <p className="font-bold tabular-nums">{formatCurrency(profitLoss.total_expenses)}</p>
+                            <div className="flex justify-between items-center pt-3 border-t-2 border-gray-300 dark:border-gray-600 gap-3">
+                                <p className="font-bold text-left rtl:text-right">{t('Total Expenses')}</p>
+                                <p className="font-bold tabular-nums whitespace-nowrap shrink-0 text-right rtl:text-left">{formatCurrency(profitLoss.total_expenses)}</p>
                             </div>
                         </div>
 
-                        <div className="mt-8 pt-6 border-t-2 border-gray-400">
-                            <div className="flex justify-between items-center">
-                                <h3 className="text-base font-bold text-gray-900">
+                        <div className="mt-8 pt-6 border-t-2 border-gray-400 dark:border-gray-600">
+                            <div className="flex justify-between items-center gap-3">
+                                <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 text-left rtl:text-right">
                                     {profitLoss.net_profit >= 0 ? t('Net Profit') : t('Net Loss')}
                                 </h3>
-                                <p className={`text-base font-bold tabular-nums ${profitLoss.net_profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                <p className={`text-base font-bold tabular-nums whitespace-nowrap shrink-0 text-right rtl:text-left ${profitLoss.net_profit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                                     {formatCurrency(Math.abs(profitLoss.net_profit))}
                                 </p>
                             </div>
