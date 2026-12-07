@@ -9,6 +9,7 @@ use Workdo\Appointment\Models\AppointmentSetting;
 use Workdo\Appointment\Models\Appointment;
 use App\Models\User;
 use App\Classes\Module;
+use App\Services\BrowserSettingsPayloadService;
 
 class AppointmentSharedDataMiddleware
 {
@@ -27,7 +28,8 @@ class AppointmentSharedDataMiddleware
                 'appointmentSettings' => $appointmentSettings,
                 'userSlug' => $userSlug,
                 'locale' => $locale,
-                'companyAllSetting' => getCompanyAllSetting($userId),
+                // Public page: only display settings, never API keys or passwords.
+                'companyAllSetting' => app(BrowserSettingsPayloadService::class)->shared(getCompanyAllSetting($userId)),
                 'auth' => [
                     'user' => ['activatedPackages' => ActivatedModule($userId ?? null)],
                 ],
