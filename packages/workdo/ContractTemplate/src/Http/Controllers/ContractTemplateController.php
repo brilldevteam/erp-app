@@ -9,8 +9,8 @@ use Inertia\Inertia;
 use App\Models\User;
 use Workdo\Contract\Models\Contract;
 use Workdo\Contract\Models\ContractType;
-use Workdo\Contract\Http\Requests\StoreContractRequest;
-use Workdo\Contract\Http\Requests\UpdateContractRequest;
+use Workdo\ContractTemplate\Http\Requests\StoreContractTemplateRequest;
+use Workdo\ContractTemplate\Http\Requests\UpdateContractTemplateRequest;
 use Workdo\ContractTemplate\Http\Requests\ContractTemplateActionRequest;
 use Workdo\ContractTemplate\Events\CreateContractTemplate;
 use Workdo\ContractTemplate\Events\UpdateContractTemplate;
@@ -18,13 +18,13 @@ use Workdo\ContractTemplate\Events\DestroyContractTemplate;
 use Workdo\ContractTemplate\Events\DuplicateContractTemplate;
 use Workdo\ContractTemplate\Events\ConvertTemplateToContract;
 use Workdo\ContractTemplate\Events\ConvertContractToTemplate;
+use Workdo\ContractTemplate\Events\StatusChangeContractTemplate;
 
 class ContractTemplateController extends Controller
 {
     public function index()
     {
         if (Auth::user()->can('manage-contract-templates')) {
-
             $templates = Contract::query()
                 ->with(['contractType', 'user'])
                 ->where('source_type', 'template')
@@ -57,11 +57,9 @@ class ContractTemplateController extends Controller
                 })
                 ->when(request('type_id') && request('type_id') !== 'all', fn($q) => $q->where('type_id', request('type_id')))
                 ->when(request('status') && request('status') !== 'all', fn($q) => $q->where('status', request('status')))
-                ->when(request('user_id') && request('user_id') !== 'all', fn($q) => $q->where('user_id', request('user_id')))
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->paginate(request('per_page', 9))
                 ->withQueryString();
-
 
             $contractTypes = ContractType::where(function ($q) {
                 if (Auth::user()->can('manage-any-contract-types')) {
@@ -75,48 +73,50 @@ class ContractTemplateController extends Controller
                 ->where('is_active', true)
                 ->pluck('name', 'id');
 
-            $users = User::where('created_by', creatorId())
-                ->pluck('name', 'id');
+            // Calculate statistics
+            $statisticsQuery = Contract::query()
+                ->where('source_type', 'template')
+                ->where(function ($q) {
+                    if (Auth::user()->can('manage-any-contract-templates')) {
+                        $q->where('created_by', creatorId());
+                    } elseif (Auth::user()->can('manage-own-contract-templates')) {
+                        $q->where(function ($subQ) {
+                            $subQ->where('creator_id', Auth::id())->orWhere('user_id', Auth::id());
+                        });
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
+
+            $totalTemplates = (clone $statisticsQuery)->count();
+            $activeTemplates = (clone $statisticsQuery)->where('status', 'active')->count();
+            $draftTemplates = (clone $statisticsQuery)->where('status', 'draft')->count();
+            $archivedTemplates = (clone $statisticsQuery)->where('status', 'archived')->count();
+            $totalValue = (clone $statisticsQuery)->sum('value');
+
+            $statistics = [
+                'total_templates' => $totalTemplates,
+                'active_templates' => $activeTemplates,
+                'draft_templates' => $draftTemplates,
+                'archived_templates' => $archivedTemplates,
+                'total_value' => $totalValue,
+                'active_percentage' => $totalTemplates > 0 ? round(($activeTemplates / $totalTemplates) * 100, 2) : 0,
+                'draft_percentage' => $totalTemplates > 0 ? round(($draftTemplates / $totalTemplates) * 100, 2) : 0,
+                'archived_percentage' => $totalTemplates > 0 ? round(($archivedTemplates / $totalTemplates) * 100, 2) : 0,
+            ];
 
             return Inertia::render('ContractTemplate/ContractTemplates/Index', [
                 'templates' => $templates,
                 'contractTypes' => $contractTypes,
-                'users' => $users,
+                'statistics' => $statistics,
+                'users' => User::where('created_by', creatorId())->emp([], ['vendor', 'client'])->pluck('name', 'id'),
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
         }
     }
 
-    public function create()
-    {
-        if (Auth::user()->can('create-contract-templates')) {
-
-            $contractTypes = ContractType::where(function ($q) {
-                if (Auth::user()->can('manage-any-contract-types')) {
-                    $q->where('created_by', creatorId());
-                } elseif (Auth::user()->can('manage-own-contract-types')) {
-                    $q->where('creator_id', Auth::id());
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            })
-                ->where('is_active', true)
-                ->pluck('name', 'id');
-
-            $users = User::where('created_by', creatorId())
-                ->pluck('name', 'id');
-
-            return Inertia::render('ContractTemplate/ContractTemplates/Create', [
-                'contractTypes' => $contractTypes,
-                'users' => $users,
-            ]);
-        } else {
-            return redirect()->route('contract-templates.index')->with('error', __('Permission denied'));
-        }
-    }
-
-    public function store(StoreContractRequest $request)
+    public function store(StoreContractTemplateRequest $request)
     {
         if (Auth::user()->can('create-contract-templates')) {
             $validated = $request->validated();
@@ -127,9 +127,7 @@ class ContractTemplateController extends Controller
             $validated['created_by'] = creatorId();
 
             // Handle 'none' values
-            if ($validated['user_id'] === 'none') {
-                $validated['user_id'] = null;
-            }
+
             if ($validated['type_id'] === 'none') {
                 $validated['type_id'] = null;
             }
@@ -202,54 +200,17 @@ class ContractTemplateController extends Controller
                 ->where('is_active', true)
                 ->pluck('name', 'id');
 
-            $users = User::where('created_by', creatorId())
-                ->pluck('name', 'id');
 
             return Inertia::render('ContractTemplate/ContractTemplates/Show', [
                 'template' => $contractTemplate,
                 'contractTypes' => $contractTypes,
-                'users' => $users,
             ]);
         } else {
             return redirect()->route('contract-templates.index')->with('error', __('Permission denied'));
         }
     }
 
-    public function edit(Contract $contractTemplate)
-    {
-        if (
-            Auth::user()->can('edit-contract-templates') &&
-            $contractTemplate->source_type == 'template' &&
-            $contractTemplate->created_by == creatorId() &&
-            ($contractTemplate->user_id == Auth::id() ||
-                $contractTemplate->creator_id == Auth::id())
-        ) {
-            $contractTypes = ContractType::where(function ($q) {
-                if (Auth::user()->can('manage-any-contract-types')) {
-                    $q->where('created_by', creatorId());
-                } elseif (Auth::user()->can('manage-own-contract-types')) {
-                    $q->where('creator_id', Auth::id());
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            })
-                ->where('is_active', true)
-                ->pluck('name', 'id');
-
-            $users = User::where('created_by', creatorId())
-                ->pluck('name', 'id');
-
-            return Inertia::render('ContractTemplate/ContractTemplates/Edit', [
-                'template' => $contractTemplate,
-                'contractTypes' => $contractTypes,
-                'users' => $users,
-            ]);
-        } else {
-            return redirect()->route('contract-templates.index')->with('error', __('Permission denied'));
-        }
-    }
-
-    public function update(UpdateContractRequest $request, Contract $contractTemplate)
+    public function update(UpdateContractTemplateRequest $request, Contract $contractTemplate)
     {
         if (Auth::user()->can('edit-contract-templates')) {
             $validated = $request->validated();
@@ -257,7 +218,7 @@ class ContractTemplateController extends Controller
 
             UpdateContractTemplate::dispatch($request, $contractTemplate);
 
-            return back()->with('success', __('The contract template has been updated successfully.'));
+            return back()->with('success', __('The contract template details are updated successfully.'));
         } else {
             return redirect()->route('contract-templates.index')->with('error', __('Permission denied'));
         }
@@ -274,7 +235,7 @@ class ContractTemplateController extends Controller
         ) {
             DestroyContractTemplate::dispatch($contractTemplate);
             $contractTemplate->delete();
-            return back()->with('success', __('The contract template has been deleted successfully.'));
+            return back()->with('success', __('The contract template has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));
         }
@@ -399,7 +360,9 @@ class ContractTemplateController extends Controller
 
             $contractTemplate->update(['status' => $request->status]);
 
-            return back()->with('success', __('The contract template has been updated successfully.'));
+            StatusChangeContractTemplate::dispatch($request, $contractTemplate);
+
+            return back()->with('success', __('The contract template status updated successfully.'));
         } else {
             return back()->with('error', __('Permission denied'));
         }
@@ -475,90 +438,5 @@ class ContractTemplateController extends Controller
         } else {
             return back()->with('error', __('Permission denied'));
         }
-    }
-
-    public function download(Contract $contractTemplate)
-    {
-        if (
-            Auth::user()->can('view-contract-templates') &&
-            $contractTemplate->source_type == 'template' &&
-            $contractTemplate->created_by == creatorId() &&
-            ($contractTemplate->user_id == Auth::id() ||
-                $contractTemplate->creator_id == Auth::id())
-        ) {
-            $contractTemplate->load(['contractType', 'user']);
-            
-            $html = $this->generateTemplateHtml($contractTemplate);
-            
-            $filename = 'contract-template-' . ($contractTemplate->template_number ?? $contractTemplate->id) . '.pdf';
-            
-            return response($html)
-                ->header('Content-Type', 'text/html')
-                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
-        } else {
-            return back()->with('error', __('Permission denied'));
-        }
-    }
-    
-    private function generateTemplateHtml(Contract $template)
-    {
-        return '
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <title>Contract Template - ' . $template->subject . '</title>
-            <style>
-                body { font-family: Arial, sans-serif; margin: 40px; }
-                .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; }
-                .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
-                .subtitle { font-size: 16px; color: #666; }
-                .section { margin-bottom: 30px; }
-                .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; }
-                .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-                .info-item { margin-bottom: 10px; }
-                .label { font-weight: bold; }
-                .description { margin-top: 20px; line-height: 1.6; }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <div class="title">' . htmlspecialchars($template->subject) . '</div>
-                <div class="subtitle">Template #' . htmlspecialchars($template->template_number ?? 'Not Generated') . '</div>
-            </div>
-            
-            <div class="info-grid">
-                <div>
-                    <div class="section-title">Template Information</div>
-                    <div class="info-item">
-                        <span class="label">Subject:</span> ' . htmlspecialchars($template->subject) . '
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Template Number:</span> ' . htmlspecialchars($template->template_number ?? 'Not Generated') . '
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Contract Type:</span> ' . htmlspecialchars($template->contractType->name ?? '-') . '
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Status:</span> ' . htmlspecialchars(ucfirst($template->status)) . '
-                    </div>
-                </div>
-                
-                <div>
-                    <div class="section-title">Template Details</div>
-                    ' . ($template->user ? '<div class="info-item"><span class="label">Assigned To:</span> ' . htmlspecialchars($template->user->name) . '</div>' : '') . '
-                    ' . ($template->value ? '<div class="info-item"><span class="label">Template Value:</span> $' . number_format($template->value, 2) . '</div>' : '') . '
-                    ' . ($template->start_date ? '<div class="info-item"><span class="label">Start Date:</span> ' . date('M d, Y', strtotime($template->start_date)) . '</div>' : '') . '
-                    ' . ($template->end_date ? '<div class="info-item"><span class="label">End Date:</span> ' . date('M d, Y', strtotime($template->end_date)) . '</div>' : '') . '
-                </div>
-            </div>
-            
-            ' . ($template->description ? '<div class="section"><div class="section-title">Description</div><div class="description">' . $template->description . '</div></div>' : '') . '
-            
-            <div style="margin-top: 50px; text-align: center; font-size: 12px; color: #666;">
-                Generated on ' . date('M d, Y') . '
-            </div>
-        </body>
-        </html>';
     }
 }

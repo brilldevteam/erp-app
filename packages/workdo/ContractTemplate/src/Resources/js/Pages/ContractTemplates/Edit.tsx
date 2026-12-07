@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { usePage } from '@inertiajs/react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface EditContractTemplateProps {
     template: any;
@@ -17,7 +18,6 @@ interface EditContractTemplateProps {
 
 interface EditContractTemplateFormData {
     subject: string;
-    user_id: string;
     value: string;
     type_id: string;
     start_date: string;
@@ -27,11 +27,10 @@ interface EditContractTemplateFormData {
 }
 
 export default function Edit({ template, onSuccess }: EditContractTemplateProps) {
-    const { users, contractTypes } = usePage<any>().props;
+    const { users, contractTypes, auth } = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<EditContractTemplateFormData>({
         subject: template.subject || '',
-        user_id: template.user_id?.toString() || '',
         value: template.value?.toString() || '',
         type_id: template.type_id?.toString() || '',
         start_date: template.start_date || '',
@@ -39,6 +38,9 @@ export default function Edit({ template, onSuccess }: EditContractTemplateProps)
         description: template.description || '',
         status: template.status || 'draft',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'ContractTemplate', sub_module: 'Contract Template', id: template.id }, setData, errors, 'edit', t);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -56,66 +58,6 @@ export default function Edit({ template, onSuccess }: EditContractTemplateProps)
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4 mt-3">
                 <div>
-                    <Label htmlFor="subject">{t('Subject')}</Label>
-                    <Input
-                        id="subject"
-                        type="text"
-                        value={data.subject}
-                        onChange={(e) => setData('subject', e.target.value)}
-                        placeholder={t('Enter Subject')}
-                        required
-                    />
-                    <InputError message={errors.subject} />
-                </div>
-
-                <div>
-                    <CurrencyInput
-                        label={t('Value')}
-                        value={data.value}
-                        onChange={(value) => setData('value', value)}
-                        error={errors.value}
-                        required
-                    />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label required>{t('Start Date')}</Label>
-                        <DatePicker
-                            value={data.start_date}
-                            onChange={(date) => setData('start_date', date)}
-                            placeholder={t('Select Start Date')}
-                        />
-                        <InputError message={errors.start_date} />
-                    </div>
-
-                    <div>
-                        <Label required>{t('End Date')}</Label>
-                        <DatePicker
-                            value={data.end_date}
-                            onChange={(date) => setData('end_date', date)}
-                            placeholder={t('Select End Date')}
-                        />
-                        <InputError message={errors.end_date} />
-                    </div>
-                </div>
-
-                <div>
-                    <Label htmlFor="status" required>{t('Status')}</Label>
-                    <Select value={data.status} onValueChange={(value) => setData('status', value)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="draft">{t('Draft')}</SelectItem>
-                            <SelectItem value="active">{t('Active')}</SelectItem>
-                            <SelectItem value="archived">{t('Archived')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.status} />
-                </div>
-
-                <div>
                     <Label htmlFor="type_id" required>{t('Contract Type')}</Label>
                     <Select value={data.type_id?.toString() || ''} onValueChange={(value) => setData('type_id', value)}>
                         <SelectTrigger>
@@ -130,24 +72,86 @@ export default function Edit({ template, onSuccess }: EditContractTemplateProps)
                         </SelectContent>
                     </Select>
                     <InputError message={errors.type_id} />
+                    {auth?.user?.permissions?.includes('create-contract-types') && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create contract type here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('contract-types.index')); }} className="text-blue-600 hover:underline">{t('Create contract type')}</button>
+                        </p>
+                    )}
+                </div>
+                <div>
+                    <Label htmlFor="subject">{t('Subject')}</Label>
+                    <Input
+                        id="subject"
+                        type="text"
+                        value={data.subject}
+                        onChange={(e) => setData('subject', e.target.value)}
+                        placeholder={t('Enter Subject')}
+                        required
+                    />
+                    <InputError message={errors.subject} />
                 </div>
 
-                <div>
-                    <Label htmlFor="user_id">{t('Users')}</Label>
-                    <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select Users (Optional)')} />
-                        </SelectTrigger>
-                        <SelectContent searchable={true}>
-                            {users && typeof users === 'object' && Object.entries(users).map(([id, name]) => (
-                                <SelectItem key={id} value={id.toString()}>
-                                    {String(name)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.user_id} />
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <CurrencyInput
+                            label={t('Value')}
+                            value={data.value}
+                            onChange={(value) => setData('value', value)}
+                            error={errors.value}
+                        />
+                    </div>
+                    <div>
+                        <Label htmlFor="status" required>{t('Status')}</Label>
+                        <Select value={data.status} onValueChange={(value) => setData('status', value)}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="draft">{t('Draft')}</SelectItem>
+                                <SelectItem value="active">{t('Active')}</SelectItem>
+                                <SelectItem value="archived">{t('Archived')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.status} />
+                    </div>
                 </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <Label >{t('Start Date')}</Label>
+                        <DatePicker
+                            value={data.start_date}
+                            onChange={(date) => setData('start_date', date)}
+                            placeholder={t('Select Start Date')}
+                        />
+                        <InputError message={errors.start_date} />
+                    </div>
+
+                    <div>
+                        <Label >{t('End Date')}</Label>
+                        <DatePicker
+                            value={data.end_date}
+                            onChange={(date) => setData('end_date', date)}
+                            placeholder={t('Select End Date')}
+                            minDate={data.start_date ? new Date(data.start_date) : new Date()}
+
+                        />
+                        <InputError message={errors.end_date} />
+                    </div>
+                </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

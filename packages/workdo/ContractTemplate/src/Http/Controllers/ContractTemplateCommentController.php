@@ -51,7 +51,7 @@ class ContractTemplateCommentController extends Controller
     {
         if (Auth::user()->can('delete-contract-template-comments')) {
             $comment->delete();
-            return back()->with('success', __('The comment has been deleted successfully.'));
+            return back()->with('success', __('The comment has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));
         }

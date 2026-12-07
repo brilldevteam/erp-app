@@ -1,5 +1,6 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { Info } from 'lucide-react';
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { usePage } from '@inertiajs/react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface CreateContractTemplateProps {
     onSuccess: () => void;
@@ -16,28 +18,27 @@ interface CreateContractTemplateProps {
 
 interface CreateContractTemplateFormData {
     subject: string;
-    user_id: string;
     value: string;
     type_id: string;
     start_date: string;
     end_date: string;
     description: string;
-    status: string;
 }
 
 export default function Create({ onSuccess }: CreateContractTemplateProps) {
-    const { users, contractTypes } = usePage<any>().props;
+    const { contractTypes, auth } = usePage<any>().props;
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateContractTemplateFormData>({
         subject: '',
-        user_id: '',
         value: '',
         type_id: '',
         start_date: '',
         end_date: '',
         description: '',
-        status: 'draft',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'ContractTemplate', sub_module: 'Contract Template' }, setData, errors, 'create', t);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -54,6 +55,27 @@ export default function Create({ onSuccess }: CreateContractTemplateProps) {
                 <DialogTitle>{t('Create Contract Template')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4 mt-3">
+                 <div>
+                    <Label htmlFor="type_id" required>{t('Contract Type')}</Label>
+                    <Select value={data.type_id?.toString() || ''} onValueChange={(value) => setData('type_id', value)}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={t('Select Contract Type')} />
+                        </SelectTrigger>
+                        <SelectContent searchable={true}>
+                            {contractTypes && typeof contractTypes === 'object' && Object.entries(contractTypes).map(([id, name]) => (
+                                <SelectItem key={id} value={id.toString()}>
+                                    {String(name)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError message={errors.type_id} />
+                    {auth?.user?.permissions?.includes('create-contract-types') && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            {t('Create contract type here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('contract-types.index')); }} className="text-blue-600 hover:underline">{t('Create contract type')}</button>
+                        </p>
+                    )}
+                </div>
                 <div>
                     <Label htmlFor="subject">{t('Subject')}</Label>
                     <Input
@@ -83,6 +105,7 @@ export default function Create({ onSuccess }: CreateContractTemplateProps) {
                             value={data.start_date}
                             onChange={(date) => setData('start_date', date)}
                             placeholder={t('Select Start Date')}
+                            minDate={new Date()}
                         />
                         <InputError message={errors.start_date} />
                     </div>
@@ -93,61 +116,25 @@ export default function Create({ onSuccess }: CreateContractTemplateProps) {
                             value={data.end_date}
                             onChange={(date) => setData('end_date', date)}
                             placeholder={t('Select End Date')}
+                            minDate={data.start_date ? new Date(data.start_date) : new Date()}
                         />
                         <InputError message={errors.end_date} />
                     </div>
                 </div>
 
-                <div>
-                    <Label htmlFor="status" required>{t('Status')}</Label>
-                    <Select value={data.status} onValueChange={(value) => setData('status', value)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="draft">{t('Draft')}</SelectItem>
-                            <SelectItem value="active">{t('Active')}</SelectItem>
-                            <SelectItem value="archived">{t('Archived')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.status} />
-                </div>
 
-                <div>
-                    <Label htmlFor="type_id" required>{t('Contract Type')}</Label>
-                    <Select value={data.type_id?.toString() || ''} onValueChange={(value) => setData('type_id', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select Contract Type')} />
-                        </SelectTrigger>
-                        <SelectContent searchable={true}>
-                            {contractTypes && typeof contractTypes === 'object' && Object.entries(contractTypes).map(([id, name]) => (
-                                <SelectItem key={id} value={id.toString()}>
-                                    {String(name)}
-                                </SelectItem>
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
                             ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.type_id} />
-                </div>
-
-                <div>
-                    <Label htmlFor="user_id">{t('Users')}</Label>
-                    <Select value={data.user_id?.toString() || ''} onValueChange={(value) => setData('user_id', value)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('Select Users (Optional)')} />
-                        </SelectTrigger>
-                        <SelectContent searchable={true}>
-                            {users && typeof users === 'object' && Object.entries(users).map(([id, name]) => (
-                                <SelectItem key={id} value={id.toString()}>
-                                    {String(name)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.user_id} />
-                </div>
-
-
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

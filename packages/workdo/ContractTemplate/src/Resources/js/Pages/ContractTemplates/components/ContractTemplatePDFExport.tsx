@@ -26,87 +26,77 @@ interface ContractTemplatePDFExportProps {
     template: ContractTemplate;
     variant?: "outline" | "default";
     size?: "sm" | "default";
+    showText?: boolean;
 }
 
-export default function ContractTemplatePDFExport({ template, variant = "outline", size = "sm" }: ContractTemplatePDFExportProps) {
+export default function ContractTemplatePDFExport({ template, variant = "outline", size = "sm", showText = false }: ContractTemplatePDFExportProps) {
     const { t } = useTranslation();
 
     const handleDownloadPDF = () => {
+        const durationInDays = template.start_date && template.end_date 
+            ? Math.ceil((new Date(template.end_date).getTime() - new Date(template.start_date).getTime()) / (1000 * 60 * 60 * 24))
+            : null;
+
         const element = document.createElement('div');
         element.innerHTML = `
-            <div style="padding: 40px; font-family: Arial, sans-serif;">
-                <div style="border-bottom: 2px solid #e5e7eb; padding-bottom: 24px; margin-bottom: 32px; text-align: center;">
-                    <h1 style="font-size: 24px; font-weight: bold; color: #111827; margin-bottom: 8px;">${template.subject}</h1>
-                    <p style="color: #6b7280;">Template #${template.template_number}</p>
+            <div style="padding: 16px; font-family: Arial, sans-serif; background-color: #ffffff;">
+                <div style="text-align: center; margin-bottom: 32px; border: 2px solid #4b5563; padding: 8px; padding-bottom: 16px; page-break-inside: avoid;">
+                    <h1 style="font-size: 36px; font-weight: bold; color: #111827; margin-bottom: 16px; font-family: Georgia, serif;">${template.subject}</h1>
+                    <p style="font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: #374151;">${template.contract_type?.name || t('Service Agreement Template')}</p>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 32px;">
+
+                <div style="margin-bottom: 32px; page-break-inside: avoid;">
+                    <h2 style="font-size: 20px; font-weight: bold; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #4b5563; color: #111827; page-break-after: avoid;">${t('Contract Information')}</h2>
                     <div>
-                        <h3 style="font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 16px;">${t('Template Information')}</h3>
-                        <div style="margin-bottom: 12px;">
-                            <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Subject')}</label>
-                            <p style="font-weight: 500; color: #111827;">${template.subject}</p>
+                        <div style="display: flex; border-bottom: 1px solid #d1d5db; padding-top: 16px; padding-bottom: 8px; page-break-inside: avoid;">
+                            <span style="font-weight: 600; width: 192px; color: #111827;">${t('Client Name :')}</span>
+                            <span style="margin-left: 80px; color: #111827;">{client_name}</span>
                         </div>
-                        <div style="margin-bottom: 12px;">
-                            <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Template Number')}</label>
-                            <p style="font-weight: 500; color: #111827;">${template.template_number}</p>
+                        <div style="display: flex; border-bottom: 1px solid #d1d5db; padding-bottom: 8px; page-break-inside: avoid;">
+                            <span style="font-weight: 600; width: 192px; color: #111827;">${t('Contract Value :')}</span>
+                            <span style="margin-left: 80px; color: #111827;">${template.value ? formatCurrency(template.value) : '{contract_value}'}</span>
                         </div>
-                        <div style="margin-bottom: 12px;">
-                            <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Contract Type')}</label>
-                            <p style="font-weight: 500; color: #111827;">${template.contract_type?.name || '-'}</p>
+                        <div style="display: flex; border-bottom: 1px solid #d1d5db; padding-bottom: 8px; page-break-inside: avoid;">
+                            <span style="font-weight: 600; width: 192px; color: #111827;">${t('Start Date :')}</span>
+                            <span style="margin-left: 80px; color: #111827;">${template.start_date ? formatDate(template.start_date) : '{start_date}'}</span>
                         </div>
-                        <div>
-                            <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Status')}</label>
-                            <p style="font-weight: 500; color: #111827;">${t(template.status.charAt(0).toUpperCase() + template.status.slice(1))}</p>
+                        <div style="display: flex; border-bottom: 1px solid #d1d5db; padding-bottom: 8px; page-break-inside: avoid;">
+                            <span style="font-weight: 600; width: 192px; color: #111827;">${t('End Date :')}</span>
+                            <span style="margin-left: 80px; color: #111827;">${template.end_date ? formatDate(template.end_date) : '{end_date}'}</span>
                         </div>
-                    </div>
-                    <div>
-                        <h3 style="font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 16px;">${t('Template Details')}</h3>
-                        ${template.user ? `
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Assigned To')}</label>
-                                <p style="font-weight: 500; color: #111827;">${template.user.name}</p>
-                            </div>
-                        ` : ''}
-                        ${template.value ? `
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Template Value')}</label>
-                                <p style="font-size: 18px; font-weight: 600; color: #111827;">${formatCurrency(template.value)}</p>
-                            </div>
-                        ` : ''}
-                        ${template.start_date ? `
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('Start Date')}</label>
-                                <p style="font-weight: 500; color: #111827;">${formatDate(template.start_date)}</p>
-                            </div>
-                        ` : ''}
-                        ${template.end_date ? `
-                            <div>
-                                <label style="font-size: 14px; font-weight: 500; color: #6b7280;">${t('End Date')}</label>
-                                <p style="font-weight: 500; color: #111827;">${formatDate(template.end_date)}</p>
-                            </div>
-                        ` : ''}
+                        <div style="display: flex; border-bottom: 1px solid #d1d5db; padding-bottom: 8px; page-break-inside: avoid;">
+                            <span style="font-weight: 600; width: 192px; color: #111827;">${t('Duration :')}</span>
+                            <span style="margin-left: 80px; color: #111827;">${durationInDays ? durationInDays + ' ' + t('Days') : '{duration}'}</span>
+                        </div>
                     </div>
                 </div>
-                ${template.description ? `
-                    <div style="margin-bottom: 32px;">
-                        <h3 style="font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 16px;">${t('Description')}</h3>
-                        <div style="border-left: 4px solid #d1d5db; padding-left: 16px;">
-                            <div style="color: #374151; line-height: 1.6;">${template.description}</div>
-                        </div>
-                    </div>
-                ` : ''}
-                <div style="text-align: center; font-size: 12px; color: #9ca3af; padding-top: 32px; margin-top: 32px; border-top: 1px solid #e5e7eb;">
-                    <p>${t('Generated on')} ${new Date().toLocaleDateString()}</p>
+
+                <div style="margin-bottom: 32px;">
+                    <h2 style="font-size: 20px; font-weight: bold; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #4b5563; color: #111827; page-break-after: avoid;">${t('Description')}</h2>
+                    ${template.description ? `
+                        <div style="color: #374151; line-height: 1.8; orphans: 3; widows: 3;">${template.description}</div>
+                    ` : `
+                        <p style="color: #9ca3af; font-size: 14px;">${t('No description provided')}</p>
+                    `}
+                </div>
+
+                <div style="margin-top: 48px; padding-top: 32px; border-top: 1px solid #6b7280;">
                 </div>
             </div>
         `;
         
         const opt = {
-            margin: 0.5,
+            margin: [0.5, 0.5, 0.5, 0.5],
             filename: `contract-template-${template.template_number}.pdf`,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2 },
-            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            html2canvas: { 
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                letterRendering: true
+            },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
         
         import('html2pdf.js').then(html2pdf => {
@@ -121,8 +111,10 @@ export default function ContractTemplatePDFExport({ template, variant = "outline
                     variant={variant}
                     size={size}
                     onClick={handleDownloadPDF}
+                    className={showText ? "w-full justify-start" : ""}
                 >
                     <Download className="h-4 w-4" />
+                    {showText && <span className="ml-2">{t('Download PDF')}</span>}
                 </Button>
             </TooltipTrigger>
             <TooltipContent>

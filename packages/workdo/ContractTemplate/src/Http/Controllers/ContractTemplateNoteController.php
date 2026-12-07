@@ -52,7 +52,7 @@ class ContractTemplateNoteController extends Controller
     {
         if (Auth::user()->can('delete-contract-template-notes')) {
             $note->delete();
-            return back()->with('success', __('The note has been deleted successfully.'));
+            return back()->with('success', __('The note has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));
         }

@@ -2,9 +2,6 @@ declare global {
     function route(name: string): string;
 }
 
-declare global {
-    function route(name: string): string;
-}
 
 export const contracttemplateCompanyMenu = (t: (key: string) => string) => [
     {

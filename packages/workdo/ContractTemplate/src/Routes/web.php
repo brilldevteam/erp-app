@@ -11,12 +11,10 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ContractTemplate'
     Route::resource('contract-templates', ContractTemplateController::class)->names('contract-templates');
 
     Route::post('contract-templates/{contractTemplate}/convert-to-contract', [ContractTemplateController::class, 'convertToContract'])->name('contract-templates.convert-to-contract');
-    Route::post('contracts/{contract}/convert-to-template', [ContractTemplateController::class, 'convertToTemplate'])->name('contracts.convert-to-template');
     Route::post('contracts/{contract}/convert-to-template', [ContractTemplateController::class, 'convertToTemplate'])->name('contract-templates.convert-to-template');
     Route::post('contract-templates/{contractTemplate}/duplicate', [ContractTemplateController::class, 'duplicate'])->name('contract-templates.duplicate');
     Route::patch('contract-templates/{contractTemplate}/status', [ContractTemplateController::class, 'updateStatus'])->name('contract-templates.update-status');
     Route::get('contract-templates/{contractTemplate}/preview', [ContractTemplateController::class, 'preview'])->name('contract-templates.preview');
-    Route::get('contract-templates/{contractTemplate}/download', [ContractTemplateController::class, 'download'])->name('contract-templates.download');
     
     // Comments routes
     Route::post('contract-templates/{contractTemplate}/comments', [ContractTemplateCommentController::class, 'store'])->name('contract-template-comments.store');
