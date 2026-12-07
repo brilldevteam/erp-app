@@ -12,7 +12,7 @@ class EInvoiceController extends Controller
 {
     public function download($id)
     {
-        if (!Auth::user()->can('view-sales-invoices')) {
+        if (!Auth::user()->can('view-sales-invoices') || !Auth::user()->can('manage-einvoice')) {
             return response()->json(['error' => __('Permission denied')], 403);
         }
 
@@ -23,6 +23,14 @@ class EInvoiceController extends Controller
             ->first();
         if (!$invoice) {
             return response()->json(['error' => 'Invoice not found'], 404);
+        }
+
+        // Same rule as the invoice page: without "any", only invoices the person made or received.
+        $user = Auth::user();
+        $isCreator = $invoice->creator_id == $user->id;
+        $isCustomer = $invoice->customer_id == $user->id && !($user->type === 'client' && $invoice->status === 'draft');
+        if (!$user->can('manage-any-sales-invoices') && !($user->can('manage-own-sales-invoices') && ($isCreator || $isCustomer))) {
+            return response()->json(['error' => __('Permission denied')], 403);
         }
 
         $customer = $invoice->customerDetails;
@@ -58,14 +66,13 @@ class EInvoiceController extends Controller
                 'subtotal' => $invoice->subtotal,
                 'tax_amount' => $invoice->tax_amount,
                 'total_amount' => $invoice->total_amount,
-                'items' => $invoice->items
             ],
-            'customer' => $customer,
+            'customer' => $customer->only(['company_name', 'contact_person_name', 'billing_address', 'electronic_address', 'electronic_address_scheme']),
             'totalTaxPrice' => $totalTaxPrice,
             'totalTaxRate' => $totalTaxRate,
             'productname' => $productname,
             'invoiceNumber' => $invoice_number,
-            'currency' => company_setting('defaultCurrency') ,
+            'currency' => $invoice->currency_code ?: company_setting('defaultCurrency'),
             'companySettings' => [
                 'electronic_address_schema' => company_setting('electronic_address_schema'),
                 'electronic_address' => company_setting('electronic_address'),
@@ -73,7 +80,11 @@ class EInvoiceController extends Controller
                 'tax_type' => company_setting('tax_type'),
                 'company_id_schema' => company_setting('company_id_schema'),
                 'company_id' => company_setting('company_id'),
-                'company_name' => company_setting('company_name')
+                'company_name' => company_setting('company_name') ?: \App\Models\User::find(creatorId())?->name,
+                'company_address' => company_setting('company_address'),
+                'company_city' => company_setting('company_city'),
+                'company_zipcode' => company_setting('company_zipcode'),
+                'company_country' => company_setting('company_country'),
             ]
         ]);
     }

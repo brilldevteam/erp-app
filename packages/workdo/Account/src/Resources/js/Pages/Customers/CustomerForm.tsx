@@ -68,6 +68,8 @@ export default function CustomerForm({ mode, customer, onSuccess, returnToCurren
         billing_address: addressFor(customer, 'billing'), shipping_address: addressFor(customer, 'shipping'),
         same_as_billing: customer?.same_as_billing ?? true, notes: customer?.notes || '', portal_access_enabled: portalWasEnabled,
         password: '', password_confirmation: '', attachments: [],
+        // E-Invoice fields (added by that addon) start with the saved values, so editing a customer keeps them.
+        ...(customer ? { electronic_address: (customer as any).electronic_address, electronic_address_scheme: (customer as any).electronic_address_scheme } : {}),
     });
     const setField = (key: string, value: unknown) => setData(key as keyof CustomerFormData, value as never);
     const formFields = useFormFields(mode === 'create' ? 'customerCreateFields' : 'customerEditFields', data, setField, errors, mode);

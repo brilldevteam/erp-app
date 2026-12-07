@@ -337,3 +337,21 @@ Not fixed (older problems):
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/DoubleEntryTest.php` (5).
+
+## Addon 9 done: EInvoice 5.0, nothing new from WorkDo (2026-12-07)
+
+The upload is identical to the version we already have. Kept ours: company check on the download, dark mode, rebrand.
+
+Security fixes (for Codex). ALSO ON LIVE until the update ships:
+- The settings form saved ANY setting name sent to it, so a person with `edit-einvoice-settings` could overwrite other company settings. Now only its four fields.
+- The download checked only `view-sales-invoices`: a client or staff member could get any invoice of the company by ID. Now it needs `manage-einvoice` and follows the invoice page rule (any or own).
+- The download sent the whole customer and all invoice lines with products. Now only the fields used in the file.
+- Values are escaped in the XML file.
+
+Other fixes: the file named the customer as the seller (now our company), dates always YYYY-MM-DD, invoice currency used, buyer country filled. Editing or importing a customer emptied its electronic address (listeners and `CustomerForm.tsx`).
+
+Not fixed: the XML is WorkDo's simple version (one line per invoice, tax rates added together, seller country from the first two letters of its name). Not checked against the Peppol rules; do not send it to a tax authority without a check.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/EInvoiceTest.php` (4).

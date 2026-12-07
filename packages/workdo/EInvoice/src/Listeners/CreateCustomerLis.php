@@ -15,8 +15,13 @@ class CreateCustomerLis
             $request = $event->request;
             $customer = $event->customer;
             $newCustomer = Customer::find($customer->id);
-            $newCustomer->electronic_address = $request->electronic_address;
-            $newCustomer->electronic_address_scheme = $request->electronic_address_scheme;
+            // A form or import without these fields must not empty them.
+            foreach (['electronic_address', 'electronic_address_scheme'] as $field) {
+                $value = $request->input($field);
+                if ($request->has($field) && ($value === null || is_string($value))) {
+                    $newCustomer->$field = $value === null ? null : mb_substr($value, 0, 255);
+                }
+            }
             $newCustomer->save();
         }
     }

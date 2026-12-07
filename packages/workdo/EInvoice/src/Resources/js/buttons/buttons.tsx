@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { FileDown } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { formatDate } from '@/utils/helpers';
 import { toast } from 'sonner';
 import axios from 'axios';
 
@@ -50,6 +49,9 @@ export const invoiceActionButtons = (data?: any) => {
         }
     };
 
+    // Names and addresses can contain & or <, which would break or change the file.
+    const xml = (value: any) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
     const generateXML = (data: any) => {
         const { invoice, customer, totalTaxPrice, totalTaxRate, productname, invoiceNumber, currency, companySettings } = data;
         
@@ -59,85 +61,85 @@ export const invoiceActionButtons = (data?: any) => {
     xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
     <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
     <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
-    <cbc:ID>${invoiceNumber}</cbc:ID>
-    <cbc:IssueDate>${formatDate(invoice.invoice_date, 'YYYY-MM-DD')}</cbc:IssueDate>
-    <cbc:DueDate>${formatDate(invoice.due_date, 'YYYY-MM-DD')}</cbc:DueDate>
+    <cbc:ID>${xml(invoiceNumber)}</cbc:ID>
+    <cbc:IssueDate>${xml(invoice.invoice_date)}</cbc:IssueDate>
+    <cbc:DueDate>${xml(invoice.due_date)}</cbc:DueDate>
     <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
-    <cbc:DocumentCurrencyCode>${currency}</cbc:DocumentCurrencyCode>
-    <cbc:TaxCurrencyCode>${currency}</cbc:TaxCurrencyCode>
-    <cbc:BuyerReference>${invoiceNumber}</cbc:BuyerReference>
+    <cbc:DocumentCurrencyCode>${xml(currency)}</cbc:DocumentCurrencyCode>
+    <cbc:TaxCurrencyCode>${xml(currency)}</cbc:TaxCurrencyCode>
+    <cbc:BuyerReference>${xml(invoiceNumber)}</cbc:BuyerReference>
     <cac:AccountingSupplierParty>
         <cac:Party>
-            <cbc:EndpointID schemeID="${companySettings.electronic_address_schema}">${companySettings.electronic_address}</cbc:EndpointID>            
+            <cbc:EndpointID schemeID="${xml(companySettings.electronic_address_schema)}">${xml(companySettings.electronic_address)}</cbc:EndpointID>            
             <cac:PostalAddress>
-                <cbc:StreetName>${customer.billing_address?.address || ''}</cbc:StreetName>
-                <cbc:CityName>${customer.billing_address?.city || ''}</cbc:CityName>
-                <cbc:PostalZone>${customer.billing_address?.zip_code || ''}</cbc:PostalZone>
+                <cbc:StreetName>${xml(companySettings.company_address || '')}</cbc:StreetName>
+                <cbc:CityName>${xml(companySettings.company_city || '')}</cbc:CityName>
+                <cbc:PostalZone>${xml(companySettings.company_zipcode || '')}</cbc:PostalZone>
                 <cac:Country>
-                    <cbc:IdentificationCode>${(customer.billing_address?.country || '').substring(0, 2).toUpperCase()}</cbc:IdentificationCode>
+                    <cbc:IdentificationCode>${xml((companySettings.company_country || '').substring(0, 2).toUpperCase())}</cbc:IdentificationCode>
                 </cac:Country>
             </cac:PostalAddress>
             <cac:PartyTaxScheme>
-                <cbc:CompanyID>${companySettings.tax_number || ''}</cbc:CompanyID>
+                <cbc:CompanyID>${xml(companySettings.tax_number || '')}</cbc:CompanyID>
                 <cac:TaxScheme>
-                    <cbc:ID>${companySettings.tax_type || ''}</cbc:ID>
+                    <cbc:ID>${xml(companySettings.tax_type || '')}</cbc:ID>
                 </cac:TaxScheme>
             </cac:PartyTaxScheme>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName>${customer.company_name || customer.contact_person_name || 'Customer Name'}</cbc:RegistrationName>
-                <cbc:CompanyID schemeID="${companySettings.company_id_schema || ''}">${companySettings.company_id || ''}</cbc:CompanyID>
+                <cbc:RegistrationName>${xml(companySettings.company_name || '')}</cbc:RegistrationName>
+                <cbc:CompanyID schemeID="${xml(companySettings.company_id_schema || '')}">${xml(companySettings.company_id || '')}</cbc:CompanyID>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:AccountingSupplierParty>
     <cac:AccountingCustomerParty>
         <cac:Party>
-            <cbc:EndpointID schemeID="${customer.electronic_address_scheme || ''}">${customer.electronic_address || ''}</cbc:EndpointID>
+            <cbc:EndpointID schemeID="${xml(customer.electronic_address_scheme || '')}">${xml(customer.electronic_address || '')}</cbc:EndpointID>
             <cac:PostalAddress>
                 <cac:Country>
-                    <cbc:IdentificationCode />
+                    <cbc:IdentificationCode>${xml(customer.billing_address?.country_code || (customer.billing_address?.country || '').substring(0, 2).toUpperCase())}</cbc:IdentificationCode>
                 </cac:Country>
             </cac:PostalAddress>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName>${customer.company_name || customer.contact_person_name || 'Customer Name'}</cbc:RegistrationName>
+                <cbc:RegistrationName>${xml(customer.company_name || customer.contact_person_name || 'Customer Name')}</cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:AccountingCustomerParty>
     <cac:TaxTotal>
-        <cbc:TaxAmount currencyID="${currency}">${totalTaxPrice || ''}</cbc:TaxAmount>
+        <cbc:TaxAmount currencyID="${xml(currency)}">${xml(totalTaxPrice || '')}</cbc:TaxAmount>
         <cac:TaxSubtotal>
-            <cbc:TaxableAmount currencyID="${currency}">${invoice.subtotal || ''}</cbc:TaxableAmount>
-            <cbc:TaxAmount currencyID="${currency}">${totalTaxPrice || ''}</cbc:TaxAmount>
+            <cbc:TaxableAmount currencyID="${xml(currency)}">${xml(invoice.subtotal || '')}</cbc:TaxableAmount>
+            <cbc:TaxAmount currencyID="${xml(currency)}">${xml(totalTaxPrice || '')}</cbc:TaxAmount>
             <cac:TaxCategory>
                 <cbc:ID>S</cbc:ID>
-                <cbc:Percent>${totalTaxRate || ''}</cbc:Percent>
+                <cbc:Percent>${xml(totalTaxRate || '')}</cbc:Percent>
                 <cac:TaxScheme>
-                    <cbc:ID>${companySettings.tax_type || ''}</cbc:ID>
+                    <cbc:ID>${xml(companySettings.tax_type || '')}</cbc:ID>
                 </cac:TaxScheme>
             </cac:TaxCategory>
         </cac:TaxSubtotal>
     </cac:TaxTotal>
     <cac:LegalMonetaryTotal>
-        <cbc:LineExtensionAmount currencyID="${currency}">${invoice.subtotal || ''}</cbc:LineExtensionAmount>
-        <cbc:TaxExclusiveAmount currencyID="${currency}">${invoice.subtotal || ''}</cbc:TaxExclusiveAmount>
-        <cbc:TaxInclusiveAmount currencyID="${currency}">${invoice.total_amount || ''}</cbc:TaxInclusiveAmount>
-        <cbc:PayableAmount currencyID="${currency}">${invoice.total_amount || ''}</cbc:PayableAmount>
+        <cbc:LineExtensionAmount currencyID="${xml(currency)}">${xml(invoice.subtotal || '')}</cbc:LineExtensionAmount>
+        <cbc:TaxExclusiveAmount currencyID="${xml(currency)}">${xml(invoice.subtotal || '')}</cbc:TaxExclusiveAmount>
+        <cbc:TaxInclusiveAmount currencyID="${xml(currency)}">${xml(invoice.total_amount || '')}</cbc:TaxInclusiveAmount>
+        <cbc:PayableAmount currencyID="${xml(currency)}">${xml(invoice.total_amount || '')}</cbc:PayableAmount>
     </cac:LegalMonetaryTotal>
     <cac:InvoiceLine>
         <cbc:ID>1</cbc:ID>
         <cbc:InvoicedQuantity unitCode="C62">1</cbc:InvoicedQuantity>
-        <cbc:LineExtensionAmount currencyID="${currency}">${invoice.subtotal || ''}</cbc:LineExtensionAmount>
+        <cbc:LineExtensionAmount currencyID="${xml(currency)}">${xml(invoice.subtotal || '')}</cbc:LineExtensionAmount>
         <cac:Item>
-            <cbc:Name>${productname || ''}</cbc:Name>
+            <cbc:Name>${xml(productname || '')}</cbc:Name>
             <cac:ClassifiedTaxCategory>
                 <cbc:ID>S</cbc:ID>
-                <cbc:Percent>${totalTaxRate || ''}</cbc:Percent>
+                <cbc:Percent>${xml(totalTaxRate || '')}</cbc:Percent>
                 <cac:TaxScheme>
-                    <cbc:ID>${companySettings.tax_type || ''}</cbc:ID>
+                    <cbc:ID>${xml(companySettings.tax_type || '')}</cbc:ID>
                 </cac:TaxScheme>
             </cac:ClassifiedTaxCategory>
         </cac:Item>
         <cac:Price>
-            <cbc:PriceAmount currencyID="${currency}">${invoice.total_amount || ''}</cbc:PriceAmount>
+            <cbc:PriceAmount currencyID="${xml(currency)}">${xml(invoice.total_amount || '')}</cbc:PriceAmount>
         </cac:Price>
     </cac:InvoiceLine>
 </Invoice>`;
