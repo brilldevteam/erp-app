@@ -62,6 +62,7 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'manage-any-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'Manage All Depreciation'],
             ['name' => 'manage-own-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'Manage Own Depreciation'],
             ['name' => 'create-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'Create Depreciation'],
+            ['name' => 'view-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'View Depreciation'],
             ['name' => 'edit-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'Edit Depreciation'],
             ['name' => 'delete-asset-depreciation', 'module' => 'asset-depreciation', 'label' => 'Delete Depreciation'],
         ];

@@ -13,11 +13,11 @@ import { EditAssetAssignmentProps, EditAssetAssignmentFormData, Asset, User } fr
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
+
 export default function Edit({ assetAssignment, onSuccess }: EditAssetAssignmentProps) {
     const { t } = useTranslation();
     const [assets, setAssets] = useState<Asset[]>([]);
     const [users, setUsers] = useState<User[]>([]);
-    const [loading, setLoading] = useState(true);
 
     const { data, setData, put, processing, errors } = useForm<EditAssetAssignmentFormData>({
         asset_id: assetAssignment.asset_id,
@@ -51,8 +51,6 @@ export default function Edit({ assetAssignment, onSuccess }: EditAssetAssignment
                 setUsers(usersResponse.data);
             } catch (error) {
                 console.error('Error fetching data:', error);
-            } finally {
-                setLoading(false);
             }
         };
 
@@ -68,21 +66,6 @@ export default function Edit({ assetAssignment, onSuccess }: EditAssetAssignment
         });
     };
 
-    if (loading) {
-        return (
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{t('Edit Assignment')}</DialogTitle>
-                </DialogHeader>
-                <div className="flex items-center justify-center p-8">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                        <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{t('Loading...')}</p>
-                    </div>
-                </div>
-            </DialogContent>
-        );
-    }
 
     return (
         <DialogContent>

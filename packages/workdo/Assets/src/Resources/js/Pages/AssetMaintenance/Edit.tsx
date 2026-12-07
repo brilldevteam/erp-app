@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
 import { CurrencyInput } from '@/components/ui/currency-input';
-
+import { useFormFields } from '@/hooks/useFormFields';
 import { EditAssetMaintenanceProps, AssetMaintenanceFormData } from './types';
 
 export default function Edit({ maintenance, onSuccess }: EditAssetMaintenanceProps) {
@@ -29,6 +29,14 @@ export default function Edit({ maintenance, onSuccess }: EditAssetMaintenancePro
         notes: maintenance.notes || '',
         next_maintenance_date: maintenance.next_maintenance_date || '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Maintenance', id: maintenance.id }, setData, errors, 'edit', t);
+
+    // AI hooks for maintenance fields
+    const titleAI = useFormFields('aiField', data, setData, errors, 'edit', 'title', 'Maintenance Title', 'assets', 'maintenance');
+    const descriptionAI = useFormFields('aiField', data, setData, errors, 'edit', 'description', 'Description', 'assets', 'maintenance');
+    const notesAI = useFormFields('aiField', data, setData, errors, 'edit', 'notes', 'Notes', 'assets', 'maintenance');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -79,20 +87,28 @@ export default function Edit({ maintenance, onSuccess }: EditAssetMaintenancePro
                     </div>
                 </div>
 
-                <div>
-                    <Label htmlFor="title">{t('Title')}</Label>
-                    <Input
-                        id="title"
-                        value={data.title}
-                        onChange={(e) => setData('title', e.target.value)}
-                        placeholder={t('Enter maintenance title')}
-                        required
-                    />
-                    <InputError message={errors.title} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="title">{t('Title')}</Label>
+                        <Input
+                            id="title"
+                            value={data.title}
+                            onChange={(e) => setData('title', e.target.value)}
+                            placeholder={t('Enter maintenance title')}
+                            required
+                        />
+                        <InputError message={errors.title} />
+                    </div>
+                    {titleAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div>
-                    <Label htmlFor="description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {descriptionAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="description"
                         value={data.description}
@@ -193,7 +209,12 @@ export default function Edit({ maintenance, onSuccess }: EditAssetMaintenancePro
                 </div>
 
                 <div>
-                    <Label htmlFor="notes">{t('Notes')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="notes">{t('Notes')}</Label>
+                        <div className="flex gap-2">
+                            {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="notes"
                         value={data.notes}
@@ -202,6 +223,19 @@ export default function Edit({ maintenance, onSuccess }: EditAssetMaintenancePro
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => onSuccess()}>

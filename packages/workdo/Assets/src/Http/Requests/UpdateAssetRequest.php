@@ -3,6 +3,7 @@
 namespace Workdo\Assets\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAssetRequest extends FormRequest
 {
@@ -18,14 +19,14 @@ class UpdateAssetRequest extends FormRequest
             'purchase_date' => 'required|date',
             'supported_date' => 'nullable|date',
             'serial_code' => 'required|max:50',
-            'quantity' => 'required|integer|min:1',
-            'unit_price' => 'required|numeric|min:0',
-            'purchase_cost' => 'required|numeric|min:0',
+            'quantity' => 'required|integer|min:1|max:2147483647',
+            'unit_price' => 'required|numeric|min:0|max:99999999.99',
+            'purchase_cost' => 'required|numeric|min:0|max:99999999.99',
             'warranty_period' => 'nullable|max:50',
             'description' => 'nullable',
-            'image' => 'nullable|string',
-            'location_id' => 'nullable|exists:asset_locations,id',
-            'category_id' => 'required|exists:assets_categories,id'
+            'image' => 'nullable|string|max:255',
+            'location_id' => ['nullable', Rule::exists('asset_locations', 'id')->where('created_by', creatorId())],
+            'category_id' => ['required', Rule::exists('assets_categories', 'id')->where('created_by', creatorId())]
         ];
     }
 }

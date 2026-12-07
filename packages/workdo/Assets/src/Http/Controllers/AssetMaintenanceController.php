@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -15,6 +16,8 @@ use Workdo\Assets\Http\Requests\UpdateAssetMaintenanceRequest;
 
 class AssetMaintenanceController extends Controller
 {
+    use FiltersAssetLists;
+
     public function index()
     {
         if(Auth::user()->can('manage-asset-maintenance')){
@@ -29,11 +32,18 @@ class AssetMaintenanceController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('title'), fn($q) => $q->where('title', 'like', '%' . request('title') . '%'))
+                ->when(request('title'), function($q) {
+                    $q->where(function($inner) {
+                        $inner->where('title', 'like', '%' . request('title') . '%')
+                            ->orWhere('cost', 'like', '%' . request('title') . '%');
+                    });
+                })
+                ->when(request('asset_id') && request('asset_id') !== 'all', fn($q) => $q->where('asset_id', request('asset_id')))
+                ->tap(fn($q) => $this->filterDateRange($q, 'scheduled_date'))
                 ->when(request('maintenance_type') && request('maintenance_type') !== 'all', fn($q) => $q->where('maintenance_type', request('maintenance_type')))
                 ->when(request('status') && request('status') !== 'all', fn($q) => $q->where('status', request('status')))
                 ->when(request('priority') && request('priority') !== 'all', fn($q) => $q->where('priority', request('priority')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->tap(fn($q) => $this->sortList($q, ['title', 'maintenance_type', 'scheduled_date', 'cost', 'status', 'priority', 'created_at']))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 

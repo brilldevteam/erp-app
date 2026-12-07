@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,6 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
     const { t } = useTranslation();
     const [assets, setAssets] = useState<Asset[]>([]);
     const [users, setUsers] = useState<User[]>([]);
-    const [loading, setLoading] = useState(true);
 
     const { data, setData, post, processing, errors } = useForm<CreateAssetAssignmentFormData>({
         asset_id: '',
@@ -41,8 +40,6 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
                 setUsers(usersResponse.data);
             } catch (error) {
                 console.error('Error fetching data:', error);
-            } finally {
-                setLoading(false);
             }
         };
 
@@ -58,21 +55,6 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
         });
     };
 
-    if (loading) {
-        return (
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{t('Create Assignment')}</DialogTitle>
-                </DialogHeader>
-                <div className="flex items-center justify-center p-8">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                        <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">{t('Loading...')}</p>
-                    </div>
-                </div>
-            </DialogContent>
-        );
-    }
 
     return (
         <DialogContent>
@@ -94,6 +76,9 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                        {t('Create asset here.')} <button type="button" onClick={() => router.get(route('assets.assets.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create asset')}</button>
+                    </p>
                     <InputError message={errors.asset_id} />
                 </div>
 
@@ -111,6 +96,9 @@ export default function Create({ onSuccess }: CreateAssetAssignmentProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                        {t('Create user here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create user')}</button>
+                    </p>
                     <InputError message={errors.user_id} />
                 </div>
 

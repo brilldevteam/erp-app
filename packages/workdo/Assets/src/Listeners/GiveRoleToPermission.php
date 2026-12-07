@@ -7,10 +7,6 @@ use Workdo\Assets\Models\AssetsUtility;
 
 class GiveRoleToPermission
 {
-    public function __construct()
-    {
-        //
-    }
 
     public function handle(GivePermissionToRole $event)
     {

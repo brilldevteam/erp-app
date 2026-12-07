@@ -3,6 +3,7 @@
 namespace Workdo\Assets\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAssetMaintenanceRequest extends FormRequest
 {
@@ -14,13 +15,13 @@ class StoreAssetMaintenanceRequest extends FormRequest
     public function rules()
     {
         return [
-            'asset_id' => 'required|exists:assets,id',
+            'asset_id' => ['required', Rule::exists('assets', 'id')->where('created_by', creatorId())],
             'maintenance_type' => 'required|in:preventive,corrective,emergency',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'scheduled_date' => 'required|date',
             'completed_date' => 'nullable|date',
-            'cost' => 'nullable|numeric|min:0',
+            'cost' => 'nullable|numeric|min:0|max:99999999.99',
             'technician_name' => 'nullable|string|max:255',
             'status' => 'required|in:scheduled,in_progress,completed,cancelled',
             'priority' => 'required|in:low,medium,high,critical',

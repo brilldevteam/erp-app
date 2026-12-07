@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -6,19 +6,18 @@ import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import { usePageButtons } from '@/hooks/usePageButtons';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Package as PackageIcon, Download, FileImage } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Package as PackageIcon, Download, FileImage, Calendar, MapPin, DollarSign, Hash, Layers, CheckCircle, Wrench, XCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import Create from './Create';
 import EditAsset from './Edit';
 import ViewAsset from './View';
@@ -29,32 +28,35 @@ import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } 
 
 export default function Index() {
     const { t } = useTranslation();
-    const { assets, auth, categories, locations } = usePage<AssetsIndexProps>().props;
+    const { assets, auth, categories, locations, summary } = usePage<AssetsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<AssetFilters>({
         name: urlParams.get('name') || '',
         serial_code: urlParams.get('serial_code') || '',
-        location: urlParams.get('location') || '',
+        location_id: urlParams.get('location_id') || 'all',
         category_id: urlParams.get('category_id') || 'all',
+        date_range: urlParams.get('date_range') || '',
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
     // Default matches the server: newest purchase first.
     const [sortField, setSortField] = useState(urlParams.get('sort') || 'purchase_date');
     const [sortDirection, setSortDirection] = useState(urlParams.get('sort') ? (urlParams.get('direction') || 'asc') : 'desc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
     const [modalState, setModalState] = useState<AssetModalState>({
         isOpen: false,
         mode: '',
         data: null
     });
+    const [isInitialMount, setIsInitialMount] = useState(true);
+    const [pendingDateRange, setPendingDateRange] = useState(urlParams.get('date_range') || '');
 
-
-    const [showFilters, setShowFilters] = useState(false);
-
-    const pageButtons = usePageButtons('assetShowButtons', 'Assets');
+    const pageButtons = usePageButtons('videoHubBtn', { addonModule: 'Assets', fallbackName: 'Assets', subModuleKeyword: '' });
+    const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Assets', settingKey: 'GoogleDrive Assets' });
+    const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Assets', settingKey: 'OneDrive Assets' });
     const dropboxBtn = usePageButtons('dropboxBtn', { module: 'Assets', settingKey: 'Dropbox Assets' });
+    const boxBtn = usePageButtons('boxBtn', { module: 'Assets', settingKey: 'Box Assets' });
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Assets' });
 
     useFlashMessages();
@@ -64,32 +66,53 @@ export default function Index() {
         defaultMessage: t('Are you sure you want to delete this asset?')
     });
 
-    const handleFilter = () => {
-        router.get(route('assets.assets.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
+    const buildParams = (overrides: Partial<AssetFilters> = {}) => {
+        const merged = { ...filters, ...overrides };
+        const params: any = { per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode };
+        if (merged.name) params.name = merged.name;
+        if (merged.category_id !== 'all') params.category_id = merged.category_id;
+        if (merged.location_id !== 'all') params.location_id = merged.location_id;
+        if (merged.date_range) params.date_range = merged.date_range;
+        return params;
     };
+
+    const handleFilter = () => {
+        const updatedFilters = { ...filters, date_range: pendingDateRange };
+        setFilters(updatedFilters);
+        const params: any = { per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode };
+        if (updatedFilters.name) params.name = updatedFilters.name;
+        if (updatedFilters.category_id !== 'all') params.category_id = updatedFilters.category_id;
+        if (updatedFilters.location_id !== 'all') params.location_id = updatedFilters.location_id;
+        if (updatedFilters.date_range) params.date_range = updatedFilters.date_range;
+        router.get(route('assets.assets.index'), params, { preserveState: true, replace: true });
+    };
+
+    useEffect(() => {
+        if (isInitialMount) {
+            setIsInitialMount(false);
+            return;
+        }
+        router.get(route('assets.assets.index'), buildParams(), { preserveState: true, replace: true });
+    }, [filters.category_id, filters.location_id]);
 
     const handleSort = (field: string) => {
         const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortField(field);
         setSortDirection(direction);
-        router.get(route('assets.assets.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
-            preserveState: true,
-            replace: true
-        });
+        router.get(route('assets.assets.index'), { ...buildParams(), sort: field, direction }, { preserveState: true, replace: true });
     };
 
     const clearFilters = () => {
-        setFilters({
-            name: '',
-            serial_code: '',
-            location: '',
-            category_id: 'all',
-        });
-        router.get(route('assets.assets.index'), {per_page: perPage, view: viewMode});
+        const cleared: AssetFilters = { name: '', serial_code: '', location_id: 'all', category_id: 'all', date_range: '' };
+        setFilters(cleared);
+        router.get(route('assets.assets.index'), { per_page: perPage, view: viewMode });
     };
+
+    const activeFilterCount = [
+        filters.category_id !== 'all' ? 1 : 0,
+        filters.location_id !== 'all' ? 1 : 0,
+        filters.date_range ? 1 : 0,
+    ].reduce((a, b) => a + b, 0);
 
     const openModal = (mode: 'add' | 'edit' | 'view', data: Asset | null = null) => {
         setModalState({ isOpen: true, mode, data });
@@ -105,13 +128,13 @@ export default function Index() {
         {
             key: 'image',
             header: t('Image'),
-            render: (value: string) => (
-                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 border flex items-center justify-center">
+            render: (value: string, asset: Asset) => (
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 border flex items-center justify-center cursor-pointer" onClick={() => openModal('view', asset)}>
                     {value ? (
                         <img
                             src={getImagePath(value)}
                             alt="Asset"
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover hover:opacity-80 transition-opacity"
                         />
                     ) : (
                         <FileImage className="w-5 h-5 text-gray-400" />
@@ -122,7 +145,10 @@ export default function Index() {
         {
             key: 'name',
             header: t('Name'),
-            sortable: true
+            sortable: true,
+            render: (value: string, asset: Asset) => (
+                <div onClick={() => openModal('view', asset)} className="text-blue-600 dark:text-blue-300 cursor-pointer">{value}</div>
+            )
         },
         {
             key: 'category.name',
@@ -222,7 +248,6 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Assets')},
                 {label: t('Assets')}
             ]}
             pageTitle={t('Manage Assets')}
@@ -231,7 +256,16 @@ export default function Index() {
                     {spreadsheetButtons.map((button) => (
                         <div key={button.id}>{button.component}</div>
                     ))}
+                    {googleDriveButtons.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                    {oneDriveButtons.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
                     {dropboxBtn.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                    {boxBtn.map((button) => (
                         <div key={button.id}>{button.component}</div>
                     ))}
                     {pageButtons.map((button) => (
@@ -256,74 +290,137 @@ export default function Index() {
         >
             <Head title={t('Assets')} />
 
+            {/* Counter Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
+                <Card className="border shadow-sm">
+                    <CardContent className="p-3.5 flex items-center gap-3">
+                        <div className="p-2.5 bg-blue-50 dark:bg-blue-900/30 rounded-xl shrink-0">
+                            <Layers className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">{t('Total Assets')}</p>
+                            <p className="text-base font-bold text-gray-800 dark:text-gray-100">{summary?.totalAssets ?? 0}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card className="border shadow-sm">
+                    <CardContent className="p-3.5 flex items-center gap-3">
+                        <div className="p-2.5 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl shrink-0">
+                            <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">{t('Available Assets')}</p>
+                            <p className="text-base font-bold text-gray-800 dark:text-gray-100">{summary?.availableAssets ?? 0}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card className="border shadow-sm">
+                    <CardContent className="p-3.5 flex items-center gap-3">
+                        <div className="p-2.5 bg-amber-50 dark:bg-amber-900/30 rounded-xl shrink-0">
+                            <Wrench className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">{t('Under Maintenance')}</p>
+                            <p className="text-base font-bold text-gray-800 dark:text-gray-100">{summary?.underMaintenance ?? 0}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card className="border shadow-sm">
+                    <CardContent className="p-3.5 flex items-center gap-3">
+                        <div className="p-2.5 bg-purple-50 dark:bg-purple-900/30 rounded-xl shrink-0">
+                            <DollarSign className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate">{t('Total Purchase Cost')}</p>
+                            <p className="text-base font-bold text-gray-800 dark:text-gray-100 truncate">{formatCurrency(summary?.totalPurchaseCost ?? 0)}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-4 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs">
                             <SearchInput
                                 value={filters.name}
                                 onChange={(value) => setFilters({...filters, name: value})}
                                 onSearch={handleFilter}
-                                placeholder={t('Search Assets...')}
+                                placeholder={t('Search Assets, Quantity, Unit Price...')}
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
+                            <SelectTrigger className="w-full sm:w-40 text-sm font-normal">
+                                <SelectValue placeholder={t('All Categories')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('All Categories')}</SelectItem>
+                                {categories?.map((category: any) => (
+                                    <SelectItem key={category.id} value={category.id.toString()}>{category.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select value={filters.location_id} onValueChange={(value) => setFilters({...filters, location_id: value})}>
+                            <SelectTrigger className="w-full sm:w-40 text-sm font-normal">
+                                <SelectValue placeholder={t('All Locations')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('All Locations')}</SelectItem>
+                                {locations?.map((location: any) => (
+                                    <SelectItem key={location.id} value={location.id.toString()}>{location.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <div className="w-full sm:w-56">
+                            <DateRangePicker
+                                value={pendingDateRange}
+                                onChange={(val) => setPendingDateRange(val)}
+                                placeholder={t('Purchase date range')}
+                            />
+                        </div>
+                        <TooltipProvider>
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={handleFilter}>
+                                        <CheckCircle className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>{t('Apply')}</p></TooltipContent>
+                            </Tooltip>
+                            {filters.date_range && (
+                                <Tooltip delayDuration={0}>
+                                    <TooltipTrigger asChild>
+                                        <Button size="sm" variant="outline" onClick={() => {
+                                            setPendingDateRange('');
+                                            setFilters(f => ({ ...f, date_range: '' }));
+                                            const params: any = { per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode };
+                                            if (filters.name) params.name = filters.name;
+                                            if (filters.category_id !== 'all') params.category_id = filters.category_id;
+                                            if (filters.location_id !== 'all') params.location_id = filters.location_id;
+                                            router.get(route('assets.assets.index'), params, { preserveState: true, replace: true });
+                                        }}>
+                                            <XCircle className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>{t('Clear')}</p></TooltipContent>
+                                </Tooltip>
+                            )}
+                        </TooltipProvider>
+                        <div className="w-full sm:w-auto sm:ms-auto flex items-center gap-2">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="assets.assets.index"
-                                filters={{...filters, per_page: perPage}}
+                                filters={buildParams()}
                             />
                             <PerPageSelector
                                 routeName="assets.assets.index"
-                                filters={{...filters, view: viewMode}}
+                                filters={buildParams()}
                             />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
-                                />
-                                {(() => {
-                                    const activeFilters = [filters.category_id !== 'all' ? filters.category_id : ''].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
-                            </div>
                         </div>
                     </div>
                 </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Category')}</label>
-                                <Select value={filters.category_id} onValueChange={(value) => setFilters({...filters, category_id: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('All Categorys')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">{t('All Categorys')}</SelectItem>
-                                        {categories?.map((category: any) => (
-                                            <SelectItem key={category.id} value={category.id.toString()}>
-                                                {category.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
 
                 {/* Table Content */}
                 <CardContent className="p-0">
@@ -342,7 +439,7 @@ export default function Index() {
                                         icon={PackageIcon}
                                         title={t('No Assets found')}
                                         description={t('Get started by creating your first Asset.')}
-                                        hasFilters={!!(filters.name || filters.serial_code || filters.location || (filters.category_id !== 'all' && filters.category_id))}
+                                        hasFilters={!!(filters.name || (filters.category_id !== 'all' && filters.category_id) || (filters.location_id !== 'all' && filters.location_id) || filters.date_range)}
                                         onClearFilters={clearFilters}
                                         createPermission="create-assets"
                                         onCreateClick={() => openModal('add')}
@@ -354,83 +451,94 @@ export default function Index() {
                             </div>
                         </div>
                     ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
+                        <div className="p-6 bg-gradient-to-br from-gray-50/50 to-blue-50/30 dark:from-gray-900/50 dark:to-blue-900/10">
                             {assets?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
                                     {assets?.data?.map((asset) => (
-                                        <Card key={asset.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
+                                        <Card key={asset.id} className="group hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden shadow-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                                             {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
+                                            <div className="relative bg-white dark:bg-gray-800 px-3 pt-3 pb-3 border-b border-gray-300 dark:border-gray-600">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 border flex-shrink-0">
+                                                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm flex-shrink-0 cursor-pointer" onClick={() => openModal('view', asset)}>
                                                         {asset.image ? (
-                                                            <img
-                                                                src={getImagePath(asset.image)}
-                                                                alt={asset.name}
-                                                                className="w-full h-full object-cover"
-                                                            />
+                                                            <img src={getImagePath(asset.image)} alt={asset.name} className="w-full h-full object-cover hover:opacity-80 transition-opacity" />
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center">
-                                                                <FileImage className="w-5 h-5 text-gray-400" />
+                                                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600">
+                                                                <FileImage className="w-6 h-6 text-gray-400" />
                                                             </div>
                                                         )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{asset.name}</h3>
+                                                        <h3 onClick={() => openModal('view', asset)} className="font-semibold text-sm text-blue-600 dark:text-blue-400 truncate leading-tight mb-1 cursor-pointer">{asset.name}</h3>
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary truncate max-w-full">
+                                                            {asset.category?.name || t('Uncategorized')}
+                                                        </span>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Category')}</p>
-                                                        <p className="font-medium text-xs">{asset.category?.name || '-'}</p>
+                                            <div className="px-3 py-3 flex-1 space-y-3.5 bg-gradient-to-b from-white to-gray-50/50 dark:from-gray-800 dark:to-gray-800/80">
+                                                {/* Info Grid */}
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    <div className="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                            <Hash className="h-3 w-3 text-blue-500 dark:text-blue-400" />
+                                                            <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Serial Code')}</p>
+                                                        </div>
+                                                        <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">{asset.serial_code || '-'}</p>
                                                     </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Serial Code')}</p>
-                                                        <p className="font-medium text-xs">{asset.serial_code || '-'}</p>
+                                                    <div className="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                                        <div className="flex items-center gap-1.5 mb-1">
+                                                            <Calendar className="h-3 w-3 text-purple-500 dark:text-purple-400" />
+                                                            <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Purchase Date')}</p>
+                                                        </div>
+                                                        <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{asset.purchase_date ? formatDate(asset.purchase_date) : '-'}</p>
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Quantity')}</p>
-                                                        <p className="font-medium text-xs">{asset.quantity || '-'}</p>
+                                                <div className="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2.5 shadow-sm hover:shadow-md transition-shadow">
+                                                    <div className="flex items-center gap-1.5 mb-1">
+                                                        <MapPin className="h-3 w-3 text-red-500 dark:text-red-400" />
+                                                        <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t('Location')}</p>
                                                     </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Location')}</p>
-                                                        <p className="font-medium text-xs">{asset.location?.name || '-'}</p>
-                                                    </div>
+                                                    <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">{asset.location?.name || '-'}</p>
                                                 </div>
 
-                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-3">
-                                                    <div className="space-y-2 text-xs">
-                                                        <div className="flex justify-between">
-                                                            <span className="text-gray-600 dark:text-slate-300">{t('Unit Price')}:</span>
-                                                            <span className="font-medium">{asset.unit_price ? formatCurrency(asset.unit_price) : '-'}</span>
+                                                {/* Financial Summary */}
+                                                <div className="bg-gradient-to-br from-slate-50 to-slate-100/50 dark:from-gray-700 dark:to-gray-700/50 rounded-xl overflow-hidden border border-slate-200 dark:border-gray-600 shadow-sm">
+                                                    <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 dark:border-gray-600">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <DollarSign className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                                                            <span className="text-[10px] font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wide">{t('Unit Price')}</span>
                                                         </div>
-                                                        <div className="flex justify-between border-t pt-2 mt-2">
-                                                            <span className="text-gray-600 dark:text-slate-300 font-medium">{t('Purchase Cost')}:</span>
-                                                            <span className="font-bold text-green-600 dark:text-green-300">{asset.purchase_cost ? formatCurrency(asset.purchase_cost) : '-'}</span>
+                                                        <span className="text-xs font-bold text-gray-800 dark:text-gray-100">{asset.unit_price ? formatCurrency(asset.unit_price) : '-'}</span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 dark:border-gray-600 bg-white/50 dark:bg-gray-600/30">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Hash className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+                                                            <span className="text-[10px] font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wide">{t('Quantity')}</span>
                                                         </div>
-                                                        <div className="flex justify-between">
-                                                            <span className="text-gray-600 dark:text-slate-300">{t('Purchase Date')}:</span>
-                                                            <span className="font-medium">{asset.purchase_date ? formatDate(asset.purchase_date) : '-'}</span>
+                                                        <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{asset.quantity || '-'}</span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between px-3 py-3 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                                            <span className="text-[10px] font-bold text-green-700 dark:text-green-400 uppercase tracking-wide">{t('Purchase Cost')}</span>
                                                         </div>
+                                                        <span className="text-sm font-extrabold text-green-700 dark:text-green-400">{asset.purchase_cost ? formatCurrency(asset.purchase_cost) : '-'}</span>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
+                                            <div className="flex justify-end gap-0.5 p-3 border-t bg-gray-50/50 dark:bg-gray-800/50 dark:border-gray-700 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
                                                     {auth.user?.permissions?.includes('view-assets') && (
-                                                        <Tooltip delayDuration={300}>
+                                                        <Tooltip delayDuration={200}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
-                                                                    <Eye className="h-4 w-4" />
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('view', asset)} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                                                    <Eye className="h-3.5 w-3.5" />
                                                                 </Button>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
@@ -439,10 +547,10 @@ export default function Index() {
                                                         </Tooltip>
                                                     )}
                                                     {auth.user?.permissions?.includes('edit-assets') && (
-                                                        <Tooltip delayDuration={300}>
+                                                        <Tooltip delayDuration={200}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
-                                                                    <EditIcon className="h-4 w-4" />
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
+                                                                    <EditIcon className="h-3.5 w-3.5" />
                                                                 </Button>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
@@ -451,15 +559,10 @@ export default function Index() {
                                                         </Tooltip>
                                                     )}
                                                     {auth.user?.permissions?.includes('delete-assets') && (
-                                                        <Tooltip delayDuration={300}>
+                                                        <Tooltip delayDuration={200}>
                                                             <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => openDeleteDialog(asset.id)}
-                                                                    className="h-9 w-9 p-0 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
+                                                                <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(asset.id)} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-destructive hover:text-destructive">
+                                                                    <Trash2 className="h-3.5 w-3.5" />
                                                                 </Button>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
@@ -477,7 +580,7 @@ export default function Index() {
                                     icon={PackageIcon}
                                     title={t('No Assets found')}
                                     description={t('Get started by creating your first Asset.')}
-                                    hasFilters={!!(filters.name || filters.serial_code || filters.location || (filters.category_id !== 'all' && filters.category_id))}
+                                    hasFilters={!!(filters.name || (filters.category_id !== 'all' && filters.category_id) || (filters.location_id !== 'all' && filters.location_id) || filters.date_range)}
                                     onClearFilters={clearFilters}
                                     createPermission="create-assets"
                                     onCreateClick={() => openModal('add')}
@@ -489,11 +592,11 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-gray-800/30">
                     <Pagination
                         data={assets || { data: [], links: [], meta: {} }}
                         routeName="assets.assets.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
+                        filters={buildParams()}
                     />
                 </CardContent>
             </Card>

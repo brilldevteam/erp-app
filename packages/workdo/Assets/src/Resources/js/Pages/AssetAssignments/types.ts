@@ -4,6 +4,8 @@ export interface Asset {
     id: number;
     name: string;
     serial_code: string;
+    image?: string;
+    category?: { name: string };
 }
 
 export interface User {
@@ -61,14 +63,24 @@ export interface AssetAssignmentFilters {
     asset_name: string;
     user_name: string;
     status: string;
+    condition?: string;
+    date_range?: string;
 }
 
 export type PaginatedAssetAssignments = PaginatedData<AssetAssignment>;
 export type AssetAssignmentModalState = ModalState<AssetAssignment>;
 
+export interface AssignmentStats {
+    total: number;
+    active: number;
+    returned: number;
+    overdue: number;
+}
+
 export interface AssetAssignmentsIndexProps {
     assetAssignments: PaginatedAssetAssignments;
     auth: AuthContext;
+    stats?: AssignmentStats;
     [key: string]: unknown;
 }
 

@@ -31,7 +31,6 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
         Route::put('/{assetAssignment}', [AssetAssignmentController::class, 'update'])->name('update');
         Route::delete('/{assetAssignment}', [AssetAssignmentController::class, 'destroy'])->name('destroy');
         Route::put('/{assetAssignment}/return', [AssetAssignmentController::class, 'returnAsset'])->name('return');
-        Route::get('/overdue', [AssetAssignmentController::class, 'overdue'])->name('overdue');
         Route::get('/available-assets', [AssetAssignmentController::class, 'getAvailableAssets'])->name('available-assets');
         Route::get('/users', [AssetAssignmentController::class, 'getUsers'])->name('users');
     });
@@ -41,7 +40,6 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
         Route::post('/', [AssetLocationController::class, 'store'])->name('store');
         Route::put('/{assetLocation}', [AssetLocationController::class, 'update'])->name('update');
         Route::delete('/{assetLocation}', [AssetLocationController::class, 'destroy'])->name('destroy');
-        Route::get('/parent-locations', [AssetLocationController::class, 'getParentLocations'])->name('parent-locations');
     });
 
     Route::prefix('assets/asset-maintenance')->name('assets.asset-maintenance.')->group(function () {

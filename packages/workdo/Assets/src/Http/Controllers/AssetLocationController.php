@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,8 @@ use Workdo\Assets\Events\DestroyAssetLocation;
 
 class AssetLocationController extends Controller
 {
+    use FiltersAssetLists;
+
     public function index()
     {
         if(Auth::user()->can('manage-asset-locations')){
@@ -29,11 +32,17 @@ class AssetLocationController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
-                ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
+                ->when(request('name'), function($q) {
+                    // Grouped: a bare OR would also return other companies' locations.
+                    $q->where(function($inner) {
+                        $inner->where('name', 'like', '%' . request('name') . '%')
+                            ->orWhereHas('parent', fn($pq) => $pq->where('name', 'like', '%' . request('name') . '%'));
+                    });
+                })
                 ->when(request('code'), fn($q) => $q->where('code', 'like', '%' . request('code') . '%'))
                 ->when(request('type') && request('type') !== 'all', fn($q) => $q->where('type', request('type')))
-                ->when(request('is_active') && request('is_active') !== 'all', fn($q) => $q->where('is_active', request('is_active') === '1'))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(request('is_active') !== null && request('is_active') !== 'all', fn($q) => $q->where('is_active', request('is_active') === '1'))
+                ->tap(fn($q) => $this->sortList($q, ['name', 'code', 'type', 'is_active', 'created_at']))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -129,13 +138,4 @@ class AssetLocationController extends Controller
         }
     }
 
-    public function getParentLocations()
-    {
-        $locations = AssetLocation::where('created_by', creatorId())
-            ->where('is_active', true)
-            ->select('id', 'name', 'code')
-            ->get();
-
-        return response()->json($locations);
-    }
 }

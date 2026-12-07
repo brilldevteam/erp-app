@@ -128,7 +128,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                { label: t('Assets') },
+                { label: t('Assets'), url: route('assets.assets.index') },
                 { label: t('Categories') }
             ]}
             pageTitle={t('Manage Categories')}

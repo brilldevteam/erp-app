@@ -235,3 +235,24 @@ Security fixes (for Codex):
 Live: run the 1 new migration (cancel reason) and `php artisan package:seed Appointment` (adds only missing permissions, templates, notifications; clears the cache). Without the new permissions the Appointment settings pages are closed. Custom staff roles need the new ones ticked by hand. The footer text "WorkDo Dash" is saved data: each company changes it in Appointment > System Setup > Brand Settings.
 
 Tests: `tests/Smoke/AppointmentTest.php` (6).
+
+## Addon 4 done: Assets 5.0 -> 5.2 (2026-12-07)
+
+New from WorkDo: summary cards, card view, more filters, depreciation charts and a depreciation details window. Kept ours: search by location and category, newest purchase first, sortable columns, country dropdown, dark mode, menu position, wazely.io name.
+
+Security fixes (for Codex):
+- New in 5.2: the location search returned other companies' locations (ungrouped OR). Grouped.
+- Asset, user, location and category IDs in the forms must belong to the same company.
+- The user and asset pick lists need an assignment permission. Assignment rows send only id, name and email of the user (was the whole user record).
+- Sorting only by known columns, date filters only real dates, amount limits (bad values crashed).
+
+Other fixes:
+- WorkDo moved five pages from `/assets/...` to `/asset/...`, which put them under Admin > More in the workspace menu. Old addresses kept.
+- An assigned asset cannot be assigned again; a returned one cannot be returned twice.
+- Depreciation chart showed only assets that started this year. Now real monthly and total depreciation, no hardcoded dollar sign. Status chart was empty for assets without depreciation yet.
+
+Known, not changed (same in 5.0): each record's accumulated depreciation and book value are calculated only when it is saved, so they get old and can differ from the chart.
+
+Live: no migrations. `php artisan package:seed Assets` adds the 1 new permission (view-asset-depreciation); tick it by hand for custom staff roles.
+
+Tests: `tests/Smoke/AssetsTest.php` (6).

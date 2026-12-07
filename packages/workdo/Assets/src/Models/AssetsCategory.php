@@ -16,11 +16,5 @@ class AssetsCategory extends Model
         'created_by',
     ];
 
-    protected function casts(): array
-    {
-        return [
-
-        ];
-    }
 
 }

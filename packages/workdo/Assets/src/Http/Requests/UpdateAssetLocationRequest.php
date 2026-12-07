@@ -3,6 +3,7 @@
 namespace Workdo\Assets\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAssetLocationRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class UpdateAssetLocationRequest extends FormRequest
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:50',
             'type' => 'required|in:building,floor,room,warehouse,site',
-            'parent_id' => 'nullable|exists:asset_locations,id',
+            'parent_id' => ['nullable', Rule::exists('asset_locations', 'id')->where('created_by', creatorId()), Rule::notIn([$this->route('assetLocation')?->id])],
             'address' => 'nullable|string',
             'city' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',

@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm, usePage } from "@inertiajs/react";
+import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormFields } from '@/hooks/useFormFields';
 
 import { CreateAssetDepreciationProps, AssetDepreciationFormData } from './types';
 
@@ -22,6 +23,9 @@ export default function Create({ onSuccess }: CreateAssetDepreciationProps) {
         depreciation_start_date: '',
         notes: '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Depreciation' }, setData, errors, 'create', t);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -52,6 +56,9 @@ export default function Create({ onSuccess }: CreateAssetDepreciationProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                        {t('Create asset here.')} <button type="button" onClick={() => router.get(route('assets.assets.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create asset')}</button>
+                    </p>
                     <InputError message={errors.asset_id} />
                 </div>
 
@@ -124,6 +131,19 @@ export default function Create({ onSuccess }: CreateAssetDepreciationProps) {
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => onSuccess()}>

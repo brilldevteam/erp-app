@@ -11,9 +11,10 @@ import { Textarea } from '@/components/ui/textarea';
 import MediaPicker from '@/components/MediaPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateAssetProps, CreateAssetFormData } from './types';
-import { usePage } from '@inertiajs/react';
+import { usePage,router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateAssetProps) {
     const { categories, locations } = usePage<any>().props;
@@ -35,7 +36,13 @@ export default function Create({ onSuccess }: CreateAssetProps) {
         category_id: '',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Assets', sub_module: 'Assets' }, setData, errors, 'create', t);
 
+    // AI hooks for asset fields
+    const assetNameAI = useFormFields('aiField', data, setData, errors, 'create', 'name', 'Asset Name', 'assets', 'asset');
+    const descriptionAI = useFormFields('aiField', data, setData, errors, 'create', 'description', 'Description', 'assets', 'asset');
+    const serialCodeAI = useFormFields('aiField', data, setData, errors, 'create', 'serial_code', 'Serial Code', 'assets', 'asset');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -52,17 +59,20 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                 <DialogTitle>{t('Create Asset')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <Label htmlFor="name">{t('Name')}</Label>
-                    <Input
-                        id="name"
-                        type="text"
-                        value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
-                        placeholder={t('Enter Name')}
-                        required
-                    />
-                    <InputError message={errors.name} />
+                <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                        <Label htmlFor="name">{t('Name')}</Label>
+                        <Input
+                            id="name"
+                            type="text"
+                            value={data.name}
+                            onChange={(e) => setData('name', e.target.value)}
+                            placeholder={t('Enter Name')}
+                            required
+                        />
+                        <InputError message={errors.name} />
+                    </div>
+                    {assetNameAI.map(field => <div key={field.id}>{field.component}</div>)}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -100,26 +110,27 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                             ))}
                         </SelectContent>
                     </Select>
-                    {categories.length === 0 && (
-                        <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
-                            {t('Create category here.')} <button type="button" onClick={() => window.open(route('assets.categories.index'), '_blank')} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
-                        </p>
-                    )}
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                        {t('Create category here.')} <button type="button" onClick={() => router.get(route('assets.categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
+                    </p>
                     <InputError message={errors.category_id} />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <Label htmlFor="serial_code">{t('Serial Code')}</Label>
-                        <Input
-                            id="serial_code"
-                            type="text"
-                            value={data.serial_code}
-                            onChange={(e) => setData('serial_code', e.target.value)}
-                            placeholder={t('Enter Serial Code')}
-                            required
-                        />
-                        <InputError message={errors.serial_code} />
+                    <div className="flex gap-2 items-end">
+                        <div className="flex-1">
+                            <Label htmlFor="serial_code">{t('Serial Code')}</Label>
+                            <Input
+                                id="serial_code"
+                                type="text"
+                                value={data.serial_code}
+                                onChange={(e) => setData('serial_code', e.target.value)}
+                                placeholder={t('Enter Serial Code')}
+                                required
+                            />
+                            <InputError message={errors.serial_code} />
+                        </div>
+                        {serialCodeAI.map(field => <div key={field.id}>{field.component}</div>)}
                     </div>
                     <div>
                         <Label htmlFor="quantity">{t('Quantity')}</Label>
@@ -200,16 +211,21 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                             ))}
                         </SelectContent>
                     </Select>
-                    {locations?.length === 0 && (
+                    
                         <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
-                            {t('Create location here.')} <button type="button" onClick={() => window.open(route('assets.locations.index'), '_blank')} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create location')}</button>
+                            {t('Create location here.')} <button type="button" onClick={() => router.get(route('assets.asset-locations.index'), )} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create location')}</button>
                         </p>
-                    )}
+                  
                     <InputError message={errors.location_id} />
                 </div>
 
                 <div>
-                    <Label htmlFor="description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {descriptionAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="description"
                         value={data.description}
@@ -231,6 +247,19 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                     />
                     <InputError message={errors.image} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

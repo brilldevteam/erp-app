@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use Workdo\Assets\Models\Asset;
 use Workdo\Assets\Http\Requests\StoreAssetRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetRequest;
@@ -18,49 +19,51 @@ use Workdo\Assets\Models\AssetLocation;
 
 class AssetController extends Controller
 {
+    use FiltersAssetLists;
+
     public function index()
     {
         if(Auth::user()->can('manage-assets')){
-            $assets = Asset::query()
+            $baseQuery = Asset::query()->where(function($q) {
+                if(Auth::user()->can('manage-any-assets')) {
+                    $q->where('created_by', creatorId());
+                } elseif(Auth::user()->can('manage-own-assets')) {
+                    $q->where('creator_id', Auth::id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+
+            $totalAssets = (clone $baseQuery)->count();
+            $underMaintenance = (clone $baseQuery)->whereHas('maintenance', fn($q) => $q->whereIn('status', ['scheduled', 'in_progress']))->count();
+            $availableAssets = $totalAssets - $underMaintenance;
+            $totalPurchaseCost = (clone $baseQuery)->sum('purchase_cost');
+
+            $assets = (clone $baseQuery)
                 ->with(['category', 'location'])
-                ->where(function($q) {
-                    if(Auth::user()->can('manage-any-assets')) {
-                        $q->where('created_by', creatorId());
-                    } elseif(Auth::user()->can('manage-own-assets')) {
-                        $q->where('creator_id', Auth::id());
-                    } else {
-                        $q->whereRaw('1 = 0');
-                    }
-                })
                 ->when(request('name'), function($q) {
                     $search = '%' . request('name') . '%';
                     $q->where(function($query) use ($search) {
                         $query->where('name', 'like', $search)
                             ->orWhere('serial_code', 'like', $search)
+                            ->orWhere('quantity', 'like', $search)
+                            ->orWhere('unit_price', 'like', $search)
+                            ->orWhere('purchase_cost', 'like', $search)
                             ->orWhereHas('location', fn($location) => $location->where('name', 'like', $search))
                             ->orWhereHas('category', fn($category) => $category->where('name', 'like', $search));
                     });
                 })
                 ->when(request('category_id') && request('category_id') !== 'all', fn($q) => $q->where('category_id', request('category_id')))
-                ->tap(function($q) {
-                    // Sort only by known columns; the id tie-breaker keeps pages stable when values are equal
-                    // (e.g. many assets imported in the same second).
-                    $sortable = [
-                        'name' => 'name',
-                        'purchase_date' => 'purchase_date',
-                        'serial_code' => 'serial_code',
-                        'quantity' => 'quantity',
-                        'unit_price' => 'unit_price',
-                        'purchase_cost' => 'purchase_cost',
+                ->when(request('location_id') && request('location_id') !== 'all', fn($q) => $q->where('location_id', request('location_id')))
+                ->tap(fn($q) => $this->filterDateRange($q, 'purchase_date'))
+                ->when(
+                    request('sort'),
+                    fn($q) => $this->sortList($q, [
+                        'name', 'purchase_date', 'serial_code', 'quantity', 'unit_price', 'purchase_cost',
                         'category.name' => AssetsCategory::select('name')->whereColumn('assets_categories.id', 'assets.category_id'),
-                    ];
-                    $direction = request('direction') === 'desc' ? 'desc' : 'asc';
-                    if (isset($sortable[request('sort')])) {
-                        $q->orderBy($sortable[request('sort')], $direction)->orderBy('id', $direction);
-                    } else {
-                        $q->orderByDesc('purchase_date')->orderByDesc('id');
-                    }
-                })
+                    ]),
+                    fn($q) => $q->orderByDesc('purchase_date')->orderByDesc('id')
+                )
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -68,6 +71,12 @@ class AssetController extends Controller
                 'assets' => $assets,
                 'categories' => AssetsCategory::where('created_by', creatorId())->select('id', 'name')->get(),
                 'locations' => AssetLocation::where('created_by', creatorId())->where('is_active', true)->select('id', 'name', 'code')->get(),
+                'summary' => [
+                    'totalAssets' => $totalAssets,
+                    'availableAssets' => $availableAssets,
+                    'underMaintenance' => $underMaintenance,
+                    'totalPurchaseCost' => $totalPurchaseCost,
+                ],
             ]);
         }
         else{
@@ -88,7 +97,7 @@ class AssetController extends Controller
             $asset->quantity = $validated['quantity'];
             $asset->unit_price = $validated['unit_price'];
             $asset->purchase_cost = $validated['purchase_cost'];
-            $asset->warranty_period = $validated['warranty_period'];            
+            $asset->warranty_period = $validated['warranty_period'];
             $asset->location_id = $validated['location_id'];
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
@@ -119,7 +128,7 @@ class AssetController extends Controller
             $asset->quantity = $validated['quantity'];
             $asset->unit_price = $validated['unit_price'];
             $asset->purchase_cost = $validated['purchase_cost'];
-            $asset->warranty_period = $validated['warranty_period'];            
+            $asset->warranty_period = $validated['warranty_period'];
             $asset->location_id = $validated['location_id'];
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;

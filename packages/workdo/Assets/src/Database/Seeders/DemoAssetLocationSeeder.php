@@ -26,11 +26,29 @@ class DemoAssetLocationSeeder extends Seeder
             ['name' => 'Regional Office Dallas', 'code' => 'REG-DAL-001', 'type' => 'building', 'address' => '555 Commerce Street', 'city' => 'Dallas', 'state' => 'TX', 'country' => 'USA', 'postal_code' => '75201', 'contact_person' => 'Nancy Regional', 'contact_phone' => '+12145551010', 'contact_email' => 'nancy@company.com', 'is_active' => true],
         ];
 
+        $createdLocations = [];
         foreach ($locations as $location) {
-            AssetLocation::create(array_merge($location, [
+            $created = AssetLocation::create(array_merge($location, [
                 'creator_id' => $userId,
                 'created_by' => $userId,
             ]));
+            $createdLocations[] = $created->id;
+        }
+
+        // Get parent locations (first 2 - building/warehouse types)
+        $parentLocations = AssetLocation::whereIn('id', array_slice($createdLocations, 0, 2))->get();
+        
+        // Update parent_id for remaining locations randomly
+        $remainingLocations = array_slice($createdLocations, 2);
+        foreach ($remainingLocations as $locationId) {
+            $randomParent = $parentLocations->random();
+            AssetLocation::where('id', $locationId)->update(['parent_id' => $randomParent->id]);
+        }
+
+        // Make 2-3 random locations inactive
+        $randomLocations = array_rand(array_flip($createdLocations), 3);
+        foreach ($randomLocations as $locationId) {
+            AssetLocation::where('id', $locationId)->update(['is_active' => false]);
         }
     }
 }

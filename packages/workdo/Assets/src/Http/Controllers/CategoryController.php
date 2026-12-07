@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use Workdo\Assets\Http\Requests\StoreCategoryRequest;
 use Workdo\Assets\Http\Requests\UpdateCategoryRequest;
 use Illuminate\Routing\Controller;
@@ -14,6 +15,8 @@ use Workdo\Assets\Models\AssetsCategory;
 
 class CategoryController extends Controller
 {
+    use FiltersAssetLists;
+
     public function index()
     {
         if(Auth::user()->can('manage-asset-categories')){
@@ -28,7 +31,7 @@ class CategoryController extends Controller
                     }
                 })
                 ->when(request('name'), fn($q) => $q->where('name', 'like', '%' . request('name') . '%'))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->tap(fn($q) => $this->sortList($q, ['name', 'created_at']))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
