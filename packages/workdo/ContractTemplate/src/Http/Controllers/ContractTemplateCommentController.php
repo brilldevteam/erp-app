@@ -12,9 +12,9 @@ class ContractTemplateCommentController extends Controller
 {
     public function store(Request $request, Contract $contractTemplate)
     {
-        if (Auth::user()->can('create-contract-template-comments')) {
+        if (Auth::user()->can('create-contract-template-comments') && Contract::visibleTemplates()->whereKey($contractTemplate->id)->exists()) {
             $request->validate([
-                'comment' => 'required|string'
+                'comment' => 'required|string|max:1000'
             ]);
 
             $contractTemplate->comments()->create([
@@ -32,13 +32,14 @@ class ContractTemplateCommentController extends Controller
 
     public function update(Request $request, ContractComment $comment)
     {
-        if (Auth::user()->can('edit-contract-template-comments')) {
+        if (Auth::user()->can('edit-contract-template-comments') && $this->ownsEntry($comment)) {
             $request->validate([
-                'comment' => 'required|string'
+                'comment' => 'required|string|max:1000'
             ]);
 
             $comment->update([
-                'comment' => $request->comment
+                'comment' => $request->comment,
+                'is_edited' => true,
             ]);
 
             return back()->with('success', __('The comment has been updated successfully.'));
@@ -49,11 +50,18 @@ class ContractTemplateCommentController extends Controller
 
     public function destroy(ContractComment $comment)
     {
-        if (Auth::user()->can('delete-contract-template-comments')) {
+        if (Auth::user()->can('delete-contract-template-comments') && $this->ownsEntry($comment)) {
             $comment->delete();
-            return back()->with('success', __('The comment has been deleted successfully.'));
+            return back()->with('success', __('The comment has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    /** Entries of a template this user can open: their own, or any for the company owner. */
+    private function ownsEntry(ContractComment $comment): bool
+    {
+        return Contract::visibleTemplates()->whereKey($comment->contract_id)->exists()
+            && in_array(Auth::id(), [(int) $comment->user_id, (int) $comment->created_by], true);
     }
 }

@@ -1,44 +1,42 @@
-import { useState, useEffect } from 'react';
-import { sanitizeHtml } from '@/utils/sanitize-html';
-import { Head, usePage, router, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronDown } from 'lucide-react';
-import { FileText, Calendar, User, DollarSign, Edit, X, Paperclip, MessageSquare, StickyNote, Eye, Copy, Save } from 'lucide-react';
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/helpers';
-import { useFlashMessages } from '@/hooks/useFlashMessages';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FileText, Calendar, Edit, Paperclip, MessageSquare, StickyNote, Save, X, Hash, Copy, ArrowLeft } from "lucide-react";
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { formatCurrency, formatDate, formatDateTime, getImagePath } from '@/utils/helpers';
+import { sanitizeHtml } from '@/utils/sanitize-html';
+import InputError from '@/components/ui/input-error';
+import { useFormFields } from '@/hooks/useFormFields';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
 import AttachmentsTab from './components/AttachmentsTab';
 import CommentsTab from './components/CommentsTab';
 import NotesTab from './components/NotesTab';
-import ConvertToContractModal from './components/ConvertToContractModal';
 import DuplicateModal from './components/DuplicateModal';
 import ContractTemplatePDFExport from './components/ContractTemplatePDFExport';
-
 
 const getContractStatusColor = (status: any) => {
     const statusValue = status?.toString().toLowerCase();
     switch (statusValue) {
         case 'pending':
         case 'draft':
-            return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
         case 'accepted':
         case 'active':
-            return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
         case 'declined':
-            return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
+            return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
         case 'closed':
         case 'archived':
-            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+            return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
         default:
-            return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+            return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
     }
 };
 
@@ -60,18 +58,15 @@ const getContractStatusText = (status: any, t: (key: string) => string) => {
         case 'archived':
             return t('Archived');
         default:
-            return t('Pending');
+            return t('Draft');
     }
 };
+
 interface ContractTemplate {
     id: number;
     subject: string;
     template_number: string;
     contract_type: {
-        id: number;
-        name: string;
-    };
-    user: {
         id: number;
         name: string;
     };
@@ -89,24 +84,21 @@ interface ContractTemplate {
 interface Props {
     template: ContractTemplate;
     contractTypes: Record<number, string>;
-    users: Record<number, string>;
     auth: any;
 }
 
-export default function Show({ template, contractTypes, users, auth }: Props) {
+export default function Show({ template, contractTypes,  auth }: Props) {
     const { t } = useTranslation();
 
     useFlashMessages();
 
     const [activeTab, setActiveTab] = useState('details');
     const [deleteConfig, setDeleteConfig] = useState<{ type: string, id: number, route: string, message: string } | null>(null);
-    const [showConvertModal, setShowConvertModal] = useState(false);
     const [showDuplicateModal, setShowDuplicateModal] = useState(false);
     const [isEditingDescription, setIsEditingDescription] = useState(false);
 
-    const { data, setData, patch, processing } = useForm({
+    const { data, setData, patch, processing, errors } = useForm({
         subject: template.subject,
-        user_id: template.user?.id || '',
         value: template.value || '',
         type_id: template.contract_type?.id || '',
         start_date: template.start_date || '',
@@ -114,6 +106,8 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
         description: template.description || '',
         status: template.status || 'draft'
     });
+
+    const customFields = useFormFields('getCustomFields', { ...template, module: 'ContractTemplate', sub_module: 'Contract Template', id: template.id }, () => { }, {}, 'view', t);
 
     const handleDeleteConfirm = () => {
         if (deleteConfig) {
@@ -123,12 +117,6 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
             setDeleteConfig(null);
         }
     };
-
-    const handlePreview = () => {
-        window.open(route('contract-templates.preview', template.id), '_blank');
-    };
-
-
 
     const handleSaveDescription = () => {
         patch(route('contract-templates.update', template.id), {
@@ -142,7 +130,6 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
     const handleCancelEdit = () => {
         setData({
             subject: template.subject,
-            user_id: template.user?.id || '',
             value: template.value || '',
             type_id: template.contract_type?.id || '',
             start_date: template.start_date || '',
@@ -153,13 +140,13 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
         setIsEditingDescription(false);
     };
 
-    // Permission checks for tabs
     const canViewAttachments = auth.user?.permissions?.includes('manage-any-contract-template-attachments') || auth.user?.permissions?.includes('manage-own-contract-template-attachments');
     const canViewComments = auth.user?.permissions?.includes('manage-any-contract-template-comments') || auth.user?.permissions?.includes('manage-own-contract-template-comments');
     const canViewNotes = auth.user?.permissions?.includes('manage-any-contract-template-notes') || auth.user?.permissions?.includes('manage-own-contract-template-notes');
 
-    // Calculate visible tabs count for grid layout
-    const visibleTabsCount = 1 + (canViewAttachments ? 1 : 0) + (canViewComments ? 1 : 0) + (canViewNotes ? 1 : 0);
+    const durationDays = template.start_date && template.end_date
+        ? Math.ceil((new Date(template.end_date).getTime() - new Date(template.start_date).getTime()) / (1000 * 60 * 60 * 24))
+        : 0;
 
     return (
         <AuthenticatedLayout
@@ -168,24 +155,30 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                 { label: t('Contract Templates'), url: route('contract-templates.index') },
                 { label: template.template_number }
             ]}
-            pageTitle={t('Contract Templates Details')}
+            pageTitle={`${t('Template')} #${template.template_number}`}
             pageActions={
                 <TooltipProvider>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.visit(route('contract-templates.index'))}
+                        >
+                            <ArrowLeft className="h-4 w-4 mr-2" />
+                            {t('Back')}
+                        </Button>
                         {auth.user?.permissions?.includes('preview-contract-templates') && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={handlePreview}
+                                        onClick={() => router.get(route('contract-templates.preview', template.id))}
                                     >
                                         <FileText className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Preview')}</p>
-                                </TooltipContent>
+                                <TooltipContent><p>{t('Preview')}</p></TooltipContent>
                             </Tooltip>
                         )}
 
@@ -197,319 +190,256 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => {
-                                            setShowDuplicateModal(true);
-                                        }}
+                                        onClick={() => setShowDuplicateModal(true)}
                                     >
                                         <Copy className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Duplicate')}</p>
-                                </TooltipContent>
+                                <TooltipContent><p>{t('Duplicate')}</p></TooltipContent>
                             </Tooltip>
                         )}
-
-
                     </div>
                 </TooltipProvider>
             }
         >
-            <Head title={`${t('Contract Templates Details')} - ${template.subject}`} />
+            <Head title={`${t('Template')} #${template.template_number}`} />
 
             <div className="space-y-6">
-                <Card className="border-0 shadow-lg bg-gradient-to-r from-white to-gray-50">
-                    <CardHeader className="pb-8">
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                            <div className="flex-1 space-y-4">
-                                <CardTitle className="flex items-center gap-4 text-2xl">
-                                    <div className="p-3 bg-primary/15 rounded-xl shadow-sm">
-                                        <FileText className="h-6 w-6 text-primary" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-gray-900 dark:text-slate-100">{template.subject}</span>
-                                        <span className="text-sm font-normal text-muted-foreground mt-1">
-                                            {template.template_number}
-                                        </span>
-                                    </div>
-                                </CardTitle>
-
-                                <div className="flex items-center gap-4">
-                                    {auth.user?.permissions?.includes('change-status-contract-templates') && (
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="outline" size="sm" className="flex items-center gap-2 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5 border-gray-200 dark:border-white/10">
-                                                    <div className={`w-2.5 h-2.5 rounded-full ${template.status === 'draft' ? 'bg-yellow-500' :
-                                                            template.status === 'active' ? 'bg-green-500' :
-                                                                template.status === 'archived' ? 'bg-gray-500' :
-                                                                    'bg-blue-500'
-                                                        }`} />
-                                                    {getContractStatusText(template.status, t)}
-                                                    <ChevronDown className="h-3 w-3" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="start" className="w-40 bg-white dark:bg-card border shadow-lg">
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'draft' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-yellow-50 dark:hover:bg-yellow-950/40 focus:bg-yellow-50 dark:hover:bg-yellow-950/40"
-                                                >
+                {/* Header Card with Key Details */}
+                <Card className="shadow-lg border-0 bg-white dark:bg-card">
+                    <CardContent className="p-4 md:p-5">
+                        <div className="space-y-4">
+                            {/* Title and Status */}
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                <div className="flex-1 min-w-0">
+                                    <h1 className="text-lg md:text-xl font-bold text-slate-900 dark:text-slate-100">{template.subject}</h1>
+                                </div>
+                                {auth.user?.permissions?.includes('change-status-contract-templates') ? (
+                                    <Select
+                                        value={template.status}
+                                        onValueChange={(value) => router.patch(route('contract-templates.update-status', template.id), { status: value })}
+                                    >
+                                        <SelectTrigger className={`h-8 px-3 rounded-full text-sm font-semibold w-fit flex-shrink-0 border-0 ${getContractStatusColor(template.status)}`}>
+                                            <SelectValue>{getContractStatusText(template.status, t)}</SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-white dark:bg-popover border border-slate-200 dark:border-border shadow-md">
+                                            <SelectItem value="draft" className="cursor-pointer">
+                                                <div className="flex items-center gap-2">
                                                     <div className="w-2 h-2 rounded-full bg-yellow-600" />
                                                     {t('Draft')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'active' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-green-50 dark:hover:bg-green-950/40 focus:bg-green-50 dark:hover:bg-green-950/40"
-                                                >
+                                                </div>
+                                            </SelectItem>
+                                            <SelectItem value="active" className="cursor-pointer">
+                                                <div className="flex items-center gap-2">
                                                     <div className="w-2 h-2 rounded-full bg-green-600" />
                                                     {t('Active')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract-templates.update-status', template.id), { status: 'archived' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5 focus:bg-gray-50 dark:hover:bg-white/5"
-                                                >
-                                                    <div className="w-2 h-2 rounded-full bg-gray-600" />
+                                                </div>
+                                            </SelectItem>
+                                            <SelectItem value="archived" className="cursor-pointer">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-2 h-2 rounded-full bg-gray-600 " />
                                                     {t('Archived')}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    )}
-
-                                    {template.user?.name && (
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <User className="h-4 w-4" />
-                                            <span>{template.user.name}</span>
-                                        </div>
-                                    )}
-
-                                    {template.created_at && (
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            <span>{formatDate(template.created_at)}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col items-end space-y-3">
-                                <div className="text-right">
-                                    <p className="text-sm text-muted-foreground mb-1">{t('Template Value')}</p>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-slate-100">
-                                        {template.value ? formatCurrency(template.value) : (
-                                            <span className="text-lg text-muted-foreground font-normal">{t('Not Set')}</span>
-                                        )}
-                                    </p>
-                                </div>
-
-                                {template.contract_type?.name && (
-                                    <div className="bg-primary/10 px-3 py-1.5 rounded-full">
-                                        <span className="text-sm font-medium text-primary">{template.contract_type.name}</span>
-                                    </div>
+                                                </div>
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                ) : (
+                                    <span className={`h-8 px-3 text-sm rounded-full font-semibold flex items-center gap-2 w-fit flex-shrink-0 pointer-events-none ${getContractStatusColor(template.status)}`}>
+                                        {getContractStatusText(template.status, t)}
+                                    </span>
                                 )}
                             </div>
+
+                            {/* Stats Grid */}
+                            {(template.value || template.start_date || template.end_date || durationDays > 0) && (
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-blue-100 dark:border-blue-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1">{t('Template Value')}</p>
+                                        <p className="text-base md:text-lg font-bold text-blue-600 dark:text-blue-400">{template.value ? formatCurrency(template.value) : '-'}</p>
+                                    </div>
+                                    <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-emerald-100 dark:border-emerald-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1">{t('Start Date')}</p>
+                                        <p className="text-base md:text-lg font-bold text-emerald-600 dark:text-emerald-400">{template.start_date ? formatDate(template.start_date) : '-'}</p>
+                                    </div>
+                                    <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-amber-100 dark:border-amber-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1">{t('End Date')}</p>
+                                        <p className="text-base md:text-lg font-bold text-amber-600 dark:text-amber-400">{template.end_date ? formatDate(template.end_date) : '-'}</p>
+                                    </div>
+                                    <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-purple-100 dark:border-purple-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1">{t('Duration')}</p>
+                                        <p className="text-base md:text-lg font-bold text-purple-600 dark:text-purple-400">{durationDays > 0 ? `${durationDays} ${t('days')}` : '-'}</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                    </CardHeader>
+                    </CardContent>
                 </Card>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab}>
-                    <TabsList className={`grid w-full grid-cols-${visibleTabsCount}`}>
-                        <TabsTrigger value="details" className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            {t('Details')}
-                        </TabsTrigger>
-                        {canViewAttachments && (
-                            <TabsTrigger value="attachments" className="flex items-center gap-2">
-                                <Paperclip className="h-4 w-4" />
-                                {t('Attachments')} ({template.attachments?.length || 0})
-                            </TabsTrigger>
-                        )}
-                        {canViewComments && (
-                            <TabsTrigger value="comments" className="flex items-center gap-2">
-                                <MessageSquare className="h-4 w-4" />
-                                {t('Comments')} ({template.comments?.length || 0})
-                            </TabsTrigger>
-                        )}
-                        {canViewNotes && (
-                            <TabsTrigger value="notes" className="flex items-center gap-2">
-                                <StickyNote className="h-4 w-4" />
-                                {t('Notes')} ({template.notes?.length || 0})
-                            </TabsTrigger>
-                        )}
-                    </TabsList>
+                {/* Main Content Grid */}
+                <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                    {/* Left Sidebar */}
+                    <div className="xl:col-span-1 space-y-6">
+                        {/* Template Info */}
+                        <Card className="shadow-md border-0">
+                            <CardHeader className="pb-4 border-b bg-white dark:bg-card">
+                                <CardTitle className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                    {t('Template Details')}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                <div className="divide-y divide-slate-100 dark:divide-white/10">
 
-                    <TabsContent value="details">
-                        <Card className="border border-gray-200/60 dark:border-white/10 shadow-xl bg-white dark:bg-card backdrop-blur-sm rounded-2xl overflow-hidden relative">
-                            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/30 via-white to-purple-50/20 pointer-events-none"></div>
-                            <div className="relative z-10">
-                                <CardHeader>
-                                    <CardTitle>{t('Template Information')}</CardTitle>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+                                            <Hash className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Template Number')}</p>
+                                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate mt-1">{template.template_number || t('Not Generated')}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center flex-shrink-0">
+                                            <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Template Type')}</p>
+                                            <p className="text-sm font-semibold text-slate-900 dark:text-white mt-1">{template.contract_type?.name || t('Not Set')}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+                                            <Calendar className="h-5 w-5 text-green-600 dark:text-green-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Created')}</p>
+                                            <p className="text-sm font-medium text-slate-900 dark:text-white mt-1">{template.created_at ? formatDateTime(template.created_at) : '-'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Custom Fields Sidebar */}
+                        {customFields && customFields.length > 0 && (
+                            <Card className="shadow-sm border">
+                                <CardHeader className="pb-3">
+                                    <CardTitle className="text-sm font-semibold uppercase tracking-wider text-gray-500">
+                                        {t('Custom Fields')}
+                                    </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <FileText className="h-4 w-4" />
-                                                {t('Template Number')}
-                                            </div>
-                                            <p className="font-medium">{template.template_number || t('Not Generated')}</p>
+                                <CardContent className="space-y-4">
+                                    {customFields.map((field, index) => (
+                                        <div key={index}>
+                                            <p className="text-xs text-muted-foreground mb-1">{field.label}</p>
+                                            <div className="text-sm font-medium">{field.component}</div>
                                         </div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
 
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <User className="h-4 w-4" />
-                                                {t('Assigned To')}
+                    {/* Right Content */}
+                    <div className="xl:col-span-3">
+                        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 bg-transparent p-0 h-auto mb-6">
+                                <TabsTrigger value="details" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="hidden sm:inline text-xs">{t('Details')}</span>
+                                </TabsTrigger>
+                                {canViewAttachments && (
+                                    <TabsTrigger value="attachments" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                                        <Paperclip className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Attachments')} ({template.attachments?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                                {canViewComments && (
+                                    <TabsTrigger value="comments" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                                        <MessageSquare className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Comments')} ({template.comments?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                                {canViewNotes && (
+                                    <TabsTrigger value="notes" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+                                        <StickyNote className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Notes')} ({template.notes?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                            </TabsList>
+
+                            <TabsContent value="details" className="space-y-6">
+                                {/* Description */}
+                                <Card className="shadow-sm">
+                                    <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3">
+                                        <CardTitle className="text-base">{t('Description')}</CardTitle>
+                                        {auth.user?.permissions?.includes('edit-contract-templates') && (
+                                            <div className="flex flex-wrap gap-2">
+                                                {isEditingDescription ? (
+                                                    <>
+                                                        <Button size="sm" onClick={handleSaveDescription} disabled={processing}>
+                                                            <Save className="h-4 w-4 mr-1" />{t('Save')}
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                                                            <X className="h-4 w-4 mr-1" />{t('Cancel')}
+                                                        </Button>
+                                                    </>
+                                                ) : (
+                                                    <Button size="sm" variant="outline" onClick={() => setIsEditingDescription(true)}>
+                                                        <Edit className="h-4 w-4 mr-1" />{t('Edit')}
+                                                    </Button>
+                                                )}
                                             </div>
-                                            <p className="font-medium">{template.user?.name || t('Not Assigned')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <FileText className="h-4 w-4" />
-                                                {t('Template Type')}
-                                            </div>
-                                            <p className="font-medium">{template.contract_type?.name || t('Not Set')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <DollarSign className="h-4 w-4" />
-                                                {t('Template Value')}
-                                            </div>
-                                            <p className="font-medium text-lg">{template.value ? formatCurrency(template.value) : t('Not Set')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <Calendar className="h-4 w-4" />
-                                                {t('Start Date')}
-                                            </div>
-                                            <p className="font-medium">{template.start_date ? formatDate(template.start_date) : t('Not Set')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <Calendar className="h-4 w-4" />
-                                                {t('End Date')}
-                                            </div>
-                                            <p className="font-medium">{template.end_date ? formatDate(template.end_date) : t('Not Set')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <Calendar className="h-4 w-4" />
-                                                {t('Duration')}
-                                            </div>
-                                            <p className="font-medium">
-                                                {template.start_date && template.end_date ?
-                                                    `${Math.ceil((new Date(template.end_date).getTime() - new Date(template.start_date).getTime()) / (1000 * 60 * 60 * 24))} ${t('days')}`
-                                                    : t('Not Calculated')
-                                                }
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <Calendar className="h-4 w-4" />
-                                                {t('Created Date')}
-                                            </div>
-                                            <p className="font-medium">{template.created_at ? formatDateTime(template.created_at) : t('Not Available')}</p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                {t('Status')}
-                                            </div>
-                                            <span className={`px-3 py-1 rounded-full text-sm font-medium ${getContractStatusColor(template.status)}`}>
-                                                {getContractStatusText(template.status, t)}
-                                            </span>
-                                        </div>
-
-                                        <div className="mt-6 pt-6 col-span-full">
-                                            <div className="flex items-center justify-between mb-3">
-                                                <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                                    <FileText className="h-4 w-4" />
-                                                    {t('Description')}
-                                                </h3>
-                                                {auth.user?.permissions?.includes('edit-contract-templates') && (
-                                                    <div className="flex gap-2">
-                                                        {isEditingDescription ? (
-                                                            <>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" onClick={handleSaveDescription} disabled={processing}>
-                                                                            <Save className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('Save')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>
-                                                                            <X className="h-4 w-4" />
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>{t('Cancel')}</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            </>
-                                                        ) : (
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button size="sm" variant="outline" onClick={() => setIsEditingDescription(true)}>
-                                                                        <Edit className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Edit')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        )}
+                                        )}
+                                    </CardHeader>
+                                    <CardContent>
+                                        <InputError message={Object.values(errors)[0] as string} />
+                                        {isEditingDescription ? (
+                                            <RichTextEditor
+                                                key={`editor-${template.id}-${isEditingDescription}`}
+                                                content={data.description}
+                                                onChange={(value) => setData('description', value)}
+                                                placeholder={t('Enter description...')}
+                                            />
+                                        ) : (
+                                            <div className="bg-gray-50 dark:bg-muted/30 rounded-lg p-4 md:p-5 min-h-[120px] flex items-center justify-center">
+                                                {template.description ? (
+                                                    <div className="text-sm text-gray-700 dark:text-gray-300 prose prose-sm dark:prose-invert max-w-none w-full" dangerouslySetInnerHTML={{ __html: sanitizeHtml(template.description) }} />
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                                                        <FileText className="h-8 w-8 md:h-10 md:w-10 text-gray-300 dark:text-gray-600 mb-2" />
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">{t('No description provided')}</p>
                                                     </div>
                                                 )}
                                             </div>
-                                            {isEditingDescription ? (
-                                                <RichTextEditor
-                                                    key={`editor-${template.id}-${isEditingDescription}`}
-                                                    content={data.description}
-                                                    onChange={(value) => setData('description', value)}
-                                                    placeholder={t('Enter description...')}
-                                                />
-                                            ) : (
-                                                <div className="bg-gray-50 dark:bg-white/5 rounded-lg p-4 min-h-[100px]">
-                                                    {template.description ? (
-                                                        <div className="text-sm text-gray-700 dark:text-slate-300 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(template.description) }} />
-                                                    ) : (
-                                                        <p className="text-sm text-gray-500 dark:text-slate-400 italic">{t('No description provided')}</p>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </div>
-                        </Card>
-                    </TabsContent>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
 
-                    {canViewAttachments && (
-                        <TabsContent value="attachments">
-                            <AttachmentsTab template={template} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
+                            {canViewAttachments && (
+                                <TabsContent value="attachments">
+                                    <AttachmentsTab template={template} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
 
-                    {canViewComments && (
-                        <TabsContent value="comments">
-                            <CommentsTab template={template} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
+                            {canViewComments && (
+                                <TabsContent value="comments">
+                                    <CommentsTab template={template} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
 
-                    {canViewNotes && (
-                        <TabsContent value="notes">
-                            <NotesTab template={template} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
-                </Tabs>
+                            {canViewNotes && (
+                                <TabsContent value="notes">
+                                    <NotesTab template={template} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
+                        </Tabs>
+                    </div>
+                </div>
             </div>
 
             <ConfirmationDialog
@@ -522,18 +452,10 @@ export default function Show({ template, contractTypes, users, auth }: Props) {
                 variant="destructive"
             />
 
-            <ConvertToContractModal
-                template={template}
-                contractTypes={contractTypes}
-                users={users}
-                open={showConvertModal}
-                onClose={() => setShowConvertModal(false)}
-            />
-
             <DuplicateModal
                 template={template}
                 contractTypes={contractTypes}
-                users={users}
+                actionType="duplicate"
                 open={showDuplicateModal}
                 onClose={() => setShowDuplicateModal(false)}
             />

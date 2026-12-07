@@ -53,49 +53,8 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'delete-contract-template-notes', 'module' => 'contract-template-notes', 'label' => 'Delete Contract Template Notes'],
         ];
 
-        $staff_permissions = [
-            'manage-contract-templates',
-            'manage-own-contract-templates',
-            'view-contract-templates',
-            'preview-contract-templates',
-            'manage-own-contract-types',
-            'manage-any-contract-template-attachments',
-            'create-contract-template-attachments',
-            'delete-contract-template-attachments',
-            'manage-any-contract-template-comments',
-            'create-contract-template-comments',
-            'edit-contract-template-comments',
-            'delete-contract-template-comments',
-            'manage-any-contract-template-notes',
-            'create-contract-template-notes',
-            'edit-contract-template-notes',
-            'delete-contract-template-notes',
-        ];
-
-        $client_permissions = [
-            'manage-contract-templates',
-            'manage-own-contract-templates',
-            'view-contract-templates',
-            'create-contract-templates',
-            'duplicate-contract-templates',
-            'preview-contract-templates',
-            'manage-own-contract-types',
-            'manage-any-contract-template-attachments',
-            'create-contract-template-attachments',
-            'delete-contract-template-attachments',
-            'manage-any-contract-template-comments',
-            'create-contract-template-comments',
-            'edit-contract-template-comments',
-            'delete-contract-template-comments',
-            'manage-any-contract-template-notes',
-            'create-contract-template-notes',
-            'edit-contract-template-notes',
-            'delete-contract-template-notes',
-        ];
 
         $company_role = Role::where('name', 'company')->first();
-        $staff_role = Role::where('name', 'staff')->first();
-        $client_role = Role::where('name', 'client')->first();
 
         foreach ($permission as $perm) {
             $permission_obj = Permission::firstOrCreate(
@@ -113,13 +72,6 @@ class PermissionTableSeeder extends Seeder
                 $company_role->givePermissionTo($permission_obj);
             }
 
-            if ($staff_role && in_array($perm['name'], $staff_permissions) && !$staff_role->hasPermissionTo($permission_obj)) {
-                $staff_role->givePermissionTo($permission_obj);
-            }
-
-            if ($client_role && in_array($perm['name'], $client_permissions) && !$client_role->hasPermissionTo($permission_obj)) {
-                $client_role->givePermissionTo($permission_obj);
-            }
         }
     }
 }

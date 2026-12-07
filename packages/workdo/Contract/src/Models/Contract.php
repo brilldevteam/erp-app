@@ -85,6 +85,23 @@ class Contract extends Model
             });
     }
 
+    /** Contract templates the signed-in user may see, with the same any/own rule. */
+    public function scopeVisibleTemplates($query)
+    {
+        return $query->where('source_type', 'template')
+            ->where('created_by', creatorId())
+            ->where(function ($q) {
+                if (auth()->user()->can('manage-any-contract-templates')) {
+                    return;
+                }
+                if (auth()->user()->can('manage-own-contract-templates')) {
+                    $q->where('user_id', auth()->id())->orWhere('creator_id', auth()->id());
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

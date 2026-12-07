@@ -3,7 +3,7 @@
     "alias": "Contract Template",
     "description": "Depending on Contract",
     "priority": 305,
-    "version": 5.0,
+    "version": 5.2,
     "monthly_price": 0,
     "yearly_price": 0,
     "parent_module": [

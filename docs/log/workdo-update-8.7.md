@@ -292,3 +292,26 @@ Other fixes:
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/ContractTest.php` (6).
+
+## Addon 7 done: ContractTemplate 5.0 -> 5.2 (2026-12-07)
+
+New from WorkDo: card list with a small document picture and status tabs, new template page, new preview and PDF, one window for duplicate and both converts, "create" links in the form. Kept ours: cleaned HTML, dark mode, short PDF names, wazely.io name.
+
+Security fixes (for Codex):
+- Anyone with a template permission could edit, change the status of, duplicate or convert any template of the company by its ID, and the template page could also change or copy real contracts. All actions now use `Contract::visibleTemplates()` (and `Contract::visible()` for contract to template).
+- Comments and notes: no check who wrote them, and real contract comments could be changed here. Now own entries only (the owner: all), on a template the person can open. Attachments only from the company's own media.
+- Copying comments, notes and files took ones the person is not allowed to see. Now only visible ones.
+- Contract type and user must belong to the same company. Amount checked. Sorting only by known columns. Users are sent with id and name (avatar for comments).
+- Description and subject cleaned in the list picture, page, preview and PDF.
+
+Other fixes:
+- The company owner could not open, preview or delete templates made by staff.
+- Scope of Work is kept when duplicating and converting.
+- PDF shows the company currency and date format. Empty dates show the placeholder. Dates before today are allowed. "Convert to Contract" shows only with the permission.
+- `/contract-templates/create` and `/{id}/edit` crashed (no such page); removed.
+
+WorkDo no longer gives template permissions to new staff and client roles by itself; existing roles keep theirs.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/ContractTemplateTest.php` (5).

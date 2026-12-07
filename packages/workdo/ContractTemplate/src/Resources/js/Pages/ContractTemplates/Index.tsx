@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -6,40 +6,38 @@ import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, FileSignature, FileText, Copy, Replace } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, FileSignature, FileText, Copy, Replace, CheckCircle2, Archive, Folder, File, CheckCircle, MoreVertical, MoreHorizontal, RotateCcw } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
-import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import NoRecordsFound from '@/components/no-records-found';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import Create from './Create';
 import Edit from './Edit';
 import DuplicateModal from './components/DuplicateModal';
+import { TemplateDocumentPreview } from './components/TemplateDocumentPreview';
 
 const getContractStatusColor = (status: any) => {
     const statusValue = status?.toString().toLowerCase();
     switch (statusValue) {
         case 'pending':
         case 'draft':
-            return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
+            return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300';
         case 'accepted':
         case 'active':
-            return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
+            return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300';
         case 'declined':
-            return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
+            return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300';
         case 'closed':
         case 'archived':
-            return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
+            return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
         default:
-            return 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300';
+            return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
     }
 };
 
@@ -83,15 +81,13 @@ interface ContractTemplate {
     end_date: string;
     status: string;
     created_at: string;
+    updated_at: string;
 }
 
 interface ContractTemplateFilters {
     subject: string;
     type_id: string;
     status: string;
-    user_id: string;
-    start_date: string;
-    end_date: string;
 }
 
 interface ContractTemplateModalState {
@@ -102,22 +98,18 @@ interface ContractTemplateModalState {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { templates, auth, users, contractTypes } = usePage().props as any;
+    const { templates, auth, users, contractTypes, statistics } = usePage().props as any;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<ContractTemplateFilters>({
         subject: urlParams.get('subject') || '',
         type_id: urlParams.get('type_id') || '',
         status: urlParams.get('status') || '',
-        user_id: urlParams.get('user_id') || '',
-        start_date: urlParams.get('start_date') || '',
-        end_date: urlParams.get('end_date') || '',
     });
 
-    const [perPage] = useState(urlParams.get('per_page') || '10');
+    const [perPage] = useState(urlParams.get('per_page') || '9');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
     const [modalState, setModalState] = useState<ContractTemplateModalState>({
         isOpen: false,
         mode: '',
@@ -127,7 +119,43 @@ export default function Index() {
     const [actionTemplate, setActionTemplate] = useState<ContractTemplate | null>(null);
     const [actionType, setActionType] = useState<'duplicate' | 'convert'>('duplicate');
 
-    const [showFilters, setShowFilters] = useState(false);
+    const [activeTab, setActiveTab] = useState<string>(urlParams.get('tab') || 'all');
+
+    // Prevent horizontal scroll on mobile when dropdown opens
+    useEffect(() => {
+        const preventHorizontalScroll = () => {
+            const body = document.body;
+            const html = document.documentElement;
+
+            // Check if any dropdown is open
+            const hasOpenDropdown = document.querySelector('[data-state="open"][data-radix-dropdown-menu-content]');
+
+            if (hasOpenDropdown) {
+                // Temporarily prevent horizontal overflow
+                body.style.overflowX = 'hidden';
+                html.style.overflowX = 'hidden';
+            } else {
+                // Restore normal overflow
+                body.style.overflowX = '';
+                html.style.overflowX = '';
+            }
+        };
+
+        // Use MutationObserver to detect dropdown state changes
+        const observer = new MutationObserver(preventHorizontalScroll);
+        observer.observe(document.body, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-state']
+        });
+
+        return () => {
+            observer.disconnect();
+            // Cleanup on unmount
+            document.body.style.overflowX = '';
+            document.documentElement.style.overflowX = '';
+        };
+    }, []);
 
     useFlashMessages();
 
@@ -137,7 +165,17 @@ export default function Index() {
     });
 
     const handleFilter = () => {
-        router.get(route('contract-templates.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode }, {
+        router.get(route('contract-templates.index'), { ...filters, per_page: perPage, sort: sortField, direction: sortDirection, tab: activeTab }, {
+            preserveState: true,
+            replace: true
+        });
+    };
+
+    const handleTabChange = (tab: string) => {
+        setActiveTab(tab);
+        const newFilters = { ...filters, status: tab === 'all' ? '' : tab };
+        setFilters(newFilters);
+        router.get(route('contract-templates.index'), { ...newFilters, per_page: perPage, sort: sortField, direction: sortDirection, tab }, {
             preserveState: true,
             replace: true
         });
@@ -147,7 +185,7 @@ export default function Index() {
         const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortField(field);
         setSortDirection(direction);
-        router.get(route('contract-templates.index'), { ...filters, per_page: perPage, sort: field, direction, view: viewMode }, {
+        router.get(route('contract-templates.index'), { ...filters, per_page: perPage, sort: field, direction, tab: activeTab }, {
             preserveState: true,
             replace: true
         });
@@ -158,12 +196,11 @@ export default function Index() {
             subject: '',
             type_id: '',
             status: '',
-            user_id: '',
-            start_date: '',
-            end_date: '',
         });
-        router.get(route('contract-templates.index'), { per_page: perPage, view: viewMode });
+        setActiveTab('all');
+        router.get(route('contract-templates.index'), { per_page: perPage, tab: 'all' });
     };
+
 
     const openModal = (mode: 'add' | 'edit', data: ContractTemplate | null = null) => {
         setModalState({ isOpen: true, mode, data });
@@ -172,159 +209,6 @@ export default function Index() {
     const closeModal = () => {
         setModalState({ isOpen: false, mode: '', data: null });
     };
-
-    const tableColumns = [
-        {
-            key: 'template_number',
-            header: t('Template Number'),
-            sortable: false,
-            render: (value: any, row: any) => { return row.template_number || '-'; }
-        },
-        {
-            key: 'subject',
-            header: t('Subject'),
-            sortable: true
-        },
-        {
-            key: 'user.name',
-            header: t('User Name'),
-            sortable: false,
-            render: (value: any, row: any) => row.user?.name || '-'
-        },
-        {
-            key: 'value',
-            header: t('Value'),
-            sortable: false,
-            render: (value: number) => value ? formatCurrency(value) : '-'
-        },
-        {
-            key: 'contract_type.name',
-            header: t('Type'),
-            sortable: false,
-            render: (value: any, row: any) => row.contract_type?.name || '-'
-        },
-        {
-            key: 'start_date',
-            header: t('Start Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'end_date',
-            header: t('End Date'),
-            sortable: false,
-            render: (value: string) => value ? formatDate(value) : '-'
-        },
-        {
-            key: 'status',
-            header: t('Status'),
-            sortable: false,
-            render: (value: string) => {
-                const displayValue = getContractStatusText(value, t);
-                const colorClass = getContractStatusColor(value);
-                return (
-                    <span className={`px-2 py-1 rounded-full text-sm ${colorClass}`}>
-                        {displayValue}
-                    </span>
-                );
-            }
-        },
-        ...(auth.user?.permissions?.some((p: string) => ['view-contract-templates', 'edit-contract-templates', 'delete-contract-templates', 'duplicate-contract-templates'].includes(p)) ? [{
-            key: 'actions',
-            header: t('Actions'),
-            render: (_: any, template: ContractTemplate) => (
-                <div className="flex gap-1">
-                    <TooltipProvider>
-                        {auth.user?.permissions?.includes('convert-template-to-contract') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => {
-                                        setActionTemplate(template);
-                                        setActionType('convert');
-                                        setShowActionModal(true);
-                                    }} className="h-8 w-8 p-0 text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300">
-                                        <Replace className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Convert to Contract')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('duplicate-contract-templates') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => {
-                                        setActionTemplate(template);
-                                        setActionType('duplicate');
-                                        setShowActionModal(true);
-                                    }} className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300">
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Duplicate')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('preview-contract-templates') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
-                                        <FileText className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Preview')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('view-contract-templates') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
-                                        <Eye className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('View')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('edit-contract-templates') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
-                                        <EditIcon className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Edit')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                        {auth.user?.permissions?.includes('delete-contract-templates') && (
-                            <Tooltip delayDuration={0}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => openDeleteDialog(template.id)}
-                                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Delete')}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
-                </div>
-            )
-        }] : [])
-    ];
 
     return (
         <AuthenticatedLayout
@@ -352,321 +236,257 @@ export default function Index() {
         >
             <Head title={t('Contract Templates')} />
 
-            {/* Main Content Card */}
-            <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.subject}
-                                onChange={(value) => setFilters({ ...filters, subject: value })}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Contract Templates...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="contract-templates.index"
-                                filters={{ ...filters, per_page: perPage }}
-                            />
-                            <PerPageSelector
-                                routeName="contract-templates.index"
-                                filters={{ ...filters, view: viewMode }}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+            <Card className="shadow-sm dropdown-mobile-fix">
+                {/* Search and Controls */}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-center">
+                        <div className="flex min-w-0 flex-1 flex-col gap-2 xl:flex-row xl:items-center xl:gap-3">
+                            <div className="min-w-0 xl:flex-1">
+                                <SearchInput
+                                    value={filters.subject}
+                                    onChange={(value) => setFilters({ ...filters, subject: value })}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Contract Templates...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.type_id, filters.status, filters.user_id, filters.start_date, filters.end_date].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            {/* Tab Navigation */}
+                            <div className="flex min-w-0 items-center gap-1 overflow-x-auto pb-1 xl:pb-0">
+                                <button
+                                    onClick={() => handleTabChange('all')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 transition-colors text-sm whitespace-nowrap ${activeTab === 'all' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                                >
+                                    <Folder className="h-3.5 w-3.5" />
+                                    {t('All')}
+                                    <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${activeTab === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>{statistics?.total_templates || 0}</span>
+                                </button>
+                                <button
+                                    onClick={() => handleTabChange('draft')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 transition-colors text-sm whitespace-nowrap ${activeTab === 'draft' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                                >
+                                    <File className="h-3.5 w-3.5" />
+                                    {t('Draft')}
+                                    <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${activeTab === 'draft' ? 'bg-yellow-500 text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>{statistics?.draft_templates || 0}</span>
+                                </button>
+                                <button
+                                    onClick={() => handleTabChange('active')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 transition-colors text-sm whitespace-nowrap ${activeTab === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                                >
+                                    <CheckCircle className="h-3.5 w-3.5" />
+                                    {t('Active')}
+                                    <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${activeTab === 'active' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>{statistics?.active_templates || 0}</span>
+                                </button>
+                                <button
+                                    onClick={() => handleTabChange('archived')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 transition-colors text-sm whitespace-nowrap ${activeTab === 'archived' ? 'bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-300 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
+                                >
+                                    <Archive className="h-3.5 w-3.5" />
+                                    {t('Archived')}
+                                    <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${activeTab === 'archived' ? 'bg-gray-600 text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}`}>{statistics?.archived_templates || 0}</span>
+                                </button>
                             </div>
                         </div>
-                    </div>
-                </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Type')}</label>
-                                <Select value={filters.type_id} onValueChange={(value) => setFilters({ ...filters, type_id: value })}>
-                                    <SelectTrigger>
+                        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+                                <PerPageSelector
+                                    routeName="contract-templates.index"
+                                    filters={{ ...filters, tab: activeTab }}
+                                    defaultValue="9"
+                                    options={[
+                                        { value: '9', label: t('9 per page') },
+                                        { value: '18', label: t('18 per page') },
+                                        { value: '27', label: t('27 per page') },
+                                        { value: '36', label: t('36 per page') },
+                                    ]}
+                                />
+                                <Select
+                                    value={filters.type_id || 'all'}
+                                    onValueChange={(value) => {
+                                        const newFilters = { ...filters, type_id: value === 'all' ? '' : value };
+                                        setFilters(newFilters);
+                                        router.get(route('contract-templates.index'), { ...newFilters, per_page: perPage, sort: sortField, direction: sortDirection, tab: activeTab }, { preserveState: true, replace: true });
+                                    }}
+                                >
+                                    <SelectTrigger className="h-9 w-full sm:w-48">
                                         <SelectValue placeholder={t('Filter by Type')} />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="all">{t('All Types')}</SelectItem>
                                         {contractTypes && typeof contractTypes === 'object' && Object.entries(contractTypes).map(([id, name]) => (
-                                            <SelectItem key={id} value={id.toString()}>
-                                                {String(name)}
-                                            </SelectItem>
+                                            <SelectItem key={id} value={id.toString()}>{String(name)}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
+                                {(filters.type_id ) && (
+                                    <Tooltip delayDuration={0}>
+                                        <TooltipTrigger asChild>
+                                            <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+                                                <RotateCcw className="h-4 w-4" />
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{t('Reset Filters')}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="draft">{t('Draft')}</SelectItem>
-                                        <SelectItem value="active">{t('Active')}</SelectItem>
-                                        <SelectItem value="archived">{t('Archived')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('User')}</label>
-                                <Select value={filters.user_id} onValueChange={(value) => setFilters({ ...filters, user_id: value })}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by User')} />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {users && typeof users === 'object' && Object.entries(users).map(([id, name]) => (
-                                            <SelectItem key={id} value={id.toString()}>
-                                                {String(name)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Start Date')}</label>
-                                <DatePicker
-                                    value={filters.start_date}
-                                    onChange={(date) => setFilters({ ...filters, start_date: date })}
-                                    placeholder={t('Filter by Start Date')}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('End Date')}</label>
-                                <DatePicker
-                                    value={filters.end_date}
-                                    onChange={(date) => setFilters({ ...filters, end_date: date })}
-                                    placeholder={t('Filter by End Date')}
-                                />
-                            </div>
+                    </div>
+                </CardContent>
 
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                )}
 
-                {/* Table Content */}
-                <CardContent className="p-0">
-                    {viewMode === 'list' ? (
-                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                            <div className="min-w-[800px]">
-                                <DataTable
-                                    data={templates?.data || []}
-                                    columns={tableColumns}
-                                    onSort={handleSort}
-                                    sortKey={sortField}
-                                    sortDirection={sortDirection as 'asc' | 'desc'}
-                                    className="rounded-none"
-                                    emptyState={
-                                        <NoRecordsFound
-                                            icon={FileSignature}
-                                            title={t('No Contract Templates found')}
-                                            description={t('Get started by creating your first Contract Template.')}
-                                            hasFilters={!!(filters.subject || filters.type_id || filters.status || filters.user_id || filters.start_date || filters.end_date)}
-                                            onClearFilters={clearFilters}
-                                            createPermission="create-contract-templates"
-                                            onCreateClick={() => openModal('add')}
-                                            createButtonText={t('Create Contract Template')}
-                                            className="h-auto"
-                                        />
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="overflow-auto max-h-[70vh] p-6">
-                            {templates?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {templates?.data?.map((template: ContractTemplate) => (
-                                        <Card key={template.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            {/* Arrow decoration */}
-                                            <div className="absolute top-0 right-0 w-0 h-0 border-l-[20px] border-l-transparent border-t-[20px] border-t-primary/20"></div>
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <FileSignature className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900 dark:text-slate-100">{template.subject}</h3>
-                                                        <p className="text-xs font-medium text-primary">{template.template_number || '-'}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Value')}</p>
-                                                        <p className="font-medium text-xs">{template.value ? formatCurrency(template.value) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Type')}</p>
-                                                        <p className="font-medium text-xs">{template.contract_type?.name || '-'}</p>
-                                                    </div>
+                {/* Grid Content */}
+                <CardContent className="p-3 sm:p-4 md:p-5 lg:p-6">
+                        {templates?.data?.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+                                {templates?.data?.map((template: ContractTemplate) => (
+                                    <div key={template.id} className="w-full min-w-0">
+                                        <Card className="group hover:shadow-lg transition-all duration-200 bg-white dark:bg-gray-800 h-full w-full">
+                                            <div className="flex h-full min-w-0">
+                                                {/* Left: Document Preview */}
+                                                <div
+                                                    className={`relative w-24 sm:w-28 xl:w-32 flex-shrink-0 ms-1.5 sm:ms-2 mt-1.5 sm:mt-2 mb-1.5 sm:mb-2 flex items-center justify-center group/thumbnail ${auth.user?.permissions?.includes('preview-contract-templates') ? 'cursor-pointer' : ''}`}
+                                                    onClick={() => auth.user?.permissions?.includes('preview-contract-templates') && router.visit(route('contract-templates.preview', template.id))}
+                                                >
+                                                    <TemplateDocumentPreview
+                                                        template={template}
+                                                        t={t}
+                                                        size="thumbnail"
+                                                    />
                                                 </div>
 
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Start Date')}</p>
-                                                        <p className="font-medium text-xs">{template.start_date ? formatDate(template.start_date) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('End Date')}</p>
-                                                        <p className="font-medium text-xs">{template.end_date ? formatDate(template.end_date) : '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Assigned To')}</p>
-                                                        <p className="font-medium text-xs">{template.user?.name || '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${getContractStatusColor(template.status)}`}>
+                                                {/* Right: Content */}
+                                                <div className="flex-1 p-2 sm:p-2.5 xl:p-3 flex flex-col min-w-0">
+                                                    {/* Status and Actions Row */}
+                                                    <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                                                        <span className={`inline-block px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-medium ${getContractStatusColor(template.status)}`}>
                                                             {getContractStatusText(template.status, t)}
                                                         </span>
+                                                        <DropdownMenu modal={false}>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-gray-700 rounded flex-shrink-0">
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent
+                                                                align="end"
+                                                                side="bottom"
+                                                                sideOffset={4}
+                                                                className="w-32 sm:w-36 md:w-40 z-[9999] min-w-0 max-w-[calc(100vw-32px)] sm:max-w-[85vw]"
+                                                                avoidCollisions={true}
+                                                                collisionPadding={16}
+                                                                onOpenAutoFocus={(e) => e.preventDefault()}
+                                                            >
+                                                                {auth.user?.permissions?.includes('duplicate-contract-templates') && (
+                                                                    <DropdownMenuItem onClick={() => {
+                                                                        setActionTemplate(template);
+                                                                        setActionType('duplicate');
+                                                                        setShowActionModal(true);
+                                                                    }}>
+                                                                        <Copy className="h-4 w-4 me-2" />
+                                                                        {t('Duplicate')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('preview-contract-templates') && (
+                                                                    <DropdownMenuItem onClick={() => router.visit(route('contract-templates.preview', template.id))}>
+                                                                        <FileText className="h-4 w-4 me-2" />
+                                                                        {t('Preview')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('view-contract-templates') && (
+                                                                    <DropdownMenuItem onClick={() => router.visit(route('contract-templates.show', template.id))}>
+                                                                        <Eye className="h-4 w-4 me-2" />
+                                                                        {t('View')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('edit-contract-templates') && (
+                                                                    <DropdownMenuItem onClick={() => openModal('edit', template)}>
+                                                                        <EditIcon className="h-4 w-4 me-2" />
+                                                                        {t('Edit')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('delete-contract-templates') && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => openDeleteDialog(template.id)}
+                                                                        className="text-red-600"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4 me-2" />
+                                                                        {t('Delete')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
                                                     </div>
+
+                                                    <h3 className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-gray-100 mb-1.5 sm:mb-2 line-clamp-2">{template.subject}</h3>
+
+                                                    <div className="flex items-center gap-1 sm:gap-1.5 text-xs text-primary mb-1.5 sm:mb-2">
+                                                        <FileSignature className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                                                        <span className="font-medium">{template.contract_type?.name || '-'}</span>
+                                                    </div>
+
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 sm:mb-3">
+                                                        {t('Updated')} {template.updated_at ? (() => {
+                                                            const date = new Date(template.updated_at);
+                                                            const now = new Date();
+                                                            const diffTime = Math.abs(now.getTime() - date.getTime());
+                                                            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                                                            const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+                                                            const diffMinutes = Math.floor(diffTime / (1000 * 60));
+
+                                                            if (diffDays === 0) {
+                                                                return diffHours === 0 ? diffMinutes === 0 ? t('just now') : `${diffMinutes} ${t('minutes ago')}` : `${diffHours} ${t('hours ago')}`;
+                                                            } else if (diffDays === 1) {
+                                                                return t('1 day ago');
+                                                            } else if (diffDays < 7) {
+                                                                return `${diffDays} ${t('days ago')}`;
+                                                            } else if (diffDays < 30) {
+                                                                const weeks = Math.floor(diffDays / 7);
+                                                                return `${weeks} ${weeks === 1 ? t('week ago') : t('weeks ago')}`;
+                                                            } else {
+                                                                return formatDate(template.updated_at);
+                                                            }
+                                                        })() : '-'}
+                                                    </p>
+
+                                                    {auth.user?.permissions?.includes('convert-template-to-contract') && <Button
+                                                        className="w-full bg-primary hover:bg-primary/90 text-white mt-auto h-9 text-sm font-medium rounded  dark:text-black"
+                                                        onClick={() => {
+                                                            setActionTemplate(template);
+                                                            setActionType('convert');
+                                                            setShowActionModal(true);
+                                                        }}
+                                                    >
+                                                        {t('Convert to Contract')}
+                                                    </Button>}
                                                 </div>
                                             </div>
-
-                                            {/* Actions Footer */}
-                                            <div className="flex justify-center gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
-                                                <TooltipProvider>
-                                                    {auth.user?.permissions?.includes('convert-template-to-contract') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => {
-                                                                    setActionTemplate(template);
-                                                                    setActionType('convert');
-                                                                    setShowActionModal(true);
-                                                                }} className="h-8 w-8 p-0 text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300">
-                                                                    <Replace className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Convert to Contract')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('duplicate-contract-templates') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => {
-                                                                    setActionTemplate(template);
-                                                                    setActionType('duplicate');
-                                                                    setShowActionModal(true);
-                                                                }} className="h-8 w-8 p-0 text-orange-600 dark:text-orange-300 hover:text-orange-700 dark:hover:text-orange-300">
-                                                                    <Copy className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Duplicate')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('preview-contract-templates') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.preview', template.id))} className="h-8 w-8 p-0 text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-300">
-                                                                    <FileText className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Preview')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('view-contract-templates') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => router.get(route('contract-templates.show', template.id))} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
-                                                                    <Eye className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('View')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('edit-contract-templates') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', template)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
-                                                                    <EditIcon className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Edit')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('delete-contract-templates') && (
-                                                        <Tooltip delayDuration={0}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => openDeleteDialog(template.id)}
-                                                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Delete')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                </TooltipProvider>
-                                            </div>
                                         </Card>
-                                    ))}
-                                </div>
-                            ) : (
+                                    </div>
+                                ))}
+
+
+                            </div>
+                        ) : (
+                            <div className="py-8 sm:py-10 md:py-12">
                                 <NoRecordsFound
                                     icon={FileSignature}
                                     title={t('No Contract Templates found')}
                                     description={t('Get started by creating your first Contract Template.')}
-                                    hasFilters={!!(filters.subject || filters.type_id || filters.status || filters.user_id || filters.start_date || filters.end_date)}
+                                    hasFilters={!!(filters.subject || filters.type_id || filters.status)}
                                     onClearFilters={clearFilters}
                                     createPermission="create-contract-templates"
                                     onCreateClick={() => openModal('add')}
                                     createButtonText={t('Create Contract Template')}
                                 />
-                            )}
-                        </div>
-                    )}
+                            </div>
+                        )}
                 </CardContent>
 
-                {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                {/* Pagination */}
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-gray-800/30 overflow-x-auto">
                     <Pagination
                         data={templates || { data: [], links: [], meta: {} }}
                         routeName="contract-templates.index"
-                        filters={{ ...filters, per_page: perPage, view: viewMode }}
+                        filters={{ ...filters, per_page: perPage, tab: activeTab }}
                     />
                 </CardContent>
             </Card>
@@ -697,6 +517,7 @@ export default function Index() {
                 <DuplicateModal
                     template={actionTemplate}
                     contractTypes={contractTypes}
+                    users={users}
                     actionType={actionType}
                     open={showActionModal}
                     onClose={() => {
