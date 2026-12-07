@@ -5,6 +5,7 @@ namespace Workdo\Contract\Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Database\Eloquent\Model;
+use Workdo\Contract\Models\ContractUtility;
 
 class ContractDatabaseSeeder extends Seeder
 {
@@ -15,13 +16,12 @@ class ContractDatabaseSeeder extends Seeder
         $this->call(PermissionTableSeeder::class);
         $this->call(MarketplaceSettingSeeder::class);
 
-        if(config('app.run_demo_seeder'))
-        {
+        if (config('app.run_demo_seeder')) {
             // Add here your demo data seeders
             $userId = User::where('email', 'company@example.com')->first()->id;
+            ContractUtility::defaultdata($userId);
             (new DemoContractTypeSeeder())->run($userId);
             (new DemoContractSeeder())->run($userId);
-
         }
     }
 }

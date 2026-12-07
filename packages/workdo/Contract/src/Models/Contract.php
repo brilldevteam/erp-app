@@ -100,7 +100,7 @@ class Contract extends Model
 
     public static function generateNumber($type = 'contract', $created_by): string
     {
-        $prefix = company_setting('contract_prefix', $created_by)   ?? ($type === 'template' ? 'CT' : 'CON');
+        $prefix =  $type === 'template' ? 'CT' :  company_setting('contract_prefix', $created_by)   ??  'CON';
         $numberField = ($type === 'template') ? 'template_number' : 'contract_number';
         $lastContract = self::where('created_by', $created_by)
             ->where('source_type', $type)
@@ -117,5 +117,4 @@ class Contract extends Model
 
         return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
     }
-
 }

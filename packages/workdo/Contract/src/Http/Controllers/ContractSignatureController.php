@@ -36,7 +36,7 @@ class ContractSignatureController extends Controller
                     $contract->refresh();
 
                     if ($contract->signatures()->count() >= 2) {
-                        $contract->update(['status' => '1']);
+                        $contract->update(['status' => 'accepted']);
                     }
                 });
             } catch (\Exception $e) {

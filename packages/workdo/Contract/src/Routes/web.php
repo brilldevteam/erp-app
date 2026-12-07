@@ -10,7 +10,7 @@ use Workdo\Contract\Http\Controllers\ContractNoteController;
 use Workdo\Contract\Http\Controllers\ContractSettingsController;
 use Workdo\Contract\Http\Controllers\ContractSignatureController;
 
-Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Contract'])->prefix('contract')->group(function () {
+Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Contract'])->prefix('contracts')->group(function () {
 
     // Contract type routes
     Route::get('contract-types', [ContractTypeController::class, 'index'])->name('contract-types.index');
@@ -19,15 +19,15 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Contract'])->pref
     Route::delete('contract-types/{id}', [ContractTypeController::class, 'destroy'])->name('contract-types.destroy');
 
     // Contract routes
-    Route::get('/', [ContractController::class, 'index'])->name('contract.index');
+    Route::get('contract/', [ContractController::class, 'index'])->name('contract.index');
     Route::post('/', [ContractController::class, 'store'])->name('contract.store');
-    Route::get('/{id}', [ContractController::class, 'show'])->name('contract.show');
+    Route::get('contract/{id}', [ContractController::class, 'show'])->name('contract.show');
     Route::put('/{id}', [ContractController::class, 'update'])->name('contract.update');
     Route::patch('/{id}/status', [ContractController::class, 'updateStatus'])->name('contract.update-status');
     Route::delete('/{id}', [ContractController::class, 'destroy'])->name('contract.destroy');
 
     Route::post('/{id}/duplicate', [ContractController::class, 'duplicate'])->name('contract.duplicate');
-    Route::get('/{id}/preview', [ContractController::class, 'preview'])->name('contract.preview');
+    Route::get('contract/{id}/preview', [ContractController::class, 'preview'])->name('contract.preview');
     Route::post('{contract}/signatures', [ContractSignatureController::class, 'store'])->name('contract-signatures.store');
 
     // Contract attachment routes

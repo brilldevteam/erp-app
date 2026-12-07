@@ -17,14 +17,13 @@ class ContractNoteController extends Controller
                 'note' => 'required|string|max:1000',
             ]);
 
-            ContractNote::create([
-                'contract_id' => $contract->id,
-                'note' => $request->note,
-                'user_id' => Auth::id(),
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId(),
-
-            ]);
+            $note = new ContractNote();
+            $note->contract_id = $contract->id;
+            $note->note = $request->note;
+            $note->user_id = Auth::id();
+            $note->creator_id = Auth::id();
+            $note->created_by = creatorId();
+            $note->save();
 
             return back()->with('success', __('The note has been created successfully.'));
         } else {
@@ -39,10 +38,9 @@ class ContractNoteController extends Controller
                 'note' => 'required|string|max:1000',
             ]);
 
-            $note->update([
-                'note' => $request->note,
-                'is_edited' => true,
-            ]);
+            $note->note = $request->note;
+            $note->is_edited = true;
+            $note->save();
 
             return back()->with('success', __('The note details are updated successfully.'));
         } else {

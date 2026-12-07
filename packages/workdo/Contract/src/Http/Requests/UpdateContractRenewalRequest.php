@@ -14,7 +14,7 @@ class UpdateContractRenewalRequest extends FormRequest
     public function rules()
     {
         return [
-            'start_date' => 'required|date|after_or_equal:today',
+            'start_date' => 'required|date',
             'end_date' => 'required|date|after:start_date',
             'value' => 'required|numeric|min:0',
             'status' => 'required|in:draft,pending,approved,active,expired,cancelled',

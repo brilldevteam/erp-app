@@ -11,7 +11,7 @@ export interface SettingMenuItem {
 
 export const getContractCompanySettings = (t: (key: string) => string): SettingMenuItem[] => [
   {
-    order: 358,
+    order: 310,
     icon: FileSignature,
     title: t('Contract Settings'),
     href: '#contract-settings',

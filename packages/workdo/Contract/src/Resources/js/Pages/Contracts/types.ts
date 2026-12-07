@@ -25,13 +25,15 @@ export interface Contract {
     user_id: number;
     value?: number;
     type_id: number;
-    start_date: string;
-    end_date: string;
+    date_range: string;
     description?: string;
     status: boolean | string;
     user?: User;
     contractType?: ContractType;
+    contract_type?: ContractType;
     contract_number?: string;
+    start_date?: string;
+    end_date?: string;
     created_at: string;
     signatures?: ContractSignature[];
     attachments?: any[];
@@ -77,12 +79,21 @@ export interface ContractFilters {
 export type PaginatedContracts = PaginatedData<Contract>;
 export type ContractModalState = ModalState<Contract>;
 
+export interface ContractStats {
+    total: number;
+    pending: number;
+    accepted: number;
+    closed: number;
+    declined: number;
+    expiring_soon: number;
+}
+
 export interface ContractsIndexProps {
     contracts: PaginatedContracts;
     auth: AuthContext;
     users: any[];
-
     contracttypes: any[];
+    stats?: ContractStats;
     [key: string]: unknown;
 }
 

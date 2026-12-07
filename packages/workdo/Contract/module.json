@@ -3,7 +3,7 @@
     "alias": "Contract",
     "description": "",
     "priority": 300,
-    "version": 5.0,
+    "version": 5.3,
     "monthly_price": 0,
     "yearly_price": 0,
     "child_module": [

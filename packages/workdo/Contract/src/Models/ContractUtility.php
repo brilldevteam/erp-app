@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Workdo\Contract\Models\ContractType;
+
 class ContractUtility extends Model
 {
     public static function defaultdata($company_id = null)
@@ -25,16 +26,16 @@ class ContractUtility extends Model
             'signatures-contracts',
             'preview-contracts',
 
-            'manage-any-contract-attachments',
+            'manage-own-contract-attachments',
             'create-contract-attachments',
             'delete-contract-attachments',
 
-            'manage-any-contract-comments',
+            'manage-own-contract-comments',
             'create-contract-comments',
             'edit-contract-comments',
             'delete-contract-comments',
 
-            'manage-any-contract-notes',
+            'manage-own-contract-notes',
             'create-contract-notes',
             'edit-contract-notes',
             'delete-contract-notes',
@@ -49,38 +50,27 @@ class ContractUtility extends Model
             'signatures-contracts',
             'preview-contracts',
 
-            'manage-any-contract-attachments',
+            'manage-own-contract-attachments',
             'create-contract-attachments',
             'delete-contract-attachments',
 
-            'manage-any-contract-comments',
+            'manage-any-contract-types',
+            
+            'manage-own-contract-comments',
             'create-contract-comments',
             'edit-contract-comments',
             'delete-contract-comments',
 
-            'manage-any-contract-notes',
+            'manage-own-contract-notes',
             'create-contract-notes',
             'edit-contract-notes',
             'delete-contract-notes',
 
-            'manage-any-contract-renewals',
             'manage-own-contract-renewals',
             'create-contract-renewals',
             'edit-contract-renewals',
             'delete-contract-renewals',
         ];
-
-        if ($rolename == 'company') {
-            $roles_v = Role::where('name', 'company')->where('id', $role_id)->first();
-            if ($roles_v) {
-                $all_permissions = Permission::where('add_on', 'Contract')->get();
-                foreach ($all_permissions as $permission) {
-                    if (!$roles_v->hasPermissionTo($permission->name)) {
-                        $roles_v->givePermissionTo($permission);
-                    }
-                }
-            }
-        }
 
         if ($rolename == 'staff') {
             $roles_v = Role::where('name', 'staff')->where('id', $role_id)->first();

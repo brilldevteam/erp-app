@@ -17,13 +17,13 @@ class ContractCommentController extends Controller
                 'comment' => 'required|string|max:1000',
             ]);
 
-            ContractComment::create([
-                'contract_id' => $contract->id,
-                'comment' => $request->comment,
-                'user_id' => Auth::id(),
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId(),
-            ]);
+            $comment = new ContractComment();
+            $comment->contract_id = $contract->id;
+            $comment->comment = $request->comment;
+            $comment->user_id = Auth::id();
+            $comment->creator_id = Auth::id();
+            $comment->created_by = creatorId();
+            $comment->save();
 
             return back()->with('success', __('The comment has been created successfully.'));
         } else {
@@ -38,10 +38,9 @@ class ContractCommentController extends Controller
                 'comment' => 'required|string|max:1000',
             ]);
 
-            $comment->update([
-                'comment' => $request->comment,
-                'is_edited' => true,
-            ]);
+            $comment->comment = $request->comment;
+            $comment->is_edited = true;
+            $comment->save();
 
             return back()->with('success', __('The comment details are updated successfully.'));
         } else {

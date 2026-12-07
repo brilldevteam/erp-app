@@ -26,7 +26,7 @@ class ContractSettingsController extends Controller
                     setSetting($key, $value, creatorId(), false);
                 }
 
-                return back()->with("success", __('Contract settings updated successfully.'));
+                return back()->with("success", __('The contract settings updated successfully.'));
             } catch (\Exception $e) {
                 return back()->with('error', __('Failed to update contract settings: ') . $e->getMessage());
             }

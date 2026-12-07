@@ -24,4 +24,14 @@ class UpdateContractRequest extends FormRequest
             'status' => 'required'
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'user_id.required' => __('The user field is required.'),
+            'user_id.exists'   => __('The selected user is invalid.'),
+            'type_id.required' => __('The type field is required.'),
+            'type_id.exists'   => __('The selected type is invalid.'),
+        ];
+    }
 }

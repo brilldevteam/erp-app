@@ -26,7 +26,8 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Enterprise CRM System Development',
                 'description' => 'Development of a comprehensive customer relationship management system with advanced analytics, automation workflows, and integration capabilities for enterprise-level operations.',
-                'value' => 285000.00
+                'value' => 285000.00,
+                'renewal' => 'yes'
             ],
             [
                 'subject' => 'Cloud Infrastructure Migration Services',
@@ -41,7 +42,9 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Cybersecurity Assessment & Implementation',
                 'description' => 'Comprehensive security audit, vulnerability assessment, and implementation of advanced security measures including firewall, intrusion detection, and compliance frameworks.',
-                'value' => 125000.00
+                'value' => 125000.00,
+                'renewal' => 'yes'
+
             ],
             [
                 'subject' => 'E-commerce Platform Modernization',
@@ -76,7 +79,9 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Blockchain Supply Chain Solution',
                 'description' => 'Development of blockchain-based supply chain tracking system with smart contracts, transparency features, and real-time monitoring capabilities.',
-                'value' => 320000.00
+                'value' => 320000.00,
+                'renewal' => 'yes'
+
             ],
             [
                 'subject' => 'IoT Fleet Management Platform',
@@ -96,7 +101,9 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Learning Management System',
                 'description' => 'Enterprise LMS with course creation tools, progress tracking, certification management, and integration with HR systems.',
-                'value' => 135000.00
+                'value' => 135000.00,
+                'renewal' => 'yes'
+
             ],
             [
                 'subject' => 'Inventory Management Optimization',
@@ -106,7 +113,8 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Real Estate CRM & Portal',
                 'description' => 'Real estate management platform with property listings, client management, virtual tours, document management, and commission tracking.',
-                'value' => 155000.00
+                'value' => 155000.00,
+                'renewal' => 'yes'
             ],
             [
                 'subject' => 'Manufacturing ERP Integration',
@@ -121,14 +129,16 @@ class DemoContractSeeder extends Seeder
             [
                 'subject' => 'Compliance Management System',
                 'description' => 'Regulatory compliance management platform with audit trails, policy management, risk assessment, and automated compliance reporting.',
-                'value' => 190000.00
+                'value' => 190000.00,
+                'renewal' => 'yes'
+
             ]
         ];
 
         $users = User::where('created_by', $userId)
-            ->whereIn('type', ['staff', 'client'])
+            ->emp([], ['vendor', 'client'])
             ->get();
-        $contractTypes = ContractType::where('created_by', $userId)->get();
+        $contractTypes = ContractType::where('created_by', $userId)->where('is_active', true)->get();
 
         foreach ($contractData as $index => $data) {
             // Spread created_at across last 6 months, ordered oldest to newest
@@ -154,7 +164,9 @@ class DemoContractSeeder extends Seeder
             $this->createAttachments($contract, $users);
             $this->createComments($contract, $users);
             $this->createNotes($contract, $users);
-            $this->createRenewals($contract, $userId);
+            if (isset($data['renewal']) && $data['renewal'] === 'yes') {
+                $this->createRenewals($contract, $userId);
+            }
             $this->createSignatures($contract);
         }
     }
@@ -268,9 +280,10 @@ class DemoContractSeeder extends Seeder
     {
         $renewalCount = rand(1, 3);
         $baseValue = $contract->value;
+        $previousEndDate = \Carbon\Carbon::parse($contract->end_date);
 
         for ($i = 0; $i < $renewalCount; $i++) {
-            $renewalStartDate = \Carbon\Carbon::parse($contract->start_date)->addDays(rand(30, 365));
+            $renewalStartDate = $previousEndDate->copy()->addDays(rand(1, 30));
             $renewalEndDate = $renewalStartDate->copy()->addMonths(rand(6, 12));
             $valueIncrease = (rand(5, 25) / 100); // 5-25% increase
             $renewalValue = $baseValue * (1 + $valueIncrease);
@@ -296,10 +309,12 @@ class DemoContractSeeder extends Seeder
                 'notes' => $renewalNotes[array_rand($renewalNotes)],
                 'status' => ['draft', 'pending', 'approved', 'active', 'expired', 'cancelled'][array_rand(['draft', 'pending', 'approved', 'active', 'expired', 'cancelled'])],
                 'created_by' => $userId,
+                'creator_id' => $userId,
                 'created_at' => $contract->created_at->copy()->addDays(rand(15, 90)),
             ]);
 
-            $baseValue = $renewalValue; // Use new value for next renewal
+            $baseValue = $renewalValue;
+            $previousEndDate = $renewalEndDate->copy();
         }
     }
 

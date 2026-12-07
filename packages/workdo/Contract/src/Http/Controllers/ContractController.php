@@ -23,7 +23,9 @@ class ContractController extends Controller
     {
         if (Auth::user()->can('manage-contracts')) {
             $contract = Contract::query()
-                ->with(['user', 'contractType'])
+                ->with(['user', 'contractType', 'renewals' => function ($q) {
+                    $q->latest()->limit(1);
+                }])
                 ->where('source_type', 'contract')
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-contracts')) {
@@ -52,15 +54,20 @@ class ContractController extends Controller
                 })
                 ->when(request('type_id') && request('type_id') !== '', fn($q) => $q->where('type_id', request('type_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
+                ->when(request('expiring_soon') === '1', fn($q) => $q
+                    ->whereNotIn('status', ['closed', 'declined'])
+                    ->whereDate('end_date', '>', now())
+                    ->whereDate('end_date', '<=', now()->addDays(30))
+                )
                 ->when(request('user_id') && request('user_id') !== '', fn($q) => $q->where('user_id', request('user_id')))
-                ->when(request('start_date') && request('start_date') !== '', fn($q) => $q->whereDate('start_date', '>=', request('start_date')))
-                ->when(request('end_date') && request('end_date') !== '', fn($q) => $q->whereDate('end_date', '<=', request('end_date')))
+                ->when(request('date_from') && request('date_from') !== '', fn($q) => $q->whereDate('start_date', '>=', request('date_from')))
+                ->when(request('date_to') && request('date_to') !== '', fn($q) => $q->whereDate('start_date', '<=', request('date_to')))
 
                 ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
-            $users = User::select('id', 'name')->where(function ($q) {
+            $users = User::select('id', 'name')->emp([], ['vendor', 'client'])->where(function ($q) {
                 if (Auth::user()->id == creatorId()) {
                     $q->where('created_by', creatorId());
                 } else {
@@ -78,10 +85,45 @@ class ContractController extends Controller
                 }
             })->where('is_active', true)->select('id', 'name')->get();
 
+            // Shared base query for stats
+            $baseQuery = Contract::query()
+                ->where('source_type', 'contract')
+                ->where(function ($q) {
+                    if (Auth::user()->can('manage-any-contracts')) {
+                        $q->where('created_by', creatorId());
+                    } elseif (Auth::user()->can('manage-own-contracts')) {
+                        $q->where('user_id', Auth::id())->orWhere('creator_id', Auth::id());
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
+
+            $allContracts = (clone $baseQuery)
+                ->selectRaw('status, COUNT(*) as count')
+                ->groupBy('status')
+                ->pluck('count', 'status')
+                ->toArray();
+
+            $expiringSoon = (clone $baseQuery)
+                ->whereNotIn('status', ['closed', 'declined'])
+                ->whereDate('end_date', '>=', now())
+                ->whereDate('end_date', '<=', now()->addDays(30))
+                ->count();
+
+            $stats = [
+                'total' => array_sum($allContracts),
+                'pending' => $allContracts['pending'] ?? 0,
+                'accepted' => $allContracts['accepted'] ?? 0,
+                'closed' => $allContracts['closed'] ?? 0,
+                'declined' => $allContracts['declined'] ?? 0,
+                'expiring_soon' => $expiringSoon,
+            ];
+
             return Inertia::render('Contract/Contracts/Index', [
                 'contracts' => $contract,
                 'users' => $users,
                 'contracttypes' => $contracttypes,
+                'stats' => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -94,7 +136,14 @@ class ContractController extends Controller
             $validated = $request->validated();
 
             $contract = new Contract();
-            $contract->fill($validated);
+            $contract->subject = $validated['subject'];
+            $contract->user_id = $validated['user_id'];
+            $contract->value = $validated['value'];
+            $contract->type_id = $validated['type_id'];
+            $contract->start_date = $validated['start_date'];
+            $contract->end_date = $validated['end_date'];
+            $contract->description = $validated['description'];
+            $contract->status = $validated['status'];
             $contract->creator_id = Auth::id();
             $contract->created_by = creatorId();
             $contract->save();
@@ -113,14 +162,21 @@ class ContractController extends Controller
             $contract = Contract::find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $validated = $request->validated();
 
-            $contract->fill($validated);
+            $contract->subject = $validated['subject'];
+            $contract->user_id = $validated['user_id'];
+            $contract->value = $validated['value'];
+            $contract->type_id = $validated['type_id'];
+            $contract->start_date = $validated['start_date'];
+            $contract->end_date = $validated['end_date'];
+            $contract->description = $validated['description'];
+            $contract->status = $validated['status'];
             $contract->save();
-            
+
             UpdateContract::dispatch($request, $contract);
 
             return redirect()->back()->with('success', __('The contract details are updated successfully.'));
@@ -147,7 +203,7 @@ class ContractController extends Controller
 
             StatusChangeContract::dispatch($request, $contract);
 
-            return redirect()->back()->with('success', __('Contract status updated successfully.'));
+            return redirect()->back()->with('success', __('The contract status updated successfully.'));
         } else {
             return redirect()->route('contract.index')->with('error', __('Permission denied'));
         }
@@ -159,7 +215,7 @@ class ContractController extends Controller
             $contract = Contract::find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.contracts.index')->with('error', __('The contract not found.'));
             }
 
             DestroyContract::dispatch($contract);
@@ -186,7 +242,7 @@ class ContractController extends Controller
                 })->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $contract->load([
@@ -283,7 +339,7 @@ class ContractController extends Controller
                 })->with(['user', 'contractType', 'signatures.user'])->find($id);
 
             if (!$contract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             return Inertia::render('Contract/Contracts/Preview', [
@@ -309,13 +365,20 @@ class ContractController extends Controller
                 })->find($id);
 
             if (!$originalContract) {
-                return redirect()->route('contract.index')->with('error', __('Contract not found.'));
+                return redirect()->route('contract.index')->with('error', __('The contract not found.'));
             }
 
             $validated = $request->validated();
 
             $duplicateContract = new Contract();
-            $duplicateContract->fill($validated);
+            $duplicateContract->subject = $validated['subject'];
+            $duplicateContract->user_id = $validated['user_id'];
+            $duplicateContract->value = $validated['value'];
+            $duplicateContract->type_id = $validated['type_id'];
+            $duplicateContract->start_date = $validated['start_date'];
+            $duplicateContract->end_date = $validated['end_date'];
+            $duplicateContract->description = $validated['description'];
+            $duplicateContract->status = $validated['status'];
             $duplicateContract->source_type = 'contract';
             $duplicateContract->creator_id = Auth::id();
             $duplicateContract->created_by = creatorId();

@@ -1,46 +1,69 @@
-import { useState, useEffect } from 'react';
-import { Head, usePage, router, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, usePage, router, useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { usePageButtons } from '@/hooks/usePageButtons';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronDown } from 'lucide-react';
-import { FileText, Calendar, User, DollarSign, Edit, Paperclip, MessageSquare, StickyNote, RefreshCw, PenTool, Eye, CheckCircle, Save, X } from 'lucide-react';
+
+import { FileText, Calendar, User, DollarSign, Edit, Paperclip, MessageSquare, StickyNote, RefreshCw, PenTool, Save, X, Clock, Hash, AlertCircle, User as UserIcon, ArrowLeft } from "lucide-react";
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Contract, ContractShowProps } from './types';
-import { formatCurrency, formatDate, formatDateTime } from '@/utils/helpers';
+import { formatCurrency, formatDate, formatDateTime, getImagePath } from '@/utils/helpers';
+import { useFormFields } from '@/hooks/useFormFields';
+import { useFlashMessages } from '@/hooks/useFlashMessages';
+import AttachmentsTab from './components/AttachmentsTab';
+import CommentsTab from './components/CommentsTab';
+import NotesTab from './components/NotesTab';
+import RenewalsTab from './components/RenewalsTab';
+import SignatureModal from './components/SignatureModal';
+import ContractPDFExport from './components/ContractPDFExport';
 
 const getContractStatusColor = (status: any) => {
     const statusValue = status?.toString().toLowerCase();
     switch (statusValue) {
         case 'pending':
         case 'draft':
-            return 'bg-yellow-100 text-yellow-800';
+            return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
         case 'accepted':
         case 'active':
-            return 'bg-green-100 text-green-800';
+            return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
         case 'declined':
-            return 'bg-red-100 text-red-800';
+            return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
         case 'closed':
-            return 'bg-slate-100 text-slate-800';
+            return 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300';
         case 'archived':
-            return 'bg-gray-100 text-gray-800';
+            return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
         default:
-            return 'bg-blue-100 text-blue-800';
+            return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+    }
+};
+
+const getContractStatusDot = (status: any) => {
+    const statusValue = status?.toString().toLowerCase();
+    switch (statusValue) {
+        case 'pending':
+        case 'draft':
+            return 'bg-yellow-500';
+        case 'accepted':
+        case 'active':
+            return 'bg-green-500';
+        case 'declined':
+            return 'bg-red-500';
+        case 'closed':
+            return 'bg-gray-500';
+        default:
+            return 'bg-blue-500';
     }
 };
 
 const getContractStatusText = (status: any, t: (key: string) => string) => {
     const statusValue = status?.toString().toLowerCase();
     switch (statusValue) {
-        case 'pending':
-            return t('Pending');
         case 'accepted':
             return t('Accepted');
         case 'declined':
@@ -57,13 +80,20 @@ const getContractStatusText = (status: any, t: (key: string) => string) => {
             return t('Pending');
     }
 };
-import { useFlashMessages } from '@/hooks/useFlashMessages';
-import AttachmentsTab from './components/AttachmentsTab';
-import CommentsTab from './components/CommentsTab';
-import NotesTab from './components/NotesTab';
-import RenewalsTab from './components/RenewalsTab';
-import SignatureModal from './components/SignatureModal';
-import ContractPDFExport from './components/ContractPDFExport';
+
+const StatCard = ({ icon: Icon, label, value, colorClass }: { icon: any, label: string, value: string | React.ReactNode, colorClass: string }) => (
+    <Card className="border shadow-sm hover:shadow-md transition-shadow">
+        <CardContent className="p-3 md:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${colorClass}`}>
+                <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground font-medium">{label}</p>
+                <p className="text-sm sm:text-base font-bold truncate">{value}</p>
+            </div>
+        </CardContent>
+    </Card>
+);
 
 export default function Show() {
     const { t } = useTranslation();
@@ -89,6 +119,8 @@ export default function Show() {
 
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Contracts', id: contract?.id });
     const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'Contract', submodule: 'Contracts', id: contract.id });
+
+    const customFields = useFormFields('getCustomFields', { ...contract, module: 'Contract', sub_module: 'Contract', id: contract.id }, () => { }, {}, 'view', t);
 
     const handleDeleteConfirm = () => {
         if (deleteConfig) {
@@ -122,14 +154,29 @@ export default function Show() {
         setIsEditingDescription(false);
     };
 
-    // Permission checks for tabs
     const canViewAttachments = auth.user?.permissions?.includes('manage-any-contract-attachments') || auth.user?.permissions?.includes('manage-own-contract-attachments');
     const canViewComments = auth.user?.permissions?.includes('manage-any-contract-comments') || auth.user?.permissions?.includes('manage-own-contract-comments');
     const canViewNotes = auth.user?.permissions?.includes('manage-any-contract-notes') || auth.user?.permissions?.includes('manage-own-contract-notes');
     const canViewRenewals = auth.user?.permissions?.includes('manage-any-contract-renewals') || auth.user?.permissions?.includes('manage-own-contract-renewals');
 
-    // Calculate visible tabs count for grid layout
-    const visibleTabsCount = 1 + (canViewAttachments ? 1 : 0) + (canViewComments ? 1 : 0) + (canViewNotes ? 1 : 0) + (canViewRenewals ? 1 : 0);
+    const tabCount = 1 + (canViewAttachments ? 1 : 0) + (canViewComments ? 1 : 0) + (canViewNotes ? 1 : 0) + (canViewRenewals ? 1 : 0);
+
+    const tabListClass =
+        tabCount === 1 ? 'grid w-full grid-cols-1' :
+        tabCount === 2 ? 'grid w-full grid-cols-2' :
+        tabCount === 3 ? 'grid w-full grid-cols-3' :
+        tabCount === 4 ? 'grid w-full grid-cols-4' :
+        'grid w-full grid-cols-5';
+
+    const durationDays = contract.start_date && contract.end_date
+        ? Math.ceil((new Date(contract.end_date).getTime() - new Date(contract.start_date).getTime()) / (1000 * 60 * 60 * 24))
+        : 0;
+
+    const daysRemaining = contract.end_date
+        ? Math.ceil((new Date(contract.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+        : 0;
+
+    const isOverdue = daysRemaining < 0 && contract.status !== 'closed';
 
     return (
         <AuthenticatedLayout
@@ -137,19 +184,23 @@ export default function Show() {
                 { label: t('Contract'), url: route('contract.index') },
                 { label: contract.contract_number }
             ]}
-            pageTitle={t('Details Contract')}
+            pageTitle={`${t('Contract')} #${contract.contract_number}`}
             pageActions={
                 <TooltipProvider>
                     <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.visit(route('contract.index'))}
+                        >
+                            <ArrowLeft className="h-4 w-4 mr-2" />
+                            {t('Back')}
+                        </Button>
                         {spreadsheetButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
+                            <div key={button.id}>{button.component}</div>
                         ))}
                         {businessProcessMappingButtons.map((button) => (
-                            <div key={button.id}>
-                                {button.component}
-                            </div>
+                            <div key={button.id}>{button.component}</div>
                         ))}
 
                         {auth.user?.permissions?.includes('preview-contracts') && (
@@ -163,9 +214,7 @@ export default function Show() {
                                         <FileText className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Preview')}</p>
-                                </TooltipContent>
+                                <TooltipContent><p>{t('Preview')}</p></TooltipContent>
                             </Tooltip>
                         )}
 
@@ -182,288 +231,244 @@ export default function Show() {
                                         <PenTool className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{t('Signature Contract')}</p>
-                                </TooltipContent>
+                                <TooltipContent><p>{t('Signature Contract')}</p></TooltipContent>
                             </Tooltip>
                         )}
-
-
                     </div>
                 </TooltipProvider>
             }
         >
-            <Head title={`${t('Details Contract')} - ${contract.subject}`} />
+            <Head title={`${t('Contract')} #${contract.contract_number}`} />
 
             <div className="space-y-6">
-                <Card className="border-0 shadow-lg bg-gradient-to-r from-white to-gray-50">
-                    <CardHeader className="pb-8">
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                            <div className="flex-1 space-y-4">
-                                <CardTitle className="flex items-center gap-4 text-2xl">
-                                    <div className="p-3 bg-primary/15 rounded-xl shadow-sm">
-                                        <FileText className="h-6 w-6 text-primary" />
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-gray-900">{contract.subject}</span>
-                                        <span className="text-sm font-normal text-muted-foreground mt-1">
-                                            {contract.contract_number}
-                                        </span>
-                                    </div>
-                                </CardTitle>
-
-                                <div className="flex items-center gap-4">
-                                    {auth.user?.permissions?.includes('edit-contracts') ? (
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="outline" size="sm" className="flex items-center gap-2 text-sm font-medium hover:bg-gray-50 border-gray-200">
-                                                    <div className={`w-2.5 h-2.5 rounded-full ${contract.status === 'pending' ? 'bg-yellow-500' :
-                                                        contract.status === 'accepted' ? 'bg-green-500' :
-                                                            contract.status === 'declined' ? 'bg-red-500' :
-                                                                contract.status === 'closed' ? 'bg-gray-500' :
-                                                                    'bg-blue-500'
-                                                        }`} />
-                                                    {getContractStatusText(contract.status, t)}
-                                                    <ChevronDown className="h-3 w-3" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="start" className="w-40 bg-white border shadow-lg">
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract.update-status', contract.id), { status: 'pending' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-yellow-50 focus:bg-yellow-50"
-                                                >
-                                                    <div className="w-2 h-2 rounded-full bg-yellow-600" />
-                                                    {t('Pending')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract.update-status', contract.id), { status: 'accepted' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-green-50 focus:bg-green-50"
-                                                >
-                                                    <div className="w-2 h-2 rounded-full bg-green-600" />
-                                                    {t('Accepted')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract.update-status', contract.id), { status: 'declined' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-red-50 focus:bg-red-50"
-                                                >
-                                                    <div className="w-2 h-2 rounded-full bg-red-600" />
-                                                    {t('Declined')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => router.patch(route('contract.update-status', contract.id), { status: 'closed' })}
-                                                    className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
-                                                >
-                                                    <div className="w-2 h-2 rounded-full bg-gray-600" />
-                                                    {t('Closed')}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    ) : (
-                                        <div className="flex items-center gap-2 text-sm font-medium">
-                                            <div className={`w-2.5 h-2.5 rounded-full ${getContractStatusColor(contract.status)}`} />
-                                            {getContractStatusText(contract.status, t)}
-                                        </div>
-                                    )}
-
-                                    {contract.user?.name && (
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <User className="h-4 w-4" />
-                                            <span>{contract.user.name}</span>
-                                        </div>
-                                    )}
-
-                                    {contract.created_at && (
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            <span>{formatDate(contract.created_at)}</span>
-                                        </div>
-                                    )}
+                {/* Header Card with Key Details */}
+                <Card className="shadow-lg border-0 bg-white dark:bg-card">
+                    <CardContent className="p-4 md:p-5">
+                        <div className="space-y-4">
+                            {/* Title and Status */}
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                <div className="flex-1 min-w-0">
+                                    <h1 className="text-lg md:text-xl font-bold text-slate-900 dark:text-slate-100 truncate">{contract.subject}</h1>
                                 </div>
+                                <span className={`h-8 px-3 text-xs font-semibold inline-flex items-center gap-2 w-fit flex-shrink-0 rounded-full ${getContractStatusColor(contract.status)}`}>
+                                    {getContractStatusText(contract.status, t)}
+                                </span>
                             </div>
 
-                            <div className="flex flex-col items-end space-y-3">
-                                <div className="text-right">
-                                    <p className="text-sm text-muted-foreground mb-1">{t('Contract Value')}</p>
-                                    <p className="text-2xl font-bold text-gray-900">
-                                        {contract.value ? formatCurrency(contract.value) : (
-                                            <span className="text-lg text-muted-foreground font-normal">{t('Not Set')}</span>
-                                        )}
+                            {/* Stats Grid */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                                <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-blue-100 dark:border-blue-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 truncate">{t('Contract Value')}</p>
+                                    <p className="text-sm md:text-base font-bold text-blue-600 dark:text-blue-400 truncate">{contract.value ? formatCurrency(contract.value) : '-'}</p>
+                                </div>
+                                <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-emerald-100 dark:border-emerald-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 truncate">{t('Start Date')}</p>
+                                    <p className="text-sm md:text-base font-bold text-emerald-600 dark:text-emerald-400 truncate">{contract.start_date ? formatDate(contract.start_date) : '-'}</p>
+                                </div>
+                                <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-amber-100 dark:border-amber-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 truncate">{t('End Date')}</p>
+                                    <p className="text-sm md:text-base font-bold text-amber-600 dark:text-amber-400 truncate">{contract.end_date ? formatDate(contract.end_date) : '-'}</p>
+                                </div>
+                                <div className="bg-white dark:bg-muted/30 rounded-lg p-3 border border-purple-100 dark:border-purple-900/50 shadow-sm hover:shadow-md transition-shadow">
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 truncate">{t('Duration')}</p>
+                                    <p className="text-sm md:text-base font-bold text-purple-600 dark:text-purple-400 truncate">{durationDays > 0 ? `${durationDays} ${t('Days')}` : '-'}</p>
+                                </div>
+                                <div className={`bg-white dark:bg-muted/30 rounded-lg p-3 border shadow-sm hover:shadow-md transition-shadow ${isOverdue ? 'border-red-100 dark:border-red-900/50' : 'border-green-100 dark:border-green-900/50'}`}>
+                                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 truncate">{isOverdue ? t('Overdue By') : t('Days Remaining')}</p>
+                                    <p className={`text-sm md:text-base font-bold truncate ${isOverdue ? 'text-red-600' : daysRemaining > durationDays ? 'text-yellow-600' : 'text-green-600'}`}>
+                                        {contract.end_date ? (daysRemaining > durationDays ? t('Not Started Yet') : daysRemaining > 0 ? `${daysRemaining} ${t('Days')}` : `${Math.abs(daysRemaining)} ${t('Days')}`) : '-'}
                                     </p>
                                 </div>
-
-                                {contract.contract_type?.name && (
-                                    <div className="bg-primary/10 px-3 py-1.5 rounded-full">
-                                        <span className="text-sm font-medium text-primary">{contract.contract_type.name}</span>
-                                    </div>
-                                )}
                             </div>
                         </div>
-                    </CardHeader>
+                    </CardContent>
                 </Card>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab}>
-                    <TabsList className={`grid w-full grid-cols-${visibleTabsCount}`}>
-                        <TabsTrigger value="details" className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            {t('Details')}
-                        </TabsTrigger>
-                        {canViewAttachments && (
-                            <TabsTrigger value="attachments" className="flex items-center gap-2">
-                                <Paperclip className="h-4 w-4" />
-                                {t('Attachments')} ({contract.attachments?.length || 0})
-                            </TabsTrigger>
-                        )}
-                        {canViewComments && (
-                            <TabsTrigger value="comments" className="flex items-center gap-2">
-                                <MessageSquare className="h-4 w-4" />
-                                {t('Comments')} ({contract.comments?.length || 0})
-                            </TabsTrigger>
-                        )}
-                        {canViewNotes && (
-                            <TabsTrigger value="notes" className="flex items-center gap-2">
-                                <StickyNote className="h-4 w-4" />
-                                {t('Notes')} ({contract.notes?.length || 0})
-                            </TabsTrigger>
-                        )}
-                        {canViewRenewals && (
-                            <TabsTrigger value="renewals" className="flex items-center gap-2">
-                                <RefreshCw className="h-4 w-4" />
-                                {t('Renewals')} ({contract.renewals?.length || 0})
-                            </TabsTrigger>
-                        )}
-                    </TabsList>
-
-                    <TabsContent value="details">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{t('Contract Information')}</CardTitle>
+                {/* Main Content Grid */}
+                <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                    {/* Left Sidebar */}
+                    <div className="xl:col-span-1 space-y-6">
+                        {/* Contract Info - Reorganized */}
+                        <Card className="shadow-md border-0">
+                            <CardHeader className="pb-4 border-b bg-white dark:bg-card">
+                                <CardTitle className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                                    {t('Contract Details')}
+                                </CardTitle>
                             </CardHeader>
-                            <CardContent>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <FileText className="h-4 w-4" />
-                                            {t('Contract Number')}
-                                        </div>
-                                        <p className="font-medium">{contract.contract_number || t('Not Generated')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <User className="h-4 w-4" />
-                                            {t('Client')}
-                                        </div>
-                                        <p className="font-medium">{contract.user?.name || t('Not Assigned')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <FileText className="h-4 w-4" />
-                                            {t('Contract Type')}
-                                        </div>
-                                        <p className="font-medium">{contract.contract_type?.name || t('Not Set')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <DollarSign className="h-4 w-4" />
-                                            {t('Contract Value')}
-                                        </div>
-                                        <p className="font-medium text-lg">{contract.value ? formatCurrency(contract.value) : t('Not Set')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            {t('Start Date')}
-                                        </div>
-                                        <p className="font-medium">{contract.start_date ? formatDate(contract.start_date) : t('Not Set')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            {t('End Date')}
-                                        </div>
-                                        <p className="font-medium">{contract.end_date ? formatDate(contract.end_date) : t('Not Set')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            {t('Duration')}
-                                        </div>
-                                        <p className="font-medium">
-                                            {contract.start_date && contract.end_date ?
-                                                `${Math.ceil((new Date(contract.end_date).getTime() - new Date(contract.start_date).getTime()) / (1000 * 60 * 60 * 24))} ${t('days')}`
-                                                : t('Not Calculated')
-                                            }
-                                        </p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Calendar className="h-4 w-4" />
-                                            {t('Created Date')}
-                                        </div>
-                                        <p className="font-medium">{contract.created_at ? formatDateTime(contract.created_at) : t('Not Available')}</p>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            {t('Status')}
-                                        </div>
-                                        <span className={`px-2 py-1 rounded-full text-sm ${getContractStatusColor(contract.status)}`}>
-                                            {getContractStatusText(contract.status, t)}
-                                        </span>
-                                    </div>
-
-                                    <div className="mt-6 pt-6 col-span-full">
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                                                <FileText className="h-4 w-4" />
-                                                {t('Description')}
-                                            </h3>
-                                            {auth.user?.permissions?.includes('edit-contracts') && (
-                                                <div className="flex gap-2">
-                                                    {isEditingDescription ? (
-                                                        <>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button size="sm" onClick={handleSaveDescription} disabled={processing}>
-                                                                        <Save className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Save')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button size="sm" variant="outline" onClick={handleCancelEdit}>
-                                                                        <X className="h-4 w-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{t('Cancel')}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </>
-                                                    ) : (
-                                                        <Tooltip>
-                                                            <TooltipTrigger asChild>
-                                                                <Button size="sm" variant="outline" onClick={() => setIsEditingDescription(true)}>
-                                                                    <Edit className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Edit')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                </div>
+                            <CardContent className="p-0">
+                                <div className="divide-y divide-slate-100">
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="h-10 w-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-muted border flex items-center justify-center flex-shrink-0">
+                                            {contract.user?.avatar ? (
+                                                <img
+                                                    src={getImagePath(contract.user.avatar)}
+                                                    alt="Avatar"
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <UserIcon className="w-5 h-5 text-gray-400 dark:text-gray-500" />
                                             )}
                                         </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Client')}</p>
+                                            <p className="text-sm font-semibold capitalize text-slate-900 dark:text-slate-100 truncate mt-1">{contract.user?.name || '-'}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+                                            <Hash className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Contract Number')}</p>
+                                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-1">{contract.contract_number || '-'}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center flex-shrink-0">
+                                            <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Contract Type')}</p>
+                                            <p className="text-sm font-semibold text-slate-900 capitalize dark:text-slate-100 mt-1">{contract.contract_type?.name || '-'}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 p-4">
+                                        <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+                                            <Calendar className="h-5 w-5 text-green-600 dark:text-green-400" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">{t('Created')}</p>
+                                            <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mt-1">{contract.created_at ? formatDateTime(contract.created_at) : '-'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Custom Fields Sidebar */}
+                        {customFields && customFields.length > 0 && (
+                            <Card className="shadow-sm border">
+                                <CardHeader className="pb-3">
+                                    <CardTitle className="text-sm font-semibold uppercase tracking-wider text-gray-500">
+                                        {t('Custom Fields')}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    {customFields.map((field, index) => (
+                                        <div key={index}>
+                                            <p className="text-xs text-muted-foreground mb-1">{field.label}</p>
+                                            <div className="text-sm font-medium">{field.component}</div>
+                                        </div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Signatures */}
+                        {contract.signatures && contract.signatures.length > 0 && (
+                            <Card className="shadow-md border-0">
+                                <CardHeader className="pb-4 border-b bg-white dark:bg-card">
+                                    <CardTitle className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                                        <PenTool className="h-4 w-4" />
+                                        {t('Signatures')}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-4 space-y-4">
+                                    {contract.signatures.map((signature, index) => (
+                                        <div key={signature.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-800 hover:shadow-md transition-shadow">
+                                            <div className="flex items-center gap-3 mb-3">
+                                                <div className="h-10 w-10 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center flex-shrink-0">
+                                                    {signature.user?.avatar ? (
+                                                        <img
+                                                            src={getImagePath(signature.user.avatar)}
+                                                            alt="Avatar"
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <UserIcon className="w-5 h-5 text-gray-400 dark:text-gray-400" />
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="font-semibold text-sm truncate">{signature.user.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{formatDateTime(signature.signed_at)}</p>
+                                                </div>
+                                            </div>
+                                            <div className="bg-white rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-2">
+                                                <img
+                                                    src={signature.signature_data}
+                                                    alt="Signature"
+                                                    className="max-h-12 w-full object-contain"
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
+
+                    {/* Right Content */}
+                    <div className="xl:col-span-3">
+                        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 bg-transparent p-0 h-auto mb-6">
+                                <TabsTrigger value="details" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/30 hover:bg-slate-50 dark:hover:bg-muted/60 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="hidden sm:inline">{t('Details')}</span>
+                                </TabsTrigger>
+                                {canViewAttachments && (
+                                    <TabsTrigger value="attachments" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/30 hover:bg-slate-50 dark:hover:bg-muted/60 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all">
+                                        <Paperclip className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Attachments')} ({contract.attachments?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                                {canViewComments && (
+                                    <TabsTrigger value="comments" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/30 hover:bg-slate-50 dark:hover:bg-muted/60 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all">
+                                        <MessageSquare className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Comments')} ({contract.comments?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                                {canViewNotes && (
+                                    <TabsTrigger value="notes" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/30 hover:bg-slate-50 dark:hover:bg-muted/60 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all">
+                                        <StickyNote className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Notes')} ({contract.notes?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                                {canViewRenewals && (
+                                    <TabsTrigger value="renewals" className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/30 hover:bg-slate-50 dark:hover:bg-muted/60 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600 transition-all">
+                                        <RefreshCw className="h-4 w-4" />
+                                        <span className="hidden sm:inline text-xs">{t('Renewals')} ({contract.renewals?.length || 0})</span>
+                                    </TabsTrigger>
+                                )}
+                            </TabsList>
+
+                            <TabsContent value="details" className="space-y-6">
+                                {/* Description */}
+                                <Card className="shadow-sm">
+                                    <CardHeader className="flex flex-row items-center justify-between pb-3">
+                                        <CardTitle className="text-base">{t('Description')}</CardTitle>
+                                        {auth.user?.permissions?.includes('edit-contracts') && (
+                                            <div className="flex gap-2">
+                                                {isEditingDescription ? (
+                                                    <>
+                                                        <Button size="sm" onClick={handleSaveDescription} disabled={processing}>
+                                                            <Save className="h-4 w-4 mr-1" />{t('Save')}
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                                                            <X className="h-4 w-4 mr-1" />{t('Cancel')}
+                                                        </Button>
+                                                    </>
+                                                ) : (
+                                                    <Button size="sm" variant="outline" onClick={() => setIsEditingDescription(true)}>
+                                                        <Edit className="h-4 w-4 mr-1" />{t('Edit')}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </CardHeader>
+                                    <CardContent>
                                         {isEditingDescription ? (
                                             <RichTextEditor
                                                 key={`editor-${contract.id}-${isEditingDescription}`}
@@ -472,78 +477,47 @@ export default function Show() {
                                                 placeholder={t('Enter description...')}
                                             />
                                         ) : (
-                                            <div className="bg-gray-50 rounded-lg p-4 min-h-[100px]">
+                                            <div className="bg-gray-50 dark:bg-muted/30 rounded-lg p-4 md:p-5 min-h-[120px] flex items-center justify-center">
                                                 {contract.description ? (
-                                                    <div className="text-sm text-gray-700 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: contract.description }} />
+                                                    <div className="text-sm text-gray-700 dark:text-gray-300 prose prose-sm dark:prose-invert max-w-none w-full" dangerouslySetInnerHTML={{ __html: contract.description }} />
                                                 ) : (
-                                                    <p className="text-sm text-gray-500 italic">{t('No description provided')}</p>
+                                                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                                                        <FileText className="h-8 w-8 md:h-10 md:w-10 text-gray-300 dark:text-gray-600 mb-2" />
+                                                        <p className="text-sm text-gray-500 dark:text-gray-400">{t('No description provided')}</p>
+                                                    </div>
                                                 )}
                                             </div>
                                         )}
-                                    </div>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
 
-                                    {contract.signatures && contract.signatures.length > 0 && (
-                                        <div className="space-y-2 col-span-full">
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <PenTool className="h-4 w-4" />
-                                                {t('Signatures')}
-                                            </div>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {contract.signatures.map((signature, index) => (
-                                                    <div key={signature.id} className="border rounded-lg p-3 bg-gray-50">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                                                                <PenTool className="h-5 w-5 text-blue-600" />
-                                                            </div>
-                                                            <div className="flex-1">
-                                                                <p className="font-medium text-sm">{signature.user.name}</p>
-                                                                <p className="text-xs text-muted-foreground">
-                                                                    {t('Signed on')} {formatDateTime(signature.signed_at)}
-                                                                </p>
-                                                                <div className="mt-1">
-                                                                    <img
-                                                                        src={signature.signature_data}
-                                                                        alt="Signature"
-                                                                        className="max-h-12 max-w-full object-contain border-b-2 border-gray-400"
-                                                                    />
-                                                                </div>
-                                                            </div>
+                            {canViewAttachments && (
+                                <TabsContent value="attachments">
+                                    <AttachmentsTab contract={contract} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
 
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
+                            {canViewComments && (
+                                <TabsContent value="comments">
+                                    <CommentsTab contract={contract} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
 
-                    {canViewAttachments && (
-                        <TabsContent value="attachments">
-                            <AttachmentsTab contract={contract} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
+                            {canViewNotes && (
+                                <TabsContent value="notes">
+                                    <NotesTab contract={contract} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
 
-                    {canViewComments && (
-                        <TabsContent value="comments">
-                            <CommentsTab contract={contract} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
-
-                    {canViewNotes && (
-                        <TabsContent value="notes">
-                            <NotesTab contract={contract} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
-
-                    {canViewRenewals && (
-                        <TabsContent value="renewals">
-                            <RenewalsTab contract={contract} setDeleteConfig={setDeleteConfig} />
-                        </TabsContent>
-                    )}
-                </Tabs>
+                            {canViewRenewals && (
+                                <TabsContent value="renewals">
+                                    <RenewalsTab contract={contract} setDeleteConfig={setDeleteConfig} />
+                                </TabsContent>
+                            )}
+                        </Tabs>
+                    </div>
+                </div>
             </div>
 
             <ConfirmationDialog
