@@ -29,6 +29,17 @@ class DemoQuotationSeeder extends Seeder
             }
 
               // Comprehensive quotation data spanning multiple months
+            $paymentTerms = ['Net 15', 'Net 30', 'Net 45', 'Net 60', 'Due on Receipt', '50% Advance', '2/10 Net 30'];
+
+            $notesList = [
+                'Professional quotation for business services',
+                'Prices valid for 30 days from the date of issue',
+                'All amounts are exclusive of applicable taxes',
+                'Delivery within 7-10 business days upon confirmation',
+                'Subject to availability of stock at time of order',
+                'Kindly review and revert with your approval at the earliest',
+            ];
+
             $quotationRecords = [
                   // Q1 - Business Solutions
                 ['date' => Carbon::now()->subDays(180), 'items' => [2, 3], 'qty' => [1, 2], 'discount' => [0, 5], 'status' => 'accepted'],
@@ -100,8 +111,8 @@ class DemoQuotationSeeder extends Seeder
                     'quotation_date'   => $record['date']->toDateString(),
                     'due_date'         => Carbon::now()->addDays(rand(15, 60))->toDateString(),
                     'status'           => $record['status'],
-                    'payment_terms'    => 'Net 30',
-                    'notes'            => 'Professional quotation for business services',
+                    'payment_terms'    => $paymentTerms[array_rand($paymentTerms)],
+                    'notes'            => $notesList[array_rand($notesList)],
                     'subtotal'         => 0,
                     'tax_amount'       => 0,
                     'discount_amount'  => 0,
@@ -176,12 +187,17 @@ class DemoQuotationSeeder extends Seeder
 
                   // Update quotation totals
                 $finalTotal = $subtotal + $totalTax - $totalDiscount;
+                $quotation->timestamps = false;
                 $quotation->update([
                     'subtotal'        => $subtotal,
                     'tax_amount'      => $totalTax,
                     'discount_amount' => $totalDiscount,
                     'total_amount'    => $finalTotal,
+                    'updated_at'      => $record['status'] === 'accepted'
+                        ? $record['date']->copy()->addDays(rand(1, 5))
+                        : $record['date'],
                 ]);
+                $quotation->timestamps = true;
             }
         }
     }

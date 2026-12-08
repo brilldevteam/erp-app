@@ -21,6 +21,7 @@ import { formatCurrency, formatDate } from '@/utils/helpers';
 import { allowedSalesItemTypes } from '@/utils/sales-item-types';
 import { getStatusBadgeClasses } from './utils';
 import { Quotation } from './types';
+import QuotationBoard, { BoardColumn } from './components/QuotationBoard';
 
 type ListedQuotation = Quotation & {
     catalog_type: 'product' | 'service' | null;
@@ -31,20 +32,21 @@ type ListedQuotation = Quotation & {
 interface QuotationIndexProps {
     quotations: { data: ListedQuotation[]; current_page: number; last_page: number; per_page: number; total: number; from: number; to: number };
     customers: Array<{ id: number; name: string; email: string }>;
+    board: BoardColumn<ListedQuotation>[] | null;
     summary: { total: number; awaiting: number; overdue: number };
     filters: Record<string, string>;
     auth: any;
     [key: string]: any;
 }
 
-const views = [['all', 'All quotations'], ['product', 'Product'], ['service', 'Service'], ['overdue', 'Overdue']];
+const views = [['all', 'All quotations'], ['product', 'Product'], ['service', 'Service'], ['overdue', 'Overdue'], ['board', 'Board']];
 const sorts = [['created_at', 'Created date'], ['quotation_date', 'Quotation date'], ['due_date', 'Due date'], ['total_amount', 'Total'], ['quotation_number', 'Number'], ['status', 'Status']];
 const statuses = [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Accepted'], ['rejected', 'Rejected'], ['expired', 'Expired'], ['converted', 'Converted']];
 const rowColumns = 'min-[1360px]:grid-cols-[minmax(200px,1fr)_minmax(150px,1.1fr)_minmax(110px,.7fr)_120px_100px_125px_104px]';
 
 export default function Index() {
     const { t } = useTranslation();
-    const { quotations, customers, summary, filters = {}, auth } = usePage<QuotationIndexProps>().props;
+    const { quotations, customers, board, summary, filters = {}, auth } = usePage<QuotationIndexProps>().props;
     const [search, setSearch] = useState(filters.search || '');
     const [isSearching, setIsSearching] = useState(false);
     const [showAdvanced, setShowAdvanced] = useState(Boolean(filters.customer_id || filters.status || filters.date_range));
@@ -54,6 +56,9 @@ export default function Index() {
     useFlashMessages();
 
     const pageButtons = usePageButtons('quotationBtn', 'Quotation data');
+    const googleDriveButtons = usePageButtons('googleDriveBtn', { module: 'Quotation', settingKey: 'GoogleDrive Quotation' });
+    const oneDriveButtons = usePageButtons('oneDriveBtn', { module: 'Quotation', settingKey: 'OneDrive Quotation' });
+    const boxBtn = usePageButtons('boxBtn', { module: 'Quotation', settingKey: 'Box Quotation' });
     const dropboxBtn = usePageButtons('dropboxBtn', { module: 'Quotation', settingKey: 'Dropbox Quotation' });
 
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
@@ -85,7 +90,7 @@ export default function Index() {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
-                only: ['quotations', 'filters'],
+                only: ['quotations', 'board', 'filters'],
                 onFinish: () => setIsSearching(false),
             });
         }, normalizedSearch ? 300 : 0);
@@ -120,6 +125,36 @@ export default function Index() {
         return <FileText className="h-5 w-5" />;
     };
 
+    const rowMenu = (quotation: ListedQuotation) => (
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('More actions')} aria-label={t('More actions')}>
+                    <MoreHorizontal className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[190px]">
+                {can('view-quotations') && <DropdownMenuItem onClick={() => router.get(route('quotations.show', quotation.id))}><Eye className="mr-2 h-4 w-4" />{t('View')}</DropdownMenuItem>}
+                {quotation.status === 'draft' && can('edit-quotations') && <DropdownMenuItem onClick={() => router.visit(route('quotations.edit', quotation.id))}><EditIcon className="mr-2 h-4 w-4" />{t('Edit')}</DropdownMenuItem>}
+                {quotation.status === 'draft' && can('sent-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.sent', quotation.id))}><Send className="mr-2 h-4 w-4" />{t('Sent Quotation')}</DropdownMenuItem>}
+                {quotation.status === 'sent' && can('approve-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.approve', quotation.id))}><Check className="mr-2 h-4 w-4" />{t('Approve')}</DropdownMenuItem>}
+                {quotation.status === 'sent' && can('reject-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.reject', quotation.id))}><X className="mr-2 h-4 w-4" />{t('Reject')}</DropdownMenuItem>}
+                {quotation.converted_to_invoice && quotation.invoice_id ? (
+                    <DropdownMenuItem onClick={() => router.get(route('sales-invoices.show', quotation.invoice_id))}><Receipt className="mr-2 h-4 w-4" />{t('View Sales Invoice')}</DropdownMenuItem>
+                ) : canConvert(quotation) && (
+                    <DropdownMenuItem onClick={() => router.get(route('quotations.convert-to-invoice', quotation.id))}><RefreshCw className="mr-2 h-4 w-4" />{t('Convert to Invoice')}</DropdownMenuItem>
+                )}
+                {can('duplicate-quotations') && <DropdownMenuItem onClick={() => setDuplicateState({ isOpen: true, quotationId: quotation.id })}><Copy className="mr-2 h-4 w-4" />{t('Duplicate')}</DropdownMenuItem>}
+                {quotation.status !== 'draft' && can('create-quotations-revision') && <DropdownMenuItem onClick={() => router.post(route('quotations.create-revision', quotation.id))}><PlusCircle className="mr-2 h-4 w-4" />{t('Create Version')}</DropdownMenuItem>}
+                {quotation.status === 'draft' && can('delete-quotations') && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-600 dark:hover:text-rose-300" onClick={() => openDeleteDialog(quotation.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
     const summaryCards = [
         { label: t('Total quotations'), value: summary.total, icon: FileText, tone: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300', valueTone: '' },
         { label: t('Awaiting response'), value: summary.awaiting, icon: Send, tone: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', valueTone: '' },
@@ -132,7 +167,7 @@ export default function Index() {
             pageTitle={t('Quotations')}
             pageActions={
                 <TooltipProvider><div className="flex gap-2">
-                    {dropboxBtn.map((button) => (
+                    {[...googleDriveButtons, ...oneDriveButtons, ...dropboxBtn, ...boxBtn].map((button) => (
                         <div key={button.id}>{button.component}</div>
                     ))}
                     {can('create-quotations') && itemTypes.length === 1 && (
@@ -273,6 +308,9 @@ export default function Index() {
                     </CardContent>
                 </Card>
 
+                {activeView === 'board' ? (
+                    <QuotationBoard columns={board || []} can={can} rowMenu={rowMenu} canConvert={canConvert} />
+                ) : (
                 <Card className="relative z-0 overflow-hidden rounded-2xl border shadow-sm shadow-slate-200/40">
                     <div className={`hidden gap-3 border-b bg-slate-50/70 dark:bg-white/5 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 min-[1360px]:grid ${rowColumns}`}>
                         <span>{t('Quotation')}</span>
@@ -346,33 +384,7 @@ export default function Index() {
                                             <Download className="h-4 w-4" />
                                         </Button>
                                     )}
-                                    <DropdownMenu modal={false}>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('More actions')} aria-label={t('More actions')}>
-                                                <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="min-w-[190px]">
-                                            {can('view-quotations') && <DropdownMenuItem onClick={() => router.get(route('quotations.show', quotation.id))}><Eye className="mr-2 h-4 w-4" />{t('View')}</DropdownMenuItem>}
-                                            {quotation.status === 'draft' && can('edit-quotations') && <DropdownMenuItem onClick={() => router.visit(route('quotations.edit', quotation.id))}><EditIcon className="mr-2 h-4 w-4" />{t('Edit')}</DropdownMenuItem>}
-                                            {quotation.status === 'draft' && can('sent-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.sent', quotation.id))}><Send className="mr-2 h-4 w-4" />{t('Sent Quotation')}</DropdownMenuItem>}
-                                            {quotation.status === 'sent' && can('approve-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.approve', quotation.id))}><Check className="mr-2 h-4 w-4" />{t('Approve')}</DropdownMenuItem>}
-                                            {quotation.status === 'sent' && can('reject-quotations') && <DropdownMenuItem onClick={() => router.post(route('quotations.reject', quotation.id))}><X className="mr-2 h-4 w-4" />{t('Reject')}</DropdownMenuItem>}
-                                            {quotation.converted_to_invoice && quotation.invoice_id ? (
-                                                <DropdownMenuItem onClick={() => router.get(route('sales-invoices.show', quotation.invoice_id))}><Receipt className="mr-2 h-4 w-4" />{t('View Sales Invoice')}</DropdownMenuItem>
-                                            ) : canConvert(quotation) && (
-                                                <DropdownMenuItem onClick={() => router.get(route('quotations.convert-to-invoice', quotation.id))}><RefreshCw className="mr-2 h-4 w-4" />{t('Convert to Invoice')}</DropdownMenuItem>
-                                            )}
-                                            {can('duplicate-quotations') && <DropdownMenuItem onClick={() => setDuplicateState({ isOpen: true, quotationId: quotation.id })}><Copy className="mr-2 h-4 w-4" />{t('Duplicate')}</DropdownMenuItem>}
-                                            {quotation.status !== 'draft' && can('create-quotations-revision') && <DropdownMenuItem onClick={() => router.post(route('quotations.create-revision', quotation.id))}><PlusCircle className="mr-2 h-4 w-4" />{t('Create Version')}</DropdownMenuItem>}
-                                            {quotation.status === 'draft' && can('delete-quotations') && (
-                                                <>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-600 dark:hover:text-rose-300" onClick={() => openDeleteDialog(quotation.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
-                                                </>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                    {rowMenu(quotation)}
                                 </div>
                             </div>
                         ))}
@@ -398,6 +410,7 @@ export default function Index() {
                         </div>
                     )}
                 </Card>
+                )}
             </div>
 
             <ConfirmationDialog

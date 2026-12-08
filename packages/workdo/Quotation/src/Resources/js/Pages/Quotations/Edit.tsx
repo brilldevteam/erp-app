@@ -21,6 +21,7 @@ import TransactionCurrencyFields from '@/components/transaction-currency-fields'
 import { baseToTransactionAmount, formatTransactionMoney } from '@/utils/transaction-money';
 import SalespersonField, { Salesperson } from './components/SalespersonField';
 import { displayEmail } from '@/utils/display-email';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface EditProps {
     quotation: Quotation;
@@ -40,8 +41,8 @@ interface EditProps {
 export default function Edit() {
     const { t } = useTranslation();
     const page = usePage<EditProps>().props;
-    const { quotation, quotationType, customers, warehouses, documentTemplates = [], productCatalog, auth, salespersons = [] } = page;
-    const pageTitle = quotationType === 'service' ? t('Edit Service Quotation') : quotationType === 'product' ? t('Edit Product Quotation') : t('Edit Quotation');
+    const { quotation, isCreatingRevision = false, quotationType, customers, warehouses, documentTemplates = [], productCatalog, auth, salespersons = [] } = page;
+    const pageTitle = isCreatingRevision ? t('Create New Version') : quotationType === 'service' ? t('Edit Service Quotation') : quotationType === 'product' ? t('Edit Product Quotation') : t('Edit Quotation');
     const companyBaseCurrency = String(page.companyAllSetting?.defaultCurrency || 'USD').toUpperCase();
     const baseCurrency = String(quotation.base_currency_code || companyBaseCurrency).toUpperCase();
     const initialCurrency = quotation.base_currency_code
@@ -67,6 +68,7 @@ export default function Edit() {
         subject: quotation.subject || '',
         notes: quotation.notes || '',
         terms: quotation.terms || '',
+        is_creating_revision: Boolean(isCreatingRevision),
         items: (quotation.items || []).map(item => {
             const calculations = calculateLineItemAmounts(
                 item.quantity,
@@ -154,6 +156,8 @@ export default function Edit() {
     };
 
     const totals = useTaxCalculator(data.items);
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Quotation', sub_module: 'Quotation', id: quotation.id }, setData, errors, 'edit', t);
+    const notesAI = useFormFields('aiField', data, setData, errors, 'edit', 'notes', 'Notes', 'quotation', 'quotation');
 
     return (
         <AuthenticatedLayout
@@ -290,9 +294,10 @@ export default function Edit() {
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="notes">
-                                        {t('Notes')}
-                                    </Label>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label htmlFor="notes">{t('Notes')}</Label>
+                                        <div className="flex gap-2">{notesAI.map(field => <div key={field.id}>{field.component}</div>)}</div>
+                                    </div>
                                     <Textarea
                                         id="notes"
                                         value={data.notes}
@@ -302,6 +307,11 @@ export default function Edit() {
                                     />
                                 </div>
                             </div>
+                            {customFields.length > 0 && (
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    {customFields.map(field => <div key={field.id}>{field.component}</div>)}
+                                </div>
+                            )}
                             <div className="mt-6 border-t pt-6">
                                 <TransactionCurrencyFields defaultEnabled={initialCurrency !== baseCurrency} currencyCode={data.currency_code} exchangeRate={data.exchange_rate} transactionDate={data.invoice_date} amount={totals.total} errors={errors} onCurrencyChange={value => setData('currency_code', value)} onRateChange={value => setData('exchange_rate', value)} />
                             </div>
@@ -392,7 +402,7 @@ export default function Edit() {
                                 type="submit"
                                 disabled={processing || data.items.length === 0}
                             >
-                                {processing ? t('Updating...') : t('Update')}
+                                {isCreatingRevision ? (processing ? t('Creating...') : t('Create Version')) : (processing ? t('Updating...') : t('Update'))}
                             </Button>
                         </div>
                     </div>

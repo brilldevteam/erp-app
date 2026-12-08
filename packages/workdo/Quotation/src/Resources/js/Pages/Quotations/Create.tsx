@@ -24,6 +24,7 @@ import TransactionCurrencyFields from '@/components/transaction-currency-fields'
 import { baseToTransactionAmount, formatTransactionMoney } from '@/utils/transaction-money';
 import SalespersonField, { Salesperson } from './components/SalespersonField';
 import { displayEmail } from '@/utils/display-email';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface CreateProps {
     quotationType: 'product' | 'service';
@@ -206,6 +207,9 @@ export default function Create() {
     };
 
     const totals = useTaxCalculator(data.items);
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Quotation', sub_module: 'Quotation' }, setData, errors, 'create', t);
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Quotation');
+    const notesAI = useFormFields('aiField', data, setData, errors, 'create', 'notes', 'Notes', 'quotation', 'quotation');
 
     return (
         <AuthenticatedLayout
@@ -354,6 +358,16 @@ export default function Create() {
                                     <InputError message={errors.subject} />
                                 </div>
                             </div>
+                            {customFields.length > 0 && (
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    {customFields.map(field => <div key={field.id}>{field.component}</div>)}
+                                </div>
+                            )}
+                            {calendarFields.length > 0 && (
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    {calendarFields.map(field => <div key={field.id}>{field.component}</div>)}
+                                </div>
+                            )}
                             <div className="mt-6 border-t pt-6">
                                 <TransactionCurrencyFields currencyCode={data.currency_code} exchangeRate={data.exchange_rate} transactionDate={data.invoice_date} amount={totals.total} errors={errors} onCurrencyChange={value => setData('currency_code', value)} onRateChange={value => setData('exchange_rate', value)} />
                             </div>
@@ -386,7 +400,10 @@ export default function Create() {
                             <div className="mt-6 flex flex-col gap-6 border-t pt-6 lg:flex-row lg:items-stretch">
                                 <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row">
                                 <div className="flex w-full flex-col sm:w-[270px]">
-                                    <Label htmlFor="notes">{t('Notes')}</Label>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Label htmlFor="notes">{t('Notes')}</Label>
+                                        <div className="flex gap-2">{notesAI.map(field => <div key={field.id}>{field.component}</div>)}</div>
+                                    </div>
                                     <Textarea
                                         id="notes"
                                         value={data.notes}

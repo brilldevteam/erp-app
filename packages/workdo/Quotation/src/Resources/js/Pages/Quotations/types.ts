@@ -10,6 +10,8 @@ export interface Quotation {
     due_date: string;
     customer_id: number;
     salesperson_id?: number | null;
+    subject?: string | null;
+    terms?: string | null;
     warehouse_id?: number;
     subtotal: number;
     tax_amount: number;

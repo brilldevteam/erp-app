@@ -415,3 +415,25 @@ Other fixes: a category in use cannot be deleted, PDF receipts open instead of a
 Live: no migration, no new permission. Not browser-checked yet.
 
 Tests: `tests/Smoke/PettyCashAccessTest.php` (8).
+
+## Addon 13 done: Quotation 5.3 (2026-12-08)
+
+Taken from WorkDo: the board (open quotations by status, as a "Board" tab in our list, with the "send now" and "convert now" reminders), the new details page, custom fields, calendar and AI button on notes, buttons for Google Drive, OneDrive, Box and signatures (show only when those addons exist), translations.
+
+New version: WorkDo now saves a new version only when the form is submitted; before, "Create Version" left a draft behind on Cancel. WorkDo's way broke on page refresh, so ours opens the edit page with `?revision=1` and saves in `storeRevision()`.
+
+Kept ours: the list (tabs, search, filters, salesperson), product and service forms, currency, salespersons, PDF document templates, convert to invoice (opens the invoice form; also from draft and sent). Not taken: WorkDo's list, its PDF layout (ours uses the document templates), its "create customer" links (our form already has "Add New").
+
+Security fixes (for Codex):
+- Any client with the standard client role could accept or reject ANOTHER client's quotation by its ID, and print any quotation of the company, also drafts. Now `canAccessQuotation()` everywhere; clients never open drafts.
+- "Manage own" staff could edit, send, delete, duplicate, convert or version anybody's quotation. Now only their own.
+- The list sent all customers (names, emails) to clients. Now only to people with `manage-users`, the same rule as the filter on the screen.
+- The details and print pages sent whole product (cost price), user and invoice records to the browser, also to clients. Now only what the page shows.
+- A new version needs `create-quotations-revision` (WorkDo checked only edit when saving).
+- Only drafts can be deleted (before: also accepted and converted ones).
+
+Other fixes: a duplicate belongs to the person who made it, the details page shows "overdue" only for open quotations, dates do not move a day.
+
+Live: no migration, no new permission. Not browser-checked yet.
+
+Tests: `tests/Smoke/QuotationTest.php` (6).

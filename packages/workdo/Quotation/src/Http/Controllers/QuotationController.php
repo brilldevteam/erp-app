@@ -47,7 +47,7 @@ class QuotationController extends Controller
                 }
             });
 
-            $query = $visibleQuotations()->with(['customer', 'salesperson:id,name', 'items']);
+            $query = $visibleQuotations()->with(['customer:id,name,email', 'salesperson:id,name', 'items']);
 
               // Apply filters
             if ($request->customer_id) {
@@ -90,6 +90,8 @@ class QuotationController extends Controller
                 $sortField = 'created_at';
             }
 
+            $board = $request->view === 'board' ? $this->boardColumns(clone $query) : null;
+
             // Imported quotations share timestamps, so the id keeps page order stable.
             $query->orderBy($sortField, $sortDirection)->orderBy('id', 'desc');
 
@@ -100,11 +102,13 @@ class QuotationController extends Controller
 
                 return $quotation;
             });
-            $customers  = $this->quotationCustomers();
+            // Only people who manage customers may see the list of all of them.
+            $customers  = Auth::user()->can('manage-users') ? $this->quotationCustomers() : [];
 
             return Inertia::render('Quotation/Quotations/Index', [
                 'quotations' => $quotations,
                 'customers'  => $customers,
+                'board'      => $board,
                 'summary'    => [
                     'total' => $visibleQuotations()->count(),
                     'awaiting' => $visibleQuotations()->where('status', 'sent')->where('converted_to_invoice', false)->count(),
@@ -115,6 +119,22 @@ class QuotationController extends Controller
         } else {
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    /** Open quotations by status, the newest ten of each. Converted ones are finished and not on the board. */
+    private function boardColumns($query): array
+    {
+        return collect(['draft', 'sent', 'accepted', 'rejected'])->map(function (string $status) use ($query) {
+            $column = (clone $query)->where('status', $status)->where('converted_to_invoice', false);
+
+            return [
+                'status'     => $status,
+                'count'      => (clone $column)->count(),
+                'total'      => (float) (clone $column)->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(base_amount, total_amount)')),
+                'quotations' => (clone $column)->orderBy('created_at', 'desc')->orderBy('id', 'desc')->limit(10)->get()
+                    ->each(fn (SalesQuotation $quotation) => $quotation->setAttribute('is_overdue', $quotation->isOverdue())),
+            ];
+        })->all();
     }
 
     public function create(Request $request)
@@ -202,21 +222,25 @@ class QuotationController extends Controller
             $quotation->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'parentQuotation', 'invoice']);
 
             return Inertia::render('Quotation/Quotations/View', [
-                'quotation' => $quotation
+                'quotation' => $this->withoutPrivateFields($quotation)
             ]);
         } else {
             return redirect()->route('quotations.index')->with('error', __('Permission denied'));
         }
     }
 
-    public function edit(SalesQuotation $quotation)
+    public function edit(Request $request, SalesQuotation $quotation)
     {
         if (Auth::user()->can('edit-quotations')) {
             if (!$this->canAccessQuotation($quotation)) {
                 return redirect()->route('quotations.index')->with('error', __('Access denied'));
             }
 
-            if ($quotation->status != 'draft') {
+            $isCreatingRevision = $request->boolean('revision')
+                && $quotation->status !== 'draft'
+                && Auth::user()->can('create-quotations-revision');
+
+            if ($quotation->status != 'draft' && !$isCreatingRevision) {
                 return redirect()->route('quotations.index')->with('error', __('Cannot update sent quotation.'));
             }
 
@@ -226,6 +250,7 @@ class QuotationController extends Controller
 
             return Inertia::render('Quotation/Quotations/Edit', [
                 'quotation'  => $quotation,
+                'isCreatingRevision' => $isCreatingRevision,
                 'quotationType' => $quotation->resolvedType(),
                 'customers'  => $customers,
                 'warehouses' => $warehouses,
@@ -240,7 +265,11 @@ class QuotationController extends Controller
 
     public function update(UpdateQuotationRequest $request, SalesQuotation $quotation)
     {
-        if (Auth::user()->can('edit-quotations') && $quotation->created_by == creatorId()) {
+        if (Auth::user()->can('edit-quotations') && $this->canAccessQuotation($quotation)) {
+            if ($request->boolean('is_creating_revision')) {
+                return $this->storeRevision($request, $quotation);
+            }
+
             if ($quotation->status != 'draft') {
                 return redirect()->route('quotations.index')->with('error', __('Cannot update sent quotation.'));
             }
@@ -249,25 +278,7 @@ class QuotationController extends Controller
             $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
             \Illuminate\Support\Facades\DB::transaction(function () use ($request, $quotation, $totals, $currency) {
-            $quotation->quotation_date  = $request->invoice_date;
-            $quotation->due_date        = $request->due_date;
-            $quotation->customer_id     = $request->customer_id;
-            $quotation->salesperson_id  = $request->filled('salesperson_id') ? $request->salesperson_id : null;
-            $quotation->document_template_id = app(DocumentTemplateService::class)
-                ->resolveForDocument(DocumentTemplate::TYPE_QUOTATION, creatorId(), $request->document_template_id)
-                ->id;
-            $quotation->warehouse_id    = $request->filled('warehouse_id') ? $request->warehouse_id : null;
-            $quotation->payment_terms   = $request->payment_terms;
-            $quotation->subject         = $request->subject;
-            $quotation->notes           = $request->notes;
-            $quotation->terms           = $request->terms;
-            $quotation->currency_code   = $currency['currency_code'];
-            $quotation->exchange_rate   = $currency['exchange_rate'];
-            $quotation->base_amount     = $currency['base_amount'];
-            $quotation->subtotal        = $totals['subtotal'];
-            $quotation->tax_amount      = $totals['tax_amount'];
-            $quotation->discount_amount = $totals['discount_amount'];
-            $quotation->total_amount    = $totals['total_amount'];
+            $this->fillQuotation($quotation, $request, $totals, $currency);
             $quotation->save();
 
             $quotation->items()->delete();
@@ -283,11 +294,73 @@ class QuotationController extends Controller
         }
     }
 
+    /** A new version is saved only when the form is submitted, so "Cancel" leaves nothing behind. */
+    private function storeRevision(UpdateQuotationRequest $request, SalesQuotation $quotation)
+    {
+        if (!Auth::user()->can('create-quotations-revision')) {
+            return redirect()->route('quotations.index')->with('error', __('Permission denied'));
+        }
+        if ($quotation->status === 'draft') {
+            return redirect()->route('quotations.index')->with('error', __('Cannot create version of draft quotation.'));
+        }
+
+        $totals = $this->calculateTotals($request->items);
+        $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
+
+        $revision = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $quotation, $totals, $currency) {
+            $revision = new SalesQuotation();
+            $revision->type                = $quotation->type;
+            $revision->parent_quotation_id = $quotation->id;
+            $revision->revision_number     = $quotation->revision_number + 1;
+            $revision->status              = 'draft';
+            $revision->creator_id          = Auth::id();
+            $revision->created_by          = creatorId();
+            $this->fillQuotation($revision, $request, $totals, $currency);
+            $revision->save();
+
+            $this->createQuotationItems($revision->id, $request->items);
+
+            return $revision;
+        });
+
+        try {
+            CreateQuotation::dispatch($request, $revision);
+        } catch (\Throwable $th) {
+            return redirect()->route('quotations.index')->with('error', $th->getMessage());
+        }
+
+        return redirect()->route('quotations.index')->with('success', __('New quotation version created successfully.'));
+    }
+
+    /** The fields a person fills in on the form; used for an edit and for a new version. */
+    private function fillQuotation(SalesQuotation $quotation, UpdateQuotationRequest $request, array $totals, array $currency): void
+    {
+        $quotation->quotation_date  = $request->invoice_date;
+        $quotation->due_date        = $request->due_date;
+        $quotation->customer_id     = $request->customer_id;
+        $quotation->salesperson_id  = $request->filled('salesperson_id') ? $request->salesperson_id : null;
+        $quotation->document_template_id = app(DocumentTemplateService::class)
+            ->resolveForDocument(DocumentTemplate::TYPE_QUOTATION, creatorId(), $request->document_template_id)
+            ->id;
+        $quotation->warehouse_id    = $request->filled('warehouse_id') ? $request->warehouse_id : null;
+        $quotation->payment_terms   = $request->payment_terms;
+        $quotation->subject         = $request->subject;
+        $quotation->notes           = $request->notes;
+        $quotation->terms           = $request->terms;
+        $quotation->currency_code   = $currency['currency_code'];
+        $quotation->exchange_rate   = $currency['exchange_rate'];
+        $quotation->base_amount     = $currency['base_amount'];
+        $quotation->subtotal        = $totals['subtotal'];
+        $quotation->tax_amount      = $totals['tax_amount'];
+        $quotation->discount_amount = $totals['discount_amount'];
+        $quotation->total_amount    = $totals['total_amount'];
+    }
+
     public function destroy(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('delete-quotations')) {
-            if ($quotation->status === 'sent') {
-                return back()->with('error', __('Cannot delete sent quotation.'));
+        if (Auth::user()->can('delete-quotations') && $this->canAccessQuotation($quotation)) {
+            if ($quotation->status !== 'draft' || $quotation->converted_to_invoice) {
+                return back()->with('error', __('Only draft quotations can be deleted.'));
             }
 
             DestroyQuotation::dispatch($quotation);
@@ -395,7 +468,7 @@ class QuotationController extends Controller
 
     public function sent(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('sent-quotations') && $quotation->created_by == creatorId()) {
+        if (Auth::user()->can('sent-quotations') && $this->canAccessQuotation($quotation)) {
             if ($quotation->status !== 'draft') {
                 return back()->with('error', __('Only draft quotations can be sent.'));
             }
@@ -411,7 +484,7 @@ class QuotationController extends Controller
 
     public function approve(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('approve-quotations') && $quotation->created_by == creatorId()) {
+        if (Auth::user()->can('approve-quotations') && $this->canAccessQuotation($quotation)) {
             if ($quotation->status !== 'sent') {
                 return back()->with('error', __('Only sent quotations can be approved.'));
             }
@@ -427,7 +500,7 @@ class QuotationController extends Controller
 
     public function reject(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('reject-quotations') && $quotation->created_by == creatorId()) {
+        if (Auth::user()->can('reject-quotations') && $this->canAccessQuotation($quotation)) {
             if ($quotation->status !== 'sent') {
                 return back()->with('error', __('Only sent quotations can be rejected.'));
             }
@@ -443,7 +516,7 @@ class QuotationController extends Controller
 
     public function print(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('print-quotations')) {
+        if (Auth::user()->can('print-quotations') && $this->canAccessQuotation($quotation)) {
             $quotation->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse']);
             $templateService = app(DocumentTemplateService::class);
             $template = $templateService->resolveForDocument(
@@ -453,9 +526,9 @@ class QuotationController extends Controller
             );
 
             return Inertia::render('Quotation/Quotations/Print', [
-                'quotation' => $quotation,
-                'documentTemplate' => $template,
                 'templateDocument' => $templateService->documentFromModel(DocumentTemplate::TYPE_QUOTATION, $quotation, $template),
+                'documentTemplate' => $template,
+                'quotation' => $this->withoutPrivateFields($quotation),
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -464,38 +537,12 @@ class QuotationController extends Controller
 
     public function createRevision(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('create-quotations-revision') && $quotation->created_by == creatorId()) {
+        if (Auth::user()->can('create-quotations-revision') && $this->canAccessQuotation($quotation)) {
             if ($quotation->status === 'draft') {
                 return back()->with('error', __('Cannot create version of draft quotation.'));
             }
 
-            $quotation->load(['items.taxes']);
-
-            // Create new revision
-            $newRevision = $quotation->replicate();
-            $newRevision->parent_quotation_id = $quotation->id;
-            $newRevision->revision_number = $quotation->revision_number + 1;
-            $newRevision->status = 'draft';
-            $newRevision->converted_to_invoice = false;
-            $newRevision->invoice_id = null;
-            $newRevision->quotation_number = null;
-            $newRevision->save();
-
-            // Copy items
-            foreach ($quotation->items as $item) {
-                $newItem = $item->replicate();
-                $newItem->quotation_id = $newRevision->id;
-                $newItem->save();
-
-                // Copy taxes
-                foreach ($item->taxes as $tax) {
-                    $newTax = $tax->replicate();
-                    $newTax->item_id = $newItem->id;
-                    $newTax->save();
-                }
-            }
-
-            return redirect()->route('quotations.edit', $newRevision);
+            return redirect()->route('quotations.edit', ['quotation' => $quotation->id, 'revision' => 1]);
         } else {
             return back()->with('error', __('Permission denied'));
         }
@@ -503,7 +550,7 @@ class QuotationController extends Controller
 
     public function duplicate(SalesQuotation $quotation)
     {
-        if (Auth::user()->can('duplicate-quotations')) {
+        if (Auth::user()->can('duplicate-quotations') && $this->canAccessQuotation($quotation)) {
             $quotation->load(['items.taxes']);
 
             if (!SalesItemTypes::allows(Auth::user(), $quotation->resolvedType())) {
@@ -518,6 +565,7 @@ class QuotationController extends Controller
             $duplicate->quotation_number = null; // Will be auto-generated
             $duplicate->parent_quotation_id = null;
             $duplicate->revision_number = 1;
+            $duplicate->creator_id = Auth::id();
             $duplicate->save();
 
             // Copy items
@@ -544,7 +592,7 @@ class QuotationController extends Controller
         if (
             !Auth::user()->can('convert-to-invoice-quotations')
             || !Auth::user()->can('create-sales-invoices')
-            || $quotation->created_by != creatorId()
+            || !$this->canAccessQuotation($quotation)
         ) {
             return back()->with('error', __('Permission denied'));
         }
@@ -644,11 +692,32 @@ class QuotationController extends Controller
         ]);
     }
 
+    /** The customer sees this page too: no cost prices, no whole user or invoice records. */
+    private function withoutPrivateFields(SalesQuotation $quotation): SalesQuotation
+    {
+        $quotation->customer?->setVisible(['id', 'name', 'email']);
+        $quotation->customerDetails?->makeHidden(['notes']);
+        $quotation->warehouse?->setVisible(['id', 'name']);
+        $quotation->items->each(fn ($item) => $item->product?->setVisible(['id', 'name', 'sku', 'description', 'type']));
+        if ($quotation->relationLoaded('parentQuotation')) {
+            $quotation->parentQuotation?->setVisible(['id', 'quotation_number']);
+        }
+        if ($quotation->relationLoaded('invoice')) {
+            $quotation->invoice?->setVisible(['id', 'invoice_number']);
+        }
+
+        return $quotation;
+    }
+
     private function canAccessQuotation(SalesQuotation $quotation)
     {
         if (Auth::user()->can('manage-any-quotations')) {
             return $quotation->created_by == creatorId();
         } elseif (Auth::user()->can('manage-own-quotations')) {
+            if ($quotation->created_by != creatorId() || (Auth::user()->type === 'client' && $quotation->status === 'draft')) {
+                return false;
+            }
+
             return $quotation->creator_id == Auth::id() || $quotation->customer_id == Auth::id();
         } else {
             return false;

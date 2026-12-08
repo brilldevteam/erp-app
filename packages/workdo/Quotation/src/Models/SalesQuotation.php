@@ -54,8 +54,8 @@ class SalesQuotation extends Model
     protected function casts(): array
     {
         return [
-            'quotation_date' => 'date',
-            'due_date' => 'date',
+            'quotation_date' => 'date:Y-m-d',
+            'due_date' => 'date:Y-m-d',
             'subtotal' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
