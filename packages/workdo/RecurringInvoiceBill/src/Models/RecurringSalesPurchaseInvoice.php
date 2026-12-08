@@ -25,9 +25,15 @@ class RecurringSalesPurchaseInvoice extends Model
     ];
 
     protected $casts = [
-        'modify_date' => 'date',
-        'modify_due_date' => 'date',
+        'modify_date' => 'date:Y-m-d',
+        'modify_due_date' => 'date:Y-m-d',
     ];
+
+    /** IDs of the invoices already created from this schedule. */
+    public function duplicateIds(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->duplicate_invoices)));
+    }
 
     public static $recurring_types = [
         'no'        => 'No',

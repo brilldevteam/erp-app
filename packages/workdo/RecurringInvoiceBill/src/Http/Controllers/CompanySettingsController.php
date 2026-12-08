@@ -20,7 +20,9 @@ class CompanySettingsController extends Controller
 
                 return redirect()->back()->with('success', __('Recurring invoice bill settings save successfully.'));
             } catch (\Exception $e) {
-                return redirect()->back()->with('error', __('Failed to update settings: ') . $e->getMessage());
+                report($e);
+
+                return redirect()->back()->with('error', __('Failed to update settings.'));
             }
         } else {
             return redirect()->back()->with('error', __('Permission denied'));

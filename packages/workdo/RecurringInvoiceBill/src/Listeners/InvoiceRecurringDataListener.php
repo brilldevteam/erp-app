@@ -2,36 +2,35 @@
 
 namespace Workdo\RecurringInvoiceBill\Listeners;
 
+use App\Models\SalesInvoice;
 use Workdo\RecurringInvoiceBill\Models\RecurringSalesPurchaseInvoice;
+use Workdo\RecurringInvoiceBill\Services\RecurringScheduleService;
 
 class InvoiceRecurringDataListener
 {
-    public function handle($event)
+    public function __construct(private RecurringScheduleService $schedules)
     {
-        if (isset($event->invoice) && $event->invoice->id) {
-            $invoiceType = $this->getInvoiceType($event);
-            
-            if ($invoiceType) {
-                $recurringData = RecurringSalesPurchaseInvoice::where('invoice_id', $event->invoice->id)
-                    ->where('invoice_type', $invoiceType)
-                    ->where('created_by', creatorId())
-                    ->first();
-                
-                $event->invoice->recurring_data = $recurringData;
-            }
-        }
     }
 
-    private function getInvoiceType($event): ?string
+    public function handle($event)
     {
-        $className = class_basename($event);
-        
-        if (str_contains($className, 'Sales')) {
-            return 'sales';
-        } elseif (str_contains($className, 'Purchase')) {
-            return 'purchase';
+        $invoice = $event->invoice ?? null;
+        if (!$invoice?->id || !$this->schedules->canUse((int) $invoice->created_by)) {
+            return;
         }
-        
-        return null;
+
+        $schedule = RecurringSalesPurchaseInvoice::where('invoice_id', $invoice->id)
+            ->where('invoice_type', $invoice instanceof SalesInvoice ? 'sales' : 'purchase')
+            ->where('created_by', $invoice->created_by)
+            ->first();
+
+        // For the form only; never save this model after the event.
+        $invoice->recurring_data = $schedule ? [
+            'recurring_duration' => $schedule->recurring_duration,
+            'cycles'             => $schedule->cycles >= RecurringScheduleService::UNLIMITED ? 1 : $schedule->cycles,
+            'count'              => $schedule->count,
+            'day_type'           => $schedule->day_type,
+            'unlimited_cycles'   => $schedule->cycles >= RecurringScheduleService::UNLIMITED,
+        ] : null;
     }
 }

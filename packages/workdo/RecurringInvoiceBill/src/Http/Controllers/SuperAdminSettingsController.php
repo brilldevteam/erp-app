@@ -9,7 +9,7 @@ class SuperAdminSettingsController extends Controller
 {
     public function store(Request $request)
     {
-        if (Auth::user()->can('manage-recurring-invoice-bill')) {
+        if (Auth::user()->type === 'superadmin' && Auth::user()->can('manage-recurring-invoice-bill')) {
             $request->validate([
                 'recurring_sales_purchase_invoices' => 'required|in:on,off'
             ]);
@@ -19,7 +19,9 @@ class SuperAdminSettingsController extends Controller
 
                 return redirect()->back()->with('success', __('Recurring invoice bill settings save successfully.'));
             } catch (\Exception $e) {
-                return redirect()->back()->with('error', __('Failed to update settings: ') . $e->getMessage());
+                report($e);
+
+                return redirect()->back()->with('error', __('Failed to update settings.'));
             }
         } else {
             return redirect()->back()->with('error', __('Permission denied'));

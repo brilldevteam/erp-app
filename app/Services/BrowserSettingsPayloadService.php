@@ -62,6 +62,8 @@ class BrowserSettingsPayloadService
         'vat_gst_number_switch',
         'tax_type',
         'tax_number',
+        // On/off switch: shows the recurring box on invoice and bill forms.
+        'recurring_sales_purchase_invoices',
     ];
 
     private const SETTINGS_PAGE_KEYS = [

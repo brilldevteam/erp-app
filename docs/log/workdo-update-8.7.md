@@ -437,3 +437,26 @@ Other fixes: a duplicate belongs to the person who made it, the details page sho
 Live: no migration, no new permission. Not browser-checked yet.
 
 Tests: `tests/Smoke/QuotationTest.php` (6).
+
+## Addon 14 done: RecurringInvoiceBill 5.0 (2026-12-08)
+
+WorkDo changed one line (a module check). Kept ours: rebrand. Save, delete and daily run now share `RecurringScheduleService`.
+
+Security fixes (for Codex):
+- Saving a schedule checked no permission. Now `manage-recurring-invoice-bill`, the add-on and the company switch, the same rule as the box on the form.
+- A person without that permission who edited an invoice deleted its schedule. Now it stays.
+- Values from the browser are limited (count 1-365, cycles 1-9999, known periods); bad ones crashed.
+- The daily run also worked for companies without the add-on or with an expired plan. Platform settings only by the superadmin. The edit form gets only the schedule fields.
+
+Other fixes:
+- The recurring box never showed on invoice and bill forms, and the settings switch always looked off: the setting was missing from `BrowserSettingsPayloadService`. Added (not a secret).
+- The created draft had the SAME invoice number, the paid amount of the original and no tax rows; an invoice from a quotation failed (unique quotation). Now a new number, unpaid, with taxes, no quotation; a bill also without the vendor's number and debit notes. All in one locked transaction.
+- The 31st + 1 month became the 3rd of the month after; now the last day. Editing no longer creates past periods again. "Unlimited" is remembered on the form.
+
+Known, not changed:
+- A posted invoice cannot be edited, so its schedule cannot be stopped there: revert it to draft, or switch recurring off for the company.
+- Core, for Codex: `update` and `destroy` in SalesInvoiceController and PurchaseInvoiceController do not call `checkInvoiceAccess()` ("own" staff can change others' invoices by ID), and `destroy` refuses only status posted, not partial, paid or overdue.
+
+Live: no migration, no new permission. The daily run needs the Laravel scheduler cron. The box appears at once for companies with the switch on (company 4 in the local copy).
+
+Tests: `tests/Smoke/RecurringInvoiceBillTest.php` (7).

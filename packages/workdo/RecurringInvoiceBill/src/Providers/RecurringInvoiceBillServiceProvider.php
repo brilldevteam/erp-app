@@ -41,7 +41,7 @@ class RecurringInvoiceBillServiceProvider extends ServiceProvider
     {
         $this->app->booted(function () {
             $schedule = $this->app->make(Schedule::class);
-            $schedule->command('recurring:sales-purchase-invoices')->daily();
+            $schedule->command('recurring:sales-purchase-invoices')->daily()->withoutOverlapping();
         });
     }
     /**

@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,7 +44,7 @@ const RecurringFormComponent = ({ data, setData, invoiceType = 'sales' }: any) =
             <CardHeader>
                 <h5 className="flex items-center gap-2 text-sm font-medium">
                     <RefreshCw className="h-4 w-4" />
-                    {getTitle()}
+                    {t(getTitle())}
                 </h5>
             </CardHeader>
             <CardContent>
@@ -62,14 +61,14 @@ const RecurringFormComponent = ({ data, setData, invoiceType = 'sales' }: any) =
                             <SelectContent>
                                 {Object.entries(recurringTypes).map(([key, label]) => (
                                     <SelectItem key={key} value={key}>
-                                        {label}
+                                        {t(label)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                     </div>
 
-                    {data.recurring_duration !== 'no' && (
+                    {data.recurring_duration && data.recurring_duration !== 'no' && (
                         <>
                             {!data.unlimited_cycles && (
                                 <div>
@@ -123,7 +122,7 @@ const RecurringFormComponent = ({ data, setData, invoiceType = 'sales' }: any) =
                                 <SelectContent>
                                     {Object.entries(dayTypes).map(([key, label]) => (
                                         <SelectItem key={key} value={key}>
-                                            {label}
+                                            {t(label)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -144,7 +143,7 @@ export const purchaseInvoiceCreateFields = (data: any, setData: any, errors: any
     if (isPackageActive('RecurringInvoiceBill') && recurringEnabled === 'on' && auth.user?.permissions?.includes('manage-recurring-invoice-bill')) {
         // Initialize immediately for create mode to prevent flashing
         if (!data.hasOwnProperty('recurring_duration')) {
-            setData(prev => ({
+            setData((prev: any) => ({
                 ...prev,
                 recurring_duration: 'no',
                 cycles: 1,
@@ -179,7 +178,7 @@ export const purchaseInvoiceEditFields = (data: any, setData: any, errors: any, 
     if (isPackageActive('RecurringInvoiceBill') && recurringEnabled === 'on' && auth.user?.permissions?.includes('manage-recurring-invoice-bill')) {
         // Initialize immediately for edit mode to prevent flashing
         if (!data.hasOwnProperty('recurring_duration')) {
-            setData(prev => ({
+            setData((prev: any) => ({
                 ...prev,
                 recurring_duration: invoice.recurring_data?.recurring_duration || 'no',
                 cycles: invoice.recurring_data?.cycles || 1,
@@ -214,7 +213,7 @@ export const salesInvoiceCreateFields = (data: any, setData: any, errors: any, m
     if (isPackageActive('RecurringInvoiceBill') && recurringEnabled === 'on' && auth.user?.permissions?.includes('manage-recurring-invoice-bill')) {
         // Initialize immediately for create mode to prevent flashing
         if (!data.hasOwnProperty('recurring_duration')) {
-            setData(prev => ({
+            setData((prev: any) => ({
                 ...prev,
                 recurring_duration: 'no',
                 cycles: 1,
@@ -249,7 +248,7 @@ export const salesInvoiceEditFields = (data: any, setData: any, errors: any, mod
     if (isPackageActive('RecurringInvoiceBill') && recurringEnabled === 'on' && auth.user?.permissions?.includes('manage-recurring-invoice-bill')) {
         // Initialize immediately for edit mode to prevent flashing
         if (!data.hasOwnProperty('recurring_duration')) {
-            setData(prev => ({
+            setData((prev: any) => ({
                 ...prev,
                 recurring_duration: invoice.recurring_data?.recurring_duration || 'no',
                 cycles: invoice.recurring_data?.cycles || 1,
