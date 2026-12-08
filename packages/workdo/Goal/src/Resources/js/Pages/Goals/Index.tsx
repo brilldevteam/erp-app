@@ -16,7 +16,6 @@ import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import Create from './Create';
 import EditGoal from './Edit';
@@ -24,9 +23,11 @@ import ViewGoal from './View';
 import NoRecordsFound from '@/components/no-records-found';
 import { Goal, GoalsIndexProps, GoalFilters, GoalModalState } from './types';
 import { formatDate, formatCurrency } from '@/utils/helpers';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 export default function Index() {
     const { t } = useTranslation();
+    const businessProcessMappingButtons = usePageButtons('businessProcessMappingBtn', { module: 'Goal', submodule: 'Goal' });
     const { goals, categories, auth } = usePage<GoalsIndexProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -41,7 +42,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
 
     const [modalState, setModalState] = useState<GoalModalState>({
         isOpen: false,
@@ -53,7 +54,8 @@ export default function Index() {
     const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
-
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Goals', settingKey: 'GoogleDrive Goals' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Goals', settingKey: 'OneDrive Goals' });
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'goal.goals.destroy',
         defaultMessage: t('Are you sure you want to delete this goal?')
@@ -97,21 +99,21 @@ export default function Index() {
 
     const getStatusBadge = (status: string) => {
         const statusColors = {
-            draft: 'bg-gray-100 text-gray-800',
-            active: 'bg-blue-100 text-blue-800',
-            completed: 'bg-green-100 text-green-800',
+            draft: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200',
+            active: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+            completed: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
         };
-        return statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800';
+        return statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
     };
 
     const getPriorityBadge = (priority: string) => {
         const priorityColors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-orange-100 text-orange-800',
-            critical: 'bg-red-100 text-red-800'
+            low: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+            medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
+            high: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300',
+            critical: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
         };
-        return priorityColors[priority as keyof typeof priorityColors] || 'bg-gray-100 text-gray-800';
+        return priorityColors[priority as keyof typeof priorityColors] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
     };
 
     const tableColumns = [
@@ -175,10 +177,10 @@ export default function Index() {
             sortable: false,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'critical' ? 'bg-red-100 text-red-800' :
-                    value === 'high' ? 'bg-orange-100 text-orange-800' :
-                    value === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-green-100 text-green-800'
+                    value === 'critical' ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' :
+                    value === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300' :
+                    value === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' :
+                    'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -190,9 +192,9 @@ export default function Index() {
             sortable: false,
             render: (value: string) => (
                 <span className={`px-2 py-1 rounded-full text-sm ${
-                    value === 'completed' ? 'bg-green-100 text-green-800' :
-                    value === 'active' ? 'bg-blue-100 text-blue-800' :
-                    'bg-gray-100 text-gray-800'
+                    value === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' :
+                    value === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' :
+                    'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
                 }`}>
                     {t(value.charAt(0).toUpperCase() + value.slice(1))}
                 </span>
@@ -266,71 +268,85 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Goal')},
                 {label: t('Goals')}
             ]}
             pageTitle={t('Manage Goals')}
             pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-goals') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
+                <div className="flex gap-2">
+                    <TooltipProvider>
+                        {businessProcessMappingButtons.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {googleDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {auth.user?.permissions?.includes('create-goals') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={() => openModal('add')}>
+                                        <Plus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Create')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </TooltipProvider>
+                </div>
             }
         >
             <Head title={t('Goals')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.goal_name}
-                                onChange={(value) => setFilters({...filters, goal_name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Goals...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="goal.goals.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="goal.goals.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.goal_name}
+                                    onChange={(value) => setFilters({...filters, goal_name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Goals...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.goal_type, filters.status, filters.priority, filters.category_id].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="goal.goals.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="goal.goals.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.goal_type, filters.status, filters.priority, filters.category_id].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Goal Type')}</label>
                                 <Select value={filters.goal_type} onValueChange={(value) => setFilters({...filters, goal_type: value})}>
@@ -386,9 +402,9 @@ export default function Index() {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -424,16 +440,16 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {goals?.data && goals.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {goals.data.map((goal) => (
-                                        <Card key={goal.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={goal.id} className="border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
-                                                    <h3 className="font-semibold text-base text-gray-900 truncate">{goal.goal_name}</h3>
+                                                    <h3 className="font-semibold text-base text-gray-900 dark:text-gray-100 truncate">{goal.goal_name}</h3>
                                                     <span className={`px-2 py-1 rounded-full text-sm ${
-                                                        goal.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                                        goal.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                                                        'bg-gray-100 text-gray-800'
+                                                        goal.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' :
+                                                        goal.status === 'active' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300' :
+                                                        'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
                                                     }`}>
                                                         {t(goal.status.charAt(0).toUpperCase() + goal.status.slice(1))}
                                                     </span>
@@ -442,48 +458,48 @@ export default function Index() {
                                                 <div className="space-y-3 mb-4">
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Type')}</p>
-                                                            <p className="text-xs text-gray-900">{t(goal.goal_type.replace('_', ' '))}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Type')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-gray-200">{t(goal.goal_type.replace('_', ' '))}</p>
                                                         </div>
                                                         <div className="text-end">
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Category')}</p>
-                                                            <p className="text-xs text-gray-900 truncate">{goal.category?.category_name || '-'}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Category')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-gray-200 truncate">{goal.category?.category_name || '-'}</p>
                                                         </div>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Priority')}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Priority')}</p>
                                                             <span className={`px-2 py-1 rounded-full text-xs ${
-                                                                goal.priority === 'critical' ? 'bg-red-100 text-red-800' :
-                                                                goal.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                                                                goal.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                                                                'bg-green-100 text-green-800'
+                                                                goal.priority === 'critical' ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' :
+                                                                goal.priority === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300' :
+                                                                goal.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' :
+                                                                'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
                                                             }`}>
                                                                 {t(goal.priority.charAt(0).toUpperCase() + goal.priority.slice(1))}
                                                             </span>
                                                         </div>
                                                         <div className="text-end">
-                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Target Date')}</p>
-                                                            <p className="text-xs text-gray-900">{formatDate(goal.target_date)}</p>
+                                                            <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('Target Date')}</p>
+                                                            <p className="text-xs text-gray-900 dark:text-gray-200">{formatDate(goal.target_date)}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="bg-gray-50 rounded-lg p-3">
+                                                    <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3">
                                                         <div className="flex justify-between items-center mb-2">
-                                                            <span className="text-sm font-semibold text-gray-900">{t('Target')}</span>
+                                                            <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('Target')}</span>
                                                             <span className="text-lg font-bold text-blue-600">{formatCurrency(goal.target_amount)}</span>
                                                         </div>
                                                         <div className="flex justify-between items-center mb-3">
-                                                            <span className="text-sm text-gray-600">{t('Current')}</span>
+                                                            <span className="text-sm text-gray-600 dark:text-gray-400">{t('Current')}</span>
                                                             <span className="text-sm font-semibold text-green-600">{formatCurrency(goal.current_amount)}</span>
                                                         </div>
                                                         <div className="space-y-1">
                                                             <div className="flex justify-between items-center">
-                                                                <span className="text-xs text-gray-600">{t('Progress')}</span>
-                                                                <span className="text-xs font-medium text-gray-900">
+                                                                <span className="text-xs text-gray-600 dark:text-gray-400">{t('Progress')}</span>
+                                                                <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
                                                                     {goal.target_amount > 0 ? Math.min(Math.round((goal.current_amount / goal.target_amount) * 100), 100) : 0}%
                                                                 </span>
                                                             </div>
-                                                            <div className="bg-gray-200 rounded-full h-2">
+                                                            <div className="bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                                                                 <div
                                                                     className="bg-blue-600 h-2 rounded-full transition-all duration-300"
                                                                     style={{ width: `${goal.target_amount > 0 ? Math.min(Math.round((goal.current_amount / goal.target_amount) * 100), 100) : 0}%` }}
@@ -573,7 +589,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={goals || { data: [], links: [], meta: {} }}
                         routeName="goal.goals.index"

@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -10,8 +10,10 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CreateMilestoneFormData, CreateMilestoneProps } from './types';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
+    const { auth } = usePage<any>().props;
     const { t } = useTranslation();
 
     const { data, setData, post, processing, errors } = useForm<CreateMilestoneFormData>({
@@ -24,6 +26,12 @@ export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
         status: 'pending',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Goal', sub_module: 'Milestones' }, setData, errors, 'create', t);
+
+    // AI field hook for milestone description (ref: CMMS WorkOrders/Create.tsx)
+    const milestoneDescAI = useFormFields('aiField', data, setData, errors, 'create', 'milestone_description', 'Milestone Description', 'goal', 'milestone');
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post(route('goal.milestones.store'), {
@@ -34,7 +42,7 @@ export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
     };
 
     return (
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh]">
             <DialogHeader>
                 <DialogTitle>{t('Create Milestone')}</DialogTitle>
             </DialogHeader>
@@ -53,6 +61,11 @@ export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
                             )) || []}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-goals') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create goal here.')} <button onClick={() => router.get(route('goal.goals.index'))} className="text-blue-600 hover:underline">{t('Create goal')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.goal_id} />
                 </div>
 
@@ -90,7 +103,12 @@ export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="milestone_description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="milestone_description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {milestoneDescAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="milestone_description"
                         value={data.milestone_description}
@@ -100,6 +118,19 @@ export default function Create({ goals, onSuccess }: CreateMilestoneProps) {
                     />
                     <InputError message={errors.milestone_description} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

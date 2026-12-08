@@ -23,6 +23,7 @@ import Edit from './Edit';
 import NoRecordsFound from '@/components/no-records-found';
 import { GoalTracking, TrackingIndexProps, TrackingFilters, TrackingModalState } from './types';
 import { formatDate, formatCurrency } from '@/utils/helpers';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 export default function Index() {
     const { t } = useTranslation();
@@ -53,7 +54,8 @@ export default function Index() {
     const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
-
+    const googleDriveBtn = usePageButtons('googleDriveBtn', { module: 'Goal Tracking', settingKey: 'GoogleDrive Goal Tracking' });
+    const oneDriveBtn = usePageButtons('oneDriveBtn', { module: 'Goal Tracking', settingKey: 'OneDrive Goal Tracking' });
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({
         routeName: 'goal.tracking.destroy',
         defaultMessage: t('Are you sure you want to delete this tracking?')
@@ -219,71 +221,83 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Goal')},
+                {label: t('Goal'), url: route('goal.goals.index')},
                 {label: t('Tracking')}
             ]}
             pageTitle={t('Manage Tracking')}
             pageActions={
-                <TooltipProvider>
-                    {auth.user?.permissions?.includes('create-goal-tracking') && (
-                        <Tooltip delayDuration={0}>
-                            <TooltipTrigger asChild>
-                                <Button size="sm" onClick={() => openModal('add')}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{t('Create')}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
-                </TooltipProvider>
+                <div className="flex gap-2">
+                    <TooltipProvider>
+                        {googleDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {oneDriveBtn.map((button) => (
+                            <div key={button.id}>{button.component}</div>
+                        ))}
+                        {auth.user?.permissions?.includes('create-goal-tracking') && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button size="sm" onClick={() => openModal('add')}>
+                                        <Plus className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Create')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                    </TooltipProvider>
+                </div>
             }
         >
             <Head title={t('Tracking')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.goal_name}
-                                onChange={(value) => setFilters({...filters, goal_name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Goals...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="goal.tracking.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="goal.tracking.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.goal_name}
+                                    onChange={(value) => setFilters({...filters, goal_name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Goals...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.goal_name, filters.goal_id, filters.on_track_status, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="goal.tracking.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="goal.tracking.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.goal_name, filters.goal_id, filters.on_track_status, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Goal')}</label>
                                 <Select value={filters.goal_id || 'all'} onValueChange={(value) => setFilters({...filters, goal_id: value === 'all' ? '' : value})}>
@@ -323,9 +337,9 @@ export default function Index() {
                                     placeholder={t('Select date range')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -361,9 +375,9 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {trackings?.data && trackings.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {trackings.data.map((tracking) => (
-                                        <Card key={tracking.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                                        <Card key={tracking.id} className="border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <h3 className="font-semibold text-base text-gray-900 truncate">{tracking.goal?.goal_name}</h3>
@@ -469,7 +483,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={trackings || { data: [], links: [], meta: {} }}
                         routeName="goal.tracking.index"

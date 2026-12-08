@@ -41,7 +41,7 @@ export default function Create({ goals, onSuccess }: CreateTrackingProps) {
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
                 <div>
-                    <Label htmlFor="goal_id">{t('Goal')}</Label>
+                    <Label htmlFor="goal_id" required>{t('Goal')}</Label>
                     <Select value={data.goal_id} onValueChange={(value) => setData('goal_id', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Goal')} />
@@ -54,6 +54,7 @@ export default function Create({ goals, onSuccess }: CreateTrackingProps) {
                             )) || []}
                         </SelectContent>
                     </Select>
+                    <p className="text-xs text-gray-500 mt-1">{t('Only active goals are displayed')}</p>
                     <InputError message={errors.goal_id} />
                 </div>
 
@@ -144,7 +145,7 @@ export default function Create({ goals, onSuccess }: CreateTrackingProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="on_track_status">{t('Status')}</Label>
+                    <Label htmlFor="on_track_status" required>{t('Status')}</Label>
                     <Select value={data.on_track_status} onValueChange={(value) => setData('on_track_status', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Status')} />

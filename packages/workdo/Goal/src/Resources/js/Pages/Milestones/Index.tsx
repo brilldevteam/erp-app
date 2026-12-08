@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Flag, ArrowLeft, Eye } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Flag, Eye } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -17,6 +17,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import Create from './Create';
 import EditMilestone from './Edit';
 import ViewMilestone from './View';
@@ -43,6 +44,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
 
     const [modalState, setModalState] = useState<MilestoneModalState>({
         isOpen: false,
@@ -69,7 +71,7 @@ export default function Index() {
         }
         delete filterParams.date_range;
 
-        router.get(route('goal.milestones.index'), {...filterParams, per_page: perPage, sort: sortField, direction: sortDirection}, {
+        router.get(route('goal.milestones.index'), {...filterParams, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
             preserveState: true,
             replace: true
         });
@@ -88,7 +90,7 @@ export default function Index() {
         }
         delete filterParams.date_range;
 
-        router.get(route('goal.milestones.index'), {...filterParams, per_page: perPage, sort: field, direction}, {
+        router.get(route('goal.milestones.index'), {...filterParams, per_page: perPage, sort: field, direction, view: viewMode}, {
             preserveState: true,
             replace: true
         });
@@ -101,7 +103,7 @@ export default function Index() {
             goal_id: '',
             date_range: '',
         });
-        router.get(route('goal.milestones.index'), {per_page: perPage});
+        router.get(route('goal.milestones.index'), {per_page: perPage, view: viewMode});
     };
 
     const openModal = (mode: 'add' | 'edit', data: GoalMilestone | null = null) => {
@@ -218,7 +220,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Goal')},
+                {label: t('Goal'), url: route('goal.goals.index')},
                 {label: t('Milestones')}
             ]}
             pageTitle={t('Manage Milestones')}
@@ -242,42 +244,51 @@ export default function Index() {
             <Head title={t('Milestones')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.milestone_name}
-                                onChange={(value) => setFilters({...filters, milestone_name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Milestones...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <PerPageSelector
-                                routeName="goal.milestones.index"
-                                filters={{...filters}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.milestone_name}
+                                    onChange={(value) => setFilters({...filters, milestone_name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Milestones...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.goal_id, filters.status, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="goal.milestones.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="goal.milestones.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.goal_id, filters.status, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('Goal')}</label>
                                 <Select value={filters.goal_id || 'all'} onValueChange={(value) => setFilters({...filters, goal_id: value === 'all' ? '' : value})}>
@@ -315,25 +326,153 @@ export default function Index() {
                                     placeholder={t('Select date range')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
                 )}
 
                 <CardContent className="p-0">
-                    <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
-                        <div className="min-w-[800px]">
-                        <DataTable
-                            data={milestones?.data || []}
-                            columns={tableColumns}
-                            onSort={handleSort}
-                            sortKey={sortField}
-                            sortDirection={sortDirection as 'asc' | 'desc'}
-                            className="rounded-none"
-                            emptyState={
+                    {viewMode === 'list' ? (
+                        <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 max-h-[70vh] rounded-none w-full">
+                            <div className="min-w-[800px]">
+                            <DataTable
+                                data={milestones?.data || []}
+                                columns={tableColumns}
+                                onSort={handleSort}
+                                sortKey={sortField}
+                                sortDirection={sortDirection as 'asc' | 'desc'}
+                                className="rounded-none"
+                                emptyState={
+                                    <NoRecordsFound
+                                        icon={Flag}
+                                        title={t('No Milestones found')}
+                                        description={t('Get started by creating your first Milestone.')}
+                                        hasFilters={!!(filters.milestone_name || filters.status || filters.goal_id || filters.date_range)}
+                                        onClearFilters={clearFilters}
+                                        createPermission="create-goal-milestones"
+                                        onCreateClick={() => openModal('add')}
+                                        createButtonText={t('Create Milestone')}
+                                        className="h-auto"
+                                    />
+                                }
+                            />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="overflow-auto max-h-[70vh] p-4">
+                            {milestones?.data && milestones.data.length > 0 ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
+                                    {milestones.data.map((milestone) => {
+                                        const progress = milestone.target_amount > 0 ? Math.min(Math.round((milestone.achieved_amount / milestone.target_amount) * 100), 100) : 0;
+                                        return (
+                                            <Card key={milestone.id} className="border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
+                                                <div className="p-4">
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <h3 className="font-semibold text-base text-gray-900 truncate">{milestone.milestone_name}</h3>
+                                                        <span className={`px-2 py-1 rounded-full text-sm ${
+                                                            milestone.status === 'achieved' ? 'bg-green-100 text-green-800' :
+                                                            milestone.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                            'bg-gray-100 text-gray-800'
+                                                        }`}>
+                                                            {t(milestone.status.charAt(0).toUpperCase() + milestone.status.slice(1))}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="space-y-3 mb-4">
+                                                        <div>
+                                                            <p className="text-xs font-medium text-gray-600 mb-1">{t('Goal')}</p>
+                                                            <p className="text-xs text-gray-900 truncate">{milestone.goal?.goal_name || '-'}</p>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-3">
+                                                            <div>
+                                                                <p className="text-xs font-medium text-gray-600 mb-1">{t('Target Date')}</p>
+                                                                <p className="text-xs text-gray-900">{formatDate(milestone.target_date)}</p>
+                                                            </div>
+                                                            <div className="text-end">
+                                                                <p className="text-xs font-medium text-gray-600 mb-1">{t('Achieved Date')}</p>
+                                                                <p className="text-xs text-gray-900">{milestone.achieved_date ? formatDate(milestone.achieved_date) : '-'}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="bg-gray-50 rounded-lg p-3">
+                                                            <div className="flex justify-between items-center mb-2">
+                                                                <span className="text-sm font-semibold text-gray-900">{t('Target')}</span>
+                                                                <span className="text-lg font-bold text-blue-600">{formatCurrency(milestone.target_amount)}</span>
+                                                            </div>
+                                                            <div className="flex justify-between items-center mb-3">
+                                                                <span className="text-sm text-gray-600">{t('Achieved')}</span>
+                                                                <span className="text-sm font-semibold text-green-600">{formatCurrency(milestone.achieved_amount)}</span>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <div className="flex justify-between items-center">
+                                                                    <span className="text-xs text-gray-600">{t('Progress')}</span>
+                                                                    <span className="text-xs font-medium text-gray-900">{progress}%</span>
+                                                                </div>
+                                                                <div className="bg-gray-200 rounded-full h-2">
+                                                                    <div
+                                                                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                                                                        style={{ width: `${progress}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex justify-end pt-3 border-t">
+                                                        <div className="flex gap-1">
+                                                            <TooltipProvider>
+                                                                {auth.user?.permissions?.includes('view-goal-milestones') && (
+                                                                    <Tooltip delayDuration={0}>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Button variant="ghost" size="sm" onClick={() => setViewingItem(milestone)} className="h-8 w-8 p-0 text-green-600 hover:text-green-700">
+                                                                                <Eye className="h-4 w-4" />
+                                                                            </Button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>
+                                                                            <p>{t('View')}</p>
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('edit-goal-milestones') && (
+                                                                    <Tooltip delayDuration={0}>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Button variant="ghost" size="sm" onClick={() => openModal('edit', milestone)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
+                                                                                <EditIcon className="h-4 w-4" />
+                                                                            </Button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>
+                                                                            <p>{t('Edit')}</p>
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                )}
+                                                                {auth.user?.permissions?.includes('delete-goal-milestones') && (
+                                                                    <Tooltip delayDuration={0}>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Button
+                                                                                variant="ghost"
+                                                                                size="sm"
+                                                                                onClick={() => openDeleteDialog(milestone.id)}
+                                                                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                                                            >
+                                                                                <Trash2 className="h-4 w-4" />
+                                                                            </Button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>
+                                                                            <p>{t('Delete')}</p>
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                )}
+                                                            </TooltipProvider>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </Card>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
                                 <NoRecordsFound
                                     icon={Flag}
                                     title={t('No Milestones found')}
@@ -343,19 +482,17 @@ export default function Index() {
                                     createPermission="create-goal-milestones"
                                     onCreateClick={() => openModal('add')}
                                     createButtonText={t('Create Milestone')}
-                                    className="h-auto"
                                 />
-                            }
-                        />
+                            )}
                         </div>
-                    </div>
+                    )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={milestones || { data: [], links: [], meta: {} }}
                         routeName="goal.milestones.index"
-                        filters={{...filters, per_page: perPage}}
+                        filters={{...filters, per_page: perPage, view: viewMode}}
                     />
                 </CardContent>
             </Card>

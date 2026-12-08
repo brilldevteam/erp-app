@@ -3,6 +3,7 @@ import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import { Milestone } from './types';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface ViewMilestoneProps {
     milestone: Milestone;
@@ -10,6 +11,9 @@ interface ViewMilestoneProps {
 
 export default function View({ milestone }: ViewMilestoneProps) {
     const { t } = useTranslation();
+
+    // Custom fields hook
+const customFields = useFormFields('getCustomFields', { ...milestone, module: 'Goal', sub_module: 'Milestones', id: milestone.id }, () => { }, {}, 'view', t);
 
     const getStatusBadge = (status: string) => {
         return (
@@ -55,6 +59,18 @@ export default function View({ milestone }: ViewMilestoneProps) {
                                 <span className="font-semibold">{t('Target Date')}</span>
                                 <p className="mt-1 text-gray-500">{formatDate(milestone.target_date)}</p>
                             </div>
+
+                            {/* Custom Fields */}
+                            {customFields && customFields.length > 0 && (
+                                customFields.map((field, index) => (
+                                    <div key={index}>
+                                        <label className="font-semibold">{field.label}</label>
+                                        <div className="mt-1 text-gray-500">
+                                            {field.component}
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
 
                         <div className="mt-6">

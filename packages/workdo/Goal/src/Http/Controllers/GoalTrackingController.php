@@ -29,6 +29,7 @@ class GoalTrackingController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
+                ->when(request('goal_name'), fn($q) => $q->whereHas('goal', fn($g) => $g->where('goal_name', 'like', '%' . request('goal_name') . '%')))
                 ->when(request('goal_id'), fn($q) => $q->where('goal_id', request('goal_id')))
                 ->when(request('on_track_status'), fn($q) => $q->where('on_track_status', request('on_track_status')))
                 ->when(request('date_from'), fn($q) => $q->whereDate('tracking_date', '>=', request('date_from')))
