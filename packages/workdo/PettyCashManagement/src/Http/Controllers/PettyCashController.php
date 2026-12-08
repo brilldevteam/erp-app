@@ -22,7 +22,7 @@ class PettyCashController extends Controller
     {
         if(Auth::user()->can('manage-petty-cashes')){
             $pettycashes = PettyCash::query()
-                ->with(['expenses.request.user', 'expenses.request.category', 'expenses.reimbursement.user', 'expenses.reimbursement.category', 'expenses.approver', 'attachments.uploader:id,name'])
+                ->with(['expenses.request.user:id,name', 'expenses.request.category:id,name', 'expenses.reimbursement.user:id,name', 'expenses.reimbursement.category:id,name', 'expenses.approver:id,name', 'attachments.uploader:id,name'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-petty-cashes')) {
                         $q->where('created_by', creatorId());
@@ -42,7 +42,7 @@ class PettyCashController extends Controller
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
 
                 // Newest by date first; imported records share one created_at, so that order was arbitrary.
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->orderByDesc('date')->orderByDesc('id'))
+                ->when(in_array(request('sort'), ['date', 'added_amount', 'closing_balance'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->orderByDesc('date')->orderByDesc('id'))
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -96,7 +96,7 @@ class PettyCashController extends Controller
                     $pettycash->total_balance   = $totalBalance;
                     $pettycash->total_expense   = 0;
                     $pettycash->closing_balance = $closingBalance;
-                    $pettycash->remarks         = $validated['remarks'];
+                    $pettycash->remarks         = $validated['remarks'] ?? null;
                     $pettycash->bank_account_id = $validated['bank_account_id'] ?? null;
                     $pettycash->status          = 0;
                     $pettycash->creator_id      = Auth::id();
@@ -120,7 +120,7 @@ class PettyCashController extends Controller
     public function update(UpdatePettyCashRequest $request, PettyCash $pettycash)
     {
         if(Auth::user()->can('edit-petty-cashes')){
-            if ((int) $pettycash->created_by !== (int) creatorId()) {
+            if (!$pettycash->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
             // An approved fund is already posted to the bank and the journal.
@@ -151,7 +151,7 @@ class PettyCashController extends Controller
             $pettycash->added_amount    = $addedAmount;
             $pettycash->total_balance   = $totalBalance;
             $pettycash->closing_balance = $closingBalance;
-            $pettycash->remarks         = $validated['remarks'];
+            $pettycash->remarks         = $validated['remarks'] ?? null;
             if (array_key_exists('bank_account_id', $validated)) {
                 $pettycash->bank_account_id = $validated['bank_account_id'];
             }
@@ -167,7 +167,7 @@ class PettyCashController extends Controller
     public function destroy(PettyCash $pettycash)
     {
         if(Auth::user()->can('delete-petty-cashes')){
-            if ((int) $pettycash->created_by !== (int) creatorId()) {
+            if (!$pettycash->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
             if ((int) $pettycash->status === 1) {
@@ -193,7 +193,7 @@ class PettyCashController extends Controller
     public function approve(PettyCash $pettycash)
     {
         if(Auth::user()->can('approve-petty-cashes')){
-            if ((int) $pettycash->created_by !== (int) creatorId()) {
+            if (!$pettycash->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
 

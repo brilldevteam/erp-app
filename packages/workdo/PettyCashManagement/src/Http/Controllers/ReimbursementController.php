@@ -14,6 +14,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Workdo\PettyCashManagement\Services\PettyCashLedger;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use App\Models\User;
 use Workdo\PettyCashManagement\Models\PettyCash;
@@ -26,7 +27,7 @@ class ReimbursementController extends Controller
     {
         if(Auth::user()->can('manage-reimbursements')){
             $reimbursements = PettyCashReimbursement::query()
-                ->with(['user', 'category', 'approver'])
+                ->with(['user:id,name', 'category:id,name', 'approver:id,name'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-reimbursements')) {
                         $q->where('created_by', creatorId());
@@ -51,7 +52,7 @@ class ReimbursementController extends Controller
                 ->when(request('category_id') && request('category_id') !== '', fn($q) => $q->where('category_id', request('category_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
                 ->when(request('approved_by') && request('approved_by') !== '', fn($q) => $q->where('approved_by', request('approved_by')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['request_date', 'amount', 'approved_amount', 'status'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -88,12 +89,10 @@ class ReimbursementController extends Controller
             $reimbursement->amount       = $validated['amount'];
             $reimbursement->request_date = $validated['request_date'];
             $reimbursement->status       = 0;
-            $reimbursement->description  = $validated['description'];
+            $reimbursement->description  = $validated['description'] ?? null;
             if ($request->hasFile('receipt_path')) {
-                $filenameWithExt = $request->file('receipt_path')->getClientOriginalName();
-                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
-                $extension       = $request->file('receipt_path')->getClientOriginalExtension();
-                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+                // Receipts are in public storage: a random name cannot be guessed and never replaces another receipt.
+                $fileNameToStore = Str::uuid() . '.' . strtolower($request->file('receipt_path')->getClientOriginalExtension());
 
                 $uplaod = upload_file($request,'receipt_path',$fileNameToStore,'petty_cach_reimbursement');
                 if($uplaod['flag'] == 1)
@@ -121,6 +120,13 @@ class ReimbursementController extends Controller
     public function update(UpdateReimbursementRequest $request, PettyCashReimbursement $reimbursement)
     {
         if(Auth::user()->can('edit-reimbursements')){
+            if (!$reimbursement->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
+            // Saving puts it back to pending, so an approved one could be paid a second time.
+            if ((int) $reimbursement->status !== 0) {
+                return redirect()->back()->with('error', __('Only pending reimbursements can be edited.'));
+            }
             $validated = $request->validated();
 
             $reimbursement->user_id      = $validated['user_id'];
@@ -128,12 +134,10 @@ class ReimbursementController extends Controller
             $reimbursement->amount       = $validated['amount'];
             $reimbursement->request_date = $validated['request_date'];
             $reimbursement->status       = 0;
-            $reimbursement->description  = $validated['description'];
+            $reimbursement->description  = $validated['description'] ?? null;
             if ($request->hasFile('receipt_path')) {
-                $filenameWithExt = $request->file('receipt_path')->getClientOriginalName();
-                $filename        = pathinfo($filenameWithExt, PATHINFO_FILENAME);
-                $extension       = $request->file('receipt_path')->getClientOriginalExtension();
-                $fileNameToStore = $filename . '_' . time() . '.' . $extension;
+                // Receipts are in public storage: a random name cannot be guessed and never replaces another receipt.
+                $fileNameToStore = Str::uuid() . '.' . strtolower($request->file('receipt_path')->getClientOriginalExtension());
 
                 $uplaod = upload_file($request,'receipt_path',$fileNameToStore,'petty_cach_reimbursement');
                 if($uplaod['flag'] == 1)
@@ -159,6 +163,13 @@ class ReimbursementController extends Controller
     public function destroy(PettyCashReimbursement $reimbursement)
     {
         if(Auth::user()->can('delete-reimbursements')){
+            if (!$reimbursement->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
+            // Only someone who may approve can undo spending that was approved.
+            if ((int) $reimbursement->status === 1 && !Auth::user()->can('approve-reimbursements')) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
             DB::transaction(function () use ($reimbursement) {
                 DestroyReimbursement::dispatch($reimbursement);
 
@@ -178,7 +189,7 @@ class ReimbursementController extends Controller
     public function updateStatus(PettyCashReimbursement $reimbursement)
     {
         if(Auth::user()->can('approve-reimbursements')){
-            if ((int) $reimbursement->created_by !== (int) creatorId()) {
+            if (!$reimbursement->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
             if ((int) $reimbursement->status !== 0) {
@@ -265,7 +276,7 @@ class ReimbursementController extends Controller
                         $reimbursement->approved_date    = null;
                         $reimbursement->approved_by      = null;
                         $reimbursement->approved_amount  = null;
-                        $reimbursement->rejection_reason = $validated['rejection_reason'];
+                        $reimbursement->rejection_reason = $validated['rejection_reason'] ?? null;
                         $reimbursement->save();
                     }
                 });
@@ -287,9 +298,8 @@ class ReimbursementController extends Controller
 
     public function getCategoriesByUser($userId)
     {
-        if(Auth::user()->can('view-categories')){
-            $categories = PettyCashCategory::where('user_id', $userId)
-                ->where('created_by', creatorId())
+        if(Auth::user()->can('manage-reimbursements')){
+            $categories = PettyCashCategory::where('created_by', creatorId())
                 ->select('id', 'name')
                 ->get();
 

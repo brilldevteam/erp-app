@@ -395,3 +395,23 @@ Known: the older `tests/Feature/WorkspaceModuleRulesTest.php` (not part of Smoke
 Live: enable it in Add-on Manager (runs its 4 migrations and adds only its 15 permissions; also clears the cache), then add it to the wanted plans/companies. Tick "Manage Notice Board" for the staff roles that should see notices; existing roles do not get it by themselves.
 
 Tests: `tests/Smoke/NoticeBoardTest.php` (6).
+
+## Addon 12 done: PettyCashManagement 5.1 (2026-12-08)
+
+New from WorkDo (screens only, no server code): new cards with a "spent" bar, new details windows, status filter in the search bar, clickable numbers, custom fields, "create category / user" links, better on phones. Petty Cashes, Requests and Reimbursements now open as cards by default (the list button is still there).
+
+Kept ours: supporting documents, request date (not the saved date), search by employee/remarks, any draft fund can be edited, all posting and approval checks. WorkDo's "only the newest fund can be edited" was NOT taken (an imported older draft could not be changed).
+
+Security fixes (for Codex):
+- "Manage own" people could edit, delete, approve or reject any request, reimbursement, fund or category of the company by its ID. Now `OpenToPerson::isOpenTo()` (same rule as the lists).
+- Staff could delete their own APPROVED request or reimbursement, which removed the journal and put the money back in the fund. Now only people who may approve.
+- Editing an approved reimbursement put it back to pending, so it could be paid twice. Now only pending ones.
+- Person and category must be of the company; "manage own" people can only ask for themselves; amounts must be above 0 (a fund top-up cannot be negative).
+- Receipt files get a random name (they are in public storage; names could be guessed or overwritten). Moving receipts to private storage like the other documents is still open.
+- Lists send only names instead of whole user records; sorting only by known columns.
+
+Other fixes: a category in use cannot be deleted, PDF receipts open instead of a broken picture, the fund date does not move a day, the links inside the forms do not submit the form.
+
+Live: no migration, no new permission. Not browser-checked yet.
+
+Tests: `tests/Smoke/PettyCashAccessTest.php` (8).

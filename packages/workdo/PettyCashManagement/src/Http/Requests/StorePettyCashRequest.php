@@ -15,7 +15,7 @@ class StorePettyCashRequest extends FormRequest
     {
         return [
             'date'         => 'required|date|unique:petty_cashes,date,NULL,id,created_by,' . creatorId(),
-            'added_amount' => 'required|numeric',
+            'added_amount' => 'required|numeric|min:0|max:99999999.99',
             'remarks'      => 'nullable|string|max:1000',
             'bank_account_id' => \Workdo\PettyCashManagement\Services\PettyCashLedger::bankAccountRule(),
         ] + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::rules();

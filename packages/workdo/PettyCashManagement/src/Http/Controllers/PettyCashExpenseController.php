@@ -17,7 +17,7 @@ class PettyCashExpenseController extends Controller
     {
         if(Auth::user()->can('manage-petty-cash-expenses')){
             $pettycashexpenses = PettyCashExpense::query()
-                ->with(['request.user', 'request.category', 'reimbursement.user', 'reimbursement.category', 'approver', 'pettyCash'])
+                ->with(['request.user:id,name', 'request.category:id,name', 'reimbursement.user:id,name', 'reimbursement.category:id,name', 'approver:id,name', 'pettyCash'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-petty-cash-expenses')) {
                         $q->where('created_by', creatorId());
@@ -39,7 +39,7 @@ class PettyCashExpenseController extends Controller
                 ->when(request('reimbursement_number') && request('reimbursement_number') !== '', fn($q) => $q->whereHas('reimbursement', fn($query) => $query->where('reimbursement_number', request('reimbursement_number'))))
                 ->when(request('pettycash_number') && request('pettycash_number') !== '', fn($q) => $q->whereHas('pettyCash', fn($query) => $query->where('pettycash_number', request('pettycash_number'))))
                 ->when(request('pettycash_id') && request('pettycash_id') !== '', fn($q) => $q->where('pettycash_id', request('pettycash_id')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['amount', 'approved_at', 'type'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 

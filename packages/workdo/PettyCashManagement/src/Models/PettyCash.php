@@ -10,7 +10,9 @@ use Spatie\Permission\Models\Role;
 
 class PettyCash extends Model
 {
-    use HasFactory;
+    use HasFactory, OpenToPerson;
+
+    public const PERMISSION = 'petty-cashes';
 
     protected $fillable = [
         'pettycash_number',
@@ -30,7 +32,7 @@ class PettyCash extends Model
     protected function casts(): array
     {
         return [
-            'date' => 'date'
+            'date' => 'date:Y-m-d'
         ];
     }
 

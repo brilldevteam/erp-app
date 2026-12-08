@@ -3,6 +3,8 @@
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
 use Workdo\PettyCashManagement\Models\PettyCashCategory;
+use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
+use Workdo\PettyCashManagement\Models\PettyCashRequest;
 use Workdo\PettyCashManagement\Http\Requests\StorePettyCashCategoryRequest;
 use Workdo\PettyCashManagement\Http\Requests\UpdatePettyCashCategoryRequest;
 use Workdo\PettyCashManagement\Events\CreatePettyCashCategory;
@@ -32,7 +34,7 @@ class PettyCashCategoryController extends Controller
                 ->when(request('name'), function($q) {
                     $q->where('name', 'like', '%' . request('name') . '%');
                 })
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['name', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -71,6 +73,9 @@ class PettyCashCategoryController extends Controller
     public function update(UpdatePettyCashCategoryRequest $request, PettyCashCategory $pettycashcategory)
     {
         if(Auth::user()->can('edit-petty-cash-categories')){
+            if (!$pettycashcategory->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
             $validated = $request->validated();
 
             $pettycashcategory->name = $validated['name'];
@@ -89,6 +94,14 @@ class PettyCashCategoryController extends Controller
     public function destroy(PettyCashCategory $pettycashcategory)
     {
         if(Auth::user()->can('delete-petty-cash-categories')){
+            if (!$pettycashcategory->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
+            // Deleting it would leave these records without a category.
+            if (PettyCashRequest::where('categorie_id', $pettycashcategory->id)->exists() || PettyCashReimbursement::where('category_id', $pettycashcategory->id)->exists()) {
+                return redirect()->back()->with('error', __('This category is used by petty cash requests or reimbursements and cannot be deleted.'));
+            }
+
             DestroyPettyCashCategory::dispatch($pettycashcategory);
             
             $pettycashcategory->delete();

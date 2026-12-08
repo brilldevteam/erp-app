@@ -8,7 +8,9 @@ use App\Models\User;
 
 class PettyCashReimbursement extends Model
 {
-    use HasFactory;
+    use HasFactory, OpenToPerson;
+
+    public const PERMISSION = 'reimbursements';
 
     protected $fillable = [
         'reimbursement_number',

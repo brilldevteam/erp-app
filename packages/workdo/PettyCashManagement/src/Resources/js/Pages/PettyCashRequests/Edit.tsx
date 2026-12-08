@@ -12,6 +12,7 @@ import { EditPettyCashRequestProps, EditPettyCashRequestFormData } from './types
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: EditPettyCashRequestProps) {
     const { users, pettycashcategories } = usePage<any>().props;
@@ -26,6 +27,9 @@ export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: Ed
         requested_amount: pettycashrequest.requested_amount ?? '',
         remarks: pettycashrequest.remarks ?? '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'PettyCashManagement', sub_module: 'Petty Cash Requests', id: pettycashrequest.id }, setData, errors, 'edit', t);
 
     useEffect(() => {
         if (data.user_id) {
@@ -123,6 +127,19 @@ export default function EditPettyCashRequest({ pettycashrequest, onSuccess }: Ed
                     />
                     <InputError message={errors.remarks} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

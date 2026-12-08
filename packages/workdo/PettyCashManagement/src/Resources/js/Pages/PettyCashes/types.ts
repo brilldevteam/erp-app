@@ -63,7 +63,6 @@ export type PettyCashModalState = ModalState<PettyCash>;
 export interface PettyCashesIndexProps {
     pettycashes: PaginatedPettyCashes;
     auth: AuthContext;
-    latestEntryId: number;
     [key: string]: unknown;
 }
 

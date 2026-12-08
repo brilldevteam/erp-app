@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StorePettyCashRequestRequest extends FormRequest
 {
+    use ChecksPettyCashInput;
+
     public function authorize(): bool
     {
         return true;
@@ -14,11 +16,11 @@ class StorePettyCashRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id'          => 'required|exists:users,id',
-            'categorie_id'     => 'required|exists:petty_cash_categories,id',
-            'requested_amount' => 'required',
+            'user_id'          => $this->personRule('petty-cash-requests'),
+            'categorie_id'     => $this->categoryRule(),
+            'requested_amount' => $this->amountRule(),
             'request_date'     => 'required|date',
-            'remarks'          => 'nullable',
+            'remarks'          => 'nullable|string|max:5000',
         ] + \Workdo\PettyCashManagement\Services\PettyCashAttachmentService::rules();
     }
 

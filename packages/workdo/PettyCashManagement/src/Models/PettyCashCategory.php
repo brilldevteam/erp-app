@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class PettyCashCategory extends Model
 {
-    use HasFactory;
+    use HasFactory, OpenToPerson;
+
+    public const PERMISSION = 'petty-cash-categories';
 
     protected $fillable = [
         'name',

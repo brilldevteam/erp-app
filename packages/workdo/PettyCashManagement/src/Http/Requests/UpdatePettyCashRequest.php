@@ -15,7 +15,7 @@ class UpdatePettyCashRequest extends FormRequest
     {
         return [
             'date'         => 'required|date',
-            'added_amount' => 'required|numeric',
+            'added_amount' => 'required|numeric|min:0|max:99999999.99',
             'remarks'      => 'nullable|string|max:1000',
             // An approved fund cannot be edited at all (the controller says so), so only drafts need the bank check.
             'bank_account_id' => (int) $this->route('pettycash')?->status === 1

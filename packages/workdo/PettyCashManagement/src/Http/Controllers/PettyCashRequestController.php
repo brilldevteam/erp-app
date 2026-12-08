@@ -28,7 +28,7 @@ class PettyCashRequestController extends Controller
     {
         if(Auth::user()->can('manage-petty-cash-requests')){
             $pettycashrequests = PettyCashRequest::query()
-                ->with(['user', 'category', 'approver', 'attachments.uploader:id,name'])
+                ->with(['user:id,name', 'category:id,name', 'approver:id,name', 'attachments.uploader:id,name'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-petty-cash-requests')) {
                         $q->where('created_by', creatorId());
@@ -52,7 +52,7 @@ class PettyCashRequestController extends Controller
                 ->when(request('user_id') && request('user_id') !== '', fn($q) => $q->where('user_id', request('user_id')))
                 ->when(request('categorie_id') && request('categorie_id') !== '', fn($q) => $q->where('categorie_id', request('categorie_id')))
                 ->when(request('status') !== null && request('status') !== '', fn($q) => $q->where('status', request('status')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['request_date', 'requested_amount', 'approved_amount', 'status'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -93,7 +93,7 @@ class PettyCashRequestController extends Controller
                     $pettycashrequest->requested_amount = $validated['requested_amount'];
                     $pettycashrequest->request_date     = $validated['request_date'];
                     $pettycashrequest->status           = 0;
-                    $pettycashrequest->remarks          = $validated['remarks'];
+                    $pettycashrequest->remarks          = $validated['remarks'] ?? null;
                     $pettycashrequest->creator_id       = Auth::id();
                     $pettycashrequest->created_by       = creatorId();
                     $pettycashrequest->save();
@@ -117,6 +117,9 @@ class PettyCashRequestController extends Controller
     public function update(UpdatePettyCashRequestRequest $request, PettyCashRequest $pettycashrequest)
     {
         if(Auth::user()->can('edit-petty-cash-requests')){
+            if (!$pettycashrequest->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
             // Saving would put an approved or rejected request back to pending; approved spending stays posted.
             if ((string) $pettycashrequest->status !== '0') {
                 return redirect()->back()->with('error', __('Only pending petty cash requests can be edited.'));
@@ -129,7 +132,7 @@ class PettyCashRequestController extends Controller
             $pettycashrequest->requested_amount = $validated['requested_amount'];
             $pettycashrequest->request_date     = $validated['request_date'];
             $pettycashrequest->status           = '0';
-            $pettycashrequest->remarks          = $validated['remarks'];
+            $pettycashrequest->remarks          = $validated['remarks'] ?? null;
             $pettycashrequest->save();
 
             UpdatePettyCashRequest::dispatch($request, $pettycashrequest);
@@ -144,7 +147,7 @@ class PettyCashRequestController extends Controller
     public function updateStatus(PettyCashRequest $pettycashrequest)
     {
         if(Auth::user()->can('approve-petty-cash-requests')){
-            if ((int) $pettycashrequest->created_by !== (int) creatorId()) {
+            if (!$pettycashrequest->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
             if ((int) $pettycashrequest->status !== 0) {
@@ -232,7 +235,7 @@ class PettyCashRequestController extends Controller
                         $pettycashrequest->approved_at      = null;
                         $pettycashrequest->approved_by      = null;
                         $pettycashrequest->approved_amount  = null;
-                        $pettycashrequest->rejection_reason = $validated['rejection_reason'];
+                        $pettycashrequest->rejection_reason = $validated['rejection_reason'] ?? null;
                         $pettycashrequest->save();
                     }
                 });
@@ -255,6 +258,13 @@ class PettyCashRequestController extends Controller
     public function destroy(PettyCashRequest $pettycashrequest)
     {
         if(Auth::user()->can('delete-petty-cash-requests')){
+            if (!$pettycashrequest->isOpenTo(Auth::user())) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
+            // Only someone who may approve can undo spending that was approved.
+            if ((int) $pettycashrequest->status === 1 && !Auth::user()->can('approve-petty-cash-requests')) {
+                return redirect()->back()->with('error', __('Permission denied'));
+            }
             DB::transaction(function () use ($pettycashrequest) {
                 DestroyPettyCashRequest::dispatch($pettycashrequest);
 
@@ -275,9 +285,8 @@ class PettyCashRequestController extends Controller
 
     public function getCategoriesByUser($userId)
     {
-        if(Auth::user()->can('view-categories')){
-            $categories = PettyCashCategory::where('user_id', $userId)
-                ->where('created_by', creatorId())
+        if(Auth::user()->can('manage-petty-cash-requests')){
+            $categories = PettyCashCategory::where('created_by', creatorId())
                 ->select('id', 'name')
                 ->get();
 

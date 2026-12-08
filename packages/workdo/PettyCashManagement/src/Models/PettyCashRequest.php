@@ -8,7 +8,9 @@ use App\Models\User;
 
 class PettyCashRequest extends Model
 {
-    use HasFactory;
+    use HasFactory, OpenToPerson;
+
+    public const PERMISSION = 'petty-cash-requests';
 
     protected $fillable = [
         'request_number',
