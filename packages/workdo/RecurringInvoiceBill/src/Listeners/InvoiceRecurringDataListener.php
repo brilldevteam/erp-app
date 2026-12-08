@@ -8,7 +8,7 @@ class InvoiceRecurringDataListener
 {
     public function handle($event)
     {
-        if (isset($event->invoice) && $event->invoice->id) {
+        if (Module_is_active('RecurringInvoiceBill') && isset($event->invoice) && $event->invoice->id) {
             $invoiceType = $this->getInvoiceType($event);
             
             if ($invoiceType) {
