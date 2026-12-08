@@ -17,7 +17,6 @@ class StoreSalesRetainerPaymentRequest extends FormRequest
             'payment_date' => 'required|date|before_or_equal:today',
             'customer_id' => 'required|exists:users,id',
             'retainer_id' => 'nullable|exists:sales_retainers,id',
-            'bank_account_id' => 'required|exists:bank_accounts,id',
             'payment_amount' => 'required|numeric|min:0.01',
             'reference_number' => 'nullable|string|max:100',
             'notes' => 'nullable|string',

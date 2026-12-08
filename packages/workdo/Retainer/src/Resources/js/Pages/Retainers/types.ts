@@ -25,6 +25,7 @@ export interface Retainer {
     customer_details?: CustomerDetails;
     warehouse?: Warehouse;
     items?: RetainerItem[];
+    items_count?: number;
 }
 
 export interface RetainerItem {

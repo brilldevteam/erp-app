@@ -256,6 +256,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
+                {label: t('Retainers'), url: route('retainers.index')},
                 {label: t('Retainer Payments')}
             ]}
             pageTitle={t('Manage Retainer Payments')}
@@ -279,49 +280,53 @@ export default function Index() {
             <Head title={t('Retainer Payments')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.search || ''}
-                                onChange={(value) => setFilters({...filters, search: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search payments...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="retainer-payments.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="retainer-payments.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-gray-800/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.search || ''}
+                                    onChange={(value) => setFilters({...filters, search: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search payments...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.customer_id, filters.status, filters.date_range].filter(Boolean).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="retainer-payments.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="retainer-payments.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.customer_id, filters.status, filters.date_range].filter(Boolean).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-blue-950/20 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Customer')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Customer')}</label>
                                 <Select value={filters.customer_id} onValueChange={(value) => setFilters({...filters, customer_id: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by customer')} />
@@ -336,7 +341,7 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Status')}</label>
                                 <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
                                     <SelectTrigger>
                                         <SelectValue placeholder={t('Filter by status')} />
@@ -348,16 +353,16 @@ export default function Index() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Date Range')}</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('Date Range')}</label>
                                 <DateRangePicker
                                     value={filters.date_range}
                                     onChange={(value) => setFilters({...filters, date_range: value})}
                                     placeholder={t('Select date range')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -393,10 +398,10 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {payments.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {payments.data.map((payment) => (
                                         <Card key={payment.id} className="border border-gray-200 hover:shadow-md transition-shadow">
-                                            <div className="p-4">
+                                            <div className="p-4 flex flex-col h-full">
                                                 <div className="flex items-center justify-between mb-3">
                                                     {auth.user?.permissions?.includes('view-retainer-payments') ? (
                                                         <h3 className="font-semibold text-base text-blue-600 hover:text-blue-700 cursor-pointer" onClick={() => setViewingItem(payment)}>{payment.payment_number || `#${payment.id}`}</h3>
@@ -412,7 +417,7 @@ export default function Index() {
                                                     </span>
                                                 </div>
 
-                                                <div className="space-y-3 mb-4">
+                                                <div className="space-y-3 mb-4 flex-1">
                                                     <div>
                                                         <p className="text-xs font-medium text-gray-600 mb-1">{t('Customer')}</p>
                                                         <p className="text-sm text-gray-900 truncate font-medium">{payment.customer?.name}</p>
@@ -442,7 +447,7 @@ export default function Index() {
                                                     )}
                                                 </div>
 
-                                                <div className="flex justify-between pt-3 border-t">
+                                                <div className="flex justify-between pt-3 border-t mt-auto">
                                                     <div className="flex gap-1">
                                                         <TooltipProvider>
                                                             {payment.status === 'pending' && auth.user?.permissions?.includes('cleared-retainer-payments') && (
@@ -540,7 +545,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={{...payments, ...payments.meta}}
                         routeName="retainer-payments.index"

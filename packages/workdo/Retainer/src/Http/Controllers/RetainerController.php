@@ -30,7 +30,7 @@ class RetainerController extends Controller
     public function index(Request $request)
     {
         if (Auth::user()->can('manage-retainer')) {
-            $query = SalesRetainer::with(['customer', 'items'])
+            $baseQuery = SalesRetainer::with(['customer', 'warehouse'])->withCount('items')
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-retainer')) {
                         $q->where('created_by', creatorId());
@@ -44,19 +44,44 @@ class RetainerController extends Controller
                     }
                 });
 
+            // Apply filters that affect both the list and the stats
             if ($request->customer_id) {
-                $query->where('customer_id', $request->customer_id);
-            }
-            if ($request->status) {
-                $query->where('status', $request->status);
+                $baseQuery->where('customer_id', $request->customer_id);
             }
             if ($request->search) {
-                $query->where('retainer_number', 'like', '%' . $request->search . '%');
+                $baseQuery->where('retainer_number', 'like', '%' . $request->search . '%');
             }
             if ($request->date_range) {
                 $dates = explode(' - ', $request->date_range);
                 if (count($dates) === 2) {
-                    $query->whereBetween('retainer_date', [$dates[0], $dates[1]]);
+                    $baseQuery->whereBetween('retainer_date', [$dates[0], $dates[1]]);
+                }
+            }
+
+            // Breakdown by status (ignores the status filter itself so the cards stay usable as quick filters)
+            $statusBreakdown = (clone $baseQuery)
+                ->select('status', \Illuminate\Support\Facades\DB::raw('COUNT(*) as count'), \Illuminate\Support\Facades\DB::raw('SUM(total_amount) as total'))
+                ->groupBy('status')
+                ->get()
+                ->keyBy('status');
+
+            $stats = [
+                'total_count' => (clone $baseQuery)->count(),
+                'total_value' => (clone $baseQuery)->sum('total_amount'),
+                'overdue_count' => (clone $baseQuery)->where('due_date', '<', now())->whereNotIn('status', ['accepted', 'paid'])->count(),
+            ];
+            foreach (['draft', 'sent', 'accepted', 'paid', 'rejected'] as $status) {
+                $stats["{$status}_count"] = (int) ($statusBreakdown[$status]->count ?? 0);
+                $stats["{$status}_value"] = $statusBreakdown[$status]->total ?? 0;
+            }
+
+            $query = clone $baseQuery;
+            if ($request->status) {
+                if ($request->status === 'overdue') {
+                    $query->where('due_date', '<', now())
+                          ->whereNotIn('status', ['accepted', 'paid']);
+                } else {
+                    $query->where('status', $request->status);
                 }
             }
 
@@ -70,14 +95,15 @@ class RetainerController extends Controller
 
             $query->orderBy($sortField, $sortDirection);
 
-            $perPage   = $request->get('per_page', 15);
+            $perPage   = $request->get('per_page', 10);
             $retainers = $query->paginate($perPage);
             $customers = User::where('type', 'client')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
 
             return Inertia::render('Retainer/Retainers/Index', [
                 'retainers' => $retainers,
                 'customers' => $customers,
-                'filters'   => $request->only(['customer_id', 'status', 'search', 'date_range'])
+                'filters'   => $request->only(['customer_id', 'status', 'search', 'date_range']),
+                'stats'     => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));

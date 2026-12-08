@@ -22,7 +22,7 @@ class DemoRetainerSeeder extends Seeder
         if (!empty($userId)) {
               // Get sample customers, warehouses and products
             $customers  = User::where('type', 'client')->where('created_by', $userId)->pluck('id')->toArray();
-            $warehouses = Warehouse::where('created_by', $userId)->pluck('id')->toArray();
+            $warehouses = Warehouse::where('created_by', $userId)->where('is_active', true)->pluck('id')->toArray();
             $products   = ProductServiceItem::where('created_by', $userId)->pluck('id')->toArray();
 
             if (empty($customers) || empty($warehouses) || empty($products)) {

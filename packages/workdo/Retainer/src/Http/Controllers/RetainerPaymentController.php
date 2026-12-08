@@ -95,7 +95,6 @@ class RetainerPaymentController extends Controller
             $retainerPayment                   = new SalesRetainerPayment();
             $retainerPayment->payment_date     = $request->payment_date;
             $retainerPayment->customer_id      = $request->customer_id;
-            $retainerPayment->bank_account_id  = $request->bank_account_id;
             $retainerPayment->reference_number = $request->reference_number;
             $retainerPayment->payment_amount   = $request->payment_amount;
             $retainerPayment->notes            = $request->notes;

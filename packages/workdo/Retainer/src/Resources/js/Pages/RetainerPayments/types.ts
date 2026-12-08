@@ -29,7 +29,6 @@ export interface RetainerPayment {
     payment_date: string;
     retainer_id: number;
     customer_id: number;
-    bank_account_id: number;
     payment_amount: number;
     payment_method: 'cash' | 'bank_transfer' | 'cheque' | 'card';
     reference_number?: string;
@@ -44,7 +43,6 @@ export interface RetainerPayment {
 export interface CreateRetainerPaymentFormData {
     payment_date: string;
     retainer_id: string;
-    bank_account_id: string;
     payment_amount: string;
     payment_method: string;
     reference_number: string;

@@ -16,7 +16,8 @@ import { InputError } from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
-import { CalendarDays, Package } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Package } from 'lucide-react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface CreateProps {
     customers: Array<{id: number; name: string; email: string}>;
@@ -48,6 +49,15 @@ export default function Create() {
             total_amount: 0
         }] as RetainerItem[]
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Retainer', sub_module: 'Retainer' }, setData, errors, 'create', t);
+    // Calendar sync fields
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Retainer');
+
+    // AI hooks for retainer fields
+    const paymentTermsAI = useFormFields('aiField', data, setData, errors, 'create', 'payment_terms', 'Payment Terms', 'retainer', 'retainer');
+    const notesAI = useFormFields('aiField', data, setData, errors, 'create', 'notes', 'Notes', 'retainer', 'retainer');
 
     const handleWarehouseChange = async (warehouseId: string) => {
         setData('warehouse_id', warehouseId);
@@ -87,10 +97,21 @@ export default function Create() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
+                {label: t('Retainer')},
                 {label: t('Retainers'), url: route('retainers.index')},
                 {label: t('Create Retainer')}
             ]}
             pageTitle={t('Create Retainer')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('retainers.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Create Retainer')} />
 
@@ -148,6 +169,9 @@ export default function Create() {
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.customer_id} />
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {t('Create customer here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create customer')}</button>
+                                    </p>
                                 </div>
 
                                 <div>
@@ -167,26 +191,37 @@ export default function Create() {
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors.warehouse_id} />
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        {t('Create warehouse here.')} <button type="button" onClick={() => router.get(route('warehouses.index'))} className="text-blue-600 hover:underline">{t('Create warehouse')}</button>
+                                    </p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                                <div>
-                                    <Label htmlFor="payment_terms">
-                                        {t('Payment Terms')}
-                                    </Label>
-                                    <Input
-                                        id="payment_terms"
-                                        value={data.payment_terms}
-                                        onChange={(e) => setData('payment_terms', e.target.value)}
-                                        placeholder={t('e.g., Net 30')}
-                                    />
+                                <div className="flex gap-2 items-end">
+                                    <div className="flex-1">
+                                        <Label htmlFor="payment_terms">
+                                            {t('Payment Terms')}
+                                        </Label>
+                                        <Input
+                                            id="payment_terms"
+                                            value={data.payment_terms}
+                                            onChange={(e) => setData('payment_terms', e.target.value)}
+                                            placeholder={t('e.g., Net 30')}
+                                        />
+                                    </div>
+                                    {paymentTermsAI.map(field => <div key={field.id}>{field.component}</div>)}
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="notes">
-                                        {t('Notes')}
-                                    </Label>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <Label htmlFor="notes">
+                                            {t('Notes')}
+                                        </Label>
+                                        <div className="flex gap-2">
+                                            {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                                        </div>
+                                    </div>
                                     <Textarea
                                         id="notes"
                                         value={data.notes}
@@ -194,6 +229,30 @@ export default function Create() {
                                         rows={2}
                                         placeholder={t('Additional notes...')}
                                     />
+                                </div>
+                            </div>
+                            
+                            {/* Custom Fields */}
+                            {customFields.length > 0 && (
+                                <div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        {customFields.map((field) => (
+                                            <div key={field.id}>
+                                                {field.component}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Calendar Sync Fields */}
+                            <div className="mt-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {calendarFields.map((field) => (
+                                        <div key={field.id}>
+                                            {field.component}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </CardContent>
