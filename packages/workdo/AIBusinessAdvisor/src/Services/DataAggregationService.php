@@ -225,17 +225,16 @@ class DataAggregationService
             ->where('updated_at', '<', $thirtyDaysAgo)
             ->count();
 
-        // Total pipeline value (open deals, status = '0')
+        // Total pipeline value (open deals)
         $pipelineValue = DB::table('deals')
             ->where('created_by', $userId)
-            ->where('status', '0')
-            ->where('is_active', 1)
+            ->whereNotIn('status', ['Won', 'Loss'])
             ->sum('price') ?? 0;
 
-        // Deals won this month (status = '1')
+        // Deals won this month
         $dealsWonThisMonth = DB::table('deals')
             ->where('created_by', $userId)
-            ->where('status', '1')
+            ->where('status', 'Won')
             ->whereMonth('updated_at', $currentMonth)
             ->whereYear('updated_at', $currentYear)
             ->count();
@@ -243,7 +242,7 @@ class DataAggregationService
         // Deals won value this month
         $dealsWonValueThisMonth = DB::table('deals')
             ->where('created_by', $userId)
-            ->where('status', '1')
+            ->where('status', 'Won')
             ->whereMonth('updated_at', $currentMonth)
             ->whereYear('updated_at', $currentYear)
             ->sum('price') ?? 0;
@@ -251,7 +250,7 @@ class DataAggregationService
         // Total deals (for conversion rate)
         $totalDeals = DB::table('deals')
             ->where('created_by', $userId)
-            ->whereIn('status', ['1', '2']) // won + lost
+            ->whereIn('status', ['Won', 'Loss']) // won + lost
             ->whereMonth('updated_at', $currentMonth)
             ->whereYear('updated_at', $currentYear)
             ->count();

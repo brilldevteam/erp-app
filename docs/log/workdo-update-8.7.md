@@ -482,3 +482,29 @@ Other fixes: overdue means sent, accepted or partial and past the date (WorkDo a
 Live: 1 migration (`2026_07_07_041217_update_retainer_bank_account_field`), no new permission.
 
 Tests: `tests/Smoke/RetainerTest.php` (8).
+
+## Addon 16 done: SmartDashboardAnalytics 1.2, new addon (2026-12-08)
+
+What it does: four read-only report pages under Accounting > Reports (Executive Overview, Financial Analytics, Sales & Customer, Operational Analytics), with Excel/PDF/CSV export.
+
+Security fixes (for Codex):
+- The POS sale details gave the items of any company's sale by ID. Now 404.
+- The unfinished Team Performance page (salaries, and the attendance of ALL companies) is removed with its route. WorkDo had hidden it only from the menu. If a later WorkDo version changes it, the merge will ask: check the company limits first.
+- Unused detail functions without a company limit are removed. Lead emails, phones and notes no longer go to the browser (no page showed them).
+- List filters are checked; sorting only by known columns (bad input gave a server error).
+- CSV export: cells like `=HYPERLINK(...)` stay text.
+
+Wrong figures fixed (`Services/CompanyFigures.php`, shared by all four pages):
+- Revenue, expenses and profit follow Profit & Loss (accounts 4000-4999 and 5000-5999). WorkDo looked for a few journal types, so imported Zoho history, petty cash, bills and payroll were missing, tax was counted as revenue, and every year's same month was added together.
+- Cash follows the Accounting dashboard. Receivables and payables count only unpaid issued documents, in the company currency. Days overdue were always 0. The "90-day forecast" showed the past; now unpaid invoices and bills by due date.
+- Customer payments and returns were counted twice; invoices were repeated per return line; deals used status codes this system does not have; services counted as out of stock; stock is valued at cost; project budgets were counted once per milestone.
+- Tables that page in the browser got only the newest 50 rows; now up to 1,000. Journals loaded one query per entry.
+- Excel export broke on `<`, `>` and quotes.
+
+Also fixed in addon 2 (AIBusinessAdvisor): deal figures used the same wrong status codes.
+
+Data issue found, NOT changed: company 664 account 4230 "Sales - Development Department" has normal balance "debit", so Profit & Loss shows its income as negative (October 2026: 9,000 too low). The Smart Dashboard shows it correctly, so the two differ until the account is corrected.
+
+Live: no migrations. Enable in Add-on Manager (adds its 4 permissions), then add it to the wanted plans/companies. Staff need the "Smart" permissions ticked; whoever has one sees the whole company's figures for that page.
+
+Tests: `tests/Smoke/SmartDashboardAnalyticsTest.php` (6).

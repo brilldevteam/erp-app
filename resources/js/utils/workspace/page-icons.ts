@@ -65,6 +65,7 @@ const PAGE_ICONS: [prefix: string, icon: LucideIcon][] = [
     ['/petty-cash-management', Coins],
     ['/budget-planner', PiggyBank],
     ['/assets', Building2],
+    ['/smart-analytics', BarChart3],
     ['/account', BookOpen],
     // HR
     ['/hrm/employees', Users],

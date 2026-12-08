@@ -71,6 +71,7 @@
         ["/petty-cash-management", "accounting", "Petty cash"],
         ["/budget-planner", "accounting", "Budget"],
         ["/assets", "accounting", "Assets"],
+        ["/smart-analytics", "accounting", "Reports"],
         ["/account", "accounting", "Ledger"],
 
         ["/hrm/employees", "hr", "People"],
