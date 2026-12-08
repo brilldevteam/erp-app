@@ -508,3 +508,20 @@ Data issue found, FIXED on live and local 2026-12-08 (see docs/log/2026-12.md): 
 Live: no migrations. Enable in Add-on Manager (adds its 4 permissions), then add it to the wanted plans/companies. Staff need the "Smart" permissions ticked; whoever has one sees the whole company's figures for that page.
 
 Tests: `tests/Smoke/SmartDashboardAnalyticsTest.php` (6).
+
+## Addon 17 done: SuggestionBox 1.1, new addon (2026-12-08)
+
+What it does: staff send suggestions (with their name or anonymous), vote on them, and admins answer and set a status. Menu: HR > Company > Suggestion Box.
+
+Security fixes (for Codex):
+- Anonymous was not anonymous: the author's full user record went to the browser, and the admin Excel/CSV/PDF export printed the name. Now the author never leaves the server, also not for admins. The author's own view is no longer listed under "Viewed By". The database still keeps the author, so the person can edit their own suggestion.
+- Deleting, answering, voting, categories and status histories had no access checks by ID. Voting worked on other companies' suggestions. Now: own company only, and only what the person may see or manage. Without "manage any", people delete only their own suggestion while it is new.
+- The admin page opened with the plain staff permission; now it needs `manage-admin-dashboard`.
+- New companies' staff role no longer gets "manage any suggestions" (staff could see and delete everybody's).
+- Category must be of the own company, colour must be a hex colour, sorting only by known columns, dates and page size checked, no error details shown. CSV export: cells like `=HYPERLINK(...)` stay text.
+
+Also fixed: admins could not save the status "Complete"; My Suggestions showed only the first 10 (pages added); votes are counted safely; dark mode on the pages that lacked it.
+
+Live: 5 migrations. Enable in Add-on Manager (adds its permissions), then add it to the wanted plans/companies. Existing staff roles need the Suggestion Box permissions ticked (not "manage any"). Create categories first: a suggestion needs one.
+
+Tests: `tests/Smoke/SuggestionBoxTest.php` (7).

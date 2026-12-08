@@ -86,6 +86,7 @@
         ["/hrm/payrolls", "hr", "Time and pay"],
         ["/hrm/announcements", "hr", "Company"],
         ["/notice-board", "hr", "Company"],
+        ["/suggestion-box", "hr", "Company"],
         ["/hrm/events", "hr", "Company"],
         ["/hrm/holidays", "hr", "Company"],
         ["/hrm/awards", "hr", "Employee actions"],

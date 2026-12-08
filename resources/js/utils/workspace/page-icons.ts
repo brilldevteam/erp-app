@@ -1,7 +1,7 @@
 import {
     ArrowLeftRight, Award, Banknote, BarChart3, Bell, BookOpen, Bot, Boxes, Briefcase, Building2, CalendarCheck, CalendarClock, CalendarDays,
     CalendarOff, ClipboardList, Clock, Coins, Contact, CreditCard, Database, DoorOpen, FileCheck, FileSignature, FileStack, FileText, Filter,
-    Flag, FolderKanban, Gauge, GitBranch, Handshake, HandCoins, Hourglass, Image, KeyRound, Landmark, LayoutDashboard, LifeBuoy, ListChecks,
+    Flag, FolderKanban, Gauge, GitBranch, Handshake, HandCoins, Hourglass, Image, Inbox, KeyRound, Landmark, LayoutDashboard, LifeBuoy, ListChecks,
     ListTree, Megaphone, MessageCircle, MessageSquareWarning, NotebookPen, Package, PartyPopper, Percent, PiggyBank, Plug, Receipt, ReceiptText,
     ScanBarcode, Settings, ShieldCheck, ShoppingCart, Store, Tags, Target, Timer, TrendingUp, TriangleAlert, Truck, Undo2, UserCheck, UserX,
     Users, UtensilsCrossed, Video, Wallet, Warehouse, Workflow, Wrench, Zap,
@@ -80,6 +80,7 @@ const PAGE_ICONS: [prefix: string, icon: LucideIcon][] = [
     ['/hrm/payrolls', Wallet],
     ['/hrm/announcements', Megaphone],
     ['/notice-board', ClipboardList],
+    ['/suggestion-box', Inbox],
     ['/hrm/events', PartyPopper],
     ['/hrm/holidays', CalendarDays],
     ['/hrm/awards', Award],
