@@ -13,13 +13,8 @@ interface RetainerPaymentViewProps {
         status: string;
         notes?: string;
         created_at: string;
-        customer?: {
-            name: string;
-        };
-        bank_account?: {
-            account_name: string;
-            account_number: string;
-        };
+        customer?: { name: string };
+        bank_account?: { account_name: string; account_number: string };
         retainer?: {
             retainer_number: string;
             total_amount: number;
@@ -43,26 +38,13 @@ interface RetainerPaymentViewProps {
 export default function View({ payment }: RetainerPaymentViewProps) {
     const { t } = useTranslation();
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'cleared':
-                return 'bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-300';
-            case 'pending':
-                return 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300';
-            case 'cancelled':
-                return 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300';
-            default:
-                return 'bg-gray-100 dark:bg-white/5 text-gray-800 dark:text-slate-100';
-        }
-    };
-
     return (
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>{t('Payment Details')} - {payment.payment_number || `#${payment.id}`}</DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-6 mt-3">
+            <div className="space-y-6">
                 {/* Payment Information */}
                 <Card>
                     <CardHeader>
@@ -105,10 +87,12 @@ export default function View({ payment }: RetainerPaymentViewProps) {
                                     </span>
                                 </div>
                             </div>
-                            <div>
-                                <span className="font-semibold">{t('Reference Number')}</span>
-                                <p className="mt-1 text-gray-500 dark:text-slate-400">{payment.reference_number || '-'}</p>
-                            </div>
+                            {payment.reference_number && (
+                                <div>
+                                    <span className="font-semibold">{t('Reference Number')}</span>
+                                    <p className="mt-1 text-gray-500 dark:text-gray-400">{payment.reference_number}</p>
+                                </div>
+                            )}
                             <div>
                                 <span className="font-semibold">{t('Created Date')}</span>
                                 <p className="mt-1 text-gray-500 dark:text-slate-400">{formatDate(payment.created_at)}</p>
@@ -160,43 +144,40 @@ export default function View({ payment }: RetainerPaymentViewProps) {
                             </div>
                         </CardContent>
                     </Card>
-                ) : (
-                    /* Single Retainer Information (Backward Compatibility) */
-                    payment.retainer && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-base">{t('Retainer Information')}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                            <tr className="border-b">
-                                                <th className="text-left py-2">{t('Retainer Number')}</th>
-                                                <th className="text-right py-2">{t('Total Amount')}</th>
-                                                <th className="text-right py-2">{t('Paid Amount')}</th>
-                                                <th className="text-right py-2">{t('Balance Amount')}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr className="border-b">
-                                                <td className="py-2 font-medium">{payment.retainer.retainer_number}</td>
-                                                <td className="py-2 text-right">{formatCurrency(payment.retainer.total_amount)}</td>
-                                                <td className="py-2 text-right">{formatCurrency(payment.retainer.paid_amount)}</td>
-                                                <td className="py-2 text-right font-semibold">{formatCurrency(payment.retainer.balance_amount)}</td>
-                                            </tr>
-                                        </tbody>
-                                        <tfoot>
-                                            <tr className="border-t-2 font-semibold">
-                                                <td colSpan={3} className="py-2 text-right">{t('Payment Amount:')}</td>
-                                                <td className="py-2 text-right text-lg">{formatCurrency(payment.payment_amount)}</td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )
+                ) : payment.retainer && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('Retainer Information')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b">
+                                            <th className="text-left py-2">{t('Retainer Number')}</th>
+                                            <th className="text-right py-2">{t('Total Amount')}</th>
+                                            <th className="text-right py-2">{t('Paid Amount')}</th>
+                                            <th className="text-right py-2">{t('Balance Amount')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr className="border-b">
+                                            <td className="py-2 font-medium">{payment.retainer.retainer_number}</td>
+                                            <td className="py-2 text-right">{formatCurrency(payment.retainer.total_amount)}</td>
+                                            <td className="py-2 text-right">{formatCurrency(payment.retainer.paid_amount)}</td>
+                                            <td className="py-2 text-right font-semibold">{formatCurrency(payment.retainer.balance_amount)}</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr className="border-t-2 font-semibold">
+                                            <td colSpan={3} className="py-2 text-right">{t('Payment Amount:')}</td>
+                                            <td className="py-2 text-right text-lg">{formatCurrency(payment.payment_amount)}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </CardContent>
+                    </Card>
                 )}
             </div>
         </DialogContent>

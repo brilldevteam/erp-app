@@ -3,7 +3,7 @@
     "alias": "Retainer",
     "description": "",
     "priority": 200,
-    "version": 5.0,
+    "version": 5.3,
     "monthly_price": 0,
     "yearly_price": 0,
     "package_name": "retainer"

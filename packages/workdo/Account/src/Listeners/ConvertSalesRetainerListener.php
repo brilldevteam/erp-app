@@ -17,9 +17,14 @@ class ConvertSalesRetainerListener
     public function handle(ConvertSalesRetainer $event)
     {
         if (Module_is_active('Account')) {
-            $this->journalService->createSalesInvoiceJournal($event->invoice);
+            // The same journals as posting a normal invoice.
+            if ($event->invoice->type === 'service') {
+                $this->journalService->createServiceInvoiceJournal($event->invoice);
+            } else {
+                $this->journalService->createSalesInvoiceJournal($event->invoice);
+                $this->journalService->createSalesCOGSJournal($event->invoice);
+            }
             $this->journalService->createSalesRetainerToInvoiceJournal($event->retainer);
-            $this->journalService->createSalesCOGSJournal($event->invoice);
         }
     }
 }

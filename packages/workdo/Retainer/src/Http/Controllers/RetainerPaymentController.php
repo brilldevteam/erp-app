@@ -56,7 +56,7 @@ class RetainerPaymentController extends Controller
                 $query->where('status', $request->status);
             }
             if ($request->search) {
-                $search = trim($request->search);
+                $search = trim((string) $request->search);
                 $query->where(function ($q) use ($search) {
                     $q->where('payment_number', 'like', "%{$search}%")
                         ->orWhere('reference_number', 'like', "%{$search}%")
@@ -67,31 +67,32 @@ class RetainerPaymentController extends Controller
                         });
                 });
             }
-            if ($request->date_from) {
+            if ($request->date_from && strtotime((string) $request->date_from)) {
                 $query->whereDate('payment_date', '>=', $request->date_from);
             }
-            if ($request->date_to) {
+            if ($request->date_to && strtotime((string) $request->date_to)) {
                 $query->whereDate('payment_date', '<=', $request->date_to);
             }
             if ($request->bank_account_id) {
                 $query->where('bank_account_id', $request->bank_account_id);
             }
 
-            $sortField     = $request->get('sort', 'created_at');
-            $sortDirection = $request->get('direction', 'desc');
+            $sortField     = in_array($request->get('sort'), ['payment_number', 'payment_date', 'payment_amount', 'status'], true) ? $request->get('sort') : 'created_at';
+            $sortDirection = $request->get('direction') === 'asc' ? 'asc' : 'desc';
             $query->orderBy($sortField, $sortDirection);
 
-            $payments = $query->paginate($request->get('per_page', 10));
+            $payments = $query->paginate(min(100, max(1, (int) $request->get('per_page', 10))))->withQueryString();
 
-            $customers = User::where('type', 'client')
-                ->where('created_by', creatorId())
-                ->orderBy('name')
-                ->get(['id', 'name']);
+            // Clients open this page too: the company's customers and bank accounts are only for people who work with payments.
+            $canCreate = Auth::user()->can('create-retainer-payments');
 
-            $bankAccounts = BankAccount::where('is_active', true)
-                ->where('created_by', creatorId())
-                ->orderBy('account_name')
-                ->get(['id', 'account_name', 'account_number']);
+            $customers = $canCreate || Auth::user()->can('manage-any-retainer-payments')
+                ? User::where('type', 'client')->where('created_by', creatorId())->orderBy('name')->get(['id', 'name'])
+                : [];
+
+            $bankAccounts = $canCreate
+                ? BankAccount::where('is_active', true)->where('created_by', creatorId())->orderBy('account_name')->get(['id', 'account_name', 'account_number'])
+                : [];
 
             return Inertia::render('Retainer/RetainerPayments/Index', [
                 'payments'     => $payments,
@@ -136,30 +137,34 @@ class RetainerPaymentController extends Controller
                 }
             }
 
-            // Create payment
-            $retainerPayment                   = new SalesRetainerPayment();
-            $retainerPayment->payment_date     = $request->payment_date;
-            $retainerPayment->customer_id      = $request->customer_id;
-            $retainerPayment->bank_account_id  = $request->bank_account_id;
-            $retainerPayment->reference_number = $request->reference_number;
-            $retainerPayment->payment_amount   = $request->payment_amount;
-            $retainerPayment->notes            = $request->notes;
-            $retainerPayment->creator_id       = Auth::id();
-            $retainerPayment->created_by       = creatorId();
-            $retainerPayment->save();
+            $retainerPayment = null;
+            DB::transaction(function () use ($request, $allocations, &$retainerPayment) {
+                // Create payment
+                $retainerPayment                   = new SalesRetainerPayment();
+                $retainerPayment->payment_date     = $request->payment_date;
+                $retainerPayment->customer_id      = $request->customer_id;
+                $retainerPayment->bank_account_id  = $request->bank_account_id;
+                $retainerPayment->reference_number = $request->reference_number;
+                // The money received is what is put on the retainers; a different amount would leave the accounts wrong.
+                $retainerPayment->payment_amount   = round($allocations->sum('amount'), 2);
+                $retainerPayment->notes            = $request->notes;
+                $retainerPayment->creator_id       = Auth::id();
+                $retainerPayment->created_by       = creatorId();
+                $retainerPayment->save();
 
-            // Create allocations
-            if ($request->allocations) {
-                foreach ($request->allocations as $allocation) {
-                    $paymentAllocation                   = new RetainerPaymentAllocation();
-                    $paymentAllocation->payment_id       = $retainerPayment->id;
-                    $paymentAllocation->retainer_id      = $allocation['retainer_id'];
-                    $paymentAllocation->allocated_amount = $allocation['amount'];
-                    $paymentAllocation->creator_id       = $retainerPayment->creator_id;
-                    $paymentAllocation->created_by       = $retainerPayment->created_by;
-                    $paymentAllocation->save();
+                // Create allocations
+                if ($request->allocations) {
+                    foreach ($request->allocations as $allocation) {
+                        $paymentAllocation                   = new RetainerPaymentAllocation();
+                        $paymentAllocation->payment_id       = $retainerPayment->id;
+                        $paymentAllocation->retainer_id      = $allocation['retainer_id'];
+                        $paymentAllocation->allocated_amount = $allocation['amount'];
+                        $paymentAllocation->creator_id       = $retainerPayment->creator_id;
+                        $paymentAllocation->created_by       = $retainerPayment->created_by;
+                        $paymentAllocation->save();
+                    }
                 }
-            }
+            });
 
             try {
                 CreateRetainerPayment::dispatch($request, $retainerPayment);
@@ -173,7 +178,7 @@ class RetainerPaymentController extends Controller
     }
     public function updateStatus(Request $request, SalesRetainerPayment $retainerPayment)
     {
-        if (Auth::user()->can('cleared-retainer-payments') && $retainerPayment->created_by == creatorId()) {
+        if (Auth::user()->can($request->status === 'cancelled' ? 'cancelled-retainer-payments' : 'cleared-retainer-payments') && $this->canAccessPayment($retainerPayment)) {
             if (!in_array($request->status, ['cleared', 'cancelled'], true)) {
                 return back()->with('error', __('Choose a valid payment status.'));
             }
@@ -188,12 +193,21 @@ class RetainerPaymentController extends Controller
                     }
 
                     if ($request->status === 'cleared') {
+                        // Two payments can wait on one retainer, or it was invoiced meanwhile: never take more than is owed.
+                        $retainers = SalesRetainer::whereIn('id', $locked->allocations->pluck('retainer_id'))->lockForUpdate()->get()->keyBy('id');
+                        foreach ($locked->allocations->groupBy('retainer_id') as $retainerId => $parts) {
+                            $retainer = $retainers->get($retainerId);
+                            if (!$retainer || $retainer->converted_to_invoice || $parts->sum('allocated_amount') > (float) $retainer->balance_amount + 0.01) {
+                                throw new \RuntimeException(__('This retainer is already invoiced or the payment is more than its balance.'));
+                            }
+                        }
+
                         // Posts the journal and the bank entry (Account module listener).
                         UpdateRetainerPaymentStatus::dispatch($request, $locked);
 
                         // Update retainer balances for each allocation
                         foreach ($locked->allocations as $allocation) {
-                            $retainer                  = $allocation->retainer;
+                            $retainer                  = $retainers->get($allocation->retainer_id);
                             $retainer->paid_amount    += $allocation->allocated_amount;
                             $retainer->balance_amount -= $allocation->allocated_amount;
 
@@ -226,7 +240,7 @@ class RetainerPaymentController extends Controller
 
     public function destroy(SalesRetainerPayment $retainerPayment)
     {
-        if (Auth::user()->can('delete-retainer-payments') && $retainerPayment->created_by == creatorId() && $retainerPayment->status === 'pending') {
+        if (Auth::user()->can('delete-retainer-payments') && $this->canAccessPayment($retainerPayment) && $retainerPayment->status === 'pending') {
 
             DestroyRetainerPayment::dispatch($retainerPayment);
 
@@ -235,6 +249,14 @@ class RetainerPaymentController extends Controller
         } else {
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    /** The same rule as the list. */
+    private function canAccessPayment(SalesRetainerPayment $retainerPayment): bool
+    {
+        return $retainerPayment->created_by == creatorId()
+            && (Auth::user()->can('manage-any-retainer-payments')
+                || (Auth::user()->can('manage-own-retainer-payments') && ($retainerPayment->creator_id == Auth::id() || $retainerPayment->customer_id == Auth::id())));
     }
 
     public function getOutstandingRetainers($customerId)

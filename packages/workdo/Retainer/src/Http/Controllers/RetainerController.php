@@ -13,6 +13,8 @@ use App\Models\Warehouse;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Workdo\Retainer\Events\CreateRetainer;
 use Workdo\Retainer\Events\UpdateRetainer;
@@ -30,7 +32,7 @@ class RetainerController extends Controller
     public function index(Request $request)
     {
         if (Auth::user()->can('manage-retainer')) {
-            $query = SalesRetainer::with(['customer', 'items'])
+            $baseQuery = SalesRetainer::with(['customer:id,name,avatar'])->withCount('items')
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-retainer')) {
                         $q->where('created_by', creatorId());
@@ -44,15 +46,13 @@ class RetainerController extends Controller
                     }
                 });
 
+            // Apply filters that affect both the list and the stats
             if ($request->customer_id) {
-                $query->where('customer_id', $request->customer_id);
-            }
-            if ($request->status) {
-                $query->where('status', $request->status);
+                $baseQuery->where('customer_id', $request->customer_id);
             }
             if ($request->search) {
-                $search = trim($request->search);
-                $query->where(function ($q) use ($search) {
+                $search = trim((string) $request->search);
+                $baseQuery->where(function ($q) use ($search) {
                     $q->where('retainer_number', 'like', "%{$search}%")
                         ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('customerDetails', function ($customer) use ($search) {
@@ -62,14 +62,43 @@ class RetainerController extends Controller
                 });
             }
             if ($request->date_range) {
-                $dates = explode(' - ', $request->date_range);
-                if (count($dates) === 2) {
-                    $query->whereBetween('retainer_date', [$dates[0], $dates[1]]);
+                $dates = explode(' - ', (string) $request->date_range);
+                if (count($dates) === 2 && strtotime($dates[0]) && strtotime($dates[1])) {
+                    $baseQuery->whereBetween('retainer_date', [date('Y-m-d', strtotime($dates[0])), date('Y-m-d', strtotime($dates[1]))]);
+                }
+            }
+
+            // Breakdown by status (ignores the status filter itself so the cards stay usable as quick filters)
+            $statusBreakdown = (clone $baseQuery)->toBase()
+                ->select('status', DB::raw('COUNT(*) as count'), DB::raw('SUM(total_amount) as total'))
+                ->groupBy('status')
+                ->get()
+                ->keyBy('status');
+
+            // Money is still expected. Drafts, rejected, paid and converted retainers are never overdue.
+            $overdue = fn ($query) => $query->whereDate('due_date', '<', today())->whereIn('status', ['sent', 'accepted', 'partial']);
+
+            $stats = [
+                'total_count' => (clone $baseQuery)->count(),
+                'total_value' => (clone $baseQuery)->sum('total_amount'),
+                'overdue_count' => $overdue(clone $baseQuery)->count(),
+            ];
+            foreach (['draft', 'sent', 'accepted', 'paid', 'rejected'] as $status) {
+                $stats["{$status}_count"] = (int) ($statusBreakdown[$status]->count ?? 0);
+                $stats["{$status}_value"] = $statusBreakdown[$status]->total ?? 0;
+            }
+
+            $query = clone $baseQuery;
+            if ($request->status) {
+                if ($request->status === 'overdue') {
+                    $overdue($query);
+                } else {
+                    $query->where('status', $request->status);
                 }
             }
 
             $sortField     = $request->get('sort', 'created_at');
-            $sortDirection = $request->get('direction', 'desc');
+            $sortDirection = $request->get('direction') === 'asc' ? 'asc' : 'desc';
 
             $allowedSortFields = ['retainer_number', 'retainer_date', 'due_date', 'subtotal', 'tax_amount', 'total_amount', 'status', 'created_at'];
             if (!in_array($sortField, $allowedSortFields) || empty($sortField)) {
@@ -78,14 +107,18 @@ class RetainerController extends Controller
 
             $query->orderBy($sortField, $sortDirection);
 
-            $perPage   = $request->get('per_page', 15);
-            $retainers = $query->paginate($perPage);
-            $customers = User::where('type', 'client')->select('id', 'name', 'email')->where('created_by', creatorId())->get();
+            $perPage   = min(100, max(1, (int) $request->get('per_page', 10)));
+            $retainers = $query->paginate($perPage)->withQueryString();
+            // The customer filter is shown only to people who manage users.
+            $customers = Auth::user()->can('manage-users')
+                ? User::where('type', 'client')->select('id', 'name')->where('created_by', creatorId())->get()
+                : [];
 
             return Inertia::render('Retainer/Retainers/Index', [
                 'retainers' => $retainers,
                 'customers' => $customers,
-                'filters'   => $request->only(['customer_id', 'status', 'search', 'date_range'])
+                'filters'   => $request->only(['customer_id', 'status', 'search', 'date_range']),
+                'stats'     => $stats,
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -126,9 +159,10 @@ class RetainerController extends Controller
             $retainer->balance_amount  = $totals['total_amount'];
             $retainer->creator_id      = Auth::id();
             $retainer->created_by      = creatorId();
-            $retainer->save();
-
-            $this->createRetainerItems($retainer->id, $request->items);
+            DB::transaction(function () use ($retainer, $request) {
+                $retainer->save();
+                $this->createRetainerItems($retainer->id, $request->items);
+            });
 
             try {
                 CreateRetainer::dispatch($request, $retainer);
@@ -152,7 +186,7 @@ class RetainerController extends Controller
             $retainer->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse']);
 
             return Inertia::render('Retainer/Retainers/View', [
-                'retainer' => $retainer
+                'retainer' => $this->withoutPrivateFields($retainer)
             ]);
         } else {
             return redirect()->route('retainers.index')->with('error', __('Permission denied'));
@@ -186,7 +220,7 @@ class RetainerController extends Controller
 
     public function update(UpdateRetainerRequest $request, SalesRetainer $retainer)
     {
-        if (Auth::user()->can('edit-retainer') && $retainer->created_by == creatorId()) {
+        if (Auth::user()->can('edit-retainer') && $this->canAccessRetainer($retainer)) {
             if ($retainer->status != 'draft') {
                 return redirect()->route('retainers.index')->with('error', __('Cannot update sent retainer.'));
             }
@@ -204,10 +238,11 @@ class RetainerController extends Controller
             $retainer->discount_amount = $totals['discount_amount'];
             $retainer->total_amount    = $totals['total_amount'];
             $retainer->balance_amount  = $totals['total_amount'] - $retainer->paid_amount;
-            $retainer->save();
-
-            $retainer->items()->delete();
-            $this->createRetainerItems($retainer->id, $request->items);
+            DB::transaction(function () use ($retainer, $request) {
+                $retainer->save();
+                $retainer->items()->delete();
+                $this->createRetainerItems($retainer->id, $request->items);
+            });
 
             UpdateRetainer::dispatch($request, $retainer);
 
@@ -219,9 +254,9 @@ class RetainerController extends Controller
 
     public function destroy(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('delete-retainer')) {
-            if ($retainer->status === 'sent') {
-                return back()->with('error', __('Cannot delete sent retainer.'));
+        if (Auth::user()->can('delete-retainer') && $this->canAccessRetainer($retainer)) {
+            if ($retainer->status !== 'draft') {
+                return back()->with('error', __('Only draft retainers can be deleted.'));
             }
 
             DestroyRetainer::dispatch($retainer);
@@ -292,7 +327,7 @@ class RetainerController extends Controller
 
     public function sent(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('sent-retainer') && $retainer->created_by == creatorId()) {
+        if (Auth::user()->can('sent-retainer') && $this->canAccessRetainer($retainer)) {
             if ($retainer->status !== 'draft') {
                 return back()->with('error', __('Only draft retainers can be sent.'));
             }
@@ -309,7 +344,7 @@ class RetainerController extends Controller
 
     public function accept(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('accept-retainer') && $retainer->created_by == creatorId()) {
+        if (Auth::user()->can('accept-retainer') && $this->canAccessRetainer($retainer)) {
             if ($retainer->status !== 'sent') {
                 return back()->with('error', __('Only sent retainers can be accepted.'));
             }
@@ -326,7 +361,7 @@ class RetainerController extends Controller
 
     public function reject(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('reject-retainer') && $retainer->created_by == creatorId()) {
+        if (Auth::user()->can('reject-retainer') && $this->canAccessRetainer($retainer)) {
             if ($retainer->status !== 'sent') {
                 return back()->with('error', __('Only sent retainers can be rejected.'));
             }
@@ -343,11 +378,11 @@ class RetainerController extends Controller
 
     public function print(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('print-retainer')) {
-            $retainer->load(['customer', 'items.product', 'items.taxes', 'warehouse']);
+        if (Auth::user()->can('print-retainer') && $this->canAccessRetainer($retainer)) {
+            $retainer->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse']);
 
             return Inertia::render('Retainer/Retainers/Print', [
-                'retainer' => $retainer
+                'retainer' => $this->withoutPrivateFields($retainer)
             ]);
         } else {
             return back()->with('error', __('Permission denied'));
@@ -356,7 +391,7 @@ class RetainerController extends Controller
 
     public function duplicate(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('duplicate-retainer')) {
+        if (Auth::user()->can('duplicate-retainer') && $this->canAccessRetainer($retainer)) {
             $retainer->load(['items.taxes']);
 
             $duplicate                       = $retainer->replicate();
@@ -366,6 +401,7 @@ class RetainerController extends Controller
             $duplicate->retainer_number      = null;
             $duplicate->paid_amount          = 0;
             $duplicate->balance_amount       = $duplicate->total_amount;
+            $duplicate->creator_id           = Auth::id();
             $duplicate->save();
 
             foreach ($retainer->items as $item) {
@@ -388,72 +424,31 @@ class RetainerController extends Controller
 
     public function convertToInvoice(SalesRetainer $retainer)
     {
-        if (Auth::user()->can('convert-to-invoice-retainer') && $retainer->created_by == creatorId()) {
-            if ($retainer->converted_to_invoice) {
-                return back()->with('error', __('Retainer already converted to invoice.'));
-            }
-
-            if ($retainer->paid_amount <= 0) {
-                return back()->with('error', __('Retainer must have at least one payment to be converted.'));
-            }
-
-            $retainer->load(['items.taxes']);
-
-            // Create sales invoice from retainer
-            $invoice                  = new SalesInvoice();
-            $invoice->customer_id     = $retainer->customer_id;
-            $invoice->warehouse_id    = $retainer->warehouse_id;
-            $invoice->invoice_date    = now();
-            $invoice->due_date        = $retainer->due_date;
-            $invoice->subtotal        = $retainer->subtotal;
-            $invoice->tax_amount      = $retainer->tax_amount;
-            $invoice->discount_amount = $retainer->discount_amount;
-            $invoice->total_amount    = $retainer->total_amount;
-            $invoice->paid_amount     = $retainer->paid_amount;
-            $invoice->balance_amount  = $retainer->total_amount - $retainer->paid_amount;
-            $invoice->status          = $retainer->status;
-            $invoice->payment_terms   = $retainer->payment_terms;
-            $invoice->notes           = $retainer->notes;
-            $invoice->creator_id      = Auth::id();
-            $invoice->created_by      = creatorId();
-            $invoice->save();
-
-            // Copy retainer items to invoice items
-            foreach ($retainer->items as $retainerItem) {
-                $invoiceItem                      = new SalesInvoiceItem();
-                $invoiceItem->invoice_id          = $invoice->id;
-                $invoiceItem->product_id          = $retainerItem->product_id;
-                $invoiceItem->quantity            = $retainerItem->quantity;
-                $invoiceItem->unit_price          = $retainerItem->unit_price;
-                $invoiceItem->discount_percentage = $retainerItem->discount_percentage;
-                $invoiceItem->discount_amount     = $retainerItem->discount_amount;
-                $invoiceItem->tax_percentage      = $retainerItem->tax_percentage;
-                $invoiceItem->tax_amount          = $retainerItem->tax_amount;
-                $invoiceItem->total_amount        = $retainerItem->total_amount;
-                $invoiceItem->save();
-
-                // Copy tax details
-                foreach ($retainerItem->taxes as $tax) {
-                    $invoiceTax           = new SalesInvoiceItemTax();
-                    $invoiceTax->item_id  = $invoiceItem->id;
-                    $invoiceTax->tax_name = $tax->tax_name;
-                    $invoiceTax->tax_rate = $tax->tax_rate;
-                    $invoiceTax->save();
-                }
-            }
-
+        if (Auth::user()->can('convert-to-invoice-retainer') && $this->canAccessRetainer($retainer)) {
             try {
-                ConvertSalesRetainer::dispatch($retainer, $invoice);
+                // Locked and saved together: a double click cannot make two invoices, and a failed journal leaves nothing behind.
+                $error = DB::transaction(function () use ($retainer) {
+                    $locked = SalesRetainer::whereKey($retainer->id)->lockForUpdate()->firstOrFail();
+                    if ($locked->converted_to_invoice) {
+                        return __('Retainer already converted to invoice.');
+                    }
+                    if ($locked->paid_amount <= 0) {
+                        return __('Retainer must have at least one payment to be converted.');
+                    }
+
+                    $this->makeInvoice($locked);
+
+                    return null;
+                });
             } catch (\Throwable $th) {
-                $invoice->delete();
-                return back()->with('error', $th->getMessage());
+                report($th);
+
+                return back()->with('error', $th instanceof \Illuminate\Database\QueryException ? __('The retainer could not be converted.') : $th->getMessage());
             }
 
-            // Mark retainer as converted
-            $retainer->converted_to_invoice = true;
-            $retainer->invoice_id           = $invoice->id;
-            $retainer->status               = 'converted';
-            $retainer->save();
+            if ($error) {
+                return back()->with('error', $error);
+            }
 
             return back()->with('success', __('Retainer converted to invoice successfully.'));
         } else {
@@ -461,8 +456,81 @@ class RetainerController extends Controller
         }
     }
 
+    private function makeInvoice(SalesRetainer $retainer): void
+    {
+        $retainer->load(['items.taxes', 'items.product:id,type']);
+
+        // Create sales invoice from retainer
+        $invoice                  = new SalesInvoice();
+        // Set here, not left to the database default: the journal and stock listeners read it.
+        $invoice->type            = $retainer->items->every(fn ($item) => $item->product?->type === 'service') ? 'service' : 'product';
+        $invoice->customer_id     = $retainer->customer_id;
+        $invoice->warehouse_id    = $retainer->warehouse_id;
+        $invoice->invoice_date    = now();
+        $invoice->due_date        = $retainer->due_date->max(today());
+        $invoice->subtotal        = $retainer->subtotal;
+        $invoice->tax_amount      = $retainer->tax_amount;
+        $invoice->discount_amount = $retainer->discount_amount;
+        $invoice->total_amount    = $retainer->total_amount;
+        $invoice->paid_amount     = $retainer->paid_amount;
+        $invoice->balance_amount  = $retainer->total_amount - $retainer->paid_amount;
+        $invoice->status          = $retainer->status;
+        $invoice->payment_terms   = $retainer->payment_terms;
+        $invoice->notes           = $retainer->notes;
+        $invoice->creator_id      = Auth::id();
+        $invoice->created_by      = creatorId();
+        $invoice->save();
+
+        // Copy retainer items to invoice items
+        foreach ($retainer->items as $retainerItem) {
+            $invoiceItem                      = new SalesInvoiceItem();
+            $invoiceItem->invoice_id          = $invoice->id;
+            $invoiceItem->product_id          = $retainerItem->product_id;
+            $invoiceItem->quantity            = $retainerItem->quantity;
+            $invoiceItem->unit_price          = $retainerItem->unit_price;
+            $invoiceItem->discount_percentage = $retainerItem->discount_percentage;
+            $invoiceItem->discount_amount     = $retainerItem->discount_amount;
+            $invoiceItem->tax_percentage      = $retainerItem->tax_percentage;
+            $invoiceItem->tax_amount          = $retainerItem->tax_amount;
+            $invoiceItem->total_amount        = $retainerItem->total_amount;
+            $invoiceItem->save();
+
+            // Copy tax details
+            foreach ($retainerItem->taxes as $tax) {
+                $invoiceTax           = new SalesInvoiceItemTax();
+                $invoiceTax->item_id  = $invoiceItem->id;
+                $invoiceTax->tax_name = $tax->tax_name;
+                $invoiceTax->tax_rate = $tax->tax_rate;
+                $invoiceTax->save();
+            }
+        }
+
+        ConvertSalesRetainer::dispatch($retainer, $invoice);
+
+        // Mark retainer as converted
+        $retainer->converted_to_invoice = true;
+        $retainer->invoice_id           = $invoice->id;
+        $retainer->status               = 'converted';
+        $retainer->save();
+    }
+
+    /** Clients open these pages too: send only what the page shows. */
+    private function withoutPrivateFields(SalesRetainer $retainer): SalesRetainer
+    {
+        $retainer->customer?->setVisible(['id', 'name', 'email']);
+        $retainer->customerDetails?->makeHidden(['notes']);
+        $retainer->warehouse?->setVisible(['id', 'name']);
+        $retainer->items->each(fn ($item) => $item->product?->setVisible(['id', 'name', 'sku', 'description']));
+
+        return $retainer;
+    }
+
     private function canAccessRetainer(SalesRetainer $retainer)
     {
+        if ($retainer->created_by != creatorId() || (Auth::user()->type === 'client' && $retainer->status === 'draft')) {
+            return false;
+        }
+
         if (Auth::user()->can('manage-any-retainer')) {
             return $retainer->created_by == creatorId();
         } elseif (Auth::user()->can('manage-own-retainer')) {
@@ -476,7 +544,7 @@ class RetainerController extends Controller
     {
         if (Auth::user()->can('create-retainer') || Auth::user()->can('edit-retainer')) {
             $validated = $request->validate([
-                'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
+                'warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where('created_by', creatorId())],
             ]);
             $warehouseId = $validated['warehouse_id'] ?? null;
 

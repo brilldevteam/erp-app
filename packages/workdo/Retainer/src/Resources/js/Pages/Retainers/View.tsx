@@ -1,4 +1,3 @@
-import { lineDiscountLabel } from '@/utils/line-discount';
 import React from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
@@ -6,12 +5,15 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { Retainer } from './types';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { formatCurrency, formatDate } from '@/utils/helpers';
-import { getStatusBadgeClasses } from './utils';
+import { getStatusBadgeClasses, isRetainerOverdue } from './utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { FileText, Download, Send, RefreshCw } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Download, ArrowLeft, RefreshCw } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { lineDiscountLabel } from '@/utils/line-discount';
 import { AddressDisplay } from '@/components/address-display';
+import { useFormFields } from '@/hooks/useFormFields';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 interface ViewProps {
     retainer: Retainer;
@@ -23,262 +25,294 @@ export default function View() {
     const { t } = useTranslation();
     const { retainer, auth } = usePage<ViewProps>().props;
 
+    const customFields = useFormFields('getCustomFields', { ...retainer, module: 'Retainer', sub_module: 'Retainer', id: retainer.id }, () => { }, {}, 'view', t);
+    const signatureStatusButtons = usePageButtons('signatureViewBtn', { invoice: retainer, invoiceType: 'retainer' });
+
     useFlashMessages();
 
-    const downloadPDF = () => {
-        const printUrl = route('retainers.print', retainer.id) + '?download=pdf';
-        window.open(printUrl, '_blank');
-    };
+    const isOverdue = isRetainerOverdue(retainer);
+    const billing = retainer.customer_details?.billing_address;
+    const shipping = retainer.customer_details?.shipping_address;
+    const hasAddress = !!(billing || shipping);
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Retainers'), url: route('retainers.index')},
-                {label: t('Retainer Details')}
+                { label: t('Retainer') },
+                { label: t('Retainers'), url: route('retainers.index') },
+                { label: t('Retainer Details') }
             ]}
             pageTitle={`${t('Retainer')} #${retainer.retainer_number}`}
+            pageActions={
+                <Button variant="outline" size="sm" onClick={() => router.visit(route('retainers.index'))}>
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={`${t('Retainer')} #${retainer.retainer_number}`} />
 
-            <div className="space-y-6">
+            <div className="space-y-4">
+                {/* Main info card */}
                 <Card>
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-center mb-6">
-                            <div>
-                                <p className="text-lg text-muted-foreground">#{retainer.retainer_number}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className={getStatusBadgeClasses(retainer.status)}>
-                                    {t(retainer.status.toUpperCase())}
-                                </span>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold">{formatCurrency(retainer.total_amount)}</div>
-                                    <div className="text-sm text-muted-foreground">{t('Total Amount')}</div>
-                                </div>
-                            </div>
-                        </div>
+                    <CardContent className="p-5">
+                        <div className={`grid grid-cols-1 gap-5 ${hasAddress ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
 
-                        <div className={`grid grid-cols-1 gap-6 ${retainer.customer_details?.billing_address || retainer.customer_details?.shipping_address ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('CUSTOMER')}</h3>
-                                <div className="text-sm space-y-1">
-                                    <div className="font-medium">{retainer.customer_details?.company_name || retainer.customer?.name || '-'}</div>
+                            {/* Left: Retainer & Customer details */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                {/* Group 1: Number & Status */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Retainer #')}</span>
+                                        <span className="font-medium">{retainer.retainer_number}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Status')}</span>
+                                        <span className={getStatusBadgeClasses(retainer.status)}>
+                                            {t(retainer.status.charAt(0).toUpperCase() + retainer.status.slice(1))}
+                                        </span>
+                                    </div>
+                                </div>
+                                {/* Group 2: Customer & Email */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Customer')}</span>
+                                        <span className="font-medium">{retainer.customer_details?.company_name || retainer.customer?.name || '-'}</span>
+                                    </div>
                                     {retainer.customer_details?.contact_person_email && (
-                                        <div className="text-muted-foreground">{retainer.customer_details.contact_person_email}</div>
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Email')}</span>
+                                            <span>{retainer.customer_details.contact_person_email}</span>
+                                        </div>
                                     )}
                                 </div>
-                                {retainer.customer_details?.billing_address && (
-                                    <div className="mt-3">
-                                        <div className="font-medium text-sm mb-1">{t('Billing Address')}</div>
-                                        <AddressDisplay address={retainer.customer_details.billing_address} className="space-y-1 text-sm text-muted-foreground" />
+                                {/* Group 3: Warehouse & Terms */}
+                                {(retainer.warehouse?.name || retainer.payment_terms) && (
+                                    <div className="rounded p-2 space-y-1.5">
+                                        {retainer.warehouse?.name && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Warehouse')}</span>
+                                                <span>{retainer.warehouse.name}</span>
+                                            </div>
+                                        )}
+                                        {retainer.payment_terms && (
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">{t('Terms')}</span>
+                                                <span>{retainer.payment_terms}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                                {/* Notes */}
+                                {retainer.notes && (
+                                    <div className="bg-muted rounded p-2 text-sm">
+                                        <span className="font-medium">{t('Notes')}: </span>
+                                        <span className="text-muted-foreground">{retainer.notes}</span>
                                     </div>
                                 )}
                             </div>
 
-                            {retainer.customer_details?.shipping_address && (
-                                <div>
-                                    <h3 className="font-semibold mb-2">{t('SHIPPING ADDRESS')}</h3>
-                                    <AddressDisplay address={retainer.customer_details.shipping_address} className="space-y-1 text-sm text-muted-foreground" />
-                                </div>
-                            )}
-
-                            <div>
-                                <h3 className="font-semibold mb-2">{t('DETAILS')}</h3>
-                                <div className="space-y-1 text-sm">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Retainer Date')}</span>
-                                        <span>{formatDate(retainer.retainer_date)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Due Date')}</span>
-                                        <span className={new Date(retainer.due_date) < new Date() ? 'text-red-600 dark:text-red-300' : ''}>
-                                            {formatDate(retainer.due_date)}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">{t('Warehouse')}</span>
-                                        <span>{retainer.warehouse?.name || '-'}</span>
-                                    </div>
-                                    {retainer.payment_terms && (
-                                        <div className="flex justify-between">
-                                            <span className="text-muted-foreground">{t('Terms')}</span>
-                                            <span>{retainer.payment_terms}</span>
+                            {/* Address box */}
+                            {hasAddress && (
+                                <div className="border rounded-lg p-2 space-y-2 text-sm h-full">
+                                    {billing && (
+                                        <div className="rounded p-2 space-y-1">
+                                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b pb-1 mb-2">{t('Billing Address')}</p>
+                                            <AddressDisplay address={billing} className="space-y-0.5 text-sm text-muted-foreground" />
+                                        </div>
+                                    )}
+                                    {shipping && (
+                                        <div className="rounded p-2 space-y-1">
+                                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b pb-1 mb-2">{t('Shipping Address')}</p>
+                                            <AddressDisplay address={shipping} className="space-y-0.5 text-sm text-muted-foreground" />
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
-                                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-                                        <div className="flex flex-wrap gap-2">
-                                            {auth.user?.permissions?.includes('print-retainer') && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={downloadPDF}
-                                                >
-                                                    <Download className="h-4 w-4 mr-2" />
-                                                    {t('Download PDF')}
-                                                </Button>
-                                            )}
-                                            {retainer.status === 'draft' && auth.user?.permissions?.includes('post-retainer') && (
-                                                <TooltipProvider>
-                                                    <Tooltip delayDuration={0}>
-                                                        <TooltipTrigger asChild>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={() => router.post(route('retainers.post', retainer.id), {}, {
-                                                                    onSuccess: () => {
-                                                                        router.reload();
-                                                                    }
-                                                                })}
-                                                            >
-                                                                <FileText className="h-4 w-4 mr-2" />
-                                                                {t('Post Retainer')}
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{t('Post retainer to finalize and create journal entries')}</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            )}
-                                            {auth.user?.permissions?.includes('convert-to-invoice-retainer') && (retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 && (
-                                                <TooltipProvider>
-                                                    <Tooltip delayDuration={0}>
-                                                        <TooltipTrigger asChild>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={() => router.post(route('retainers.convert-to-invoice', retainer.id), {}, {
-                                                                    onSuccess: () => {
-                                                                        router.reload();
-                                                                    }
-                                                                })}
-                                                            >
-                                                                <RefreshCw className="h-4 w-4 mr-2" />
-                                                                {t('Convert to Invoice')}
-                                                            </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{t('Convert to Invoice')}</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            )}
-                                        </div>
-                                        <div className="text-right sm:text-right">
-                                            <div className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-300">{formatCurrency(retainer.balance_amount)}</div>
-                                            <div className="text-xs sm:text-sm text-muted-foreground">{t('Balance Due')}</div>
-                                        </div>
+                            )}
+
+                            {/* Right: Dates, Amounts & Actions */}
+                            <div className="border rounded-lg p-2 space-y-2 text-sm">
+                                {/* Group 1: Dates */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Retainer Date')}</span>
+                                        <span className="font-medium text-foreground">{formatDate(retainer.retainer_date)}</span>
                                     </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Due Date')}</span>
+                                        <span className={isOverdue ? 'text-red-600 dark:text-red-300 font-medium' : 'font-medium text-foreground'}>{formatDate(retainer.due_date)}</span>
+                                    </div>
+                                </div>
+                                {/* Group 2: Amounts */}
+                                <div className="rounded p-2 space-y-1.5">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">{t('Subtotal')}</span>
+                                        <span className="font-medium text-foreground">{formatCurrency(retainer.subtotal)}</span>
+                                    </div>
+                                    {retainer.discount_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Discount')}</span>
+                                            <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(retainer.discount_amount)}</span>
+                                        </div>
+                                    )}
+                                    {retainer.tax_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Tax')}</span>
+                                            <span className="font-medium text-foreground">{formatCurrency(retainer.tax_amount)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-foreground">{t('Total')}</span>
+                                        <span className="font-bold text-lg text-foreground">{formatCurrency(retainer.total_amount)}</span>
+                                    </div>
+                                    {retainer.paid_amount > 0 && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Paid Amount')}</span>
+                                            <span className="font-medium text-green-600 dark:text-green-300">{formatCurrency(retainer.paid_amount)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between border-t pt-1.5">
+                                        <span className="font-semibold text-foreground">{t('Balance Due')}</span>
+                                        <span className="font-bold text-lg text-primary">{formatCurrency(retainer.balance_amount)}</span>
+                                    </div>
+                                </div>
+                                {/* Group 3: Actions */}
+                                <div className="rounded p-2 flex flex-wrap gap-2 justify-end">
+                                    {auth.user?.permissions?.includes('print-retainer') && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                const isRTL = typeof document !== 'undefined' && (document.documentElement.dir === 'rtl' || document.body.classList.contains('rtl'));
+                                                window.open(route('retainers.print', retainer.id) + '?download=pdf' + (isRTL ? '&direction=rtl' : ''), '_blank');
+                                            }}
+                                        >
+                                            <Download className="h-4 w-4" />
+                                            {t('Download PDF')}
+                                        </Button>
+                                    )}
+                                    {auth.user?.permissions?.includes('convert-to-invoice-retainer') && (retainer.status === 'partial' || retainer.status === 'paid') && retainer.paid_amount > 0 && (
+                                        <TooltipProvider>
+                                            <Tooltip delayDuration={0}>
+                                                <TooltipTrigger asChild>
+                                                    <Button size="sm" onClick={() => router.post(route('retainers.convert-to-invoice', retainer.id), {}, { onSuccess: () => router.reload() })}>
+                                                        <RefreshCw className="h-4 w-4" />
+                                                        {t('Convert to Invoice')}
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>{t('Convert to Invoice')}</p></TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        {retainer.notes && (
+                        {/* Custom Fields */}
+                        {customFields && customFields.length > 0 && (
+                            <div className="mt-4 pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {customFields.map((field, index) => (
+                                    <div key={index}>
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{(field as any).label}</label>
+                                        <div className="text-sm text-muted-foreground mt-0.5">{field.component}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Signature */}
+                        {signatureStatusButtons.length > 0 && (
                             <div className="mt-4 pt-4 border-t">
-                                <span className="font-medium text-sm">{t('Notes')}:</span>
-                                <span className="text-sm text-muted-foreground ml-2">{retainer.notes}</span>
+                                {signatureStatusButtons.map((button) => (
+                                    <div key={button.id}>{button.component}</div>
+                                ))}
                             </div>
                         )}
                     </CardContent>
                 </Card>
 
+                {/* Items card */}
                 <Card>
-                    <CardHeader>
-                        <h3 className="text-lg font-semibold">
-                            {t('Retainer Items')}
-                        </h3>
-                    </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-0">
+                        <div className="px-5 py-3 border-b">
+                            <h3 className="text-sm font-semibold">{t('Retainer Items')}</h3>
+                        </div>
                         <div className="overflow-x-auto">
-                            <table className="min-w-full">
+                            <table className="min-w-full text-sm">
                                 <thead>
-                                    <tr className="border-b">
-                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Tax')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold">{t('Total')}</th>
+                                    <tr className="border-b bg-muted/50">
+                                        <th className="px-4 py-2.5 text-left font-semibold text-muted-foreground">{t('Product')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-muted-foreground">{t('Qty')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-muted-foreground">{t('Unit Price')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-muted-foreground">{t('Discount')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-muted-foreground">{t('Tax')}</th>
+                                        <th className="px-4 py-2.5 text-right font-semibold text-muted-foreground">{t('Total')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {retainer.items?.map((item, index) => (
-                                        <tr key={index}>
-                                            <td className="px-4 py-4">
+                                        <tr key={index} className="hover:bg-muted/30">
+                                            <td className="px-4 py-2.5">
                                                 <div className="font-medium">{item.product?.name}</div>
-                                                {item.product?.sku && (
-                                                    <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
-                                                )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
-                                                )}
+                                                {item.product?.sku && <div className="text-xs text-muted-foreground">SKU: {item.product.sku}</div>}
+                                                {item.product?.description && <div className="text-xs text-muted-foreground mt-0.5">{item.product.description}</div>}
                                             </td>
-                                            <td className="px-4 py-4 text-right">{item.quantity}</td>
-                                            <td className="px-4 py-4 text-right">{formatCurrency(item.unit_price)}</td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">{item.quantity}</td>
+                                            <td className="px-4 py-2.5 text-right">{formatCurrency(item.unit_price)}</td>
+                                            <td className="px-4 py-2.5 text-right">
                                                 {lineDiscountLabel(item) ?? '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right">
+                                            <td className="px-4 py-2.5 text-right">
                                                 {item.taxes && item.taxes.length > 0 ? (
                                                     <div>
-                                                        {item.taxes.map((tax, taxIndex) => (
-                                                            <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
-                                                        ))}
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        {item.taxes.map((tax, i) => <div key={i} className="text-xs">{tax.tax_name} ({tax.tax_rate}%)</div>)}
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : item.tax_percentage > 0 ? (
                                                     <div>
                                                         <div>{item.tax_percentage}%</div>
-                                                        <div className="text-sm text-muted-foreground">
-                                                            {formatCurrency(item.tax_amount)}
-                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">{formatCurrency(item.tax_amount)}</div>
                                                     </div>
                                                 ) : '-'}
                                             </td>
-                                            <td className="px-4 py-4 text-right font-semibold">
-                                                {formatCurrency(item.total_amount)}
-                                            </td>
+                                            <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(item.total_amount)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        <div className="mt-6 flex justify-end">
-                            <div className="w-80 space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">{t('Subtotal')}</span>
-                                    <span className="font-medium">{formatCurrency(retainer.subtotal)}</span>
+                        <div className="flex justify-end px-5 py-4 border-t">
+                            <div className="w-64 space-y-1.5 text-sm">
+                                <div className="flex justify-between text-muted-foreground">
+                                    <span>{t('Subtotal')}</span>
+                                    <span className="font-medium text-foreground">{formatCurrency(retainer.subtotal)}</span>
                                 </div>
                                 {retainer.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Discount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Discount')}</span>
                                         <span className="font-medium text-red-600 dark:text-red-300">-{formatCurrency(retainer.discount_amount)}</span>
                                     </div>
                                 )}
                                 {retainer.tax_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Tax')}</span>
-                                        <span className="font-medium">{formatCurrency(retainer.tax_amount)}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Tax')}</span>
+                                        <span className="font-medium text-foreground">{formatCurrency(retainer.tax_amount)}</span>
                                     </div>
                                 )}
-                                <div className="border-t pt-3">
-                                    <div className="flex justify-between">
-                                        <span className="font-semibold">{t('Total Amount')}</span>
-                                        <span className="font-bold text-lg">{formatCurrency(retainer.total_amount)}</span>
-                                    </div>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-foreground">{t('Total Amount')}</span>
+                                    <span className="font-bold text-base text-foreground">{formatCurrency(retainer.total_amount)}</span>
                                 </div>
                                 {retainer.paid_amount > 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">{t('Paid Amount')}</span>
+                                    <div className="flex justify-between text-muted-foreground">
+                                        <span>{t('Paid Amount')}</span>
                                         <span className="font-medium text-green-600 dark:text-green-300">{formatCurrency(retainer.paid_amount)}</span>
                                     </div>
                                 )}
-                                <div className="flex justify-between">
-                                    <span className="font-semibold">{t('Balance Due')}</span>
-                                    <span className="font-bold text-lg">{formatCurrency(retainer.balance_amount)}</span>
+                                <div className="flex justify-between border-t pt-2">
+                                    <span className="font-semibold text-foreground">{t('Balance Due')}</span>
+                                    <span className="font-bold text-base text-primary">{formatCurrency(retainer.balance_amount)}</span>
                                 </div>
                             </div>
                         </div>

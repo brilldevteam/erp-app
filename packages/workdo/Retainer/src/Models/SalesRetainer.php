@@ -36,8 +36,8 @@ class SalesRetainer extends Model
     ];
 
     protected $casts = [
-        'retainer_date' => 'date',
-        'due_date' => 'date',
+        'retainer_date' => 'date:Y-m-d',
+        'due_date' => 'date:Y-m-d',
         'converted_to_invoice' => 'boolean',
         'subtotal' => 'decimal:2',
         'tax_amount' => 'decimal:2',

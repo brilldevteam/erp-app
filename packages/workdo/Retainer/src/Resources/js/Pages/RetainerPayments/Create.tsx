@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useForm } from '@inertiajs/react';
+import { useForm, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -30,19 +30,20 @@ interface CreateRetainerPaymentFormData {
     reference_number: string;
     payment_amount: string;
     notes: string;
-    allocations: {retainer_id: number; amount: number}[];
+    allocations: { retainer_id: number; amount: number }[];
 }
 
 interface CreateRetainerPaymentProps {
-    customers: Array<{id: number; name: string}>;
-    bankAccounts: Array<{id: number; account_name: string; account_number: string}>;
+    customers: Array<{ id: number; name: string }>;
+    bankAccounts: Array<{ id: number; account_name: string; account_number: string }>;
     onSuccess: () => void;
 }
 
 export default function Create({ customers, bankAccounts, onSuccess }: CreateRetainerPaymentProps) {
     const { t } = useTranslation();
+    const { auth } = usePage<any>().props;
     const [outstandingRetainers, setOutstandingRetainers] = useState<SalesRetainer[]>([]);
-    const [selectedAllocations, setSelectedAllocations] = useState<{retainer_id: number; amount: number}[]>([]);
+    const [selectedAllocations, setSelectedAllocations] = useState<{ retainer_id: number; amount: number }[]>([]);
 
     const { data, setData, post, processing, errors } = useForm<CreateRetainerPaymentFormData>({
         payment_date: new Date().toISOString().split('T')[0],
@@ -112,7 +113,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
         updateTotalAmount(newAllocations);
     };
 
-    const updateTotalAmount = (allocations: {retainer_id: number; amount: number}[]) => {
+    const updateTotalAmount = (allocations: { retainer_id: number; amount: number }[]) => {
         const total = allocations.reduce((sum, allocation) => sum + Number(allocation.amount || 0), 0);
         setData('payment_amount', Number(total).toFixed(2));
     };
@@ -130,7 +131,7 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
     };
 
     return (
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-2xl">
             <DialogHeader>
                 <DialogTitle>{t('Create Retainer Payment')}</DialogTitle>
             </DialogHeader>
@@ -168,6 +169,9 @@ export default function Create({ customers, bankAccounts, onSuccess }: CreateRet
                             </SelectContent>
                         </Select>
                         <InputError message={errors.customer_id} />
+                        {auth?.user?.permissions?.includes('manage-customers') && <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {t('Create customer here.')} <button type="button" onClick={() => router.get(route('account.customers.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create customer')}</button>
+                        </p>}
                     </div>
 
                     <div>

@@ -25,7 +25,7 @@ class SalesRetainerPayment extends Model
     ];
 
     protected $casts = [
-        'payment_date' => 'date',
+        'payment_date' => 'date:Y-m-d',
         'payment_amount' => 'decimal:2'
     ];
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { Retainer, RetainerItem } from './types';
@@ -16,7 +16,8 @@ import { InputError } from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
-import { CalendarDays, Package } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Package } from 'lucide-react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface EditProps {
     retainer: Retainer;
@@ -55,6 +56,13 @@ export default function Edit() {
         }) as RetainerItem[]
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Retainer', sub_module: 'Retainer', id: retainer.id }, setData, errors, 'edit', t);
+
+    // AI hooks for retainer fields
+    const paymentTermsAI = useFormFields('aiField', data, setData, errors, 'edit', 'payment_terms', 'Payment Terms', 'retainer', 'retainer');
+    const notesAI = useFormFields('aiField', data, setData, errors, 'edit', 'notes', 'Notes', 'retainer', 'retainer');
+
     useEffect(() => {
         handleWarehouseChange(data.warehouse_id || 'none');
     }, []);
@@ -83,10 +91,21 @@ export default function Edit() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
+                {label: t('Retainer')},
                 {label: t('Retainers'), url: route('retainers.index')},
                 {label: t('Edit Retainer')}
             ]}
             pageTitle={t('Edit Retainer')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('retainers.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Edit Retainer')} />
 
@@ -168,22 +187,30 @@ export default function Edit() {
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                                <div>
-                                    <Label htmlFor="payment_terms">
-                                        {t('Payment Terms')}
-                                    </Label>
-                                    <Input
-                                        id="payment_terms"
-                                        value={data.payment_terms}
-                                        onChange={(e) => setData('payment_terms', e.target.value)}
-                                        placeholder={t('e.g., Net 30')}
-                                    />
+                                <div className="flex gap-2 items-end">
+                                    <div className="flex-1">
+                                        <Label htmlFor="payment_terms">
+                                            {t('Payment Terms')}
+                                        </Label>
+                                        <Input
+                                            id="payment_terms"
+                                            value={data.payment_terms}
+                                            onChange={(e) => setData('payment_terms', e.target.value)}
+                                            placeholder={t('e.g., Net 30')}
+                                        />
+                                    </div>
+                                    {paymentTermsAI.map(field => <div key={field.id}>{field.component}</div>)}
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="notes">
-                                        {t('Notes')}
-                                    </Label>
+                                    <div className="flex items-center justify-between mb-2">
+                                        <Label htmlFor="notes">
+                                            {t('Notes')}
+                                        </Label>
+                                        <div className="flex gap-2">
+                                            {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                                        </div>
+                                    </div>
                                     <Textarea
                                         id="notes"
                                         value={data.notes}
@@ -193,6 +220,19 @@ export default function Edit() {
                                     />
                                 </div>
                             </div>
+
+                            {/* Custom Fields */}
+                            {customFields.length > 0 && (
+                                <div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        {customFields.map((field) => (
+                                            <div key={field.id}>
+                                                {field.component}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 

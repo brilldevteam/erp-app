@@ -460,3 +460,25 @@ Known, not changed:
 Live: no migration, no new permission. The daily run needs the Laravel scheduler cron. The box appears at once for companies with the switch on (company 4 in the local copy).
 
 Tests: `tests/Smoke/RecurringInvoiceBillTest.php` (7).
+
+## Addon 15 done: Retainer 5.0 -> 5.3 (2026-12-08)
+
+Taken from WorkDo: number cards on top of the list, new cards (the list now opens as cards), new details page, new PDF with right-to-left, AI button on terms and notes, custom fields, calendar and file-storage buttons (show only when those addons exist), better on phones, the migration that keeps a payment when its bank account is deleted.
+
+Kept ours: search by customer, optional warehouse, hidden import emails, country addresses, line discounts, short PDF names, locked payment clearing, company checks. Not taken: WorkDo no longer saves the bank account on a payment (the journal needs it). The "create customer" link opens our customers page and shows only with permission.
+
+Security fixes (for Codex). ALSO ON LIVE until the update ships:
+- A client could accept, reject or print another client's retainer by its ID, also drafts. "Manage own" staff could edit, send, delete, duplicate or convert anybody's retainer, and clear or delete anybody's payment. Now `canAccessRetainer()` / `canAccessPayment()` everywhere.
+- Clients received the company's customer list and bank account numbers. The details and PDF pages sent whole product (cost price) and user records.
+- Only drafts can be deleted (before: also paid ones, with their payment links). Sorting only by known columns; warehouse must be the company's. Cancelling a payment needs `cancelled-retainer-payments`.
+
+Money fixes:
+- Two waiting payments could overpay one retainer; a payment cleared after invoicing left the deposit stuck. Both refused now.
+- The payment amount could differ from what was put on the retainers. Now it is the sum.
+- Convert to invoice: locked, all or nothing; a services-only retainer makes a service invoice with the service journal (before: a product one); stock is now taken for products; due date not before today.
+
+Other fixes: overdue means sent, accepted or partial and past the date (WorkDo also counted drafts, rejected and converted); dates do not move a day; WorkDo's "Post" button removed (no such page); date filter stays when sorting payments; quantities are whole numbers, as on invoices.
+
+Live: 1 migration (`2026_07_07_041217_update_retainer_bank_account_field`), no new permission.
+
+Tests: `tests/Smoke/RetainerTest.php` (8).
