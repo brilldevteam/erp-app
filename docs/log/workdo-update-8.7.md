@@ -503,7 +503,7 @@ Wrong figures fixed (`Services/CompanyFigures.php`, shared by all four pages):
 
 Also fixed in addon 2 (AIBusinessAdvisor): deal figures used the same wrong status codes.
 
-Data issue found, NOT changed: company 664 account 4230 "Sales - Development Department" has normal balance "debit", so Profit & Loss shows its income as negative (October 2026: 9,000 too low). The Smart Dashboard shows it correctly, so the two differ until the account is corrected.
+Data issue found, FIXED on live and local 2026-12-08 (see docs/log/2026-12.md): company 664 account 4230 "Sales - Development Department" has normal balance "debit", so Profit & Loss shows its income as negative (October 2026: 9,000 too low). The Smart Dashboard shows it correctly, so the two differed until the account was corrected.
 
 Live: no migrations. Enable in Add-on Manager (adds its 4 permissions), then add it to the wanted plans/companies. Staff need the "Smart" permissions ticked; whoever has one sees the whole company's figures for that page.
 
