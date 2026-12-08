@@ -376,3 +376,22 @@ Other fixes:
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/GoalTest.php` (5).
+
+## Addon 11 done: NoticeBoard 1.1, new addon (2026-12-08)
+
+What it does: company notices for staff (everyone, a department, a role or chosen people), with files, comments, pinning, read statistics, and a pop-up for critical notices that can ask for "I Acknowledge". In our menu: HR > Company.
+
+Security fixes (for Codex):
+- A notice for "All" also reached clients and vendors (pop-up and page). Now only people with `manage-notice-board`; clients and vendors cannot be chosen.
+- The Pusher channel is public and carried the whole notice. Now only its ID; the browser asks the server.
+- People with only "own" permissions could edit, publish, pin or delete any notice of the company. Now `Notice::canBeManagedBy()`.
+- Marking read, acknowledging and commenting worked on notices the person may not see. Comments could be answered or deleted through another notice.
+- Audience and attachments must belong to the company. Notice HTML is cleaned; sorting only by known columns; the writer's whole user record and the audience list no longer go to readers.
+
+Other fixes: only drafts can be edited or published (also on the server), a Pusher problem no longer shows as a failed publish, dates do not move a day, a notice is not "expired" on its last day, the previous person's alerts are forgotten when somebody else signs in on the same tab.
+
+Known: the older `tests/Feature/WorkspaceModuleRulesTest.php` (not part of Smoke) fails for pages from earlier update steps: `/ai-advisor/dashboard`, `/projects`, `/project-payments`, dashboard `/pos`. Fix before live.
+
+Live: enable it in Add-on Manager (runs its 4 migrations and adds only its 15 permissions; also clears the cache), then add it to the wanted plans/companies. Tick "Manage Notice Board" for the staff roles that should see notices; existing roles do not get it by themselves.
+
+Tests: `tests/Smoke/NoticeBoardTest.php` (6).

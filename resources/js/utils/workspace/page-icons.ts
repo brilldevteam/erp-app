@@ -78,6 +78,7 @@ const PAGE_ICONS: [prefix: string, icon: LucideIcon][] = [
     ['/hrm/set-salary', Banknote],
     ['/hrm/payrolls', Wallet],
     ['/hrm/announcements', Megaphone],
+    ['/notice-board', ClipboardList],
     ['/hrm/events', PartyPopper],
     ['/hrm/holidays', CalendarDays],
     ['/hrm/awards', Award],
