@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import html2pdf from 'html2pdf.js';
 import { formatCurrency, formatDate, getCompanySetting } from '@/utils/helpers';
 import { Quotation } from './types';
+import { useFormFields } from '@/hooks/useFormFields';
+import { usePageButtons } from '@/hooks/usePageButtons';
 
 interface PrintProps {
     quotation: Quotation;
@@ -14,11 +16,33 @@ export default function Print() {
     const { t } = useTranslation();
     const { quotation } = usePage<PrintProps>().props;
     const [isDownloading, setIsDownloading] = useState(false);
+    const [fieldsLoaded, setFieldsLoaded] = useState(false);
+
+    const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+    const isRTL = urlParams.get('direction') === 'rtl' ||
+                  urlParams.get('rtl') === '1' ||
+                  (typeof document !== 'undefined' && (document.documentElement.dir === 'rtl' || document.body.classList.contains('rtl')));
+
+    // signature    
+    const signaturePrintButtons = usePageButtons('signaturePrintBtn', {
+        invoice: quotation,
+        invoiceType: 'quotation'
+    });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...quotation, module: 'Quotation', sub_module: 'Quotation', id: quotation.id }, () => { }, {}, 'view', t);
 
     useEffect(() => {
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('download') === 'pdf') {
-            downloadPDF();
+        // Set fields loaded when custom fields are available
+        if (customFields && customFields.length >= 0) {
+            setFieldsLoaded(true);
+        }
+    }, [customFields]);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('download') === 'pdf') {
+            setTimeout(() => downloadPDF(), 2000);
         }
     }, []);
 
@@ -31,7 +55,7 @@ export default function Print() {
                 margin: 0.25,
                 filename: `quotation-${quotation.quotation_number}.pdf`,
                 image: { type: 'jpeg' as const, quality: 0.98 },
-                html2canvas: { scale: 2 },
+                html2canvas: { scale: 2, useCORS: true, logging: false },
                 jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' as const }
             };
 
@@ -62,154 +86,361 @@ export default function Print() {
             )}
 
             <div className="quotation-container bg-white max-w-4xl mx-auto p-12">
-                <div className="flex justify-between items-start mb-12">
-                    <div className="w-1/2">
-                        <h1 className="text-2xl font-bold mb-4">{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
-                        <div className="text-sm space-y-1">
-                            {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
-                            {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (
-                                <p>
-                                    {getCompanySetting('company_city')}{getCompanySetting('company_state') && `, ${getCompanySetting('company_state')}`} {getCompanySetting('company_zipcode')}
-                                </p>
-                            )}
-                            {getCompanySetting('company_country') && <p>{getCompanySetting('company_country')}</p>}
-                            {getCompanySetting('company_telephone') && <p>{t('Phone')}: {getCompanySetting('company_telephone')}</p>}
-                            {getCompanySetting('company_email') && <p>{t('Email')}: {getCompanySetting('company_email')}</p>}
-                            {getCompanySetting('registration_number') && <p>{t('Registration')}: {getCompanySetting('registration_number')}</p>}
-                        </div>
-                    </div>
-                    <div className="text-right w-1/2">
-                        <h2 className="text-2xl font-bold mb-2">{t('QUOTATION')}</h2>
-                        <p className="text-lg font-semibold">#{quotation.quotation_number}</p>
-                        <div className="text-sm mt-2 space-y-1">
-                            <p>{t('Date')}: {formatDate(quotation.quotation_date)}</p>
-                            <p>{t('Due Date')}: {formatDate(quotation.due_date)}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex justify-between mb-12">
-                    <div className="w-1/2">
-                        <h3 className="font-bold mb-3">{t('QUOTE TO')}</h3>
-                        <div className="text-sm space-y-1">
-                            <p className="font-semibold">{quotation.customer?.name}</p>
-                            <p>{quotation.customer?.email}</p>
-                            {quotation.customer_details?.billing_address && (
+                {/* Header: Company & Quotation Details */}
+                <table style={{ width: '100%', marginBottom: '40px', borderCollapse: 'collapse' }}>
+                    <tbody>
+                        <tr>
+                            {isRTL ? (
                                 <>
-                                    <p>{quotation.customer_details.billing_address.name}</p>
-                                    <p>{quotation.customer_details.billing_address.address_line_1}</p>
-                                    <p>{quotation.customer_details.billing_address.city}, {quotation.customer_details.billing_address.state} {quotation.customer_details.billing_address.zip_code}</p>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                    <div className="text-right w-1/2">
-                        <h3 className="font-bold mb-3">{t('SHIP TO')}</h3>
-                        <div className="text-sm space-y-1">
-                            {quotation.customer_details?.shipping_address ? (
-                                <>
-                                    <p className="font-semibold">{quotation.customer_details.shipping_address.name}</p>
-                                    <p>{quotation.customer_details.shipping_address.address_line_1}</p>
-                                    <p>{quotation.customer_details.shipping_address.city}, {quotation.customer_details.shipping_address.state} {quotation.customer_details.shipping_address.zip_code}</p>
+                                    {/* Left in RTL: Quotation details */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'left' }}>
+                                        <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px', color: '#111827' }}>{t('QUOTATION')}</h2>
+                                        <p style={{ fontSize: '18px', fontWeight: '600', color: '#111827' }}>#{quotation.quotation_number}</p>
+                                        <div style={{ fontSize: '14px', marginTop: '8px', color: '#374151', lineHeight: '1.6' }}>
+                                            <p>{t('Date')}: {formatDate(quotation.quotation_date)}</p>
+                                            <p>{t('Due Date')}: {formatDate(quotation.due_date)}</p>
+                                        </div>
+                                    </td>
+                                    {/* Right in RTL: Company info */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'right' }}>
+                                        <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px', color: '#111827' }}>{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
+                                            {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (
+                                                <p>
+                                                    {getCompanySetting('company_city')}{getCompanySetting('company_state') && `, ${getCompanySetting('company_state')}`} {getCompanySetting('company_zipcode')}
+                                                </p>
+                                            )}
+                                            {getCompanySetting('company_country') && <p>{getCompanySetting('company_country')}</p>}
+                                            {getCompanySetting('company_telephone') && <p>{t('Phone')}: {getCompanySetting('company_telephone')}</p>}
+                                            {getCompanySetting('company_email') && <p>{t('Email')}: {getCompanySetting('company_email')}</p>}
+                                            {getCompanySetting('registration_number') && <p>{t('Registration')}: {getCompanySetting('registration_number')}</p>}
+                                        </div>
+                                    </td>
                                 </>
                             ) : (
-                                <p className="text-gray-500">{t('Same as billing address')}</p>
+                                <>
+                                    {/* Left in LTR: Company info */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'left' }}>
+                                        <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '12px', color: '#111827' }}>{getCompanySetting('company_name') || 'YOUR COMPANY'}</h1>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            {getCompanySetting('company_address') && <p>{getCompanySetting('company_address')}</p>}
+                                            {(getCompanySetting('company_city') || getCompanySetting('company_state') || getCompanySetting('company_zipcode')) && (
+                                                <p>
+                                                    {getCompanySetting('company_city')}{getCompanySetting('company_state') && `, ${getCompanySetting('company_state')}`} {getCompanySetting('company_zipcode')}
+                                                </p>
+                                            )}
+                                            {getCompanySetting('company_country') && <p>{getCompanySetting('company_country')}</p>}
+                                            {getCompanySetting('company_telephone') && <p>{t('Phone')}: {getCompanySetting('company_telephone')}</p>}
+                                            {getCompanySetting('company_email') && <p>{t('Email')}: {getCompanySetting('company_email')}</p>}
+                                            {getCompanySetting('registration_number') && <p>{t('Registration')}: {getCompanySetting('registration_number')}</p>}
+                                        </div>
+                                    </td>
+                                    {/* Right in LTR: Quotation details */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'right' }}>
+                                        <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px', color: '#111827' }}>{t('QUOTATION')}</h2>
+                                        <p style={{ fontSize: '18px', fontWeight: '600', color: '#111827' }}>#{quotation.quotation_number}</p>
+                                        <div style={{ fontSize: '14px', marginTop: '8px', color: '#374151', lineHeight: '1.6' }}>
+                                            <p>{t('Date')}: {formatDate(quotation.quotation_date)}</p>
+                                            <p>{t('Due Date')}: {formatDate(quotation.due_date)}</p>
+                                        </div>
+                                    </td>
+                                </>
                             )}
-                        </div>
-                    </div>
-                </div>
+                        </tr>
+                    </tbody>
+                </table>
 
-                <div className="mb-8">
-                    <table className="w-full table-fixed">
-                        <thead>
-                            <tr className="border-b border-gray-300">
-                                <th className="text-left py-3 font-bold">{t('ITEM')}</th>
-                                <th className="text-center py-3 font-bold">{t('QTY')}</th>
-                                <th className="text-right py-3 font-bold">{t('PRICE')}</th>
-                                <th className="text-right py-3 font-bold">{t('DISCOUNT')}</th>
-                                <th className="text-right py-3 font-bold">{t('TAX')}</th>
-                                <th className="text-right py-3 font-bold">{t('TOTAL')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {quotation.items?.map((item, index) => (
-                                <tr key={index} className="page-break-inside-avoid">
-                                    <td className="py-4">
-                                        <div className="font-semibold">{item.product?.name}</div>
-                                        {item.product?.sku && (
-                                            <div className="text-xs text-gray-500">{t('SKU')}: {item.product.sku}</div>
-                                        )}
+                {/* Addresses: Quote To & Ship To */}
+                <table style={{ width: '100%', marginBottom: '40px', borderCollapse: 'collapse' }}>
+                    <tbody>
+                        <tr>
+                            {isRTL ? (
+                                <>
+                                    {/* Left in RTL: Ship To */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'left' }}>
+                                        <h3 style={{ fontWeight: 'bold', marginBottom: '12px', fontSize: '14px', color: '#111827' }}>{t('SHIP TO')}</h3>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            {quotation.customer_details?.shipping_address ? (
+                                                <>
+                                                    <p style={{ fontWeight: '600', color: '#111827' }}>{quotation.customer_details.shipping_address.name}</p>
+                                                    <p>{quotation.customer_details.shipping_address.address_line_1}</p>
+                                                    <p>{quotation.customer_details.shipping_address.city}, {quotation.customer_details.shipping_address.state} {quotation.customer_details.shipping_address.zip_code}</p>
+                                                </>
+                                            ) : (
+                                                <p style={{ color: '#6b7280' }}>{t('Same as billing address')}</p>
+                                            )}
+                                        </div>
                                     </td>
-                                    <td className="text-center py-4">{item.quantity}</td>
-                                    <td className="text-right py-4">{formatCurrency(item.unit_price)}</td>
-                                    <td className="text-right py-4">
-                                        {item.discount_percentage > 0 ? (
-                                            <>
-                                                <div className="text-sm">{item.discount_percentage}%</div>
-                                                <div className="text-sm font-medium">-{formatCurrency(item.discount_amount)}</div>
-                                            </>
-                                        ) : (
-                                            <div className="text-sm">0%</div>
-                                        )}
+                                    {/* Right in RTL: Quote To */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'right' }}>
+                                        <h3 style={{ fontWeight: 'bold', marginBottom: '12px', fontSize: '14px', color: '#111827' }}>{t('QUOTE TO')}</h3>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            <p style={{ fontWeight: '600', color: '#111827' }}>{quotation.customer?.name}</p>
+                                            <p>{quotation.customer?.email}</p>
+                                            {quotation.customer_details?.billing_address && (
+                                                <>
+                                                    <p>{quotation.customer_details.billing_address.name}</p>
+                                                    <p>{quotation.customer_details.billing_address.address_line_1}</p>
+                                                    <p>{quotation.customer_details.billing_address.city}, {quotation.customer_details.billing_address.state} {quotation.customer_details.billing_address.zip_code}</p>
+                                                </>
+                                            )}
+                                        </div>
                                     </td>
-                                    <td className="text-right py-4">
-                                        {item.taxes && item.taxes.length > 0 ? (
-                                            <>
-                                                {item.taxes.map((tax, taxIndex) => (
-                                                    <div key={taxIndex} className="text-sm">{tax.tax_name} ({tax.tax_rate}%)</div>
-                                                ))}
-                                                <div className="text-sm font-medium">{formatCurrency(item.tax_amount)}</div>
-                                            </>
-                                        ) : item.tax_percentage > 0 ? (
-                                            <>
-                                                <div className="text-sm">{item.tax_percentage}%</div>
-                                                <div className="text-sm font-medium">{formatCurrency(item.tax_amount)}</div>
-                                            </>
-                                        ) : (
-                                            <div className="text-sm">0%</div>
-                                        )}
+                                </>
+                            ) : (
+                                <>
+                                    {/* Left in LTR: Quote To */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'left' }}>
+                                        <h3 style={{ fontWeight: 'bold', marginBottom: '12px', fontSize: '14px', color: '#111827' }}>{t('QUOTE TO')}</h3>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            <p style={{ fontWeight: '600', color: '#111827' }}>{quotation.customer?.name}</p>
+                                            <p>{quotation.customer?.email}</p>
+                                            {quotation.customer_details?.billing_address && (
+                                                <>
+                                                    <p>{quotation.customer_details.billing_address.name}</p>
+                                                    <p>{quotation.customer_details.billing_address.address_line_1}</p>
+                                                    <p>{quotation.customer_details.billing_address.city}, {quotation.customer_details.billing_address.state} {quotation.customer_details.billing_address.zip_code}</p>
+                                                </>
+                                            )}
+                                        </div>
                                     </td>
-                                    <td className="text-right py-4 font-semibold">{formatCurrency(item.total_amount)}</td>
-                                </tr>
+                                    {/* Right in LTR: Ship To */}
+                                    <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'right' }}>
+                                        <h3 style={{ fontWeight: 'bold', marginBottom: '12px', fontSize: '14px', color: '#111827' }}>{t('SHIP TO')}</h3>
+                                        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.6' }}>
+                                            {quotation.customer_details?.shipping_address ? (
+                                                <>
+                                                    <p style={{ fontWeight: '600', color: '#111827' }}>{quotation.customer_details.shipping_address.name}</p>
+                                                    <p>{quotation.customer_details.shipping_address.address_line_1}</p>
+                                                    <p>{quotation.customer_details.shipping_address.city}, {quotation.customer_details.shipping_address.state} {quotation.customer_details.shipping_address.zip_code}</p>
+                                                </>
+                                            ) : (
+                                                <p style={{ color: '#6b7280' }}>{t('Same as billing address')}</p>
+                                            )}
+                                        </div>
+                                    </td>
+                                </>
+                            )}
+                        </tr>
+                    </tbody>
+                </table>
+
+                {/* Custom Fields Display */}
+                {customFields && customFields.length > 0 && (
+                    <div style={{ marginBottom: '32px' }}>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm" style={{ textAlign: isRTL ? 'right' : 'left' }}>
+                            {customFields.map((field) => (
+                                <div key={field.id} className="space-y-1">
+                                    <div className="font-semibold text-gray-700">{(field as any).name || (field as any).label || ''}:</div>
+                                    <div className="text-gray-900">{field.component}</div>
+                                </div>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div className="flex justify-end mb-8">
-                    <div className="w-80">
-                        <div className="border border-gray-400 p-4">
-                            <div className="space-y-2">
-                                <div className="flex justify-between">
-                                    <span>{t('Subtotal')}:</span>
-                                    <span>{formatCurrency(quotation.subtotal)}</span>
-                                </div>
-                                {quotation.discount_amount > 0 && (
-                                    <div className="flex justify-between">
-                                        <span>{t('Discount')}:</span>
-                                        <span>-{formatCurrency(quotation.discount_amount)}</span>
-                                    </div>
-                                )}
-                                {quotation.tax_amount > 0 && (
-                                    <div className="flex justify-between">
-                                        <span>{t('Tax')}:</span>
-                                        <span>{formatCurrency(quotation.tax_amount)}</span>
-                                    </div>
-                                )}
-                                <div className="border-t border-gray-400 pt-2 mt-2">
-                                    <div className="flex justify-between font-bold text-lg">
-                                        <span>{t('TOTAL')}:</span>
-                                        <span>{formatCurrency(quotation.total_amount)}</span>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
-                </div>
+                )}
 
-                <div className="border-t border-gray-400 pt-6 text-center">
-                    <p className="font-semibold">{t('PAYMENT TERMS')}: {quotation.payment_terms || t('Net 30 Days')}</p>
-                    <p className="text-sm mt-2">{t('Thank you for your business!')}</p>
+                {/* Items Table */}
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '32px' }}>
+                    <thead>
+                        <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
+                            {isRTL ? (
+                                <>
+                                    <th style={{ textAlign: 'left', padding: '12px 8px', fontWeight: 'bold', width: '15%', fontSize: '13px', color: '#111827' }}>{t('TOTAL')}</th>
+                                    <th style={{ textAlign: 'left', padding: '12px 8px', fontWeight: 'bold', width: '15%', fontSize: '13px', color: '#111827' }}>{t('TAX')}</th>
+                                    <th style={{ textAlign: 'left', padding: '12px 8px', fontWeight: 'bold', width: '14%', fontSize: '13px', color: '#111827' }}>{t('DISCOUNT')}</th>
+                                    <th style={{ textAlign: 'left', padding: '12px 8px', fontWeight: 'bold', width: '14%', fontSize: '13px', color: '#111827' }}>{t('PRICE')}</th>
+                                    <th style={{ textAlign: 'center', padding: '12px 8px', fontWeight: 'bold', width: '10%', fontSize: '13px', color: '#111827' }}>{t('QTY')}</th>
+                                    <th style={{ textAlign: 'right', padding: '12px 8px', fontWeight: 'bold', width: '32%', fontSize: '13px', color: '#111827' }}>{t('ITEM')}</th>
+                                </>
+                            ) : (
+                                <>
+                                    <th style={{ textAlign: 'left', padding: '12px 8px', fontWeight: 'bold', width: '32%', fontSize: '13px', color: '#111827' }}>{t('ITEM')}</th>
+                                    <th style={{ textAlign: 'center', padding: '12px 8px', fontWeight: 'bold', width: '10%', fontSize: '13px', color: '#111827' }}>{t('QTY')}</th>
+                                    <th style={{ textAlign: 'right', padding: '12px 8px', fontWeight: 'bold', width: '14%', fontSize: '13px', color: '#111827' }}>{t('PRICE')}</th>
+                                    <th style={{ textAlign: 'right', padding: '12px 8px', fontWeight: 'bold', width: '14%', fontSize: '13px', color: '#111827' }}>{t('DISCOUNT')}</th>
+                                    <th style={{ textAlign: 'right', padding: '12px 8px', fontWeight: 'bold', width: '15%', fontSize: '13px', color: '#111827' }}>{t('TAX')}</th>
+                                    <th style={{ textAlign: 'right', padding: '12px 8px', fontWeight: 'bold', width: '15%', fontSize: '13px', color: '#111827' }}>{t('TOTAL')}</th>
+                                </>
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {quotation.items?.map((item, index) => (
+                            <tr key={index} className="page-break-inside-avoid" style={{ borderBottom: '1px solid #f3f4f6' }}>
+                                {isRTL ? (
+                                    <>
+                                        <td style={{ textAlign: 'left', padding: '14px 8px', fontWeight: '600', fontSize: '13px', color: '#111827' }}>{formatCurrency(item.total_amount)}</td>
+                                        <td style={{ textAlign: 'left', padding: '14px 8px' }}>
+                                            {item.taxes && item.taxes.length > 0 ? (
+                                                <>
+                                                    {item.taxes.map((tax, taxIndex) => (
+                                                        <div key={taxIndex} style={{ fontSize: '12px', color: '#4b5563' }}>{tax.tax_name} ({tax.tax_rate}%)</div>
+                                                    ))}
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>{formatCurrency(item.tax_amount)}</div>
+                                                </>
+                                            ) : item.tax_percentage > 0 ? (
+                                                <>
+                                                    <div style={{ fontSize: '12px', color: '#4b5563' }}>{item.tax_percentage}%</div>
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>{formatCurrency(item.tax_amount)}</div>
+                                                </>
+                                            ) : (
+                                                <div style={{ fontSize: '12px', color: '#6b7280' }}>0%</div>
+                                            )}
+                                        </td>
+                                        <td style={{ textAlign: 'left', padding: '14px 8px' }}>
+                                            {item.discount_percentage > 0 ? (
+                                                <>
+                                                    <div style={{ fontSize: '12px', color: '#4b5563' }}>{item.discount_percentage}%</div>
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>-{formatCurrency(item.discount_amount)}</div>
+                                                </>
+                                            ) : (
+                                                <div style={{ fontSize: '12px', color: '#6b7280' }}>0%</div>
+                                            )}
+                                        </td>
+                                        <td style={{ textAlign: 'left', padding: '14px 8px', fontSize: '13px', color: '#111827' }}>{formatCurrency(item.unit_price)}</td>
+                                        <td style={{ textAlign: 'center', padding: '14px 8px', fontSize: '13px', color: '#111827' }}>{item.quantity}</td>
+                                        <td style={{ textAlign: 'right', padding: '14px 8px' }}>
+                                            <div style={{ fontWeight: '600', color: '#111827', fontSize: '13px' }}>{item.product?.name}</div>
+                                            {item.product?.sku && (
+                                                <div style={{ fontSize: '11px', color: '#6b7280' }}>{t('SKU')}: {item.product.sku}</div>
+                                            )}
+                                        </td>
+                                    </>
+                                ) : (
+                                    <>
+                                        <td style={{ textAlign: 'left', padding: '14px 8px' }}>
+                                            <div style={{ fontWeight: '600', color: '#111827', fontSize: '13px' }}>{item.product?.name}</div>
+                                            {item.product?.sku && (
+                                                <div style={{ fontSize: '11px', color: '#6b7280' }}>{t('SKU')}: {item.product.sku}</div>
+                                            )}
+                                        </td>
+                                        <td style={{ textAlign: 'center', padding: '14px 8px', fontSize: '13px', color: '#111827' }}>{item.quantity}</td>
+                                        <td style={{ textAlign: 'right', padding: '14px 8px', fontSize: '13px', color: '#111827' }}>{formatCurrency(item.unit_price)}</td>
+                                        <td style={{ textAlign: 'right', padding: '14px 8px' }}>
+                                            {item.discount_percentage > 0 ? (
+                                                <>
+                                                    <div style={{ fontSize: '12px', color: '#4b5563' }}>{item.discount_percentage}%</div>
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>-{formatCurrency(item.discount_amount)}</div>
+                                                </>
+                                            ) : (
+                                                <div style={{ fontSize: '12px', color: '#6b7280' }}>0%</div>
+                                            )}
+                                        </td>
+                                        <td style={{ textAlign: 'right', padding: '14px 8px' }}>
+                                            {item.taxes && item.taxes.length > 0 ? (
+                                                <>
+                                                    {item.taxes.map((tax, taxIndex) => (
+                                                        <div key={taxIndex} style={{ fontSize: '12px', color: '#4b5563' }}>{tax.tax_name} ({tax.tax_rate}%)</div>
+                                                    ))}
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>{formatCurrency(item.tax_amount)}</div>
+                                                </>
+                                            ) : item.tax_percentage > 0 ? (
+                                                <>
+                                                    <div style={{ fontSize: '12px', color: '#4b5563' }}>{item.tax_percentage}%</div>
+                                                    <div style={{ fontSize: '12px', fontWeight: '500', color: '#111827' }}>{formatCurrency(item.tax_amount)}</div>
+                                                </>
+                                            ) : (
+                                                <div style={{ fontSize: '12px', color: '#6b7280' }}>0%</div>
+                                            )}
+                                        </td>
+                                        <td style={{ textAlign: 'right', padding: '14px 8px', fontWeight: '600', fontSize: '13px', color: '#111827' }}>{formatCurrency(item.total_amount)}</td>
+                                    </>
+                                )}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                {/* Summary Totals Calculation Box */}
+                <table style={{ width: '100%', marginBottom: '32px', borderCollapse: 'collapse' }}>
+                    <tbody>
+                        <tr>
+                            {isRTL ? (
+                                <>
+                                    <td style={{ width: '300px', verticalAlign: 'top' }}>
+                                        <div style={{ border: '1px solid #d1d5db', padding: '16px', borderRadius: '6px' }}>
+                                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                                <tbody>
+                                                    <tr>
+                                                        <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Subtotal')}:</td>
+                                                        <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#111827' }}>{formatCurrency(quotation.subtotal)}</td>
+                                                    </tr>
+                                                    {quotation.discount_amount > 0 && (
+                                                        <tr>
+                                                            <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Discount')}:</td>
+                                                            <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#111827' }}>-{formatCurrency(quotation.discount_amount)}</td>
+                                                        </tr>
+                                                    )}
+                                                    {quotation.tax_amount > 0 && (
+                                                        <tr>
+                                                            <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Tax')}:</td>
+                                                            <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#111827' }}>{formatCurrency(quotation.tax_amount)}</td>
+                                                        </tr>
+                                                    )}
+                                                    <tr style={{ borderTop: '1px solid #d1d5db' }}>
+                                                        <td style={{ textAlign: 'right', paddingTop: '8px', fontSize: '15px', fontWeight: 'bold', color: '#111827' }}>{t('TOTAL')}:</td>
+                                                        <td style={{ textAlign: 'left', paddingTop: '8px', fontSize: '15px', fontWeight: 'bold', color: '#111827' }}>{formatCurrency(quotation.total_amount)}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
+                                    <td></td>
+                                </>
+                            ) : (
+                                <>
+                                    <td></td>
+                                    <td style={{ width: '300px', verticalAlign: 'top' }}>
+                                        <div style={{ border: '1px solid #d1d5db', padding: '16px', borderRadius: '6px' }}>
+                                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                                <tbody>
+                                                    <tr>
+                                                        <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Subtotal')}:</td>
+                                                        <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#111827' }}>{formatCurrency(quotation.subtotal)}</td>
+                                                    </tr>
+                                                    {quotation.discount_amount > 0 && (
+                                                        <tr>
+                                                            <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Discount')}:</td>
+                                                            <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#111827' }}>-{formatCurrency(quotation.discount_amount)}</td>
+                                                        </tr>
+                                                    )}
+                                                    {quotation.tax_amount > 0 && (
+                                                        <tr>
+                                                            <td style={{ textAlign: 'left', padding: '4px 0', fontSize: '14px', color: '#374151' }}>{t('Tax')}:</td>
+                                                            <td style={{ textAlign: 'right', padding: '4px 0', fontSize: '14px', color: '#111827' }}>{formatCurrency(quotation.tax_amount)}</td>
+                                                        </tr>
+                                                    )}
+                                                    <tr style={{ borderTop: '1px solid #d1d5db' }}>
+                                                        <td style={{ textAlign: 'left', paddingTop: '8px', fontSize: '15px', fontWeight: 'bold', color: '#111827' }}>{t('TOTAL')}:</td>
+                                                        <td style={{ textAlign: 'right', paddingTop: '8px', fontSize: '15px', fontWeight: 'bold', color: '#111827' }}>{formatCurrency(quotation.total_amount)}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </td>
+                                </>
+                            )}
+                        </tr>
+                    </tbody>
+                </table>
+
+                {/* Notes */}
+                {quotation.notes && (
+                    <div style={{ marginBottom: '24px', padding: '12px 16px', backgroundColor: '#f9fafb', borderRadius: '6px', border: '1px solid #e5e7eb', textAlign: isRTL ? 'right' : 'left' }}>
+                        <p style={{ fontWeight: '600', color: '#111827', fontSize: '13px', marginBottom: '4px' }}>{t('Notes')}:</p>
+                        <p style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.5' }}>{quotation.notes}</p>
+                    </div>
+                )}
+
+                {/* Footer */}
+                <div style={{ borderTop: '1px solid #d1d5db', paddingTop: '24px', textAlign: 'center' }}>
+                    {/* Signature */}
+                    {signaturePrintButtons.length > 0 && signaturePrintButtons.map((button) => (
+                        <div key={button.id}>{button.component}</div>
+                    ))}
+                    <p style={{ fontWeight: '600', color: '#111827', fontSize: '14px' }}>{t('PAYMENT TERMS')}: {quotation.payment_terms || t('Net 30 Days')}</p>
+                    <p style={{ fontSize: '13px', marginTop: '6px', color: '#4b5563' }}>{t('Thank you for your business!')}</p>
                 </div>
             </div>
 
@@ -217,7 +448,6 @@ export default function Print() {
                 body {
                     -webkit-print-color-adjust: exact;
                     color-adjust: exact;
-                    font-family: Arial, sans-serif;
                 }
 
                 @page {

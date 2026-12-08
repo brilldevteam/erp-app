@@ -17,16 +17,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
 import { CalendarDays, Package } from 'lucide-react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface CreateProps {
     customers: Array<{id: number; name: string; email: string}>;
     warehouses: Array<{id: number; name: string; address: string}>;
+    auth: any;
     [key: string]: any;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { customers, warehouses } = usePage<CreateProps>().props;
+    const { customers, warehouses, auth } = usePage<CreateProps>().props;
     const [availableProducts, setAvailableProducts] = useState([]);
 
     useFlashMessages();
@@ -48,6 +50,17 @@ export default function Create() {
             total_amount: 0
         }] as QuotationItem[]
     });
+
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Quotation', sub_module: 'Quotation' }, setData, errors, 'create', t);
+
+    // Calendar sync fields
+    const calendarFields = useFormFields('getCalendarSyncFields', data, setData, errors, 'create', t, 'Quotation');
+
+    // AI hooks for quotation fields - only for notes
+    const notesAI = useFormFields('aiField', data, setData, errors, 'create', 'notes', 'Notes', 'quotation', 'quotation');
+
 
     const handleWarehouseChange = async (warehouseId: string) => {
         setData('warehouse_id', warehouseId);
@@ -149,6 +162,11 @@ export default function Create() {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    {auth.user?.permissions?.includes('create-quotations') && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {t('Create customer here.')} <button type="button" onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create customer')}</button>
+                                        </p>
+                                    )}
                                     <InputError message={errors.customer_id} />
                                 </div>
 
@@ -168,6 +186,11 @@ export default function Create() {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                    {auth.user?.permissions?.includes('create-quotations') && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {t('Create warehouse here.')} <button type="button" onClick={() => router.get(route('warehouses.index'))} className="text-blue-600 hover:underline">{t('Create warehouse')}</button>
+                                        </p>
+                                    )}
                                     <InputError message={errors.warehouse_id} />
                                 </div>
                             </div>
@@ -186,16 +209,47 @@ export default function Create() {
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="notes">
-                                        {t('Notes')}
-                                    </Label>
-                                    <Textarea
-                                        id="notes"
-                                        value={data.notes}
-                                        onChange={(e) => setData('notes', e.target.value)}
-                                        rows={2}
-                                        placeholder={t('Additional notes...')}
-                                    />
+                                    <div className="flex gap-2 items-start">
+                                        <div className="flex-1">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <Label htmlFor="notes">
+                                                    {t('Notes')}
+                                                </Label>
+                                                <div className="flex gap-2">
+                                                    {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                                                </div>
+                                            </div>
+                                            <Textarea
+                                                id="notes"
+                                                value={data.notes}
+                                                onChange={(e) => setData('notes', e.target.value)}
+                                                rows={2}
+                                                placeholder={t('Additional notes...')}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {/* Custom Fields */}
+                            {customFields.length > 0 && (
+                                <div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        {customFields.map((field) => (
+                                            <div key={field.id}>
+                                                {field.component}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            {/* Calendar Sync Field */}
+                            <div className="mt-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {calendarFields.map((field) => (
+                                        <div className='m-3' key={field.id}>
+                                            {field.component}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </CardContent>

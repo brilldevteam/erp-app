@@ -17,17 +17,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Separator } from '@/components/ui/separator';
 import { CalendarDays, Package } from 'lucide-react';
+import { useFormFields } from '@/hooks/useFormFields';
 
 interface EditProps {
     quotation: Quotation;
     customers: Array<{id: number; name: string; email: string}>;
     warehouses: Array<{id: number; name: string; address: string}>;
+    isCreatingRevision?: boolean;
     [key: string]: any;
 }
 
 export default function Edit() {
     const { t } = useTranslation();
-    const { quotation, customers, warehouses } = usePage<EditProps>().props;
+    const { quotation, customers, warehouses, isCreatingRevision } = usePage<EditProps>().props;
     const [availableProducts, setAvailableProducts] = useState([]);
 
     useFlashMessages();
@@ -38,6 +40,7 @@ export default function Edit() {
         warehouse_id: quotation.warehouse_id?.toString() || '',
         payment_terms: quotation.payment_terms || '',
         notes: quotation.notes || '',
+        is_creating_revision: isCreatingRevision || false,
         items: (quotation.items || []).map(item => {
             const calculations = calculateLineItemAmounts(
                 item.quantity,
@@ -54,6 +57,12 @@ export default function Edit() {
             };
         }) as QuotationItem[]
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Quotation', sub_module: 'Quotation', id: quotation.id }, setData, errors, 'edit', t);
+
+    // AI hooks for quotation fields - only for notes
+    const notesAI = useFormFields('aiField', data, setData, errors, 'edit', 'notes', 'Notes', 'quotation', 'quotation');
 
     useEffect(() => {
         if (data.warehouse_id) {
@@ -89,11 +98,11 @@ export default function Edit() {
         <AuthenticatedLayout
             breadcrumbs={[
                 {label: t('Quotations'), url: route('quotations.index')},
-                {label: t('Edit Quotation')}
+                {label: isCreatingRevision ? t('Create New Version') : t('Edit Quotation')}
             ]}
-            pageTitle={t('Edit Quotation')}
+            pageTitle={isCreatingRevision ? t('Create New Version') : t('Edit Quotation')}
         >
-            <Head title={t('Edit Quotation')} />
+            <Head title={isCreatingRevision ? t('Create New Version') : t('Edit Quotation')} />
 
             <div>
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -185,18 +194,40 @@ export default function Edit() {
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="notes">
-                                        {t('Notes')}
-                                    </Label>
-                                    <Textarea
-                                        id="notes"
-                                        value={data.notes}
-                                        onChange={(e) => setData('notes', e.target.value)}
-                                        rows={2}
-                                        placeholder={t('Additional notes...')}
-                                    />
+                                    <div className="flex gap-2 items-start">
+                                        <div className="flex-1">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <Label htmlFor="notes">
+                                                    {t('Notes')}
+                                                </Label>
+                                                <div className="flex gap-2">
+                                                    {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                                                </div>
+                                            </div>
+                                            <Textarea
+                                                id="notes"
+                                                value={data.notes}
+                                                onChange={(e) => setData('notes', e.target.value)}
+                                                rows={2}
+                                                placeholder={t('Additional notes...')}
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+
+                            {/* Custom Fields */}
+                            {customFields.length > 0 && (
+                                <div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        {customFields.map((field) => (
+                                            <div key={field.id}>
+                                                {field.component}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -282,7 +313,7 @@ export default function Edit() {
                                 type="submit"
                                 disabled={processing || data.items.length === 0}
                             >
-                                {processing ? t('Updating...') : t('Update')}
+                                {processing ? (isCreatingRevision ? t('Creating...') : t('Updating...')) : (isCreatingRevision ? t('Create Version') : t('Update'))}
                             </Button>
                         </div>
                     </div>
