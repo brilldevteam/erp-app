@@ -28,8 +28,8 @@ class GoalMilestone extends Model
         return [
             'target_amount' => 'decimal:2',
             'current_amount' => 'decimal:2',
-            'target_date' => 'date',
-            'achieved_date' => 'date',
+            'target_date' => 'date:Y-m-d',
+            'achieved_date' => 'date:Y-m-d',
             'achieved_amount' => 'decimal:2',
         ];
     }

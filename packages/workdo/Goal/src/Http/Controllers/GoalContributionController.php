@@ -16,6 +16,8 @@ use Workdo\Goal\Services\GoalService;
 
 class GoalContributionController extends Controller
 {
+    use ChecksGoalAccess;
+
     public function index()
     {
         if(Auth::user()->can('manage-goal-contributions')){
@@ -39,7 +41,7 @@ class GoalContributionController extends Controller
                 ->when(request('contribution_type'), fn($q) => $q->where('contribution_type', request('contribution_type')))
                 ->when(request('date_from'), fn($q) => $q->whereDate('contribution_date', '>=', request('date_from')))
                 ->when(request('date_to'), fn($q) => $q->whereDate('contribution_date', '<=', request('date_to')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['contribution_date', 'contribution_amount', 'contribution_type', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -65,6 +67,10 @@ class GoalContributionController extends Controller
 
             $goalService = new GoalService();
             $contributionId = $goalService->addGoalContribution($validated['goal_id'], $validated);
+            if (!$contributionId) {
+                return redirect()->route('goal.contributions.index')->with('error', __('This goal has already reached its target.'));
+            }
+
             $contribution = GoalContribution::find($contributionId);
 
             CreateGoalContribution::dispatch($request, $contribution);
@@ -78,28 +84,9 @@ class GoalContributionController extends Controller
 
     public function update(UpdateContributionRequest $request, GoalContribution $contribution)
     {
-        if(Auth::user()->can('edit-goal-contributions')){
+        if(Auth::user()->can('edit-goal-contributions') && $this->canAccess($contribution, 'goal-contributions')){
             $validated = $request->validated();
-            $oldAmount = $contribution->contribution_amount;
-
-            $contribution->goal_id = $validated['goal_id'];
-            $contribution->contribution_date = $validated['contribution_date'];
-            $contribution->contribution_amount = $validated['contribution_amount'];
-            $contribution->contribution_type = $validated['contribution_type'];
-            $contribution->reference_type = $validated['reference_type'] ?? 'manual';
-            $contribution->reference_id = $validated['reference_id'] ?? null;
-            $contribution->notes = $validated['notes'] ?? '';
-            $contribution->save();
-
-            // Update goal current amount
-            $goal = Goal::where('created_by', creatorId())->find($validated['goal_id']);
-            $goal->current_amount = $goal->current_amount - $oldAmount + $validated['contribution_amount'];
-            $goal->save();
-
-            // Update tracking and check milestones
-            $goalService = new GoalService();
-            $goalService->updateGoalTracking($validated['goal_id']);
-            $goalService->checkMilestoneAchievements($validated['goal_id']);
+            (new GoalService())->changeGoalContribution($contribution, $validated);
 
             UpdateGoalContribution::dispatch($request, $contribution);
 
@@ -112,15 +99,9 @@ class GoalContributionController extends Controller
 
     public function destroy(GoalContribution $contribution)
     {
-        if(Auth::user()->can('delete-goal-contributions')){
-            // Update goal current amount
-            $goal = Goal::find($contribution->goal_id);
-            $goal->current_amount -= $contribution->contribution_amount;
-            $goal->save();
-
+        if(Auth::user()->can('delete-goal-contributions') && $this->canAccess($contribution, 'goal-contributions')){
             DestroyGoalContribution::dispatch($contribution);
-
-            $contribution->delete();
+            (new GoalService())->removeGoalContribution($contribution);
 
             return redirect()->back()->with('success', __('The contribution has been deleted.'));
         }

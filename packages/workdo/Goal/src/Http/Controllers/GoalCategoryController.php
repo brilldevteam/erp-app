@@ -14,6 +14,8 @@ use Workdo\Goal\Events\DestroyGoalCategory;
 
 class GoalCategoryController extends Controller
 {
+    use ChecksGoalAccess;
+
     public function index()
     {
         if(Auth::user()->can('manage-categories')){
@@ -35,7 +37,7 @@ class GoalCategoryController extends Controller
                     });
                 })
                 ->when(request('is_active') !== null && request('is_active') !== '', fn($q) => $q->where('is_active', request('is_active') === '1' ? 1 : 0))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['category_name', 'category_code', 'is_active', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -58,7 +60,7 @@ class GoalCategoryController extends Controller
             $category = new GoalCategory();
             $category->category_name = $validated['category_name'];
             $category->category_code = $validated['category_code'];
-            $category->description = $validated['description'];
+            $category->description = $validated['description'] ?? null;
             $category->is_active = $validated['is_active'];
             $category->creator_id = Auth::id();
             $category->created_by = creatorId();
@@ -75,14 +77,14 @@ class GoalCategoryController extends Controller
 
     public function update(UpdateCategoryRequest $request, GoalCategory $category)
     {
-        if(Auth::user()->can('edit-categories')){
+        if(Auth::user()->can('edit-categories') && $this->canAccess($category, 'categories')){
             $validated = $request->validated();
             $validated['is_active'] = $request->boolean('is_active', true);
 
 
             $category->category_name = $validated['category_name'];
             $category->category_code = $validated['category_code'];
-            $category->description = $validated['description'];
+            $category->description = $validated['description'] ?? null;
             $category->is_active = $validated['is_active'];
             $category->save();
 
@@ -97,7 +99,12 @@ class GoalCategoryController extends Controller
 
     public function destroy(GoalCategory $category)
     {
-        if(Auth::user()->can('delete-categories')){
+        if(Auth::user()->can('delete-categories') && $this->canAccess($category, 'categories')){
+            // Deleting it would also delete its goals and their contributions.
+            if ($category->goals()->exists()) {
+                return redirect()->back()->with('error', __('This category is used by goals and cannot be deleted.'));
+            }
+
             DestroyGoalCategory::dispatch($category);
 
             $category->delete();

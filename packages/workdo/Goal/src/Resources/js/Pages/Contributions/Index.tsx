@@ -198,7 +198,7 @@ export default function Index() {
     return (
         <AuthenticatedLayout
             breadcrumbs={[
-                {label: t('Goal')},
+                {label: t('Goal'), url: route('goal.goals.index')},
                 {label: t('Contributions')}
             ]}
             pageTitle={t('Manage Contributions')}
@@ -222,47 +222,51 @@ export default function Index() {
             <Head title={t('Contributions')} />
 
             <Card className="shadow-sm">
-                <CardContent className="p-6 border-b bg-gray-50/50 dark:bg-white/5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.goal_name}
-                                onChange={(value) => setFilters({...filters, goal_name: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search Contributions...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="goal.contributions.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="goal.contributions.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50 dark:bg-white/5">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.goal_name}
+                                    onChange={(value) => setFilters({...filters, goal_name: value})}
+                                    onSearch={handleFilter}
+                                    placeholder={t('Search Contributions...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.goal_name, filters.goal_id, filters.contribution_type, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="goal.contributions.index"
+                                    filters={{...filters, per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="goal.contributions.index"
+                                    filters={{...filters, view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
+                                <div className="relative">
+                                    <FilterButton
+                                        showFilters={showFilters}
+                                        onToggle={() => setShowFilters(!showFilters)}
+                                    />
+                                    {(() => {
+                                        const activeFilters = [filters.goal_name, filters.goal_id, filters.contribution_type, filters.date_range].filter(f => f !== '' && f !== null && f !== undefined).length;
+                                        return activeFilters > 0 && (
+                                            <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                                {activeFilters}
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 dark:bg-blue-950/40 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">{t('Goal')}</label>
                                 <Select value={filters.goal_id || 'all'} onValueChange={(value) => setFilters({...filters, goal_id: value === 'all' ? '' : value})}>
@@ -301,9 +305,9 @@ export default function Index() {
                                     placeholder={t('Select date range')}
                                 />
                             </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                                <Button onClick={handleFilter} size="sm" className="w-full sm:w-auto">{t('Apply')}</Button>
+                                <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -339,9 +343,9 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-4">
                             {contributions?.data && contributions.data.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {contributions.data.map((contribution) => (
-                                        <Card key={contribution.id} className="border border-gray-200 dark:border-white/10 hover:shadow-md transition-shadow">
+                                        <Card key={contribution.id} className="border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
                                             <div className="p-4">
                                                 <div className="flex items-center justify-between mb-3">
                                                     <h3 className="font-semibold text-base text-gray-900 dark:text-slate-100 truncate">{contribution.goal?.goal_name}</h3>
@@ -432,7 +436,7 @@ export default function Index() {
                     )}
                 </CardContent>
 
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 dark:bg-white/5 overflow-x-auto">
                     <Pagination
                         data={contributions || { data: [], links: [], meta: {} }}
                         routeName="goal.contributions.index"

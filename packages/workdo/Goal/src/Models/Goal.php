@@ -32,8 +32,8 @@ class Goal extends Model
         return [
             'target_amount' => 'decimal:2',
             'current_amount' => 'decimal:2',
-            'start_date' => 'date',
-            'target_date' => 'date',
+            'start_date' => 'date:Y-m-d',
+            'target_date' => 'date:Y-m-d',
         ];
     }
 

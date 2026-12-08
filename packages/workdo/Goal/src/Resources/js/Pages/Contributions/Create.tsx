@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormFields } from '@/hooks/useFormFields';
 import { CreateContributionFormData, CreateContributionProps, ContributionsIndexProps } from './types';
 
 export default function Create({ onSuccess }: CreateContributionProps) {
@@ -23,6 +24,9 @@ export default function Create({ onSuccess }: CreateContributionProps) {
         reference_id: undefined,
         notes: '',
     });
+
+    // AI field hook for contribution notes (ref: CMMS WorkOrders/Create.tsx)
+    const notesAI = useFormFields('aiField', data, setData, errors, 'create', 'notes', 'Contribution Notes', 'goal', 'contribution');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -42,6 +46,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <Label htmlFor="goal_id" required>{t('Goal')}</Label>
+                        {/* Only active goals are filtered and displayed from the backend */}
                         <Select value={data.goal_id.toString()} onValueChange={(value) => setData('goal_id', parseInt(value))}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select Goal')} />
@@ -54,6 +59,7 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                                 ))}
                             </SelectContent>
                         </Select>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('Only active goals are displayed')}</p>
                         {errors.goal_id && <p className="text-sm text-red-600 dark:text-red-300">{errors.goal_id}</p>}
                     </div>
 
@@ -78,7 +84,12 @@ export default function Create({ onSuccess }: CreateContributionProps) {
                     </div>
 
                     <div>
-                        <Label htmlFor="notes">{t('Notes')}</Label>
+                        <div className="flex items-center justify-between mb-2">
+                            <Label htmlFor="notes">{t('Notes')}</Label>
+                            <div className="flex gap-2">
+                                {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                            </div>
+                        </div>
                         <Textarea
                             id="notes"
                             value={data.notes}

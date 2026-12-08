@@ -41,7 +41,7 @@ export default function Edit({ tracking, goals, onSuccess }: EditTrackingProps) 
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
                 <div>
-                    <Label htmlFor="goal_id">{t('Goal')}</Label>
+                    <Label htmlFor="goal_id" required>{t('Goal')}</Label>
                     <Select value={data.goal_id} onValueChange={(value) => setData('goal_id', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Goal')} />
@@ -144,7 +144,7 @@ export default function Edit({ tracking, goals, onSuccess }: EditTrackingProps) 
                 </div>
 
                 <div>
-                    <Label htmlFor="on_track_status">{t('Status')}</Label>
+                    <Label htmlFor="on_track_status" required>{t('Status')}</Label>
                     <Select value={data.on_track_status} onValueChange={(value) => setData('on_track_status', value)}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('Select Status')} />

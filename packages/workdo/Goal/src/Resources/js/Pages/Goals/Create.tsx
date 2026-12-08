@@ -1,4 +1,4 @@
-import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+    import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useForm, usePage, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { CreateGoalFormData, CreateGoalProps } from './types';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateGoalProps) {
     const { categories, chartOfAccounts, auth } = usePage<any>().props;
@@ -28,6 +29,12 @@ export default function Create({ onSuccess }: CreateGoalProps) {
         status: 'draft',
         account_id: chartOfAccounts?.length > 0 ? chartOfAccounts[0].id : undefined,
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Goal', sub_module: 'Goals' }, setData, errors, 'create', t);
+
+    // AI field hook for goal description (ref: CMMS WorkOrders/Create.tsx)
+    const goalDescAI = useFormFields('aiField', data, setData, errors, 'create', 'goal_description', 'Goal Description', 'goal', 'goal');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -59,7 +66,7 @@ export default function Create({ onSuccess }: CreateGoalProps) {
                     </div>
 
                     <div>
-                        <Label htmlFor="category_id">{t('Category')}</Label>
+                        <Label htmlFor="category_id" required>{t('Category')}</Label>
                         <Select value={data.category_id ? data.category_id.toString() : ''} onValueChange={(value) => setData('category_id', parseInt(value))}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select Category')} />
@@ -72,9 +79,9 @@ export default function Create({ onSuccess }: CreateGoalProps) {
                                 ))}
                             </SelectContent>
                         </Select>
-                        {categories?.length === 0 && auth.user?.permissions?.includes('manage-categories') && (
-                            <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">
-                                {t('Create category here.')} <button onClick={() => router.get(route('goal.categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
+                        {auth.user?.permissions?.includes('manage-categories') && (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                {t('Create category here.')} <button type="button" onClick={() => router.get(route('goal.categories.index'))} className="text-blue-600 dark:text-blue-300 hover:underline">{t('Create category')}</button>
                             </p>
                         )}
                         <InputError message={errors.category_id} />
@@ -172,7 +179,12 @@ export default function Create({ onSuccess }: CreateGoalProps) {
                 </div>
 
                 <div>
-                    <Label htmlFor="goal_description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="goal_description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {goalDescAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="goal_description"
                         value={data.goal_description}
@@ -182,6 +194,19 @@ export default function Create({ onSuccess }: CreateGoalProps) {
                     />
                     <InputError message={errors.goal_description} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

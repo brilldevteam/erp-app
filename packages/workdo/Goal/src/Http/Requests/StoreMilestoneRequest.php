@@ -25,7 +25,7 @@ class StoreMilestoneRequest extends FormRequest
                 'numeric',
                 'min:0',
                 function ($attribute, $value, $fail) {
-                    $goal = Goal::find($this->goal_id);
+                    $goal = Goal::where('created_by', creatorId())->find((int) $this->input('goal_id'));
                     if ($goal) {
                         $existingTotal = GoalMilestone::where('goal_id', $this->goal_id)->sum('target_amount');
                         if (($existingTotal + $value) > $goal->target_amount) {
@@ -35,7 +35,7 @@ class StoreMilestoneRequest extends FormRequest
                 }
             ],
             'target_date' => 'required|date',
-            'status' => 'required|in:pending,achieved,overdue',
+            'status' => 'required|in:pending,achieved',
         ];
     }
 }

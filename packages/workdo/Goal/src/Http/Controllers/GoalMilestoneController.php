@@ -15,6 +15,8 @@ use Workdo\Goal\Events\DestroyGoalMilestone;
 
 class GoalMilestoneController extends Controller
 {
+    use ChecksGoalAccess;
+
     public function index()
     {
         if(Auth::user()->can('manage-goal-milestones')){
@@ -36,7 +38,7 @@ class GoalMilestoneController extends Controller
                 ->when(request('goal_id'), fn($q) => $q->where('goal_id', request('goal_id')))
                 ->when(request('date_from'), fn($q) => $q->whereDate('target_date', '>=', request('date_from')))
                 ->when(request('date_to'), fn($q) => $q->whereDate('target_date', '<=', request('date_to')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')),fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['milestone_name', 'target_amount', 'achieved_amount', 'target_date', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'),fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -63,7 +65,7 @@ class GoalMilestoneController extends Controller
             $milestone = new GoalMilestone();
             $milestone->goal_id = $validated['goal_id'];
             $milestone->milestone_name = $validated['milestone_name'];
-            $milestone->milestone_description = $validated['milestone_description'];
+            $milestone->milestone_description = $validated['milestone_description'] ?? null;
             $milestone->target_amount = $validated['target_amount'];
             $milestone->target_date = $validated['target_date'];
             $milestone->achieved_amount = 0;
@@ -83,17 +85,17 @@ class GoalMilestoneController extends Controller
 
     public function update(UpdateMilestoneRequest $request, GoalMilestone $milestone)
     {
-        if(Auth::user()->can('edit-goal-milestones')){
+        if(Auth::user()->can('edit-goal-milestones') && $this->canAccess($milestone, 'goal-milestones')){
             $validated = $request->validated();
 
             if(isset($validated['goal_id'])) {
                 $milestone->goal_id = $validated['goal_id'];
             }
             $milestone->milestone_name = $validated['milestone_name'];
-            $milestone->milestone_description = $validated['milestone_description'];
+            $milestone->milestone_description = $validated['milestone_description'] ?? null;
             $milestone->target_amount = $validated['target_amount'];
             $milestone->target_date = $validated['target_date'];
-            $milestone->achieved_amount = $validated['achieved_amount'] ?? 0;
+            $milestone->achieved_amount = $validated['achieved_amount'] ?? $milestone->achieved_amount;
             $milestone->status = $validated['status'];
             $milestone->save();
 
@@ -108,7 +110,7 @@ class GoalMilestoneController extends Controller
 
     public function show(GoalMilestone $milestone)
     {
-        if(Auth::user()->can('view-goal-milestones') && $milestone->created_by == creatorId()){
+        if(Auth::user()->can('view-goal-milestones') && $this->canAccess($milestone, 'goal-milestones')){
             $milestone->load('goal');
             $milestone->makeVisible(['achieved_amount']);
 
@@ -123,7 +125,7 @@ class GoalMilestoneController extends Controller
 
     public function destroy(GoalMilestone $milestone)
     {
-        if(Auth::user()->can('delete-goal-milestones')){
+        if(Auth::user()->can('delete-goal-milestones') && $this->canAccess($milestone, 'goal-milestones')){
             DestroyGoalMilestone::dispatch($milestone);
 
             $milestone->delete();

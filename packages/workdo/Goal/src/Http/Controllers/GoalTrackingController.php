@@ -15,6 +15,8 @@ use Workdo\Goal\Events\DestroyGoalTracking;
 
 class GoalTrackingController extends Controller
 {
+    use ChecksGoalAccess;
+
     public function index()
     {
         if(Auth::user()->can('manage-goal-tracking')){
@@ -29,11 +31,12 @@ class GoalTrackingController extends Controller
                         $q->whereRaw('1 = 0');
                     }
                 })
+                ->when(request('goal_name'), fn($q) => $q->whereHas('goal', fn($g) => $g->where('goal_name', 'like', '%' . request('goal_name') . '%')))
                 ->when(request('goal_id'), fn($q) => $q->where('goal_id', request('goal_id')))
                 ->when(request('on_track_status'), fn($q) => $q->where('on_track_status', request('on_track_status')))
                 ->when(request('date_from'), fn($q) => $q->whereDate('tracking_date', '>=', request('date_from')))
                 ->when(request('date_to'), fn($q) => $q->whereDate('tracking_date', '<=', request('date_to')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['tracking_date', 'contribution_amount', 'current_amount', 'progress_percentage', 'days_remaining', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -79,20 +82,10 @@ class GoalTrackingController extends Controller
 
     public function update(UpdateTrackingRequest $request, GoalTracking $goalTracking)
     {
-        if(Auth::user()->can('edit-goal-tracking')){
+        if(Auth::user()->can('edit-goal-tracking') && $this->canAccess($goalTracking, 'goal-tracking')){
             $validated = $request->validated();
 
-            if(isset($validated['goal_id'])) {
-                $goalTracking->goal_id = $validated['goal_id'];
-            }
-            $goalTracking->tracking_date = $validated['tracking_date'];
-            $goalTracking->previous_amount = $validated['previous_amount'];
-            $goalTracking->contribution_amount = $validated['contribution_amount'];
-            $goalTracking->current_amount = $validated['current_amount'];
-            $goalTracking->progress_percentage = $validated['progress_percentage'];
-            $goalTracking->days_remaining = $validated['days_remaining'];
-            $goalTracking->projected_completion_date = $validated['projected_completion_date'] ?? null;
-            $goalTracking->on_track_status = $validated['on_track_status'];
+            $goalTracking->fill($validated);
             $goalTracking->save();
 
             UpdateGoalTracking::dispatch($request, $goalTracking);
@@ -106,7 +99,7 @@ class GoalTrackingController extends Controller
 
     public function show(GoalTracking $goalTracking)
     {
-        if(Auth::user()->can('view-goal-tracking') && $goalTracking->created_by == creatorId()){
+        if(Auth::user()->can('view-goal-tracking') && $this->canAccess($goalTracking, 'goal-tracking')){
             $goalTracking->load('goal');
 
             return Inertia::render('Goal/Tracking/View', [
@@ -120,7 +113,7 @@ class GoalTrackingController extends Controller
 
     public function destroy(GoalTracking $goalTracking)
     {
-        if(Auth::user()->can('delete-goal-tracking')){
+        if(Auth::user()->can('delete-goal-tracking') && $this->canAccess($goalTracking, 'goal-tracking')){
             DestroyGoalTracking::dispatch($goalTracking);
 
             $goalTracking->delete();

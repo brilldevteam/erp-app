@@ -17,11 +17,13 @@ use Workdo\Goal\Services\GoalService;
 
 class GoalController extends Controller
 {
+    use ChecksGoalAccess;
+
     public function index()
     {
         if(Auth::user()->can('manage-goals')){
             $goals = Goal::query()
-                ->with(['category', 'account'])
+                ->with(['category:id,category_name', 'account:id,account_code,account_name'])
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-goals')) {
                         $q->where('created_by', creatorId());
@@ -38,7 +40,7 @@ class GoalController extends Controller
                 ->when(request('status'), fn($q) => $q->where('status', request('status')))
                 ->when(request('priority'), fn($q) => $q->where('priority', request('priority')))
                 ->when(request('category_id'), fn($q) => $q->where('category_id', request('category_id')))
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
+                ->when(in_array(request('sort'), ['goal_name', 'target_amount', 'current_amount', 'target_date', 'priority', 'status', 'created_at'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
                 ->paginate(request('per_page', 10))
                 ->withQueryString();
 
@@ -66,7 +68,7 @@ class GoalController extends Controller
 
             $goal = new Goal();
             $goal->goal_name = $validated['goal_name'];
-            $goal->goal_description = $validated['goal_description'];
+            $goal->goal_description = $validated['goal_description'] ?? null;
             $goal->category_id = $validated['category_id'];
             $goal->goal_type = $validated['goal_type'];
             $goal->target_amount = $validated['target_amount'];
@@ -75,7 +77,7 @@ class GoalController extends Controller
             $goal->target_date = $validated['target_date'];
             $goal->priority = $validated['priority'];
             $goal->status = 'draft';
-            $goal->account_id = $validated['account_id'];
+            $goal->account_id = $validated['account_id'] ?? null;
             $goal->creator_id = Auth::id();
             $goal->created_by = creatorId();
             $goal->save();
@@ -95,20 +97,19 @@ class GoalController extends Controller
 
     public function update(UpdateGoalRequest $request, Goal $goal)
     {
-        if(Auth::user()->can('edit-goals')){
+        if(Auth::user()->can('edit-goals') && $this->canAccess($goal, 'goals')){
             $validated = $request->validated();
 
             $goal->goal_name = $validated['goal_name'];
-            $goal->goal_description = $validated['goal_description'];
+            $goal->goal_description = $validated['goal_description'] ?? null;
             $goal->category_id = $validated['category_id'];
             $goal->goal_type = $validated['goal_type'];
             $goal->target_amount = $validated['target_amount'];
-            $goal->current_amount = $validated['current_amount'] ?? 0;
             $goal->start_date = $validated['start_date'];
             $goal->target_date = $validated['target_date'];
             $goal->priority = $validated['priority'];
             $goal->status = $validated['status'];
-            $goal->account_id = $validated['account_id'];
+            $goal->account_id = $validated['account_id'] ?? null;
             $goal->save();
 
             UpdateGoal::dispatch($request, $goal);
@@ -122,8 +123,8 @@ class GoalController extends Controller
 
     public function show(Goal $goal)
     {
-        if(Auth::user()->can('view-goals') && $goal->created_by == creatorId()){
-            $goal->load(['category', 'account']);
+        if(Auth::user()->can('view-goals') && $this->canAccess($goal, 'goals')){
+            $goal->load(['category:id,category_name', 'account:id,account_code,account_name']);
 
             return Inertia::render('Goal/Goals/View', [
                 'goal' => $goal,
@@ -136,7 +137,7 @@ class GoalController extends Controller
 
     public function active(Goal $goal)
     {
-        if(Auth::user()->can('active-goals') && $goal->created_by == creatorId()){
+        if(Auth::user()->can('active-goals') && $this->canAccess($goal, 'goals')){
             $goal->update(['status' => 'active']);
             return back()->with('success', __('Goal activated successfully.'));
         }
@@ -147,7 +148,7 @@ class GoalController extends Controller
 
     public function destroy(Goal $goal)
     {
-        if(Auth::user()->can('delete-goals')){
+        if(Auth::user()->can('delete-goals') && $this->canAccess($goal, 'goals')){
             DestroyGoal::dispatch($goal);
 
             $goal->delete();

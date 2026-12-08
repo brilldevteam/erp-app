@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
+import { useFormFields } from '@/hooks/useFormFields';
 import { EditContributionFormData, EditContributionProps, ContributionsIndexProps } from './types';
 
 export default function Edit({ contribution, onSuccess }: EditContributionProps) {
@@ -23,6 +24,9 @@ export default function Edit({ contribution, onSuccess }: EditContributionProps)
         reference_id: contribution.reference_id,
         notes: contribution.notes || '',
     });
+
+    // AI field hook for contribution notes (ref: CMMS WorkOrders/Create.tsx)
+    const notesAI = useFormFields('aiField', data, setData, errors, 'edit', 'notes', 'Contribution Notes', 'goal', 'contribution');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -78,7 +82,12 @@ export default function Edit({ contribution, onSuccess }: EditContributionProps)
                     </div>
 
                     <div>
-                        <Label htmlFor="notes">{t('Notes')}</Label>
+                        <div className="flex items-center justify-between mb-2">
+                            <Label htmlFor="notes">{t('Notes')}</Label>
+                            <div className="flex gap-2">
+                                {notesAI.map(field => <div key={field.id}>{field.component}</div>)}
+                            </div>
+                        </div>
                         <Textarea
                             id="notes"
                             value={data.notes}

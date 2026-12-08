@@ -355,3 +355,24 @@ Not fixed: the XML is WorkDo's simple version (one line per invoice, tax rates a
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/EInvoiceTest.php` (4).
+
+## Addon 10 done: Goal 5.0 -> 5.3 (2026-12-08)
+
+New from WorkDo: cards view for milestones, better mobile and filter layouts, AI button on descriptions and notes, custom fields on goals and milestones, goal search on tracking, shortcuts to create a category or goal. Kept ours: company checks, dark mode (added to the new parts too), menu group, rebrand.
+
+Security fixes (for Codex). ALSO ON LIVE until the update ships:
+- People with only "own" permissions could open, edit, activate or delete any goal, milestone, contribution, tracking row or category of the company by ID. Now `ChecksGoalAccess` (same rule as the lists).
+- A goal could use another company's category or account. Automatic contributions now also stay inside the journal's company.
+- The milestone error told another company's goal target.
+- Sorting only by known columns. Account and category are sent with id and name only.
+
+Other fixes:
+- Moving a contribution to another goal, or deleting it, left goal amounts, milestones and status wrong. Now one locked transaction (`GoalService::changeGoalContribution`, `removeGoalContribution`).
+- Adding to a goal that already reached its target crashed. Statuses the database does not have are refused.
+- Saving a goal set its current amount to 0 and crashed with account None; saving a milestone set its achieved amount to 0.
+- Deleting a category deleted its goals and contributions; now refused while in use.
+- Dates no longer move a day. Automatic contributions work without a signed-in user.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/GoalTest.php` (5).

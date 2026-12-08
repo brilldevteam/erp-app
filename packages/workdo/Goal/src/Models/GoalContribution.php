@@ -26,7 +26,7 @@ class GoalContribution extends Model
     {
         return [
             'contribution_amount' => 'decimal:2',
-            'contribution_date' => 'date',
+            'contribution_date' => 'date:Y-m-d',
         ];
     }
 

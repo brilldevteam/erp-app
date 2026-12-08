@@ -28,7 +28,7 @@ class UpdateMilestoneRequest extends FormRequest
                     $goalId = $this->input('goal_id');
                     $milestone = $this->route('milestone');
                     if ($goalId && $milestone) {
-                        $goal = Goal::find($goalId);
+                        $goal = Goal::where('created_by', creatorId())->find((int) $this->input('goal_id'));
                         if ($goal) {
                             $existingTotal = GoalMilestone::where('goal_id', $goalId)
                                                         ->where('id', '!=', $milestone->id)
@@ -41,7 +41,7 @@ class UpdateMilestoneRequest extends FormRequest
                 }
             ],
             'target_date' => 'required|date',
-            'status' => 'required|in:pending,achieved,overdue',
+            'status' => 'required|in:pending,achieved',
             'achieved_amount' => 'nullable|numeric|min:0',
         ];
     }

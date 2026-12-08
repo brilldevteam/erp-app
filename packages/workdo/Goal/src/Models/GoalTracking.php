@@ -33,8 +33,8 @@ class GoalTracking extends Model
             'contribution_amount' => 'decimal:2',
             'current_amount' => 'decimal:2',
             'progress_percentage' => 'decimal:2',
-            'tracking_date' => 'date',
-            'projected_completion_date' => 'date',
+            'tracking_date' => 'date:Y-m-d',
+            'projected_completion_date' => 'date:Y-m-d',
         ];
     }
 

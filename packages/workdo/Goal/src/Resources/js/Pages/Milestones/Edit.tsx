@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { EditMilestoneFormData, EditMilestoneProps } from './types';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function EditMilestone({ milestone, goals, onSuccess }: EditMilestoneProps) {
     const { t } = useTranslation();
@@ -24,6 +25,12 @@ export default function EditMilestone({ milestone, goals, onSuccess }: EditMiles
         status: milestone.status ?? 'pending',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Goal', sub_module: 'Milestones', id: milestone.id }, setData, errors, 'edit', t);
+
+    // AI field hook for milestone description (ref: CMMS WorkOrders/Create.tsx)
+    const milestoneDescAI = useFormFields('aiField', data, setData, errors, 'edit', 'milestone_description', 'Milestone Description', 'goal', 'milestone');
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         put(route('goal.milestones.update', milestone.id), {
@@ -34,7 +41,7 @@ export default function EditMilestone({ milestone, goals, onSuccess }: EditMiles
     };
 
     return (
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh]">
             <DialogHeader>
                 <DialogTitle>{t('Edit Milestone')}</DialogTitle>
             </DialogHeader>
@@ -104,7 +111,12 @@ export default function EditMilestone({ milestone, goals, onSuccess }: EditMiles
                 </div>
 
                 <div>
-                    <Label htmlFor="milestone_description">{t('Description')}</Label>
+                    <div className="flex items-center justify-between mb-2">
+                        <Label htmlFor="milestone_description">{t('Description')}</Label>
+                        <div className="flex gap-2">
+                            {milestoneDescAI.map(field => <div key={field.id}>{field.component}</div>)}
+                        </div>
+                    </div>
                     <Textarea
                         id="milestone_description"
                         value={data.milestone_description}
@@ -114,6 +126,19 @@ export default function EditMilestone({ milestone, goals, onSuccess }: EditMiles
                     />
                     <InputError message={errors.milestone_description} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
