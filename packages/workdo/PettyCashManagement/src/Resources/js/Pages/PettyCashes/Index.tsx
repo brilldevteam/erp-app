@@ -9,13 +9,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, DollarSign as DollarSignIcon, CheckCircle } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, DollarSign as DollarSignIcon, CheckCircle, Calendar } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
-import { FilterButton } from '@/components/ui/filter-button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import Create from './Create';
@@ -25,6 +24,108 @@ import NoRecordsFound from '@/components/no-records-found';
 import { PettyCashesIndexProps, PettyCash, PettyCashFilters } from './types';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 
+interface PettyCashCardProps {
+    pettycash: PettyCash;
+    permissions: string[];
+    isLatestEntry: boolean;
+    onApprove: (id: number) => void;
+    onView: (pettycash: PettyCash) => void;
+    onEdit: (pettycash: PettyCash) => void;
+    onDelete: (id: number) => void;
+}
+
+function PettyCashCard({ pettycash, permissions, isLatestEntry, onApprove, onView, onEdit, onDelete }: PettyCashCardProps) {
+    const { t } = useTranslation();
+    const isApproved = pettycash.status == 1;
+    const totalBalance = Number(pettycash.total_balance) || 0;
+    const totalExpense = Number(pettycash.total_expense) || 0;
+    const spentPercent = totalBalance > 0 ? Math.min(100, Math.max(0, Math.round((totalExpense / totalBalance) * 100))) : 0;
+    const number = pettycash.pettycash_number || '-';
+
+    const actions = [
+        { key: 'approve', show: permissions.includes('approve-petty-cashes') && !isApproved, label: t('Approve'), icon: CheckCircle, onClick: () => onApprove(pettycash.id), className: 'text-blue-600 hover:text-blue-700' },
+        { key: 'view', show: permissions.includes('view-petty-cashes'), label: t('View'), icon: Eye, onClick: () => onView(pettycash), className: 'text-green-600 hover:text-green-700' },
+        { key: 'edit', show: permissions.includes('edit-petty-cashes') && isLatestEntry && !isApproved, label: t('Edit'), icon: EditIcon, onClick: () => onEdit(pettycash), className: 'text-blue-600 hover:text-blue-700' },
+        { key: 'delete', show: permissions.includes('delete-petty-cashes') && isLatestEntry && !isApproved, label: t('Delete'), icon: Trash2, onClick: () => onDelete(pettycash.id), className: 'text-destructive hover:text-destructive' },
+    ].filter((action) => action.show);
+
+    const metrics = [
+        { label: t('Opening Balance'), value: formatCurrency(pettycash.opening_balance || 0), className: '' },
+        { label: t('Added Amount'), value: `+${formatCurrency(pettycash.added_amount || 0)}`, className: 'text-green-600' },
+        { label: t('Total Balance'), value: formatCurrency(totalBalance), className: '' },
+        { label: t('Total Expense'), value: formatCurrency(totalExpense), className: totalExpense > 0 ? 'text-destructive' : '' },
+    ];
+
+    return (
+        <Card className="p-0 h-full flex flex-col min-w-0 overflow-hidden rounded-lg border shadow-none transition-colors hover:border-primary/50">
+            <div className="p-4 flex-1 flex flex-col gap-4">
+                {/* Header */}
+                <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-sm text-blue-600 hover:text-blue-700 hover:underline cursor-pointer truncate" title={number} onClick={() => onView(pettycash)}>{number}</h3>
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Calendar className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{pettycash.date ? formatDate(pettycash.date) : '-'}</span>
+                        </p>
+                    </div>
+                    <span className={`shrink-0 px-2 py-1 rounded-full text-xs font-medium ${
+                        isApproved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                    }`}>
+                        {isApproved ? t('Approved') : t('Draft')}
+                    </span>
+                </div>
+
+                {/* Hero */}
+                <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">{t('Closing Balance')}</p>
+                    <p className="text-xl font-semibold text-foreground truncate">{formatCurrency(pettycash.closing_balance || 0)}</p>
+                </div>
+
+                {/* Spend progress */}
+                <div>
+                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${spentPercent}%` }} />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span className="shrink-0">{t('Spent')} {spentPercent}%</span>
+                        <span className="truncate text-end">{formatCurrency(totalExpense)} {t('of')} {formatCurrency(totalBalance)}</span>
+                    </div>
+                </div>
+
+                {/* Metrics */}
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t mt-auto">
+                    {metrics.map((metric) => (
+                        <div key={metric.label} className="min-w-0 text-start">
+                            <p className="text-xs text-muted-foreground mb-0.5">{metric.label}</p>
+                            <p className={`text-sm font-semibold truncate ${metric.className}`}>{metric.value}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Actions footer */}
+            {actions.length > 0 && (
+                <div className="flex justify-end gap-1 p-3 border-t bg-muted/30">
+                    <TooltipProvider>
+                        {actions.map(({ key, label, icon: Icon, onClick, className }) => (
+                            <Tooltip key={key} delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="sm" onClick={onClick} aria-label={label} className={`h-8 w-8 p-0 ${className}`}>
+                                        <Icon className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{label}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        ))}
+                    </TooltipProvider>
+                </div>
+            )}
+        </Card>
+    );
+}
+
 export default function Index() {
     const { t } = useTranslation();
     const { pettycashes, auth, latestEntryId } = usePage<PettyCashesIndexProps>().props;
@@ -32,13 +133,13 @@ export default function Index() {
 
     const [filters, setFilters] = useState<PettyCashFilters>({
         pettycash_number: urlParams.get('pettycash_number') || '',
-        status: urlParams.get('status') || '',
+        status: urlParams.get('status') || 'all',
     });
 
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
 
     const [viewingItem, setViewingItem] = useState<PettyCash | null>(null);
     const [modalState, setModalState] = useState<{ mode: 'add' | 'edit' | null; data?: PettyCash; isOpen: boolean }>({
@@ -50,7 +151,6 @@ export default function Index() {
         isOpen: false,
         pettycashId: null
     });
-    const [showFilters, setShowFilters] = useState(false);
 
     useFlashMessages();
 
@@ -67,8 +167,18 @@ export default function Index() {
         setModalState({ mode: null, data: undefined, isOpen: false });
     };
 
-    const handleFilter = () => {
-        router.get(route('petty-cash-management.petty-cashes.index'), {...filters, per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
+    const getCleanFilters = (filtersObj: any) => {
+        const clean: any = {};
+        Object.keys(filtersObj).forEach(key => {
+            if (filtersObj[key] !== 'all' && filtersObj[key] !== '') {
+                clean[key] = filtersObj[key];
+            }
+        });
+        return clean;
+    };
+
+    const handleFilter = (updatedFilters = filters) => {
+        router.get(route('petty-cash-management.petty-cashes.index'), {...getCleanFilters(updatedFilters), per_page: perPage, sort: sortField, direction: sortDirection, view: viewMode}, {
             preserveState: true,
             replace: true
         });
@@ -78,7 +188,7 @@ export default function Index() {
         const direction = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
         setSortField(field);
         setSortDirection(direction);
-        router.get(route('petty-cash-management.petty-cashes.index'), {...filters, per_page: perPage, sort: field, direction, view: viewMode}, {
+        router.get(route('petty-cash-management.petty-cashes.index'), {...getCleanFilters(filters), per_page: perPage, sort: field, direction, view: viewMode}, {
             preserveState: true,
             replace: true
         });
@@ -87,7 +197,7 @@ export default function Index() {
     const clearFilters = () => {
         setFilters({
             pettycash_number: '',
-            status: '',
+            status: 'all',
         });
         router.get(route('petty-cash-management.petty-cashes.index'), {per_page: perPage, view: viewMode});
     };
@@ -112,7 +222,14 @@ export default function Index() {
             key: 'pettycash_number',
             header: t('Petty Cash Number'),
             sortable: false,
-            render: (value: string) => value || '-'
+            render: (value: string, row: PettyCash) => value ? (
+                <span
+                    className="text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                    onClick={() => setViewingItem(row)}
+                >
+                    {value}
+                </span>
+            ) : '-'
         },
         {
             key: 'date',
@@ -193,7 +310,7 @@ export default function Index() {
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>{t('View Expenses')}</p>
+                                        <p>{t('View')}</p>
                                     </TooltipContent>
                                 </Tooltip>
                             )}
@@ -240,7 +357,7 @@ export default function Index() {
                 {label: t('Petty Cashes')}
             ]}
             pageTitle={t('Manage Petty Cashes')}
-pageActions={
+            pageActions={
                 auth.user?.permissions?.includes('create-petty-cashes') ? (
                     <TooltipProvider>
                         <Tooltip delayDuration={0}>
@@ -261,68 +378,47 @@ pageActions={
 
             {/* Main Content Card */}
             <Card className="shadow-sm">
-                {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
-                            <SearchInput
-                                value={filters.pettycash_number}
-                                onChange={(value) => setFilters({...filters, pettycash_number: value})}
-                                onSearch={handleFilter}
-                                placeholder={t('Search by Petty Cash Number...')}
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <ListGridToggle
-                                currentView={viewMode}
-                                routeName="petty-cash-management.petty-cashes.index"
-                                filters={{...filters, per_page: perPage}}
-                            />
-                            <PerPageSelector
-                                routeName="petty-cash-management.petty-cashes.index"
-                                filters={{...filters, view: viewMode}}
-                            />
-                            <div className="relative">
-                                <FilterButton
-                                    showFilters={showFilters}
-                                    onToggle={() => setShowFilters(!showFilters)}
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <div className="flex-1 min-w-0">
+                                <SearchInput
+                                    value={filters.pettycash_number}
+                                    onChange={(value) => setFilters({...filters, pettycash_number: value})}
+                                    onSearch={() => handleFilter()}
+                                    placeholder={t('Search by Petty Cash Number...')}
+                                    className="w-full"
                                 />
-                                {(() => {
-                                    const activeFilters = [filters.status].filter(f => f !== '' && f !== null && f !== undefined).length;
-                                    return activeFilters > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                                            {activeFilters}
-                                        </span>
-                                    );
-                                })()}
                             </div>
-                        </div>
-                    </div>
-                </CardContent>
-
-                {/* Advanced Filters */}
-                {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('Status')}</label>
-                                <Select value={filters.status} onValueChange={(value) => setFilters({...filters, status: value})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('Filter by Status')} />
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <Select value={filters.status} onValueChange={(value) => {
+                                        const updated = { ...filters, status: value };
+                                        setFilters(updated);
+                                        handleFilter(updated);
+                                    }}>
+                                    <SelectTrigger className="w-32 sm:w-40 text-sm font-normal">
+                                        <SelectValue placeholder={t('All Statuses')} />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="all">{t('All Statuses')}</SelectItem>
                                         <SelectItem value="0">{t('Draft')}</SelectItem>
                                         <SelectItem value="1">{t('Approved')}</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button onClick={handleFilter} size="sm">{t('Apply')}</Button>
-                                <Button variant="outline" onClick={clearFilters} size="sm">{t('Clear')}</Button>
+                                <ListGridToggle
+                                    currentView={viewMode}
+                                    routeName="petty-cash-management.petty-cashes.index"
+                                    filters={{...getCleanFilters(filters), per_page: perPage}}
+                                />
+                                <PerPageSelector
+                                    routeName="petty-cash-management.petty-cashes.index"
+                                    filters={{...getCleanFilters(filters), view: viewMode}}
+                                    className="w-28 sm:w-32"
+                                />
                             </div>
                         </div>
-                    </CardContent>
-                )}
+                    </div>
+                </CardContent>
 
                 {/* Table Content */}
                 <CardContent className="p-0">
@@ -341,7 +437,7 @@ pageActions={
                                         icon={DollarSignIcon}
                                         title={t('No Petty Cashes found')}
                                         description={t('Get started by creating your first Petty Cash.')}
-                                        hasFilters={!!(filters.pettycash_number || filters.status)}
+                                        hasFilters={!!(filters.pettycash_number || (filters.status && filters.status !== 'all'))}
                                         onClearFilters={clearFilters}
                                         createPermission="create-petty-cashes"
                                         onCreateClick={() => openModal('add')}
@@ -355,123 +451,18 @@ pageActions={
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {pettycashes?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {pettycashes?.data?.map((pettycash) => (
-                                        <Card key={pettycash.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
-                                            {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <DollarSignIcon className="h-5 w-5 text-primary" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{pettycash.pettycash_number || '-'}</h3>
-                                                        <p className="text-xs font-medium text-primary">{formatDate(pettycash.date)}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Opening Balance')}</p>
-                                                        <p className="font-medium text-xs">{pettycash.opening_balance ? formatCurrency(pettycash.opening_balance) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Added Amount')}</p>
-                                                        <p className="font-medium text-xs">{pettycash.added_amount ? formatCurrency(pettycash.added_amount) : '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Total Balance')}</p>
-                                                        <p className="font-medium text-xs">{pettycash.total_balance ? formatCurrency(pettycash.total_balance) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Total Expense')}</p>
-                                                        <p className="font-medium text-xs">{pettycash.total_expense ? formatCurrency(pettycash.total_expense) : '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Closing Balance')}</p>
-                                                        <p className="font-medium text-xs">{pettycash.closing_balance ? formatCurrency(pettycash.closing_balance) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            pettycash.status == 1
-                                                                ? 'bg-green-100 text-green-800'
-                                                                : 'bg-yellow-100 text-yellow-800'
-                                                        }`}>
-                                                            {pettycash.status == 1 ? t('Approved') : t('Draft')}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Actions Footer */}
-                                            <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 flex-shrink-0 mt-auto">
-                                                <TooltipProvider>
-                                                    {auth.user?.permissions?.includes('approve-petty-cashes') && pettycash.status != 1 && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openApproveDialog(pettycash.id)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
-                                                                    <CheckCircle className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Approve')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('view-petty-cashes') && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycash)} className="h-9 w-9 p-0 text-green-600 hover:text-green-700">
-                                                                    <Eye className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('View Expenses')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('edit-petty-cashes') && pettycash.id === latestEntryId && pettycash.status != 1 && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycash)} className="h-9 w-9 p-0 text-blue-600 hover:text-blue-700">
-                                                                    <EditIcon className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Edit')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                    {auth.user?.permissions?.includes('delete-petty-cashes') && pettycash.id === latestEntryId && pettycash.status != 1 && (
-                                                        <Tooltip delayDuration={300}>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => openDeleteDialog(pettycash.id)}
-                                                                    className="h-9 w-9 p-0 text-destructive hover:text-destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>
-                                                                <p>{t('Delete')}</p>
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
-                                                </TooltipProvider>
-                                            </div>
-                                        </Card>
+                                        <PettyCashCard
+                                            key={pettycash.id}
+                                            pettycash={pettycash}
+                                            permissions={auth.user?.permissions || []}
+                                            isLatestEntry={pettycash.id === latestEntryId}
+                                            onApprove={openApproveDialog}
+                                            onView={setViewingItem}
+                                            onEdit={(item) => openModal('edit', item)}
+                                            onDelete={openDeleteDialog}
+                                        />
                                     ))}
                                 </div>
                             ) : (
@@ -479,7 +470,7 @@ pageActions={
                                     icon={DollarSignIcon}
                                     title={t('No Petty Cashes found')}
                                     description={t('Get started by creating your first Petty Cash.')}
-                                    hasFilters={!!(filters.pettycash_number || filters.status)}
+                                    hasFilters={!!(filters.pettycash_number || (filters.status && filters.status !== 'all'))}
                                     onClearFilters={clearFilters}
                                     createPermission="create-petty-cashes"
                                     onCreateClick={() => openModal('add')}
@@ -491,11 +482,11 @@ pageActions={
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={pettycashes || { data: [], links: [], meta: {} }}
                         routeName="petty-cash-management.petty-cashes.index"
-                        filters={{...filters, per_page: perPage, view: viewMode}}
+                        filters={{...getCleanFilters(filters), per_page: perPage, view: viewMode}}
                     />
                 </CardContent>
             </Card>

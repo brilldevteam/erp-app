@@ -15,6 +15,7 @@ import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } 
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function EditReimbursement({ reimbursement, onSuccess }: EditReimbursementProps) {
     const { users, categories } = usePage<any>().props;
@@ -29,6 +30,9 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
         receipt_path: reimbursement.receipt_path || '',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'PettyCashManagement', sub_module: 'Reimbursements', id: reimbursement.id }, setData, errors, 'edit', t);
+
     transform((data) => {
         const formData = new FormData();
         formData.append('user_id', data.user_id);
@@ -39,6 +43,18 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
         if (receiptFile) {
             formData.append('receipt_path', receiptFile);
         }
+
+        // Add custom fields data
+        if (customFields && customFields.length > 0 && data.custom_fields) {
+            Object.entries(data.custom_fields).forEach(([key, value]) => {
+                if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
+                    formData.append(`custom_fields[${key}]`, JSON.stringify(value));
+                } else {
+                    formData.append(`custom_fields[${key}]`, String(value));
+                }
+            });
+        }
+
         return formData;
     });
 
@@ -164,6 +180,19 @@ export default function EditReimbursement({ reimbursement, onSuccess }: EditReim
                     />
                     <InputError message={errors.description} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

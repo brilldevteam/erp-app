@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -14,9 +14,10 @@ import { CreateReimbursementProps, CreateReimbursementFormData } from './types';
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreateReimbursementProps) {
-    const { users, categories } = usePage<any>().props;
+    const { auth, users, categories } = usePage<any>().props;
     const [filteredCategories, setFilteredCategories] = useState(categories || []);
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
     const { t } = useTranslation();
@@ -28,6 +29,9 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
         receipt_path: '',
     });
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'PettyCashManagement', sub_module: 'Reimbursements' }, setData, errors, 'create', t);
+
     transform((data) => {
         const formData = new FormData();
         formData.append('user_id', data.user_id);
@@ -37,6 +41,18 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
         if (receiptFile) {
             formData.append('receipt_path', receiptFile);
         }
+
+        // Add custom fields data
+        if (customFields && customFields.length > 0 && data.custom_fields) {
+            Object.entries(data.custom_fields).forEach(([key, value]) => {
+                if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
+                    formData.append(`custom_fields[${key}]`, JSON.stringify(value));
+                } else {
+                    formData.append(`custom_fields[${key}]`, String(value));
+                }
+            });
+        }
+        
         return formData;
     });
 
@@ -84,6 +100,11 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-users') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create user here.')} <button onClick={() => router.get(route('users.index'))} className="text-blue-600 hover:underline">{t('Create user')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.user_id} />
                 </div>
 
@@ -101,6 +122,11 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-petty-cash-categories') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create category here.')} <button onClick={() => router.get(route('petty-cash-management.petty-cash-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.category_id} />
                 </div>
 
@@ -151,6 +177,19 @@ export default function Create({ onSuccess }: CreateReimbursementProps) {
                     />
                     <InputError message={errors.description} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

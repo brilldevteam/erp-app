@@ -5,11 +5,11 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import AuthenticatedLayout from "@/layouts/authenticated-layout";
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Receipt as ReceiptIcon, Download, FileImage, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Receipt as ReceiptIcon, CheckCircle, XCircle, User as UserIcon, Tag as TagIcon, Calendar as CalendarIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { FilterButton } from '@/components/ui/filter-button';
 import { Pagination } from "@/components/ui/pagination";
@@ -17,15 +17,13 @@ import { SearchInput } from "@/components/ui/search-input";
 import { ListGridToggle } from '@/components/ui/list-grid-toggle';
 import { PerPageSelector } from '@/components/ui/per-page-selector';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import Create from './Create';
 import EditReimbursement from './Edit';
 import View from './View';
 import NoRecordsFound from '@/components/no-records-found';
 import { Reimbursement, ReimbursementsIndexProps, ReimbursementFilters, ReimbursementModalState } from './types';
-import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+import { formatDate, formatDateTime, formatCurrency } from '@/utils/helpers';
 import { router as inertiaRouter } from '@inertiajs/react';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { CurrencyInput } from '@/components/ui/currency-input';
@@ -45,7 +43,7 @@ export default function Index() {
     const [perPage] = useState(urlParams.get('per_page') || '10');
     const [sortField, setSortField] = useState(urlParams.get('sort') || '');
     const [sortDirection, setSortDirection] = useState(urlParams.get('direction') || 'asc');
-    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'list');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>(urlParams.get('view') as 'list' | 'grid' || 'grid');
     const [modalState, setModalState] = useState<ReimbursementModalState>({
         isOpen: false,
         mode: '',
@@ -142,7 +140,14 @@ export default function Index() {
             key: 'reimbursement_number',
             header: t('Reimbursement Number'),
             sortable: false,
-            render: (value: string) => value || '-'
+            render: (value: string, row: Reimbursement) => value ? (
+                <span
+                    className="text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                    onClick={() => setViewingItem(row)}
+                >
+                    {value}
+                </span>
+            ) : '-'
         },
         {
             key: 'user.name',
@@ -180,11 +185,11 @@ export default function Index() {
             sortable: false,
             render: (value: string) => {
                 const statusMap = {
-                    '0': { label: t('Pending'), className: 'bg-yellow-100 text-yellow-800' },
-                    '1': { label: t('Approved'), className: 'bg-green-100 text-green-800' },
-                    '2': { label: t('Rejected'), className: 'bg-red-100 text-red-800' },
+                    '0': { label: t('Pending'), className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' },
+                    '1': { label: t('Approved'), className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
+                    '2': { label: t('Rejected'), className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' },
                 };
-                const statusInfo = statusMap[value as keyof typeof statusMap] || { label: t('Unknown'), className: 'bg-gray-100 text-gray-800' };
+                const statusInfo = statusMap[value as keyof typeof statusMap] || { label: t('Unknown'), className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' };
                 return (
                     <span className={`px-2 py-1 rounded-full text-sm ${statusInfo.className}`}>
                         {statusInfo.label}
@@ -298,17 +303,18 @@ export default function Index() {
             {/* Main Content Card */}
             <Card className="shadow-sm">
                 {/* Search & Controls Header */}
-                <CardContent className="p-6 border-b bg-gray-50/50">
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1 max-w-md">
+                <CardContent className="p-3 sm:p-4 lg:p-6 border-b bg-gray-50/50">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                        <div className="flex-1 min-w-0">
                             <SearchInput
                                 value={filters.reimbursement_number}
                                 onChange={(value) => setFilters({...filters, reimbursement_number: value})}
                                 onSearch={handleFilter}
                                 placeholder={t('Search by Reimbursement Number...')}
+                                className="w-full"
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                             <ListGridToggle
                                 currentView={viewMode}
                                 routeName="petty-cash-management.reimbursements.index"
@@ -317,6 +323,7 @@ export default function Index() {
                             <PerPageSelector
                                 routeName="petty-cash-management.reimbursements.index"
                                 filters={{...filters, view: viewMode}}
+                                className="w-28 sm:w-32"
                             />
                             <div className="relative">
                                 <FilterButton
@@ -338,8 +345,8 @@ export default function Index() {
 
                 {/* Advanced Filters */}
                 {showFilters && (
-                    <CardContent className="p-6 bg-blue-50/30 border-b">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 bg-blue-50/30 border-b">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">{t('User')}</label>
                                 <Select value={filters.user_id} onValueChange={(value) => setFilters({...filters, user_id: value})}>
@@ -422,57 +429,59 @@ export default function Index() {
                     ) : (
                         <div className="overflow-auto max-h-[70vh] p-6">
                             {reimbursements?.data?.length > 0 ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
                                     {reimbursements?.data?.map((reimbursement) => (
                                         <Card key={reimbursement.id} className="p-0 hover:shadow-lg transition-all duration-200 relative overflow-hidden flex flex-col h-full min-w-0">
                                             {/* Header */}
-                                            <div className="p-4 bg-gradient-to-r from-primary/5 to-transparent border-b flex-shrink-0">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                                        <ReceiptIcon className="h-5 w-5 text-primary" />
+                                            <div className="p-4 border-b flex-shrink-0">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="min-w-0">
+                                                            <h3 className="font-semibold text-sm text-blue-600 hover:text-blue-700 hover:underline cursor-pointer truncate" onClick={() => setViewingItem(reimbursement)}>{reimbursement.reimbursement_number || '-'}</h3>
+                                                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                                                <CalendarIcon className="h-3 w-3 shrink-0" />
+                                                                <span className="truncate">{reimbursement.created_at ? formatDate(reimbursement.created_at) : '-'}</span>
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h3 className="font-semibold text-sm text-gray-900">{reimbursement.reimbursement_number || '-'}</h3>
-                                                        <p className="text-xs font-medium text-primary">{reimbursement.user?.name || '-'}</p>
-                                                    </div>
+                                                    <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 ${
+                                                        reimbursement.status === '0' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                        reimbursement.status === '1' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                        reimbursement.status === '2' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                                                        'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                                                    }`}>
+                                                        {reimbursement.status === '0' ? t('Pending') : reimbursement.status === '1' ? t('Approved') : reimbursement.status === '2' ? t('Rejected') : t('Unknown')}
+                                                    </span>
                                                 </div>
                                             </div>
 
                                             {/* Body */}
-                                            <div className="p-4 flex-1 min-h-0">
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Category')}</p>
-                                                        <p className="font-medium text-xs">{reimbursement.category?.name || '-'}</p>
+                                            <div className="p-4 flex-1 min-h-0 space-y-4">
+                                                <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-muted-foreground mb-1 text-[11px] uppercase tracking-wide">{t('Requested Amount')}</p>
+                                                        <p className="font-semibold text-sm text-gray-900 break-words">{reimbursement.amount ? formatCurrency(reimbursement.amount) : '-'}</p>
                                                     </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Requested Amount')}</p>
-                                                        <p className="font-medium text-xs">{reimbursement.amount ? formatCurrency(reimbursement.amount) : '-'}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Approved Amount')}</p>
-                                                        <p className="font-medium text-xs">{reimbursement.approved_amount ? formatCurrency(reimbursement.approved_amount) : '-'}</p>
-                                                    </div>
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Request Date')}</p>
-                                                        <p className="font-medium text-xs">{reimbursement.created_at ? formatDate(reimbursement.created_at) : '-'}</p>
+                                                    <div className="min-w-0">
+                                                        <p className="text-muted-foreground mb-1 text-[11px] uppercase tracking-wide">{t('Approved Amount')}</p>
+                                                        <p className="font-semibold text-sm text-green-700 break-words">{reimbursement.approved_amount ? formatCurrency(reimbursement.approved_amount) : '-'}</p>
                                                     </div>
                                                 </div>
 
-                                                <div className="grid grid-cols-1 gap-4">
-                                                    <div className="text-xs min-w-0">
-                                                        <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Status')}</p>
-                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium inline-block ${
-                                                            reimbursement.status === '0' ? 'bg-yellow-100 text-yellow-800' :
-                                                            reimbursement.status === '1' ? 'bg-green-100 text-green-800' :
-                                                            reimbursement.status === '2' ? 'bg-red-100 text-red-800' :
-                                                            'bg-gray-100 text-gray-800'
-                                                        }`}>
-                                                            {reimbursement.status === '0' ? t('Pending') : reimbursement.status === '1' ? t('Approved') : reimbursement.status === '2' ? t('Rejected') : t('Unknown')}
-                                                        </span>
+                                                <div className="space-y-3">
+                                                    <div className="flex items-start gap-2 min-w-0">
+                                                        <UserIcon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                                        <div className="min-w-0">
+                                                            <p className="text-muted-foreground text-[11px] uppercase tracking-wide">{t('Requested By')}</p>
+                                                            <p className="font-medium text-xs break-words">{reimbursement.user?.name || '-'}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-start gap-2 min-w-0">
+                                                        <TagIcon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                                                        <div className="min-w-0">
+                                                            <p className="text-muted-foreground text-[11px] uppercase tracking-wide">{t('Category')}</p>
+                                                            <p className="font-medium text-xs break-words">{reimbursement.category?.name || '-'}</p>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -567,7 +576,7 @@ export default function Index() {
                 </CardContent>
 
                 {/* Pagination Footer */}
-                <CardContent className="px-4 py-2 border-t bg-gray-50/30">
+                <CardContent className="px-2 sm:px-4 py-2 border-t bg-gray-50/30 overflow-x-auto">
                     <Pagination
                         data={reimbursements || { data: [], links: [], meta: {} }}
                         routeName="petty-cash-management.reimbursements.index"
@@ -650,7 +659,7 @@ export default function Index() {
                                 />
                             </div>
                         </div>
-                        <div className="flex justify-end gap-2 mt-6">
+                        <div className="flex justify-end gap-2">
                             <Button variant="outline" onClick={() => setRejectionItem(null)}>
                                 {t('Cancel')}
                             </Button>

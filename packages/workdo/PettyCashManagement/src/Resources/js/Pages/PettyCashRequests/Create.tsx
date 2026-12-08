@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useForm } from "@inertiajs/react";
+import { useForm, router } from "@inertiajs/react";
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Label } from '@/components/ui/label';
@@ -11,9 +11,10 @@ import { CreatePettyCashRequestProps, CreatePettyCashRequestFormData } from './t
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useFormFields } from '@/hooks/useFormFields';
 
 export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
-    const { users, pettycashcategories } = usePage<any>().props;
+    const { auth, users, pettycashcategories } = usePage<any>().props;
     const [filteredCategories, setFilteredCategories] = useState(pettycashcategories || []);
     const [filteredApprovedBies, setFilteredApprovedBies] = useState(users || []);
     const [filteredCreatedBies, setFilteredCreatedBies] = useState(users || []);
@@ -24,6 +25,9 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
         requested_amount: '',
         remarks: '',
     });
+
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'PettyCashManagement', sub_module: 'Petty Cash Requests' }, setData, errors, 'create', t);
 
     useEffect(() => {
         if (data.user_id) {
@@ -86,6 +90,11 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
                             ))}
                         </SelectContent>
                     </Select>
+                    {auth.user?.permissions?.includes('create-petty-cash-categories') && (
+                        <p className="text-xs text-gray-500 mb-1">
+                            {t('Create category here.')} <button onClick={() => router.get(route('petty-cash-management.petty-cash-categories.index'))} className="text-blue-600 hover:underline">{t('Create category')}</button>
+                        </p>
+                    )}
                     <InputError message={errors.categorie_id} />
                 </div>
 
@@ -110,6 +119,19 @@ export default function Create({ onSuccess }: CreatePettyCashRequestProps) {
                     />
                     <InputError message={errors.remarks} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
