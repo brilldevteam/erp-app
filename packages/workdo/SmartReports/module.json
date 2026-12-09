@@ -1,0 +1,10 @@
+{
+    "name": "SmartReports",
+    "alias": "Smart Reports",
+    "description": "",
+    "priority": 102,
+    "version": 1.1,
+    "monthly_price": 0,
+    "yearly_price": 0,
+    "package_name": "smart-reports"
+}

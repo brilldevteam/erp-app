@@ -525,3 +525,21 @@ Also fixed: admins could not save the status "Complete"; My Suggestions showed o
 Live: 5 migrations. Enable in Add-on Manager (adds its permissions), then add it to the wanted plans/companies. Existing staff roles need the Suggestion Box permissions ticked (not "manage any"). Create categories first: a suggestion needs one.
 
 Tests: `tests/Smoke/SuggestionBoxTest.php` (7).
+
+## Addon 18 done: SmartReports 1.1, new addon (2026-12-09)
+
+What it does: eight ready-made reports with filters, charts and Excel/PDF export: attendance, payroll, leave, sales invoices, purchase invoices, deal pipeline, product stock, project progress. Menu: Accounting > Reports (`/smart-reports`).
+
+Security fixes (for Codex):
+- The 16 data links behind the report pages (`/smart-reports/*/filter-options` and `/smart-reports/*/generate`) had NO permission check. Any logged-in person of a company with the addon (staff, clients, vendors) could pull the full payroll, attendance, leave, invoices and deals. Now each needs its report's permission, and HR/CRM/project reports also need that module switched on. Answer 403 otherwise.
+- The overview page showed every report card with its figures (payroll totals too) to anyone with "Manage Smart Reports". Now only the reports the person may open.
+- Error details are no longer shown (logged instead). Filter input is checked (status, type, stock status, category and branch lists).
+
+Wrong figures fixed:
+- Sales and purchase invoice reports added amounts in different currencies together (Brill has USD bills). Amounts are now in the company currency (rate from the invoice); `original_total_amount` keeps the invoice's own total.
+- Purchase report: the balance of a vendor with one bill showed empty.
+- The report card pictures pointed to a folder the web server does not serve; now bundled with the page.
+
+Live: no migrations. Enable in Add-on Manager (adds its 9 permissions), then add it to the wanted plans/companies. Staff need "Manage Smart Reports" plus the wanted report permissions ticked. Payroll report is salary data: tick it only for HR/management.
+
+Tests: `tests/Smoke/SmartReportsTest.php` (4).
