@@ -14,12 +14,14 @@ class UpdateTimesheetRequest extends FormRequest
 
     public function rules(): array
     {
+        $minutesMin = ($this->type === 'clock_in_out' || (int)$this->hours > 0) ? 0 : 1;
+
         $rules = [
-            'date' => 'required|date',
-            'hours' => 'required|integer|min:0|max:12',
-            'minutes' => 'required|integer|min:1|max:60',
-            'notes' => 'nullable|string|max:1000',
-            'type' => 'required|in:clock_in_out,project,manual',
+            'date'    => 'required|date',
+            'hours'   => 'required|integer|min:0|max:12',
+            'minutes' => "required|integer|min:{$minutesMin}|max:60",
+            'notes'   => 'nullable|string|max:1000',
+            'type'    => 'required|in:clock_in_out,project,manual',
         ];
 
         // User field only for managers

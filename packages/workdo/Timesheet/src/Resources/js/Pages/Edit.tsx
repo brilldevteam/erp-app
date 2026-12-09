@@ -68,6 +68,9 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
 
     const formFields = useFormFields('createTasklyProjectTaskField', data, setDataWrapper, {}, 'edit');
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Timesheet', sub_module: 'Timesheet', id: timesheet.id }, setData, errors, 'edit', t);
+
     const fetchAttendanceHours = async (userId: string, date: string) => {
         if (!userId || !date) return;
         
@@ -113,7 +116,20 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
             <form onSubmit={submit} className="space-y-4">
                 <div>
                     <Label>{t('Type')}</Label>
-                    <RadioGroup value={data.type} onValueChange={(value: any) => setData('type', value)} className="flex gap-6 mt-2">
+                    <RadioGroup value={data.type} onValueChange={(value: any) => {
+                            setData(prev => ({
+                                ...prev,
+                                type: value,
+                                user_id: '',
+                                project_id: '',
+                                task_id: '',
+                                hours: 0,
+                                minutes: 0,
+                                notes: '',
+                            }));
+                            setAttendanceInfo(null);
+                            setRemainingHours({ hours: 0, minutes: 0 });
+                        }} className="flex gap-6 mt-2">
                         {hasHRM && (
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="clock_in_out" id="clock_in_out" />
@@ -169,6 +185,7 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
                         value={data.date}
                         onChange={(value) => setData('date', value)}
                         placeholder={t('Select date')}
+                        maxDate={new Date()}
                     />
                     <InputError message={errors.date} />
                 </div>
@@ -201,14 +218,20 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
                             min="0"
                             max="12"
                             value={data.hours}
-                            onChange={(e) => setData('hours', parseInt(e.target.value) || 0)}
+                            onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setData('hours', val);
+                                if (val === 0) setData('minutes', 0);
+                            }}
+                            disabled={!data.user_id}
+                            className={!data.user_id ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}
                             required
                         />
                         <InputError message={errors.hours} />
                     </div>
                     <div>
                         <Label htmlFor="minutes">{t('Minutes')}</Label>
-                        <Select value={data.minutes.toString()} onValueChange={(value) => setData('minutes', parseInt(value))}>
+                        <Select value={data.minutes.toString()} onValueChange={(value) => setData('minutes', parseInt(value))} disabled={!data.user_id || data.hours === 0}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select minutes')} />
                             </SelectTrigger>
@@ -261,6 +284,19 @@ export default function Edit({ timesheet, users, projects, hasHRM, hasTaskly, on
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>

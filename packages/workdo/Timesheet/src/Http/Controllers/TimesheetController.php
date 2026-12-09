@@ -13,13 +13,18 @@ use Workdo\Timesheet\Events\CreateTimesheet;
 use Workdo\Timesheet\Events\UpdateTimesheet;
 use Workdo\Timesheet\Events\DestroyTimesheet;
 use App\Models\User;
+use Workdo\Hrm\Models\Attendance;
+use Workdo\Hrm\Models\Holiday;
+use Workdo\Hrm\Models\LeaveApplication;
+use Workdo\Taskly\Models\Project;
+use Workdo\Taskly\Models\ProjectTask;
 
 class TimesheetController extends Controller
 {
     public function index()
     {
         if (Auth::user()->can('manage-timesheet')) {
-            $timesheets = Timesheet::with(['user:id,name'])
+            $query = Timesheet::with(['user:id,name,avatar'])
                 ->where(function ($q) {
                     if (Auth::user()->can('manage-any-timesheet')) {
                         $q->where('timesheets.created_by', creatorId());
@@ -28,48 +33,49 @@ class TimesheetController extends Controller
                     } else {
                         $q->whereRaw('1 = 0');
                     }
-                })
-                ->when(request('search'), function ($q, $search) {
-                    $q->whereHas('user', fn($q) => $q->where('name', 'like', "%{$search}%"));
-                })
-                ->when(request('type'), fn($q, $type) => $q->where('type', $type))
-                ->when(request('date'), fn($q, $date) => $q->whereDate('date', $date))
-                ->when(request('user_id'), fn($q, $userId) => $q->where('timesheets.user_id', (int)$userId))
-                ->when(request('sort'), function ($q) {
-                    $sort = request('sort');
-                    $direction = in_array(request('direction'), ['asc', 'desc']) ? request('direction') : 'asc';
-                    $allowedSorts = ['id', 'date', 'hours', 'minutes', 'type', 'user_id', 'created_at'];
+                });
 
-                    if (!in_array($sort, $allowedSorts)) {
-                        return $q->latest();
-                    }
+            $monthParam = request('month');
+            $targetDate = $monthParam ? \Carbon\Carbon::parse($monthParam) : now();
+            $startOfMonth = $targetDate->copy()->startOfMonth()->toDateString();
+            $endOfMonth = $targetDate->copy()->endOfMonth()->toDateString();
+            // If viewing current month, limit end date to today (testing: fixed date 2026-07-31)
+            $today = \Carbon\Carbon::parse('2026-07-31');
+            if ($targetDate->format('Y-m') === $today->format('Y-m')) {
+                $endOfMonth = $today->toDateString();
+            }
 
-                    if ($sort === 'user_id') {
-                        return $q->join('users', 'timesheets.user_id', '=', 'users.id')
-                            ->orderBy('users.name', $direction)
-                            ->select('timesheets.*');
-                    }
+            $timesheets = $query->whereBetween('date', [$startOfMonth, $endOfMonth])
+                ->orderBy('date', 'asc')
+                ->get()
+                ->map(function ($ts) {
+                    $arr = $ts->toArray();
+                    $arr['date'] = $ts->date ? $ts->date->toDateString() : null;
+                    return $arr;
+                });
 
-                    return $q->orderBy('timesheets.' . $sort, $direction);
-                }, fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
-                ->withQueryString();
+            $timesheets = new \Illuminate\Pagination\LengthAwarePaginator(
+                $timesheets,
+                $timesheets->count(),
+                max(1, $timesheets->count()),
+                1,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
 
             // Add project and task names if modules are active
             if (module_is_active('Taskly')) {
                 $timesheets->getCollection()->transform(function ($timesheet) {
                     try {
-                        if ($timesheet->project_id && class_exists('\Workdo\Taskly\Models\Project')) {
-                            $project = \Workdo\Taskly\Models\Project::find($timesheet->project_id);
-                            $timesheet->project_name = $project ? $project->name : 'N/A';
+                        if (($timesheet['project_id'] ?? null) && class_exists('\Workdo\Taskly\Models\Project')) {
+                            $project = Project::find($timesheet['project_id']);
+                            $timesheet['project_name'] = $project ? $project->name : null;
                         }
-                        if ($timesheet->task_id && class_exists('\Workdo\Taskly\Models\ProjectTask')) {
-                            $task = \Workdo\Taskly\Models\ProjectTask::find($timesheet->task_id);
-                            $timesheet->task_name = $task ? $task->title : 'N/A';
+                        if (($timesheet['task_id'] ?? null) && class_exists('\Workdo\Taskly\Models\ProjectTask')) {
+                            $task = ProjectTask::find($timesheet['task_id']);
+                            $timesheet['task_name'] = $task ? $task->title : null;
                         }
                     } catch (\Exception $e) {
-                        $timesheet->project_name = 'N/A';
-                        $timesheet->task_name = 'N/A';
+                        // keep null
                     }
                     return $timesheet;
                 });
@@ -87,11 +93,11 @@ class TimesheetController extends Controller
             if (module_is_active('Taskly') && class_exists('\Workdo\Taskly\Models\Project')) {
                 try {
                     if (Auth::user()->can('manage-any-timesheet')) {
-                        $projects = \Workdo\Taskly\Models\Project::where('created_by', creatorId())
+                        $projects = Project::where('created_by', creatorId())
                             ->select('id', 'name')
                             ->get();
                     } else {
-                        $projects = \Workdo\Taskly\Models\Project::whereHas('users', fn($q) => $q->where('user_id', Auth::id()))
+                        $projects = Project::whereHas('users', fn($q) => $q->where('user_id', Auth::id()))
                             ->select('id', 'name')
                             ->get();
                     }
@@ -106,6 +112,9 @@ class TimesheetController extends Controller
                 'hasTaskly' => module_is_active('Taskly'),
                 'users' => $users,
                 'projects' => $projects,
+                'workingDays' => $this->getWorkingDays(),
+                'employeeLeaves' => $this->getEmployeeLeaves(),
+                'holidays' => $this->getHolidays(),
             ]);
         }
         return back()->with('error', __('Permission denied'));
@@ -117,23 +126,29 @@ class TimesheetController extends Controller
             try {
                 $validated = $request->validated();
 
+                if (empty($validated['user_id'])) {
+                    $validated['user_id'] = Auth::id();
+                }
+
+                if (module_is_active('Hrm')) {
+                    $hrmError = $this->validateHrmRestrictions($validated['user_id'], $validated['date']);
+                    if ($hrmError) {
+                        return back()->with('error', $hrmError);
+                    }
+                }
+
                 // Validate remaining hours for clock_in_out type
                 if ($validated['type'] === 'clock_in_out' && module_is_active('Hrm')) {
-                    $remainingHours = $this->getRemainingHours($validated['user_id'] ?? Auth::id(), $validated['date']);
+                    $remainingHours = $this->getRemainingHours($validated['user_id'], $validated['date']);
                     $requestedMinutes = ($validated['hours'] * 60) + $validated['minutes'];
                     $availableMinutes = ($remainingHours['hours'] * 60) + $remainingHours['minutes'];
-                    
+
                     if ($requestedMinutes > $availableMinutes) {
                         return back()->with('error', __('Insufficient remaining hours. Available: :hours hours :minutes minutes', [
                             'hours' => $remainingHours['hours'],
                             'minutes' => $remainingHours['minutes']
                         ]));
                     }
-                }
-
-                // Ensure user_id is set
-                if (empty($validated['user_id'])) {
-                    $validated['user_id'] = Auth::id();
                 }
 
                 $timesheet = new Timesheet();
@@ -158,13 +173,21 @@ class TimesheetController extends Controller
         if (Auth::user()->can('edit-timesheet') && $this->canAccessTimesheet($timesheet)) {
             try {
                 $validated = $request->validated();
-                
+                $userId = $validated['user_id'] ?? $timesheet->user_id;
+
+                if (module_is_active('Hrm')) {
+                    $hrmError = $this->validateHrmRestrictions($userId, $validated['date']);
+                    if ($hrmError) {
+                        return back()->with('error', $hrmError);
+                    }
+                }
+
                 // Validate remaining hours for clock_in_out type
                 if ($validated['type'] === 'clock_in_out' && module_is_active('Hrm')) {
-                    $remainingHours = $this->getRemainingHours($validated['user_id'] ?? $timesheet->user_id, $validated['date'], $timesheet->id);
+                    $remainingHours = $this->getRemainingHours($userId, $validated['date'], $timesheet->id);
                     $requestedMinutes = ($validated['hours'] * 60) + $validated['minutes'];
                     $availableMinutes = ($remainingHours['hours'] * 60) + $remainingHours['minutes'];
-                    
+
                     if ($requestedMinutes > $availableMinutes) {
                         return back()->with('error', __('Insufficient remaining hours. Available: :hours hours :minutes minutes', [
                             'hours' => $remainingHours['hours'],
@@ -202,6 +225,134 @@ class TimesheetController extends Controller
         return redirect()->route('timesheet.index')->with('error', __('Permission denied'));
     }
 
+    private function getHolidays(): array
+    {
+        if (!module_is_active('Hrm') || !class_exists('\Workdo\Hrm\Models\Holiday')) {
+            return [];
+        }
+
+        $monthParam = request('month');
+        $targetDate = $monthParam ? \Carbon\Carbon::parse($monthParam) : now();
+        $startOfMonth = $targetDate->copy()->startOfMonth()->toDateString();
+        $endOfMonth = $targetDate->copy()->endOfMonth()->toDateString();
+
+        $holidays = Holiday::where('created_by', creatorId())
+            ->where(function ($q) use ($startOfMonth, $endOfMonth) {
+                $q->whereBetween('start_date', [$startOfMonth, $endOfMonth])
+                  ->orWhereBetween('end_date', [$startOfMonth, $endOfMonth])
+                  ->orWhere(function ($q2) use ($startOfMonth, $endOfMonth) {
+                      $q2->where('start_date', '<=', $startOfMonth)->where('end_date', '>=', $endOfMonth);
+                  });
+            })
+            ->get();
+
+        // day => holiday name
+        $result = [];
+        foreach ($holidays as $holiday) {
+            $start = \Carbon\Carbon::parse($holiday->start_date);
+            $end = \Carbon\Carbon::parse($holiday->end_date);
+            $current = $start->copy();
+            while ($current->lte($end)) {
+                $dateStr = $current->toDateString();
+                if ($dateStr >= $startOfMonth && $dateStr <= $endOfMonth) {
+                    $result[$current->day] = $holiday->name;
+                }
+                $current->addDay();
+            }
+        }
+        return $result;
+    }
+
+    private function getWorkingDays(): array
+    {
+        if (!module_is_active('Hrm')) {
+            return [];
+        }
+        $globalSettings = getCompanyAllSetting();
+        $workingDaysIndices = $globalSettings['working_days'] ?? '';
+        $decoded = json_decode($workingDaysIndices, true);
+        return is_array($decoded) ? array_map('intval', $decoded) : [];
+    }
+
+    private function getEmployeeLeaves(): array
+    {
+        if (!module_is_active('Hrm') || !class_exists('\Workdo\Hrm\Models\LeaveApplication')) {
+            return [];
+        }
+
+        $monthParam = request('month');
+        $targetDate = $monthParam ? \Carbon\Carbon::parse($monthParam) : now();
+        $startOfMonth = $targetDate->copy()->startOfMonth()->toDateString();
+        $endOfMonth = $targetDate->copy()->endOfMonth()->toDateString();
+
+        $today = now()->toDateString();
+
+        $leaves =LeaveApplication::with('leave_type:id,name')
+            ->where('status', 'approved')
+            ->where('created_by', creatorId())
+            ->where('start_date', '<=', $today)
+            ->where(function ($q) use ($startOfMonth, $endOfMonth) {
+                $q->whereBetween('start_date', [$startOfMonth, $endOfMonth])
+                  ->orWhereBetween('end_date', [$startOfMonth, $endOfMonth])
+                  ->orWhere(function ($q2) use ($startOfMonth, $endOfMonth) {
+                      $q2->where('start_date', '<=', $startOfMonth)->where('end_date', '>=', $endOfMonth);
+                  });
+            })
+            ->get();
+
+        $result = [];
+        foreach ($leaves as $leave) {
+            $userId = $leave->employee_id;
+            $start = \Carbon\Carbon::parse($leave->start_date);
+            $end = \Carbon\Carbon::parse($leave->end_date);
+            $current = $start->copy();
+            while ($current->lte($end)) {
+                $dateStr = $current->toDateString();
+                if ($dateStr >= $startOfMonth && $dateStr <= $endOfMonth) {
+                    if (!isset($result[$userId])) $result[$userId] = [];
+                    $result[$userId][$current->day] = $leave->leave_type->name ?? 'Leave';
+                }
+                $current->addDay();
+            }
+        }
+        return $result;
+    }
+
+    private function validateHrmRestrictions(int $userId, string $date): ?string
+    {
+        $date = \Carbon\Carbon::parse($date);
+        $dateStr = $date->toDateString();
+
+        $settings = getCompanyAllSetting();
+        $workingDaysArray = json_decode($settings['working_days'] ?? '[]', true) ?? [];
+        if (!empty($workingDaysArray) && !in_array($date->dayOfWeek, $workingDaysArray)) {
+            return __('Timesheet cannot be created for non-working days.');
+        }
+
+        $isHoliday = Holiday::where('created_by', creatorId())
+            ->where('start_date', '<=', $dateStr)
+            ->where('end_date', '>=', $dateStr)
+            ->exists();
+        if ($isHoliday) {
+            return __('Timesheet cannot be created on holidays.');
+        }
+
+        $isOnLeave = LeaveApplication::where('created_by', creatorId())
+            ->where('employee_id', $userId)
+            ->where('status', 'approved')
+            ->where('start_date', '<=', $dateStr)
+            ->where('end_date', '>=', $dateStr)
+            ->where(function ($q) {
+                $q->where('is_half_day', false)->orWhereNull('is_half_day');
+            })
+            ->exists();
+        if ($isOnLeave) {
+            return __('Timesheet cannot be created while employee is on leave.');
+        }
+
+        return null;
+    }
+
     private function canAccessTimesheet(Timesheet $timesheet)
     {
         if (Auth::user()->can('manage-any-timesheet')) {
@@ -216,7 +367,7 @@ class TimesheetController extends Controller
             return null;
         }
 
-        $attendance = \Workdo\Hrm\Models\Attendance::where('employee_id', $userId)
+        $attendance = Attendance::where('employee_id', $userId)
             ->whereDate('date', $date)
             ->first();
 
