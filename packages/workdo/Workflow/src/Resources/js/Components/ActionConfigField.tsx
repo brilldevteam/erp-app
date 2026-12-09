@@ -49,11 +49,11 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
                         className="flex gap-4 mt-2"
                     >
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="custom" id="custom" />
                             <Label htmlFor="custom" className="font-normal cursor-pointer">{t('Custom')}</Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="staff" id="staff" />
                             <Label htmlFor="staff" className="font-normal cursor-pointer">{t('Staff')}</Label>
                         </div>
@@ -119,11 +119,11 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
                         className="flex gap-4 mt-2"
                     >
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="custom" id="twilio-custom" />
                             <Label htmlFor="twilio-custom" className="font-normal cursor-pointer">{t('Custom')}</Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="staff" id="twilio-staff" />
                             <Label htmlFor="twilio-staff" className="font-normal cursor-pointer">{t('Staff')}</Label>
                         </div>
@@ -199,11 +199,11 @@ export default function ActionConfigField({ actionType, config, onConfigChange }
                         onValueChange={(value) => onConfigChange('recipient_type', value)}
                         className="flex gap-4 mt-2"
                     >
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="custom" id="whatsapp-custom" />
                             <Label htmlFor="whatsapp-custom" className="font-normal cursor-pointer">{t('Custom')}</Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2">
                             <RadioGroupItem value="staff" id="whatsapp-staff" />
                             <Label htmlFor="whatsapp-staff" className="font-normal cursor-pointer">{t('Staff')}</Label>
                         </div>

@@ -263,7 +263,7 @@ export default function Create() {
                         <CardContent>
                             <div className="space-y-4">
                                 {data.conditions.map((condition, index) => (
-                                    <Card key={index} className="border border-gray-200">
+                                    <Card key={index} className="border border-gray-200 dark:border-gray-700">
                                         <CardContent className="p-4">
                                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                                 <div>
@@ -344,7 +344,7 @@ export default function Create() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Card className="border border-gray-200">
+                            <Card className="border border-gray-200 dark:border-gray-700">
                                 <CardContent className="p-4">
                                     <div className="space-y-4">
                                         <div>
