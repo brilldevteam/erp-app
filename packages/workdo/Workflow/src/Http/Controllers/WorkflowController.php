@@ -33,6 +33,19 @@ use Workdo\Sales\Models\SalesQuote;
 
 class WorkflowController extends Controller
 {
+    /** Own company, and without "manage any" only the person's own workflows. */
+    private function mayChange(Workflow $workflow): bool
+    {
+        return $workflow->created_by == creatorId()
+            && (Auth::user()->can('manage-any-workflow') || $workflow->creator_id == Auth::id());
+    }
+
+    /** The lists for the workflow form; they were open to anybody logged in (staff emails and phones). */
+    private function mayUseForm(): bool
+    {
+        return Auth::user()->can('create-workflow') || Auth::user()->can('edit-workflow');
+    }
+
     public function index()
     {
         if(Auth::user()->can('manage-workflow')){
@@ -55,8 +68,8 @@ class WorkflowController extends Controller
                 ->when(request('status') && request('status') !== 'all', function($q) {
                     $q->where('is_active', request('status') === 'active' ? 1 : 0);
                 })
-                ->when(request('sort'), fn($q) => $q->orderBy(request('sort'), request('direction', 'asc')), fn($q) => $q->latest())
-                ->paginate(request('per_page', 10))
+                ->when(in_array(request('sort'), ['name', 'module', 'submodule', 'created_at', 'is_active'], true), fn($q) => $q->orderBy(request('sort'), request('direction') === 'desc' ? 'desc' : 'asc'), fn($q) => $q->latest())
+                ->paginate(min(100, max(1, (int) request('per_page', 10))))
                 ->withQueryString();
 
             $modules = WorkflowModuleService::getModulesWithAlias();
@@ -135,7 +148,7 @@ class WorkflowController extends Controller
 
     public function edit(Workflow $workflow)
     {
-        if(Auth::user()->can('edit-workflow') && ($workflow->created_by == creatorId())){
+        if(Auth::user()->can('edit-workflow') && $this->mayChange($workflow)){
             $workflow->load(['conditions', 'actions']);
 
             // Transform actions to match frontend structure
@@ -166,11 +179,11 @@ class WorkflowController extends Controller
 
     public function update(UpdateWorkflowRequest $request, Workflow $workflow)
     {
-        if(Auth::user()->can('edit-workflow') && ($workflow->created_by == creatorId())){
+        if(Auth::user()->can('edit-workflow') && $this->mayChange($workflow)){
             $workflow->name = $request->name;
             $workflow->module = $request->module;
             $workflow->submodule = $request->submodule;
-            $workflow->is_active = $request->is_active ?? true;
+            $workflow->is_active = $request->boolean('is_active', true);
             $workflow->save();
 
             // Delete existing conditions and actions
@@ -217,7 +230,7 @@ class WorkflowController extends Controller
 
     public function destroy(Workflow $workflow)
     {
-        if(Auth::user()->can('delete-workflow') && ($workflow->created_by == creatorId())){
+        if(Auth::user()->can('delete-workflow') && $this->mayChange($workflow)){
 
             DestroyWorkflow::dispatch($workflow);
 
@@ -230,6 +243,9 @@ class WorkflowController extends Controller
 
     public function getFieldValues(Request $request)
     {
+        if (!$this->mayUseForm()) {
+            return response()->json(['values' => []], 403);
+        }
         $model = $request->get('model');
         $field = $request->get('field');
             $values = collect([]);
@@ -334,6 +350,9 @@ class WorkflowController extends Controller
 
     public function getStaffList()
     {
+        if (!$this->mayUseForm()) {
+            return response()->json([], 403);
+        }
         $staff = User::where('created_by', creatorId())
             ->select('id', 'name', 'email', 'mobile_no')
             ->get();

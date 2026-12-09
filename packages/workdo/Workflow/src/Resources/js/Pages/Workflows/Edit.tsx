@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InputError } from '@/components/ui/input-error';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Settings, Zap } from 'lucide-react';
+import { Plus, Trash2, Settings, Zap, ArrowLeft } from 'lucide-react';
 import ConditionValueField from '../../Components/ConditionValueField';
 import ActionConfigField from '../../Components/ActionConfigField';
 import { useFormFields } from '@/hooks/useFormFields';
@@ -186,6 +186,16 @@ export default function Edit() {
                 { label: t('Edit Workflow') }
             ]}
             pageTitle={t('Edit Workflow')}
+            pageActions={
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.visit(route('workflow.index'))}
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    {t('Back')}
+                </Button>
+            }
         >
             <Head title={t('Edit Workflow')} />
 
@@ -287,7 +297,7 @@ export default function Edit() {
                                     variant="default"
                                     size="sm"
                                 >
-                                    <Plus className="h-4 w-4 mr-1" />
+                                    <Plus className="h-4 w-4 me-1" />
                                     {t('Add Condition')}
                                 </Button>
                             </div>

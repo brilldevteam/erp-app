@@ -561,3 +561,19 @@ Bug fixed: WorkDo left a fixed test date (2026-07-31) as "today" in the month gr
 Live: no migrations, no new permissions.
 
 Tests: `tests/Smoke/TimesheetTest.php` (6).
+
+## Addon 20 done: Workflow 5.1 -> 5.2 (2026-12-09)
+
+What WorkDo changed: screens only. List filters fit on phones, Back button on the edit page, spacing for right-to-left languages. Our dark mode kept (redone on the new list layout); our POS listener and wazely.io text kept.
+
+Security fixes (for Codex):
+- `/workflow/staff-list` and `/workflow/field-values` had no permission check. The staff list gave every user of the company with email and mobile number to anybody logged in (also clients and vendors). Now only for people who may create or edit workflows.
+- Edit, update and delete checked only the company. Staff limited to their own workflows could change or delete others'. Now own only without "manage any".
+- Free `sort` column in the list (server error on bad input); page size limited.
+- Input checked: operator only = != > < >= <=, action type only Email/Twilio/Telegram/Slack/WhatsAppAPI, lengths limited.
+
+Found, NOT fixed (needs a decision): nothing listens to the workflow action events (`WorkflowEmailAction`, Slack, Telegram, Twilio, WhatsApp). A workflow can be saved and its conditions are checked, but no email or message is ever sent. Same before this update. Live has the same code.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/WorkflowTest.php` (4).

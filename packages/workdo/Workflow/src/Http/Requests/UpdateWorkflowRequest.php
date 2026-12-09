@@ -15,16 +15,16 @@ class UpdateWorkflowRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'module' => 'required|string',
-            'submodule' => 'required|string',
+            'module' => 'required|string|max:100',
+            'submodule' => 'required|string|max:100',
             'is_active' => 'boolean',
-            'conditions' => 'required|array|min:1',
-            'conditions.*.field' => 'required|string',
-            'conditions.*.operator' => 'required|string',
-            'conditions.*.value' => 'required|string',
+            'conditions' => 'required|array|min:1|max:50',
+            'conditions.*.field' => 'required|string|max:100',
+            'conditions.*.operator' => 'required|in:=,!=,>,<,>=,<=',
+            'conditions.*.value' => 'required|string|max:255',
             'actions' => 'required|array',
             'actions.types' => 'required|array|min:1',
-            'actions.types.*' => 'required|string',
+            'actions.types.*' => 'required|distinct|in:Email,Twilio,Telegram,Slack,WhatsAppAPI',
             'actions.configs' => 'required|array',
         ];
     }
