@@ -46,108 +46,169 @@ class DemoTimesheetSeeder extends Seeder
             }
         }
 
-        // 10 project entries
-        if (!empty($projects)) {
-            for ($i = 0; $i < 10; $i++) {
-                $selectedProject = $projects[array_rand($projects)];
-                $selectedTask = isset($projectTasks[$selectedProject]) ? $projectTasks[$selectedProject][array_rand($projectTasks[$selectedProject])] : null;
-                $user = $users[array_rand($users)];
-                $date = Carbon::now()->subDays(rand(1, 60));
-                if ($date->isWeekend()) { $i--; continue; }
+        $manualNotes = [
+            'Meeting with client',
+            'Documentation work',
+            'Training session',
+            'Administrative tasks',
+            'Research and analysis',
+            'Team collaboration',
+            'Planning activities',
+        ];
 
-                $exists = Timesheet::where('user_id', $user)->where('date', $date->format('Y-m-d'))->exists();
-                if ($exists) { $i--; continue; }
+        $clockNotes = [
+            'Clock in/out attendance',
+            'Regular office hours',
+            'Full day attendance',
+            'Standard work hours',
+        ];
 
-                // Get task description for notes
-                $taskNotes = 'Project work';
-                if ($selectedTask) {
-                    try {
-                        $task = ProjectTask::find($selectedTask);
-                        $taskNotes = $task ? $task->description : 'Project task work';
-                    } catch (\Exception $e) {
-                        $taskNotes = 'Project task work';
-                    }
-                }
+        $hasHrm    = module_is_active('Hrm', $userId);
+        $hasTaskly = !empty($projects);
 
-                Timesheet::create([
-                    'type' => 'project',
-                    'project_id' => $selectedProject,
-                    'task_id' => $selectedTask,
-                    'hours' => rand(4, 8),
-                    'minutes' => [0, 15, 30, 45][array_rand([0, 15, 30, 45])],
-                    'notes' => $taskNotes,
-                    'user_id' => $user,
-                    'date' => $date->format('Y-m-d'),
-                    'creator_id' => $user,
-                    'created_by' => $userId,
-                    'created_at' => $date,
-                    'updated_at' => $date,
-                ]);
+        // Determine types available
+        $types = ['manual'];
+        if ($hasTaskly) $types[] = 'project';
+        if ($hasHrm)    $types[] = 'clock_in_out';
+
+        // Build working days array
+        $monthStart = Carbon::now()->startOfMonth();
+        $monthEnd   = Carbon::now()->endOfMonth();
+
+        // HRM ON: get working_days setting, holidays
+        $workingDayNumbers = null;
+        $holidayDates      = [];
+        if ($hasHrm) {
+            $settings          = getCompanyAllSetting($userId);
+            $workingDayNumbers = json_decode($settings['working_days'] ?? '[1,2,3,4,5]', true);
+
+            if (\Schema::hasTable('holidays')) {
+                try {
+                    $holidayDates = \Workdo\Hrm\Models\Holiday::where('created_by', $userId)
+                        ->where('start_date', '<=', $monthEnd->format('Y-m-d'))
+                        ->where('end_date', '>=', $monthStart->format('Y-m-d'))
+                        ->get()
+                        ->flatMap(function ($h) {
+                            $dates = [];
+                            $d = $h->start_date->copy();
+                            while ($d->lte($h->end_date)) {
+                                $dates[] = $d->format('Y-m-d');
+                                $d->addDay();
+                            }
+                            return $dates;
+                        })
+                        ->toArray();
+                } catch (\Exception $e) {}
             }
         }
 
-        // 10 manual entries
-        for ($i = 0; $i < 10; $i++) {
-            $user = $users[array_rand($users)];
-            $date = Carbon::now()->subDays(rand(1, 60));
-            if ($date->isWeekend()) { $i--; continue; }
+        // Build all valid working days of the month
+        $allDays = [];
+        $current = $monthStart->copy();
+        while ($current->lte($monthEnd)) {
+            $dateStr  = $current->format('Y-m-d');
+            $dayOfWeek = (int) $current->format('N'); // 1=Mon ... 7=Sun
 
-            $exists = Timesheet::where('user_id', $user)->where('date', $date->format('Y-m-d'))->exists();
-            if ($exists) { $i--; continue; }
+            if ($hasHrm) {
+                // HRM ON: skip if not in working_days setting or is a holiday
+                if (!in_array($dayOfWeek, $workingDayNumbers ?? [1,2,3,4,5])) {
+                    $current->addDay();
+                    continue;
+                }
+                if (in_array($dateStr, $holidayDates)) {
+                    $current->addDay();
+                    continue;
+                }
+            } else {
+                // HRM OFF: skip Sunday only
+                if ($dayOfWeek === 7) {
+                    $current->addDay();
+                    continue;
+                }
+            }
 
-            $manualNotes = [
-                'Meeting with client',
-                'Documentation work',
-                'Training session',
-                'Administrative tasks',
-                'Research and analysis',
-                'Team collaboration',
-                'Planning activities'
-            ];
-
-            Timesheet::create([
-                'type' => 'manual',
-                'hours' => rand(3, 8),
-                'minutes' => [0, 15, 30, 45][array_rand([0, 15, 30, 45])],
-                'notes' => $manualNotes[array_rand($manualNotes)],
-                'user_id' => $user,
-                'date' => $date->format('Y-m-d'),
-                'creator_id' => $user,
-                'created_by' => $userId,
-                'created_at' => $date,
-                'updated_at' => $date,
-            ]);
+            $allDays[] = $dateStr;
+            $current->addDay();
         }
 
-        // 10 HRM entries if module active
-        if (module_is_active('Hrm', $userId)) {
-            for ($i = 0; $i < 10; $i++) {
-                $user = $users[array_rand($users)];
-                $date = Carbon::now()->subDays(rand(1, 60));
-                if ($date->isWeekend()) { $i--; continue; }
+        if (empty($allDays)) {
+            return;
+        }
 
-                $exists = Timesheet::where('user_id', $user)->where('date', $date->format('Y-m-d'))->exists();
-                if ($exists) { $i--; continue; }
+        // HRM ON: pre-load approved leaves per user
+        $approvedLeaves = []; // [user_id => [date, date, ...]]
+        if ($hasHrm && \Schema::hasTable('leave_applications')) {
+            try {
+                $leaves = \Workdo\Hrm\Models\LeaveApplication::where('created_by', $userId)
+                    ->where('status', 'approved')
+                    ->where('start_date', '<=', $monthEnd->format('Y-m-d'))
+                    ->where('end_date', '>=', $monthStart->format('Y-m-d'))
+                    ->get();
 
-                $clockNotes = [
-                    'Clock in/out attendance',
-                    'Regular office hours',
-                    'Full day attendance',
-                    'Standard work hours'
-                ];
+                foreach ($leaves as $leave) {
+                    $d = $leave->start_date->copy();
+                    while ($d->lte($leave->end_date)) {
+                        $approvedLeaves[$leave->employee_id][] = $d->format('Y-m-d');
+                        $d->addDay();
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
 
-                Timesheet::create([
-                    'type' => 'clock_in_out',
-                    'hours' => rand(7, 9),
-                    'minutes' => [0, 15, 30, 45][array_rand([0, 15, 30, 45])],
-                    'notes' => $clockNotes[array_rand($clockNotes)],
-                    'user_id' => $user,
-                    'date' => $date->format('Y-m-d'),
+        foreach ($users as $user) {
+            foreach ($allDays as $dateStr) {
+                // HRM ON: skip approved leave days for this user
+                if ($hasHrm && isset($approvedLeaves[$user]) && in_array($dateStr, $approvedLeaves[$user])) {
+                    continue;
+                }
+
+                $exists = Timesheet::where('user_id', $user)->where('date', $dateStr)->exists();
+                if ($exists) continue;
+
+                $date = Carbon::parse($dateStr);
+                $type = $types[array_rand($types)];
+
+                $data = [
+                    'type'       => $type,
+                    'hours'      => rand(4, 9),
+                    'minutes'    => [0, 15, 30, 45][array_rand([0, 15, 30, 45])],
+                    'user_id'    => $user,
+                    'date'       => $dateStr,
                     'creator_id' => $user,
                     'created_by' => $userId,
                     'created_at' => $date,
                     'updated_at' => $date,
-                ]);
+                ];
+
+                if ($type === 'project') {
+                    $selectedProject = $projects[array_rand($projects)];
+                    $selectedTask    = isset($projectTasks[$selectedProject])
+                        ? $projectTasks[$selectedProject][array_rand($projectTasks[$selectedProject])]
+                        : null;
+
+                    $taskNotes = 'Project work';
+                    if ($selectedTask) {
+                        try {
+                            $task      = ProjectTask::find($selectedTask);
+                            $taskNotes = $task ? ($task->title ?? $task->description ?? 'Project task work') : 'Project task work';
+                        } catch (\Exception $e) {
+                            $taskNotes = 'Project task work';
+                        }
+                    }
+
+                    $data['project_id'] = $selectedProject;
+                    $data['task_id']    = $selectedTask;
+                    $data['notes']      = $taskNotes;
+
+                } elseif ($type === 'clock_in_out') {
+                    $data['hours'] = rand(7, 9);
+                    $data['notes'] = $clockNotes[array_rand($clockNotes)];
+
+                } else {
+                    $data['notes'] = $manualNotes[array_rand($manualNotes)];
+                }
+
+                Timesheet::create($data);
             }
         }
     }

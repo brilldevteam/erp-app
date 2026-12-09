@@ -3,6 +3,7 @@
 namespace Workdo\Timesheet\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 
 class UpdateTimesheetRequest extends FormRequest
@@ -24,13 +25,14 @@ class UpdateTimesheetRequest extends FormRequest
 
         // User field only for managers
         if(Auth::user()->can('manage-any-timesheet')) {
-            $rules['user_id'] = 'required|exists:users,id';
+            $rules['user_id'] = ['required', Rule::exists('users', 'id')->where('created_by', creatorId())];
         }
 
         // Project and task fields for project type
         if($this->type === 'project') {
-            $rules['project_id'] = 'required|integer';
-            $rules['task_id'] = 'nullable|integer';
+            // Only projects of the own company, and a task of that project.
+            $rules['project_id'] = ['required', 'integer', Rule::exists('projects', 'id')->where('created_by', creatorId())];
+            $rules['task_id'] = ['nullable', 'integer', Rule::exists('project_tasks', 'id')->where('project_id', (int) $this->input('project_id'))];
         }
 
         return $rules;

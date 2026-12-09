@@ -543,3 +543,21 @@ Wrong figures fixed:
 Live: no migrations. Enable in Add-on Manager (adds its 9 permissions), then add it to the wanted plans/companies. Staff need "Manage Smart Reports" plus the wanted report permissions ticked. Payroll report is salary data: tick it only for HR/management.
 
 Tests: `tests/Smoke/SmartReportsTest.php` (4).
+
+## Addon 19 done: Timesheet 5.0 -> 5.1 (2026-12-09)
+
+What WorkDo changed: the list is now a month grid (people x days) with holidays, leave and non-working days marked. New entries are refused on non-working days, holidays and full-day approved leave (only when HRM is on). Company 4 working days are Monday to Friday.
+
+Kept from us: whole hours allowed (4 h 0 min) but not zero time; dark mode (redone on WorkDo's new page); menu placement; wazely.io text.
+
+Security fixes (for Codex):
+- `/timesheet/attendance-hours` had no permission check and took any user ID, so anybody logged in could read the attendance hours of any person in any company. Now only the own hours, or people of the own company for "manage any".
+- Managers could book time for users of other companies (`exists:users` without company) and on other companies' projects and tasks. Now own company only, and the task must belong to the chosen project.
+- The month grid sent everybody's approved leave (with leave type, e.g. sick leave) to staff who may see only their own timesheet. Now only their own.
+- A bad `month` in the URL gave a server error.
+
+Bug fixed: WorkDo left a fixed test date (2026-07-31) as "today" in the month grid.
+
+Live: no migrations, no new permissions.
+
+Tests: `tests/Smoke/TimesheetTest.php` (6).

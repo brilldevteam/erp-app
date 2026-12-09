@@ -34,7 +34,7 @@ interface CreateTimesheetProps {
 export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }: CreateTimesheetProps) {
     const { t } = useTranslation();
     const { auth } = usePage<any>().props;
-    
+
     const { data, setData, post, processing, errors } = useForm<CreateTimesheetFormData>({
         user_id: auth.user?.id?.toString() || '',
         project_id: '',
@@ -52,23 +52,26 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
 
     const formFields = useFormFields('createTasklyProjectTaskField', data, setDataWrapper, {}, 'create');
 
+    // Custom fields hook
+    const customFields = useFormFields('getCustomFields', { ...data, module: 'Timesheet', sub_module: 'Timesheet' }, setData, errors, 'create', t);
+
     const [attendanceInfo, setAttendanceInfo] = useState<any>(null);
     const [remainingHours, setRemainingHours] = useState({ hours: 0, minutes: 0 });
 
     const fetchAttendanceHours = async (userId: string, date: string) => {
         if (!userId || !date) return;
-        
+
         try {
             const response = await fetch(`${route('timesheet.attendance-hours')}?user_id=${userId}&date=${date}`);
             const attendanceData = await response.json();
-            
+
             if (attendanceData && !attendanceData.error) {
                 setAttendanceInfo(attendanceData);
                 setRemainingHours({
                     hours: attendanceData.remaining_hours || 0,
                     minutes: attendanceData.remaining_minutes || 0
                 });
-                
+
                 // Auto-fill with remaining hours for clock_in_out type only
                 if (data.type === 'clock_in_out') {
                     setData('hours', attendanceData.remaining_hours || 0);
@@ -114,7 +117,20 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
             <form onSubmit={submit} className="space-y-4">
                 <div>
                     <Label>{t('Type')}</Label>
-                    <RadioGroup value={data.type} onValueChange={(value: any) => setData('type', value)} className="flex gap-6 mt-2">
+                    <RadioGroup value={data.type} onValueChange={(value: any) => {
+                            setData(prev => ({
+                                ...prev,
+                                type: value,
+                                user_id: auth.user?.id?.toString() || '',
+                                project_id: '',
+                                task_id: '',
+                                hours: 0,
+                                minutes: 0,
+                                notes: '',
+                            }));
+                            setAttendanceInfo(null);
+                            setRemainingHours({ hours: 0, minutes: 0 });
+                        }} className="flex gap-6 mt-2">
                         {hasHRM && (
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="clock_in_out" id="clock_in_out" />
@@ -137,7 +153,9 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
 
                 {(auth.user?.permissions?.includes('manage-any-users') || auth.user?.permissions?.includes('manage-own-users')) && users?.length > 0 && (
                     <div>
-                        <Label htmlFor="user_id">{t('User')}</Label>
+                        <Label htmlFor="user_id" required>
+                            {t('User')}
+                        </Label>
                         <Select value={data.user_id} onValueChange={(value) => setData('user_id', value)}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select user')} />
@@ -170,6 +188,7 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
                         value={data.date}
                         onChange={(value) => setData('date', value)}
                         placeholder={t('Select date')}
+                        maxDate={new Date()}
                     />
                     <InputError message={errors.date} />
                 </div>
@@ -202,14 +221,20 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
                             min="0"
                             max={data.type === 'clock_in_out' ? remainingHours.hours : 12}
                             value={data.hours}
-                            onChange={(e) => setData('hours', parseInt(e.target.value) || 0)}
+                            onChange={(e) => {
+                                const val = parseInt(e.target.value) || 0;
+                                setData('hours', val);
+                                if (val === 0) setData('minutes', 0);
+                            }}
+                            disabled={!data.user_id}
+                            className={!data.user_id ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}
                             required
                         />
                         <InputError message={errors.hours} />
                     </div>
                     <div>
                         <Label htmlFor="minutes">{t('Minutes')}</Label>
-                        <Select value={data.minutes.toString()} onValueChange={(value) => setData('minutes', parseInt(value))}>
+                        <Select value={data.minutes.toString()} onValueChange={(value) => setData('minutes', parseInt(value))} disabled={!data.user_id || data.hours === 0}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select minutes')} />
                             </SelectTrigger>
@@ -221,14 +246,14 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
                                         const totalRemainingMinutes = (remainingHours.hours * 60) + remainingHours.minutes;
                                         const selectedHours = data.hours || 0;
                                         const availableMinutesForHour = Math.max(0, totalRemainingMinutes - (selectedHours * 60));
-                                        
+
                                         return allMinutes.filter(minute => minute <= availableMinutesForHour).map(minute => (
                                             <SelectItem key={minute} value={minute.toString()}>
                                                 {minute}
                                             </SelectItem>
                                         ));
                                     }
-                                    
+
                                     return allMinutes.map(minute => (
                                         <SelectItem key={minute} value={minute.toString()}>
                                             {minute}
@@ -252,6 +277,19 @@ export default function Create({ users, projects, hasHRM, hasTaskly, onSuccess }
                     />
                     <InputError message={errors.notes} />
                 </div>
+
+                {/* Custom Fields */}
+                {customFields.length > 0 && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                            {customFields.map((field) => (
+                                <div key={field.id}>
+                                    {field.component}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="outline" onClick={onSuccess}>
