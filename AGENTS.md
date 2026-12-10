@@ -47,6 +47,7 @@ Before editing a shared file, add a row. Mark it `Released` when committed and h
 
 | Owner | Branch | Files or area claimed | Started | Status |
 | --- | --- | --- | --- | --- |
+| Claude | `ui-login-redesign-2026-12-10` (pushed, no PR; built on `workdo-update-2026-12-10`) | Sign-in screens redesign, black and white, full screen: `resources/js/layouts/auth/auth-simple-layout.tsx` (rewritten, shared by login/register/forgot/reset), `resources/js/pages/auth/login.tsx` and `register.tsx` (icon z-index; sign-up link moved into the layout's switch), `resources/js/components/language-switcher.tsx` (new optional `minimal` prop, used only on sign-in screens). Frontend only, no migration. Needs `npm run build`. | 2026-12-10 | Released - pushed without PR; verified in browser (login, register, light); dark mode and forgot/reset pages not checked |
 | Claude | `country-dropdown-2026-12-04` | Day-to-day fixes (POS, ProductService recipes/stock, Purchases, Taskly milestones, POS reports) | 2026-12-04 | Active - pushed, deployed in steps |
 
 Shared files that need a claim first: controllers that build customer/vendor options, import controllers, `HandleInertiaRequests.php`, settings services, user models/resources, `resources/js/components/list-kit.tsx`, `summary-cards.tsx`, tests, `CHANGELOG.md`.
