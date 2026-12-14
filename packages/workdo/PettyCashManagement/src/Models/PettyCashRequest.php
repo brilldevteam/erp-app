@@ -12,6 +12,14 @@ class PettyCashRequest extends Model
 
     public const PERMISSION = 'petty-cash-requests';
 
+    // Status values. 0/1/2 are the original ones and keep their meaning for every old request.
+    // 3 and 4 are only used by bulk requests (Sithari's review #5).
+    public const PENDING = '0';
+    public const APPROVED = '1';
+    public const REJECTED = '2';
+    public const DRAFT = '3';
+    public const RETURNED = '4';
+
     protected $fillable = [
         'request_number',
         'user_id',
@@ -24,6 +32,8 @@ class PettyCashRequest extends Model
         'approved_by',
         'approved_amount',
         'rejection_reason',
+        'is_bulk',
+        'return_reason',
         'created_by',
         'creator_id',
     ];
@@ -37,7 +47,8 @@ class PettyCashRequest extends Model
             'request_date' => 'date:Y-m-d',
             'approved_at' => 'datetime',
             'approved_by' => 'integer',
-            'approved_amount' => 'decimal:2'
+            'approved_amount' => 'decimal:2',
+            'is_bulk' => 'boolean',
         ];
     }
 
@@ -49,6 +60,11 @@ class PettyCashRequest extends Model
     public function category()
     {
         return $this->belongsTo(PettyCashCategory::class, 'categorie_id');
+    }
+
+    public function lines()
+    {
+        return $this->hasMany(PettyCashRequestLine::class, 'request_id')->orderBy('line_no');
     }
 
     public function approver()

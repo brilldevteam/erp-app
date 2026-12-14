@@ -11,6 +11,8 @@ class PettyCashAttachment extends Model
 
     public const REQUEST = 'request';
     public const FUND = 'fund';
+    // A line of a bulk request (Sithari's review #5).
+    public const LINE = 'line';
 
     protected $fillable = ['attachable_type', 'attachable_id', 'file_name', 'file_path', 'file_type', 'file_size', 'uploaded_by', 'removed_by', 'created_by'];
 

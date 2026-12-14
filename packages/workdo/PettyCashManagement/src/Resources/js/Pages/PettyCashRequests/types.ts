@@ -13,6 +13,8 @@ export interface PettyCashCategory {
 
 export interface PettyCashRequest {
     id: number;
+    is_bulk?: boolean;
+    return_reason?: string | null;
     user_id: number;
     categorie_id: number;
     requested_amount: number;

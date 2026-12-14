@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Workdo\PettyCashManagement\Models\PettyCash;
 use Workdo\PettyCashManagement\Models\PettyCashAttachment;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
+use Workdo\PettyCashManagement\Models\PettyCashRequestLine;
 use Workdo\PettyCashManagement\Services\PettyCashAttachmentService;
 
 class PettyCashAttachmentController extends Controller
@@ -20,13 +21,22 @@ class PettyCashAttachmentController extends Controller
     {
         $user = Auth::user();
 
-        if ($type === PettyCashAttachment::REQUEST) {
-            abort_unless($user->can($action === 'view' ? 'view-petty-cash-requests' : 'edit-petty-cash-requests'), 403);
-            $record = PettyCashRequest::where('created_by', creatorId())->findOrFail($id);
-            if (!$user->can('manage-any-petty-cash-requests')) {
-                abort_unless($user->can('manage-own-petty-cash-requests')
-                    && ((int) $record->creator_id === (int) $user->id || (int) $record->user_id === (int) $user->id), 404);
+        // A line of a bulk request: same access as its request; documents change only while it can be edited.
+        if ($type === PettyCashAttachment::LINE) {
+            $line = PettyCashRequestLine::where('created_by', creatorId())->findOrFail($id);
+            $request = $this->pettyCashRequest((int) $line->request_id, $action);
+            if ($action !== 'view') {
+                abort_unless(in_array((string) $request->status, [PettyCashRequest::DRAFT, PettyCashRequest::RETURNED], true), 403,
+                    __('Documents can be changed only while the request is a draft or returned for changes.'));
             }
+
+            return $line;
+        }
+
+        if ($type === PettyCashAttachment::REQUEST) {
+            $record = $this->pettyCashRequest($id, $action);
+            // A bulk request keeps its documents on its lines.
+            abort_if($record->is_bulk && $action !== 'view', 403, __('Add documents to the lines of a bulk request.'));
 
             return $record;
         }
@@ -35,6 +45,19 @@ class PettyCashAttachmentController extends Controller
         $record = PettyCash::where('created_by', creatorId())->findOrFail($id);
         if (!$user->can('manage-any-petty-cashes')) {
             abort_unless($user->can('manage-own-petty-cashes') && (int) $record->creator_id === (int) $user->id, 404);
+        }
+
+        return $record;
+    }
+
+    private function pettyCashRequest(int $id, string $action): PettyCashRequest
+    {
+        $user = Auth::user();
+        abort_unless($user->can($action === 'view' ? 'view-petty-cash-requests' : 'edit-petty-cash-requests'), 403);
+        $record = PettyCashRequest::where('created_by', creatorId())->findOrFail($id);
+        if (!$user->can('manage-any-petty-cash-requests')) {
+            abort_unless($user->can('manage-own-petty-cash-requests')
+                && ((int) $record->creator_id === (int) $user->id || (int) $record->user_id === (int) $user->id), 404);
         }
 
         return $record;

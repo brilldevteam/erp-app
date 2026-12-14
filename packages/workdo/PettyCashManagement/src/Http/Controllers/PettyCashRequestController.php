@@ -120,6 +120,9 @@ class PettyCashRequestController extends Controller
             if (!$pettycashrequest->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
+            if ($pettycashrequest->is_bulk) {
+                return redirect()->route('petty-cash-management.petty-cash-requests.bulk.show', $pettycashrequest->id);
+            }
             // Saving would put an approved or rejected request back to pending; approved spending stays posted.
             if ((string) $pettycashrequest->status !== '0') {
                 return redirect()->back()->with('error', __('Only pending petty cash requests can be edited.'));
@@ -149,6 +152,10 @@ class PettyCashRequestController extends Controller
         if(Auth::user()->can('approve-petty-cash-requests')){
             if (!$pettycashrequest->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
+            }
+            // Bulk requests are decided on their own page, where every line is posted.
+            if ($pettycashrequest->is_bulk) {
+                return redirect()->route('petty-cash-management.petty-cash-requests.bulk.show', $pettycashrequest->id);
             }
             if ((int) $pettycashrequest->status !== 0) {
                 return redirect()->back()->with('error', __('This petty cash request has already been decided.'));
@@ -271,16 +278,26 @@ class PettyCashRequestController extends Controller
             if ($message = PettyCashLedger::cannotReverseMessage(PettyCashExpense::where('request_id', $pettycashrequest->id)->get())) {
                 return redirect()->back()->with('error', $message);
             }
+            $lineIds = \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $pettycashrequest->id)->pluck('id')->all();
             DB::transaction(function () use ($pettycashrequest) {
                 DestroyPettyCashRequest::dispatch($pettycashrequest);
 
                 // Approved spending is undone: journal removed and the amount returned to the fund.
                 PettyCashLedger::reverse(PettyCashExpense::with('pettyCash')->where('request_id', $pettycashrequest->id)->get());
 
+                // A bulk request also takes its lines with it, in the same transaction.
+                \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $pettycashrequest->id)->delete();
+
                 $pettycashrequest->delete();
             });
 
             app(PettyCashAttachmentService::class)->removeAll(PettyCashAttachment::REQUEST, $pettycashrequest);
+            $lineAttachments = $lineIds ? PettyCashAttachment::where('attachable_type', PettyCashAttachment::LINE)->whereIn('attachable_id', $lineIds)->get() : collect();
+            foreach ($lineAttachments as $attachment) {
+                $attachment->update(['removed_by' => Auth::id()]);
+                $attachment->delete();
+            }
+            app(PettyCashAttachmentService::class)->cleanup($lineAttachments->pluck('file_path')->all());
 
             return redirect()->back()->with('success', __('The petty cash request has been deleted.'));
         }
