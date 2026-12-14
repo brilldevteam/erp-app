@@ -7,6 +7,7 @@ use Workdo\DoubleEntry\Http\Controllers\ProfitLossController;
 use Workdo\DoubleEntry\Http\Controllers\TrialBalanceController;
 use Workdo\DoubleEntry\Http\Controllers\ReportController;
 use Workdo\DoubleEntry\Http\Controllers\ManualJournalEntryController;
+use Workdo\DoubleEntry\Http\Controllers\FinanceReportController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->group(function () {
 
@@ -67,6 +68,11 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/expense-report', [ReportController::class, 'expenseReport'])->name('expense-report');
         Route::get('/expense-report/print', [ReportController::class, 'printExpenseReport'])->name('expense-report.print');
         Route::get('/expense-report/excel', [ReportController::class, 'exportExpenseReport'])->name('expense-report.excel');
+
+        Route::get('/finance', [FinanceReportController::class, 'catalogue'])->name('finance.catalogue');
+        Route::get('/finance/{report}', [FinanceReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('finance.show');
+        Route::get('/finance/{report}/print', [FinanceReportController::class, 'print'])->where('report', '[a-z0-9-]+')->name('finance.print');
+        Route::get('/finance/{report}/excel', [FinanceReportController::class, 'excel'])->where('report', '[a-z0-9-]+')->name('finance.excel');
     });
 
     Route::prefix('double-entry/ledger-summary/manual-journal-entries')->name('double-entry.manual-journal-entries.')->group(function () {
