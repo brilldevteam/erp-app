@@ -153,7 +153,8 @@ class AIAgentService
             $response = $this->callAI($config['provider'], $config['model'], $config['api_key'], $systemPrompt);
             $plan     = $this->parseAIResponse($response);
             
-            return $plan && isset($plan['intent']) ? $plan : ['intent' => 'out_of_scope'];
+            // A reply the planner could not read is a failure, not an off-topic question.
+            return $plan && isset($plan['intent']) ? $plan : ['intent' => 'planner_error'];
         } catch (\Exception $e) {
             return ['intent' => 'api_error', 'message' => $this->formatError($e->getMessage())];
         }
@@ -199,7 +200,9 @@ QUERY RULES:
 2. Only plan a query if user has a relevant permission for that table.
 3. Do NOT include 'created_by' in filters — PHP always adds it automatically.
 4. For user-level scoping: if the user should only see their own records, suggest the scope field and use "USER_ID" as placeholder value.
-5. If the question is unrelated to business data → return intent: "out_of_scope".
+5. Greetings or small talk ("hi", "hello", "thanks", "who are you") → return {"intent":"greeting"}.
+5a. Questions about HOW to use this ERP or whether it can do something ("can we create invoices in multiple currencies", "how do I export a ledger", "where is the trial balance") → return {"intent":"how_to"}.
+5b. Only if the question is about neither business data nor using this ERP (weather, news, general knowledge, coding) → return intent: "out_of_scope".
 6. If user lacks permission for the requested data → return intent: "no_permission".
 7. Never include these columns in select: password, remember_token, token, secret, api_key, card_number, account_number, bank_identifier_code, tax_payer_id.
 8. Use conversation history to understand context references like "those", "them", "it".
@@ -417,8 +420,17 @@ SYSTEM;
     // Format response using AI
     private function formatResponse(string $question, array $result, array $history): string
     {
+        if ($result['intent'] === 'greeting') {
+            return __('Hello! I can look up your business data (for example: "unpaid invoices this month" or "total expenses this year") and explain how to use the ERP (for example: "how do I export several ledgers to Excel?").');
+        }
+        if ($result['intent'] === 'how_to') {
+            return $this->answerHowTo($question, $history);
+        }
+        if ($result['intent'] === 'planner_error') {
+            return __('Sorry, I did not catch that. Please ask again in a different way.');
+        }
         if ($result['intent'] === 'out_of_scope') {
-            return __('I can only answer questions about your business data. Please ask about invoices, tasks, employees, etc.');
+            return __('I can help with your business data and with using this ERP. Please ask about invoices, payments, expenses, reports, employees and so on.');
         }
         if ($result['intent'] === 'no_permission') {
             return __('You do not have permission to access that data.');
@@ -450,6 +462,8 @@ SYSTEM;
         $historyJson = json_encode(array_slice($history, -4));
         $dataJson = json_encode($result['data']);
         $intent = $result['intent'];
+        // Amounts use the company's own currency symbol (e.g. QAR), never a fixed "$".
+        $symbol = $this->currencySymbol();
 
         if ($intent === 'aggregate') {
             $fn = $result['data']['function'];
@@ -467,16 +481,16 @@ FORMATTING INSTRUCTIONS:
 1. Write ONE clear sentence that directly answers the question
 2. Format numbers properly:
    - COUNT: Use whole numbers with commas (e.g., "1,234 invoices")
-   - SUM: Use 2 decimals with currency symbol (e.g., "\$12,450.50" or "₹1,23,450.50")
-   - AVG: Use 2 decimals with currency symbol (e.g., "\$1,245.50 per invoice")
+   - SUM: Use 2 decimals with the company currency "{$symbol}" (e.g., "{$symbol} 12,450.50")
+   - AVG: Use 2 decimals with the company currency "{$symbol}" (e.g., "{$symbol} 1,245.50 per invoice")
 3. Include time context from the question ("this month", "this year", "today", etc.)
 4. Use business terminology (revenue, sales, expenses, etc.)
 5. Be direct and professional - no extra commentary
 
 EXAMPLES:
-- Question: "What's my total revenue this month?" → "Your total revenue this month is \$45,230.75."
+- Question: "What's my total revenue this month?" → "Your total revenue this month is {$symbol} 45,230.75."
 - Question: "How many pending invoices?" → "You have 12 pending invoices."
-- Question: "Average deal value this year?" → "The average deal value this year is \$8,450.25."
+- Question: "Average deal value this year?" → "The average deal value this year is {$symbol} 8,450.25."
 
 OUTPUT: Return ONLY the formatted sentence. No markdown, no explanations, no extra text.
 PROMPT;
@@ -508,7 +522,7 @@ FORMATTING INSTRUCTIONS:
    - 2-3 most relevant fields (status, amount, date)
    - Use pipe separator (|) between fields
 4. Format data properly:
-   - Amounts: 2 decimals with currency (\$1,234.50)
+   - Amounts: 2 decimals with the company currency "{$symbol}" ({$symbol} 1,234.50)
    - Dates: Short format (Jan 15, 2024 or 2024-01-15)
    - Status: Capitalize first letter (Draft, Paid, Pending)
 5. If showing partial results, add "(showing first 10 of {$count})" after summary
@@ -518,9 +532,9 @@ EXAMPLES:
 
 For invoices:
 "I found 5 draft invoices:
-• INV-001 | Draft | \$1,250.00 | Jan 15, 2024
-• INV-002 | Draft | \$3,400.50 | Jan 18, 2024
-• INV-003 | Draft | \$890.00 | Jan 20, 2024"
+• INV-001 | Draft | {$symbol} 1,250.00 | Jan 15, 2024
+• INV-002 | Draft | {$symbol} 3,400.50 | Jan 18, 2024
+• INV-003 | Draft | {$symbol} 890.00 | Jan 20, 2024"
 
 For leads:
 "Here are 3 active leads:
@@ -530,9 +544,9 @@ For leads:
 
 For projects:
 "I found 4 ongoing projects:
-• Website Redesign | Ongoing | \$15,000.00 | Jan 1 - Mar 31
-• Mobile App | Ongoing | \$25,000.00 | Feb 1 - Jun 30
-• CRM Integration | Ongoing | \$8,500.00 | Jan 15 - Apr 15"
+• Website Redesign | Ongoing | {$symbol} 15,000.00 | Jan 1 - Mar 31
+• Mobile App | Ongoing | {$symbol} 25,000.00 | Feb 1 - Jun 30
+• CRM Integration | Ongoing | {$symbol} 8,500.00 | Jan 15 - Apr 15"
 
 OUTPUT: Return ONLY the formatted list. No markdown code blocks, no extra commentary.
 PROMPT;
@@ -544,7 +558,7 @@ PROMPT;
         if ($result['intent'] === 'aggregate') {
             $fn = $result['data']['function'];
             $value = $result['data']['result'];
-            $formatted = ($fn === 'COUNT') ? number_format($value, 0) : number_format($value, 2);
+            $formatted = ($fn === 'COUNT') ? number_format($value, 0) : $this->currencySymbol().' '.number_format($value, 2);
             return "{$fn}: {$formatted}";
         }
 
@@ -561,6 +575,57 @@ PROMPT;
         }
 
         return implode("\n", $lines);
+    }
+
+    private function currencySymbol(): string
+    {
+        $symbol = trim((string) company_setting('currencySymbol', creatorId()));
+
+        return $symbol !== '' ? $symbol : (string) (company_setting('defaultCurrency', creatorId()) ?: '');
+    }
+
+    /**
+     * "How do I..." answers come only from config/ai_agent_help.php (notes for active modules),
+     * so the chat never claims a feature the ERP does not have and never reads company data here.
+     */
+    private function answerHowTo(string $question, array $history): string
+    {
+        $active = array_map('strtolower', (array) ActivatedModule());
+        $notes = collect(config('ai_agent_help', []))
+            ->filter(fn ($note) => $note['module'] === null || in_array(strtolower($note['module']), $active, true))
+            ->map(fn ($note) => '- '.$note['topic'].': '.$note['text'])
+            ->implode("\n");
+
+        $notSure = __('I am not sure this is available in your ERP. Please ask your administrator.');
+        $config = $this->getAIConfig();
+        if (!$config || $notes === '') {
+            return $notSure;
+        }
+
+        $historyJson = json_encode(array_slice($history, -4));
+        $prompt = <<<PROMPT
+You are the help assistant of this ERP. Answer the user's question about using the ERP.
+
+RULES:
+1. Use ONLY the ERP NOTES below. Do not use outside knowledge about other software.
+2. If the notes do not answer the question, reply exactly: "{$notSure}"
+3. Never say a feature exists unless the notes say so.
+4. Answer in 1 to 4 short sentences, plain text, no markdown. Mention the menu path when the notes give one.
+
+ERP NOTES:
+{$notes}
+
+CONVERSATION HISTORY: {$historyJson}
+QUESTION: "{$question}"
+PROMPT;
+
+        try {
+            $reply = trim($this->callAI($config['provider'], $config['model'], $config['api_key'], $prompt));
+
+            return $reply !== '' ? $reply : $notSure;
+        } catch (\Exception $e) {
+            return $this->formatError($e->getMessage());
+        }
     }
 
     private function formatError(string $error): string
