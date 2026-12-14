@@ -242,6 +242,10 @@ const getCurrencySymbol = (pageProps?: any): string => {
 const getCurrencySymbolForCode = (code?: string, pageProps?: any): string => {
   if (!code) return getCurrencySymbol(pageProps);
 
+  // The company's own currency uses the symbol chosen in its settings (e.g. "QAR"),
+  // so it matches every other screen; only foreign currencies use the list symbol.
+  if (code === getCompanySetting('defaultCurrency', pageProps)) return getCurrencySymbol(pageProps);
+
   const currency = pageProps?.currencies?.find((item: { code?: string; symbol?: string }) => item.code === code);
   if (currency?.symbol) return currency.symbol;
 

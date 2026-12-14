@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Info, DollarSign } from "lucide-react";
 import { Deal } from './types';
+import { formatCurrency } from '@/utils/helpers';
 
 interface ViewProps {
     deal: Deal;
@@ -33,7 +34,7 @@ export default function View({ deal }: ViewProps) {
                     </div>
                     <div>
                         <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Price')}</h3>
-                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.price ? `$${deal.price}` : '-'}</p>
+                        <p className="mt-1 text-sm text-gray-900 dark:text-slate-100">{deal.price ? formatCurrency(deal.price) : '-'}</p>
                     </div>
                     <div>
                         <h3 className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('Phone')}</h3>

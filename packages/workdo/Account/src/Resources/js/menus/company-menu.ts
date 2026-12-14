@@ -109,17 +109,20 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                 order: 105,
             },
             {
-                title: t('Reports'),
-                href: route('account.reports.index'),
-                permission: 'manage-account-reports',
-                order: 110,
-            },
-            {
                 title: t('System Setup'),
                 href: route('account.account-types.index'),
                 permission: 'manage-account-types',
                 order: 120,
             },
         ],
+    },
+    {
+        // Lives in the Reports menu with the other accounting reports (Sithari's review, Dec 2026).
+        title: t('Accounting Reports'),
+        icon: BarChart3,
+        href: route('account.reports.index'),
+        permission: 'manage-account-reports',
+        parent: 'reports',
+        order: 45,
     },
 ];
