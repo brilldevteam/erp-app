@@ -52,6 +52,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/general-ledger', [ReportController::class, 'generalLedger'])->name('general-ledger');
         Route::get('/general-ledger/print', [ReportController::class, 'printGeneralLedger'])->name('general-ledger.print');
         Route::get('/general-ledger/excel', [ReportController::class, 'exportGeneralLedger'])->name('general-ledger.excel');
+        Route::get('/general-ledger/excel-multi', [ReportController::class, 'exportGeneralLedgerMulti'])->name('general-ledger.excel-multi');
         Route::get('/account-statement', [ReportController::class, 'accountStatement'])->name('account-statement');
         Route::get('/account-statement/print', [ReportController::class, 'printAccountStatement'])->name('account-statement.print');
         Route::get('/account-statement/excel', [ReportController::class, 'exportAccountStatement'])->name('account-statement.excel');
