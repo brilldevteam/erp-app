@@ -65,6 +65,47 @@ class PettyCashLedger
     }
 
     /**
+     * Separation of duties on approval: staff cannot approve their own spending (the company owner can, as
+     * the last approver), and nobody can approve more than was asked for.
+     */
+    public static function approvalProblem(?int $ownerUserId, float $requested, float $approved): ?string
+    {
+        $approver = \Illuminate\Support\Facades\Auth::user();
+        if ($ownerUserId && $approver && (int) $ownerUserId === (int) $approver->id && $approver->type !== 'company') {
+            return __('You cannot approve your own request. Ask another approver.');
+        }
+        if ($requested > 0 && round($approved, 2) > round($requested, 2)) {
+            return __('The approved amount cannot be more than the requested amount (:amount).', ['amount' => number_format($requested, 2)]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Approved spending can only be undone when it has its own petty cash journal. Imported history
+     * (Zoho / ledger import) sits in the original imported journals, so deleting it would change the fund
+     * but not the books: correct those with a journal entry instead.
+     */
+    public static function cannotReverseMessage(Collection $expenses): ?string
+    {
+        if (!self::accountingActive()) {
+            return null;
+        }
+
+        foreach ($expenses as $expense) {
+            $hasJournal = \Workdo\Account\Models\JournalEntry::where('reference_type', 'petty_cash_expense')
+                ->where('reference_id', $expense->id)
+                ->where('created_by', creatorId())
+                ->exists();
+            if (!$hasJournal) {
+                return __('This spending comes from the imported history and has no petty cash journal. Correct it with a journal entry instead of deleting it.');
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Undo approved spending when its request or reimbursement is deleted: remove the journal,
      * give the amount back to the fund and delete the expense row.
      */
@@ -77,9 +118,23 @@ class PettyCashLedger
             }
 
             if ($fund = $expense->pettyCash) {
-                $fund->closing_balance += (float) $expense->amount;
-                $fund->total_expense = max(0, (float) $fund->total_expense - (float) $expense->amount);
+                $amount = (float) $expense->amount;
+                $fund->closing_balance += $amount;
+                $fund->total_expense = max(0, (float) $fund->total_expense - $amount);
                 $fund->save();
+
+                // Funds opened later started from this fund's old closing balance: carry the money forward,
+                // so the current fund (the one spending comes from) gets it back too.
+                PettyCash::where('created_by', $fund->created_by)
+                    ->where(fn ($q) => $q->where('date', '>', $fund->date)
+                        ->orWhere(fn ($q) => $q->where('date', $fund->date)->where('id', '>', $fund->id)))
+                    ->get()
+                    ->each(function (PettyCash $later) use ($amount) {
+                        $later->opening_balance += $amount;
+                        $later->total_balance   += $amount;
+                        $later->closing_balance += $amount;
+                        $later->save();
+                    });
             }
 
             $expense->delete();

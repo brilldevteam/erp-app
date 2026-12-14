@@ -12,3 +12,6 @@ Code: `packages/workdo/Account/src/`, `packages/workdo/DoubleEntry/`, `packages/
 - `bank_accounts.account_type` is mixed: old rows store 0-3 (checking/savings/credit/loan), newer rows store text (checking, savings, cash). Filters must match both.
 - Do NOT use Year-End Close: it can double balances (see docs/log/workdo-update-8.7.md, addon 8).
 - Ledger Summary `?view=journals` makes draft journals; a draft counts in the books only once posted. Same permissions as Journal Entries.
+- Delete rule (CEO, Dec 2026): only draft documents can be deleted (sales invoices, bills, notes, returns, expenses, revenues, retainers, quotations; payments only while pending). Year-End Close is switched off (`YEAR_END_CLOSE_ENABLED`) because WorkDo's version can double balances and run twice.
+- Petty cash approvals: no self-approval for staff (owner may), approved amount <= requested; imported petty cash history (no `petty_cash_expense` journal) cannot be deleted from the Petty Cash menu, correct it with a journal; deleting newer spending carries the money forward to later funds (`PettyCashLedger::reverse`).
+- Manual journals (Dec 2026): posted ones are never deleted; Reverse (`account.journal-entries.reverse`, permission `reverse-journal-entries`) creates a mirrored journal and marks both `reversed`, so reports (posted only) drop both.

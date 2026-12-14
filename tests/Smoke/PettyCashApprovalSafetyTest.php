@@ -206,4 +206,87 @@ class PettyCashApprovalSafetyTest extends TestCase
         $this->assertSame(1, PettyCashExpense::where('reimbursement_id', $reimbursement->id)->count());
         $this->assertEqualsWithDelta(475, (float) $fund->fresh()->closing_balance, 0.001);
     }
+
+    private function pendingRequest(int $userId, float $amount): PettyCashRequest
+    {
+        return PettyCashRequest::create([
+            'user_id' => $userId, 'categorie_id' => $this->category()->id, 'requested_amount' => $amount, 'status' => 0,
+            'remarks' => 'Taxi', 'creator_id' => 950, 'created_by' => 950,
+        ]);
+    }
+
+    private function decide(PettyCashRequest $request, float $amount)
+    {
+        return $this->from('/petty-cash-management/petty-cash-requests')->put(
+            route('petty-cash-management.petty-cash-requests.update-status', $request->id),
+            ['status' => 1, 'approved_amount' => $amount]
+        );
+    }
+
+    public function test_staff_cannot_approve_their_own_request_and_nobody_approves_more_than_asked(): void
+    {
+        $fund = $this->fund();
+        $approver = User::forceCreate(['name' => 'PC approver', 'email' => 'pc-approver-' . uniqid() . '@example.test', 'password' => bcrypt('x'),
+            'type' => 'staff', 'created_by' => 950, 'creator_id' => 950, 'is_enable_login' => 1, 'email_verified_at' => now()]);
+        $approver->givePermissionTo(\Spatie\Permission\Models\Permission::whereIn('name', [
+            'manage-petty-cash-requests', 'manage-any-petty-cash-requests', 'approve-petty-cash-requests',
+        ])->get());
+        $this->actingAs($approver)->withSession([AuthSessionService::SESSION_KEY => max(1, (int) ($approver->security_version ?? 1))]);
+
+        $own = $this->pendingRequest($approver->id, 30);
+        $this->decide($own, 30)->assertSessionHas('error', 'You cannot approve your own request. Ask another approver.');
+        $this->assertSame('0', (string) $own->fresh()->status);
+
+        $other = $this->pendingRequest(950, 10);
+        $this->decide($other, 500)->assertSessionHas('error', 'The approved amount cannot be more than the requested amount (10.00).');
+        $this->assertSame('0', (string) $other->fresh()->status);
+
+        $this->decide($other, 8)->assertSessionHas('success');
+        $this->assertEqualsWithDelta(492, (float) $fund->fresh()->closing_balance, 0.001);
+    }
+
+    public function test_deleting_old_spending_after_a_top_up_gives_the_money_to_the_current_fund(): void
+    {
+        $old = $this->fund();
+        $request = $this->pendingRequest(950, 70);
+        $this->decide($request, 70)->assertSessionHas('success');
+        $this->assertEqualsWithDelta(430, (float) $old->fresh()->closing_balance, 0.001);
+        $expenseIds = PettyCashExpense::where('request_id', $request->id)->pluck('id');
+
+        // A later top-up starts from the old closing balance.
+        $new = $this->fund(['date' => '2026-11-20', 'opening_balance' => 430, 'added_amount' => 100, 'total_balance' => 530, 'closing_balance' => 530]);
+
+        $this->from('/petty-cash-management/petty-cash-requests')
+            ->delete(route('petty-cash-management.petty-cash-requests.destroy', $request->id))->assertSessionHas('success');
+
+        $this->assertEqualsWithDelta(500, (float) $old->fresh()->closing_balance, 0.001);
+        $this->assertEqualsWithDelta(500, (float) $new->fresh()->opening_balance, 0.001);
+        $this->assertEqualsWithDelta(600, (float) $new->fresh()->closing_balance, 0.001);
+        $this->assertSame(0, JournalEntry::where('reference_type', 'petty_cash_expense')->whereIn('reference_id', $expenseIds)->count());
+    }
+
+    public function test_imported_approved_spending_without_its_own_journal_cannot_be_deleted(): void
+    {
+        $fund = $this->fund(['closing_balance' => 320, 'total_expense' => 180]);
+        $request = PettyCashRequest::create([
+            'request_number' => 'ZPC-R-TEST', 'user_id' => 950, 'categorie_id' => $this->category()->id, 'requested_amount' => 180,
+            'approved_amount' => 180, 'status' => 1, 'remarks' => 'Imported', 'creator_id' => 950, 'created_by' => 950,
+        ]);
+        $expense = new PettyCashExpense();
+        $expense->request_id = $request->id;
+        $expense->pettycash_id = $fund->id;
+        $expense->type = 'pettycash';
+        $expense->amount = 180;
+        $expense->status = 1;
+        $expense->creator_id = 950;
+        $expense->created_by = 950;
+        $expense->save();
+
+        $this->from('/petty-cash-management/petty-cash-requests')
+            ->delete(route('petty-cash-management.petty-cash-requests.destroy', $request->id))
+            ->assertSessionHas('error', 'This spending comes from the imported history and has no petty cash journal. Correct it with a journal entry instead of deleting it.');
+
+        $this->assertNotNull($request->fresh());
+        $this->assertEqualsWithDelta(320, (float) $fund->fresh()->closing_balance, 0.001);
+    }
 }

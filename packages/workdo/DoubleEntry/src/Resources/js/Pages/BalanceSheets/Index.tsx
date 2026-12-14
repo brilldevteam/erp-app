@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import NoRecordsFound from '@/components/no-records-found';
 import Generate from './Generate';
-import YearEndClose from './YearEndClose';
+import YearEndClose, { YEAR_END_CLOSE_ENABLED } from './YearEndClose';
 import { BalanceSheet, BalanceSheetsIndexProps, BalanceSheetFilters } from './types';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import { formatBalanceSheetPeriod } from './period';
@@ -262,7 +262,7 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('year-end-close') && (
+                        {YEAR_END_CLOSE_ENABLED && auth.user?.permissions?.includes('year-end-close') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button variant="outline" size="sm" onClick={() => setShowYearEndModal(true)}>

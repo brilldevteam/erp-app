@@ -398,8 +398,9 @@ class SalesInvoiceController extends Controller
     public function destroy(SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('delete-sales-invoices')){
-            if ($salesInvoice->status === 'posted') {
-                return back()->withErrors(['error' => __('Cannot delete posted invoice.')]);
+            // Only drafts can be deleted: posted, partial, overdue and paid invoices stay for the record.
+            if ($salesInvoice->status !== 'draft') {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
             }
 
             // Dispatch event before deletion

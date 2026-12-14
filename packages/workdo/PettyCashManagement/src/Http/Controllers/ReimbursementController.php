@@ -170,6 +170,9 @@ class ReimbursementController extends Controller
             if ((int) $reimbursement->status === 1 && !Auth::user()->can('approve-reimbursements')) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
+            if ($message = PettyCashLedger::cannotReverseMessage(PettyCashExpense::where('reimbursement_id', $reimbursement->id)->get())) {
+                return redirect()->back()->with('error', $message);
+            }
             DB::transaction(function () use ($reimbursement) {
                 DestroyReimbursement::dispatch($reimbursement);
 
@@ -205,6 +208,9 @@ class ReimbursementController extends Controller
             ]);
 
             if ($validated['status'] == '1') {
+                if ($message = PettyCashLedger::approvalProblem($reimbursement->user_id, (float) $reimbursement->amount, (float) $validated['approved_amount'])) {
+                    return redirect()->back()->with('error', $message);
+                }
                 $pattyCash = PettyCashLedger::currentFund();
                 if (!$pattyCash) {
                     return redirect()->back()->with('error', __('Petty cash not found!'));

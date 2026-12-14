@@ -22,6 +22,9 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
     const [targetOptions, setTargetOptions] = useState<{ value: string; label: string }[]>([]);
     const [loadingOptions, setLoadingOptions] = useState(false);
 
+    // A published notice keeps its audience, start date, priority and acknowledgements: only the text and expiry change.
+    const isPublished = notice.status === 'published';
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -121,6 +124,11 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
                 <DialogTitle>{t('Edit Notice')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-4">
+                {isPublished && (
+                    <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                        {t('This notice is published. You can correct the title, description, attachments and expiry date. Acknowledgements are kept.')}
+                    </p>
+                )}
 
                 {/* Title */}
                 <div>
@@ -165,6 +173,7 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
 
                 {/* Start Date & Expiry Date */}
                 <div className="grid grid-cols-2 gap-4">
+                    {!isPublished && (
                     <div>
                         <Label htmlFor="start_date">{t('Start Date')}</Label>
                         <DatePicker
@@ -182,6 +191,7 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
                         />
                         <InputError message={errors.start_date} />
                     </div>
+                    )}
                     <div>
                         <Label htmlFor="expiry_date">{t('Expiry Date')}</Label>
                         <DatePicker
@@ -195,6 +205,7 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
                     </div>
                 </div>
 
+                {!isPublished && (<>
                 {/* Priority */}
                 <div>
                     <Label htmlFor="priority">{t('Priority')}</Label>
@@ -292,6 +303,7 @@ export default function EditNotice({ notice, onSuccess }: EditNoticeProps) {
                         </div>
                     )}
                 </div>
+                </>)}
 
                 {/* Buttons */}
                 <div className="flex justify-end gap-2">

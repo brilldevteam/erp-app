@@ -432,8 +432,9 @@ class PurchaseInvoiceController extends Controller
     public function destroy(PurchaseInvoice $purchaseInvoice)
     {
         if(Auth::user()->can('delete-purchase-invoices')){
-            if ($purchaseInvoice->status === 'posted') {
-                return back()->withErrors(['error' => __('Cannot delete posted invoice.')]);
+            // Only drafts can be deleted: posted, partial, overdue and paid bills stay for the record.
+            if ($purchaseInvoice->status !== 'draft') {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
             }
 
             // Dispatch event before deletion

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowUpAZ, BookOpenCheck, CalendarDays, ChevronDown, Eye, FileText, Filter, LoaderCircle, Plus, Scale, Search, Trash2, Users, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpAZ, BookOpenCheck, CalendarDays, ChevronDown, Eye, FileText, Filter, LoaderCircle, Plus, RotateCcw, Scale, Search, Trash2, Users, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import { useDeleteHandler } from '@/hooks/useDeleteHandler';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { formatCurrency, formatDate } from '@/utils/helpers';
@@ -40,6 +42,19 @@ export default function Index() {
     const [showAdvanced, setShowAdvanced] = useState(activeFilterCount > 0);
     const { deleteState, openDeleteDialog, closeDeleteDialog, confirmDelete } = useDeleteHandler({ routeName: 'account.journal-entries.destroy', defaultMessage: t('Delete this journal entry?') });
     useFlashMessages();
+
+    // Posted journals are not deleted: they are reversed with a reason, and both journals stay on record.
+    const [reverseEntry, setReverseEntry] = useState<JournalEntry | null>(null);
+    const [reverseReason, setReverseReason] = useState('');
+    const [reversing, setReversing] = useState(false);
+    const confirmReverse = () => {
+        if (!reverseEntry || !reverseReason.trim()) return;
+        setReversing(true);
+        router.post(route('account.journal-entries.reverse', reverseEntry.id), { reason: reverseReason.trim() }, {
+            preserveScroll: true,
+            onFinish: () => { setReversing(false); setReverseEntry(null); setReverseReason(''); },
+        });
+    };
 
     const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
     const rows = (journalEntries?.data || []) as JournalEntry[];
@@ -109,7 +124,8 @@ export default function Index() {
                             <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} /></div>
                             <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
                                 {can('view-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View journal entry')} onClick={() => openEntry(entry)}><Eye className="h-4 w-4" /></Button>}
-                                {can('delete-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40" title={t('Delete')} aria-label={t('Delete journal entry')} onClick={() => openDeleteDialog(entry.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
+                                {entry.status === 'posted' && can('reverse-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Reverse')} aria-label={t('Reverse journal entry')} onClick={() => setReverseEntry(entry)}><RotateCcw className="h-4 w-4 text-amber-600" /></Button>}
+                                {entry.status === 'draft' && can('delete-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40" title={t('Delete')} aria-label={t('Delete journal entry')} onClick={() => openDeleteDialog(entry.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
                             </div>
                         </div>;
                     })}
@@ -118,6 +134,22 @@ export default function Index() {
                 {(journalEntries?.total ?? 0) > 0 && <div className="border-t bg-slate-50/30 dark:bg-white/5 px-3"><Pagination data={journalEntries} onPageChange={page => navigate({ page })} /></div>}
             </Card>
         </div>
+
+        <Dialog open={!!reverseEntry} onOpenChange={open => { if (!open) { setReverseEntry(null); setReverseReason(''); } }}>
+            <DialogContent className="max-w-md">
+                <DialogHeader><DialogTitle>{t('Reverse Journal Entry')}</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">{t('An opposite journal is recorded and both are marked reversed, so neither counts in the reports. Both stay on record.')}</p>
+                    <p className="text-sm font-medium">{reverseEntry?.journal_number}</p>
+                    <label htmlFor="reverse-reason" className="text-sm font-medium">{t('Reason')} <span className="text-rose-500">*</span></label>
+                    <Textarea id="reverse-reason" value={reverseReason} onChange={e => setReverseReason(e.target.value)} maxLength={500} placeholder={t('Why is this journal being reversed?')} />
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => { setReverseEntry(null); setReverseReason(''); }}>{t('Cancel')}</Button>
+                    <Button onClick={confirmReverse} disabled={reversing || !reverseReason.trim()}>{reversing ? t('Reversing...') : t('Reverse')}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Journal Entry')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
     </AuthenticatedLayout>;

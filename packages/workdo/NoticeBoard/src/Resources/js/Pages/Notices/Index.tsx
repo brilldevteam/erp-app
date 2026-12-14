@@ -230,8 +230,8 @@ export default function Index() {
                                 <TooltipContent><p>{t('View')}</p></TooltipContent>
                             </Tooltip>
                         )}
-                        {/* Edit — hidden when published */}
-                        {auth.user?.permissions?.includes('edit-notices') && notice.status === 'draft' && (
+                        {/* Edit — drafts fully; published notices only their text and expiry date */}
+                        {auth.user?.permissions?.includes('edit-notices') && (notice.status === 'draft' || notice.status === 'published') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button variant="ghost" size="sm" onClick={() => openModal('edit', notice)} className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700">
@@ -529,8 +529,8 @@ export default function Index() {
                                                                 <TooltipContent><p>{t('View')}</p></TooltipContent>
                                                             </Tooltip>
                                                         )}
-                                                        {/* Edit — only draft */}
-                                                        {auth.user?.permissions?.includes('edit-notices') && notice.status === 'draft' && (
+                                                        {/* Edit — drafts fully; published notices only their text and expiry date */}
+                                                        {auth.user?.permissions?.includes('edit-notices') && (notice.status === 'draft' || notice.status === 'published') && (
                                                             <Tooltip delayDuration={0}>
                                                                 <TooltipTrigger asChild>
                                                                     <Button variant="ghost" size="sm"

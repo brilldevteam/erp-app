@@ -8,10 +8,11 @@ use Carbon\Carbon;
 trait getDiscountFromTrait
 {
     /**
-     * Get applicable discount for a product
-     * Priority: Highest discount value wins
+     * Get applicable discount for a product.
+     * When several rules apply, the one that takes the most money off this product wins.
+     * The POS screen (Pos/Create.tsx) picks the same way, so the receipt and the books agree.
      */
-    public function getApplicableDiscount($productId, $quantity = 1, $categoryId = null)
+    public function getApplicableDiscount($productId, $quantity = 1, $categoryId = null, $price = null)
     {
         $today = Carbon::today();
 
@@ -28,13 +29,11 @@ trait getDiscountFromTrait
             })
             ->get();
 
-        // Return discount with highest value
-        return $discounts->sortByDesc(function($discount) {
-            // For percentage, use the percentage value
-            // For fixed, convert to percentage equivalent for comparison
-            return $discount->discount_type === 'percentage' 
-                ? $discount->discount_value 
-                : 100; // Fixed discounts get priority
+        $price = (float) ($price ?? 0);
+
+        // Biggest discount amount per unit wins; on a tie the lower id (older rule) wins.
+        return $discounts->sortBy('id')->sortByDesc(function ($discount) use ($price) {
+            return min($this->calculateDiscountAmount($price, $discount), $price);
         })->first();
     }
 

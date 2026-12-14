@@ -115,11 +115,26 @@ class NoticeController extends Controller
     public function update(UpdateNoticeRequest $request, Notice $notice)
     {
         if (Auth::user()->can('edit-notices') && $notice->canBeManagedBy(Auth::user())) {
-            if ($notice->status !== 'draft') {
+            if (!in_array($notice->status, ['draft', 'published'], true)) {
                 return redirect()->back()->with('error', __('Only draft notices can be edited.'));
             }
 
             $validated                           = $request->validated();
+
+            // A published notice keeps its audience, dates, priority and acknowledgements: only the text
+            // (title, description, attachments) and the expiry date can be corrected, e.g. to fix a typo.
+            if ($notice->status === 'published') {
+                $notice->title       = $validated['title'];
+                $notice->description = $validated['description'];
+                $notice->attachments = $validated['attachments'] ?? [];
+                $notice->expiry_date = $validated['expiry_date'] ?? null;
+                $notice->save();
+
+                UpdateNotice::dispatch($request, $notice);
+
+                return redirect()->back()->with('success', __('The notice details are updated successfully.'));
+            }
+
             $validated['require_acknowledgment'] = $request->boolean('require_acknowledgment', false);
             $validated['allow_comments']         = $request->boolean('allow_comments', false);
 
@@ -234,6 +249,9 @@ class NoticeController extends Controller
     public function deactivate(Notice $notice)
     {
         if (Auth::user()->can('manage-notice-status') && $notice->canBeManagedBy(Auth::user())) {
+            if ($notice->status !== 'published') {
+                return back()->with('error', __('Only published notices can be deactivated.'));
+            }
             $notice->status = 'deactivated';
             $notice->save();
 
@@ -248,6 +266,10 @@ class NoticeController extends Controller
     public function destroy(Notice $notice)
     {
         if (Auth::user()->can('delete-notices') && $notice->canBeManagedBy(Auth::user())) {
+            // Published and deactivated notices stay, with who read and acknowledged them.
+            if ($notice->status !== 'draft') {
+                return redirect()->back()->with('error', __('Only draft notices can be deleted.'));
+            }
             DestroyNotice::dispatch($notice);
 
             $notice->delete();

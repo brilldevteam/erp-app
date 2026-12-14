@@ -42,6 +42,7 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'edit-pos-discounts', 'module' => 'pos-discounts', 'label' => 'Edit Pos Discounts'],
             ['name' => 'view-pos-discounts', 'module' => 'pos-discounts', 'label' => 'View Pos Discounts'],
             ['name' => 'delete-pos-discounts', 'module' => 'pos-discounts', 'label' => 'Delete Pos Discounts'],
+            ['name' => 'apply-pos-manual-discount', 'module' => 'pos-discounts', 'label' => 'Give Manual Discount At Sale'],
 
             ['name' => 'manage-pos-returns', 'module' => 'pos-returns', 'label' => 'Manage Pos Returns'],
             ['name' => 'manage-any-pos-returns', 'module' => 'pos-returns', 'label' => 'Manage All Pos Returns'],

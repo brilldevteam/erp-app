@@ -47,6 +47,7 @@ Before editing a shared file, add a row. Mark it `Released` when committed and h
 
 | Owner | Branch | Files or area claimed | Started | Status |
 | --- | --- | --- | --- | --- |
+| Claude | `workdo-update-2026-12-10` (local, not committed) | CEO review decisions: Sales/PurchaseInvoiceController destroy, DoubleEntry BalanceSheet year-end close, Timesheet controller + Index.tsx, PettyCashManagement ledger/request/reimbursement controllers, NoticeBoard controller + Edit/Index.tsx, Pos discount trait/controller/request/Create.tsx + permission migration, Account JournalEntryController + Journal Entries Index.tsx + reverse permission migration, resources/lang/ar.json, tests (JournalReverse, DraftOnlyDelete, PosDiscount, PettyCashApprovalSafety, NoticeBoard, Timesheet) | 2026-12-13 | Active - built and tested locally, not committed |
 | Claude | `country-dropdown-2026-12-04` | Day-to-day fixes (POS, ProductService recipes/stock, Purchases, Taskly milestones, POS reports) | 2026-12-04 | Active - pushed, deployed in steps |
 
 Shared files that need a claim first: controllers that build customer/vendor options, import controllers, `HandleInertiaRequests.php`, settings services, user models/resources, `resources/js/components/list-kit.tsx`, `summary-cards.tsx`, tests, `CHANGELOG.md`.

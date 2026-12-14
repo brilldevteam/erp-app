@@ -163,6 +163,9 @@ class PettyCashRequestController extends Controller
             ]);
 
             if ($validated['status'] == '1') {
+                if ($message = PettyCashLedger::approvalProblem($pettycashrequest->user_id, (float) $pettycashrequest->requested_amount, (float) $validated['approved_amount'])) {
+                    return redirect()->back()->with('error', $message);
+                }
                 $pattyCash = PettyCashLedger::currentFund();
                 if (!$pattyCash) {
                     return redirect()->back()->with('error', __('No petty cash record found!'));
@@ -264,6 +267,9 @@ class PettyCashRequestController extends Controller
             // Only someone who may approve can undo spending that was approved.
             if ((int) $pettycashrequest->status === 1 && !Auth::user()->can('approve-petty-cash-requests')) {
                 return redirect()->back()->with('error', __('Permission denied'));
+            }
+            if ($message = PettyCashLedger::cannotReverseMessage(PettyCashExpense::where('request_id', $pettycashrequest->id)->get())) {
+                return redirect()->back()->with('error', $message);
             }
             DB::transaction(function () use ($pettycashrequest) {
                 DestroyPettyCashRequest::dispatch($pettycashrequest);

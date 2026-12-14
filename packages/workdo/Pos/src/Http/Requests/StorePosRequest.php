@@ -68,6 +68,12 @@ class StorePosRequest extends FormRequest
             'items.*.item_discount_value' => ['nullable', 'numeric', 'min:0'],
             'items.*.item_discount_amount' => ['nullable', 'numeric', 'min:0'],
             'items.*.discount_amount' => 'nullable|numeric|min:0',
+            // Manual discount for the whole line, in money. Only staff with apply-pos-manual-discount may send one.
+            'items.*.manual_discount' => ['nullable', 'numeric', 'min:0', function ($attribute, $value, $fail) {
+                if ((float) $value > 0 && !$this->user()?->can('apply-pos-manual-discount')) {
+                    $fail(__('You do not have permission to give a manual discount.'));
+                }
+            }],
             'items.*.tax_amount' => 'nullable|numeric|min:0',
             'tax_amount' => 'nullable|numeric|min:0',
             'discount' => 'nullable|numeric|min:0',

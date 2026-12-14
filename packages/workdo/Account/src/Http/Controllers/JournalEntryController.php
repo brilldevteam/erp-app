@@ -170,11 +170,78 @@ class JournalEntryController extends Controller
             return redirect()->route('account.journal-entries.index')->with('error', __('Permission denied'));
         }
 
+        // Posted journals stay on record (CEO decision, 2026-12-13): correct them with Reverse instead.
+        if ($journalEntry->status !== 'draft') {
+            return back()->with('error', __('Posted journals cannot be deleted. Use Reverse to cancel one.'));
+        }
+
         $paths = $journalEntry->attachments()->withTrashed()->pluck('file_path')->all();
         $journalEntry->delete();
         (new \Workdo\Account\Services\JournalAttachmentService())->cleanup($paths);
 
         return redirect()->route('account.journal-entries.index')->with('success', __('Journal entry deleted successfully.'));
+    }
+
+    /**
+     * Cancel a posted manual journal without deleting it: an opposite journal is recorded and both are marked
+     * reversed, so neither counts in the reports while both stay on record with the reason.
+     */
+    public function reverse(\Illuminate\Http\Request $request, JournalEntry $journalEntry)
+    {
+        if (!Auth::user()->can('reverse-journal-entries')) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        if ($journalEntry->created_by !== creatorId() || $journalEntry->entry_type !== 'manual') {
+            return redirect()->route('account.journal-entries.index')->with('error', __('Permission denied'));
+        }
+
+        $validated = $request->validate(['reason' => 'required|string|max:500']);
+
+        try {
+            DB::transaction(function () use ($journalEntry, $validated) {
+                $original = JournalEntry::whereKey($journalEntry->id)->lockForUpdate()->with('items')->first();
+                if (!$original || $original->status !== 'posted') {
+                    throw new \RuntimeException(__('Only posted journals can be reversed.'));
+                }
+
+                $reversal = JournalEntry::create([
+                    'journal_date' => now()->toDateString(),
+                    'entry_type' => 'manual',
+                    'reference_type' => 'Manual Journal Reversal',
+                    'reference_id' => $original->id,
+                    'description' => "Reversal of {$original->journal_number}: {$validated['reason']}",
+                    'total_debit' => $original->total_credit,
+                    'total_credit' => $original->total_debit,
+                    'currency_code' => $original->currency_code,
+                    'exchange_rate' => $original->exchange_rate,
+                    'foreign_amount' => $original->foreign_amount,
+                    'base_amount' => $original->base_amount,
+                    'status' => 'reversed',
+                    'creator_id' => Auth::id(),
+                    'created_by' => creatorId(),
+                ]);
+
+                foreach ($original->items as $item) {
+                    JournalEntryItem::create([
+                        'journal_entry_id' => $reversal->id,
+                        'account_id' => $item->account_id,
+                        'contact_id' => $item->contact_id,
+                        'description' => 'Reversal: ' . $item->description,
+                        'debit_amount' => $item->credit_amount,
+                        'credit_amount' => $item->debit_amount,
+                        'creator_id' => Auth::id(),
+                        'created_by' => creatorId(),
+                    ]);
+                }
+
+                $original->update(['status' => 'reversed']);
+            });
+        } catch (\RuntimeException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', __('The journal has been reversed.'));
     }
 
     private function accountOptions()

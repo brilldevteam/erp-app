@@ -77,8 +77,12 @@ class NoticeBoardTest extends TestCase
 
         $this->signIn(User::findOrFail(self::COMPANY));
         $this->patch(route('notice-board.notices.publish', $notice->id))->assertSessionHas('success');
-        $this->put(route('notice-board.notices.update', $notice->id), $this->form(['title' => 'Too late']))->assertSessionHas('error');
-        $this->assertSame('Changed', $notice->fresh()->title);
+        // A published notice: the text can be corrected, the audience and priority stay as published.
+        $priority = $notice->fresh()->priority;
+        $this->put(route('notice-board.notices.update', $notice->id), $this->form(['title' => 'Typo fixed', 'priority' => $priority === 'normal' ? 'urgent' : 'normal']))->assertSessionHas('success');
+        $this->assertSame('Typo fixed', $notice->fresh()->title);
+        $this->assertSame($priority, $notice->fresh()->priority);
+        $this->assertSame('published', $notice->fresh()->status);
 
         $this->signIn($staff);
         $alerts = $this->getJson(route('notice-board.critical-alerts'))->json();
@@ -89,7 +93,17 @@ class NoticeBoardTest extends TestCase
 
         $this->signIn(User::findOrFail(self::COMPANY));
         $this->get(route('notice-board.notices.show', $notice->id))->assertOk()->assertInertia(fn ($page) => $page->where('readStats.read.0.user.id', $staff->id));
+
+        // Editing the text keeps the acknowledgement; a published notice cannot be deleted.
+        $this->put(route('notice-board.notices.update', $notice->id), $this->form(['title' => 'Typo fixed again']))->assertSessionHas('success');
+        $this->assertNotNull(NoticeRead::where(['notice_id' => $notice->id, 'user_id' => $staff->id])->value('acknowledged_at'));
+        $this->delete(route('notice-board.notices.destroy', $notice->id))->assertSessionHas('error');
+        $this->assertNotNull($notice->fresh());
+
         $this->patch(route('notice-board.notices.deactivate', $notice->id))->assertSessionHas('success');
+        $this->put(route('notice-board.notices.update', $notice->id), $this->form(['title' => 'Too late']))->assertSessionHas('error');
+        $this->assertSame('Typo fixed again', $notice->fresh()->title);
+        $this->assertSame(1, NoticeRead::where('notice_id', $notice->id)->whereNotNull('acknowledged_at')->count());
         $this->signIn($staff);
         $this->get(route('notice-board.notices.show', $notice->id))->assertRedirect();
     }

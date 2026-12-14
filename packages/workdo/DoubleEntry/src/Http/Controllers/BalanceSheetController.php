@@ -26,6 +26,8 @@ use Workdo\DoubleEntry\Http\Requests\StoreBalanceSheetNoteRequest;
 
 class BalanceSheetController extends Controller
 {
+    private const YEAR_END_CLOSE_ENABLED = false;
+
     protected $balanceSheetService;
 
     public function __construct(BalanceSheetService $balanceSheetService)
@@ -284,6 +286,12 @@ class BalanceSheetController extends Controller
 
     public function yearEndClose(YearEndCloseRequest $request)
     {
+        // Turned off on purpose: WorkDo's year-end close can double balances and can run twice.
+        // Keep it off until the closing logic is fixed (CEO decision, 2026-12-13).
+        if (!self::YEAR_END_CLOSE_ENABLED) {
+            return back()->with('error', __('Year-End Close is turned off until it is fixed.'));
+        }
+
         if(Auth::user()->can('year-end-close')){
             try {
                 $validated = $request->validated();

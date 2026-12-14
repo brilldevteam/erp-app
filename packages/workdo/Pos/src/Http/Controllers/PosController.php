@@ -251,10 +251,13 @@ class PosController extends Controller
                         $subtotal = $item['quantity'] * $price;
 
                         // Discount from the active POS discount rules, worked out here (the browser value is not trusted).
-                        $discountRule = $this->getApplicableDiscount($product->id, $item['quantity'], $product->category_id);
-                        $itemDiscountAmount = $discountRule
-                            ? min($this->calculateDiscountAmount($price, $discountRule) * $item['quantity'], $subtotal)
+                        $discountRule = $this->getApplicableDiscount($product->id, $item['quantity'], $product->category_id, $price);
+                        $ruleDiscount = $discountRule
+                            ? $this->calculateDiscountAmount($price, $discountRule) * $item['quantity']
                             : 0;
+                        // A manual discount on top of the rules, only for staff with the permission (checked in the request).
+                        $manualDiscount = round((float) ($item['manual_discount'] ?? 0), 2);
+                        $itemDiscountAmount = min($ruleDiscount + $manualDiscount, $subtotal);
                         $itemDiscountValue = $discountRule ? (float) $discountRule->discount_value : 0;
                         $discountedSubtotal = $subtotal - $itemDiscountAmount;
 

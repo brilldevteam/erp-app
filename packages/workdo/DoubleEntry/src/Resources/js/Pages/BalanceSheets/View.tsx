@@ -22,7 +22,7 @@ import { AccountTransactionsLink, toLocalYmd } from '@/components/account-transa
 import Note from './Note';
 import Compare from './Compare';
 import Generate from './Generate';
-import YearEndClose from './YearEndClose';
+import YearEndClose, { YEAR_END_CLOSE_ENABLED } from './YearEndClose';
 import { balanceSheetLineName, formatBalanceSheetPeriod } from './period';
 
 export default function View() {
@@ -174,7 +174,7 @@ export default function View() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('year-end-close') && (
+                        {YEAR_END_CLOSE_ENABLED && auth.user?.permissions?.includes('year-end-close') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button variant="outline" size="sm" onClick={() => setShowYearEndModal(true)}>

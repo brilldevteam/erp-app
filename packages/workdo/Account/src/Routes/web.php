@@ -123,6 +123,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/', [JournalEntryController::class, 'store'])->name('store');
         Route::get('/{journalEntry}', [JournalEntryController::class, 'show'])->name('show');
         Route::delete('/{journalEntry}', [JournalEntryController::class, 'destroy'])->name('destroy');
+        Route::post('/{journalEntry}/reverse', [JournalEntryController::class, 'reverse'])->name('reverse');
     });
 
     Route::prefix('account/customer-payments')->name('account.customer-payments.')->group(function () {
