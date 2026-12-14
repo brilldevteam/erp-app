@@ -21,6 +21,9 @@ export interface Asset {
     image?: string;
     category_id?: number;
     category?: Category;
+    vendor_id?: number | null;
+    purchase_voucher_no?: string | null;
+    vendor?: { id: number; company_name: string } | null;
     assetLocation?: {
         id: number;
         name: string;
@@ -43,6 +46,8 @@ export interface CreateAssetFormData {
     description: string;
     image: string;
     category_id: string;
+    vendor_id: string;
+    purchase_voucher_no: string;
 }
 
 export interface EditAssetFormData {
@@ -59,6 +64,8 @@ export interface EditAssetFormData {
     description: string;
     image: string;
     category_id: string;
+    vendor_id: string;
+    purchase_voucher_no: string;
 }
 
 export interface AssetFilters {

@@ -40,7 +40,7 @@ class AssetController extends Controller
             $totalPurchaseCost = (clone $baseQuery)->sum('purchase_cost');
 
             $assets = (clone $baseQuery)
-                ->with(['category', 'location'])
+                ->with(['category', 'location', 'vendor:id,company_name'])
                 ->when(request('name'), function($q) {
                     $search = '%' . request('name') . '%';
                     $q->where(function($query) use ($search) {
@@ -71,6 +71,8 @@ class AssetController extends Controller
                 'assets' => $assets,
                 'categories' => AssetsCategory::where('created_by', creatorId())->select('id', 'name')->get(),
                 'locations' => AssetLocation::where('created_by', creatorId())->where('is_active', true)->select('id', 'name', 'code')->get(),
+                // Suppliers come from the company's vendors (Account module).
+                'vendors' => Module_is_active('Account') ? \Workdo\Account\Models\Vendor::where('created_by', creatorId())->orderBy('company_name')->get(['id', 'vendor_code', 'company_name']) : [],
                 'summary' => [
                     'totalAssets' => $totalAssets,
                     'availableAssets' => $availableAssets,
@@ -102,6 +104,8 @@ class AssetController extends Controller
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
             $asset->category_id = $validated['category_id'];
+            $asset->vendor_id = $validated['vendor_id'] ?? null;
+            $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
 
             $asset->creator_id = Auth::id();
             $asset->created_by = creatorId();
@@ -133,6 +137,8 @@ class AssetController extends Controller
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
             $asset->category_id = $validated['category_id'];
+            $asset->vendor_id = $validated['vendor_id'] ?? null;
+            $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
 
             $asset->save();
 

@@ -23,6 +23,8 @@ class Asset extends Model
         'description',
         'image',
         'category_id',
+        'vendor_id',
+        'purchase_voucher_no',
         'creator_id',
         'created_by',
     ];
@@ -53,6 +55,12 @@ class Asset extends Model
     public function maintenance()
     {
         return $this->hasMany(AssetMaintenance::class);
+    }
+
+    // Supplier of the asset: a vendor of the same company (Account module).
+    public function vendor()
+    {
+        return $this->belongsTo(\Workdo\Account\Models\Vendor::class, 'vendor_id');
     }
 
     public function location()

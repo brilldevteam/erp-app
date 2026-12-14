@@ -26,7 +26,10 @@ class StoreAssetRequest extends FormRequest
             'description' => 'nullable',
             'image' => 'nullable|string|max:255',
             'location_id' => ['nullable', Rule::exists('asset_locations', 'id')->where('created_by', creatorId())],
-            'category_id' => ['required', Rule::exists('assets_categories', 'id')->where('created_by', creatorId())]
+            'category_id' => ['required', Rule::exists('assets_categories', 'id')->where('created_by', creatorId())],
+            // Supplier must be a vendor of the same company; optional for older assets.
+            'vendor_id' => ['nullable', 'integer', Rule::exists('vendors', 'id')->where('created_by', creatorId())],
+            'purchase_voucher_no' => 'nullable|string|max:100',
         ];
     }
 }
