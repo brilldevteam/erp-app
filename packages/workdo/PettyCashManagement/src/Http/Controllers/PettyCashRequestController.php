@@ -275,21 +275,39 @@ class PettyCashRequestController extends Controller
             if ((int) $pettycashrequest->status === 1 && !Auth::user()->can('approve-petty-cash-requests')) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
-            if ($message = PettyCashLedger::cannotReverseMessage(PettyCashExpense::where('request_id', $pettycashrequest->id)->get())) {
-                return redirect()->back()->with('error', $message);
-            }
-            $lineIds = \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $pettycashrequest->id)->pluck('id')->all();
-            DB::transaction(function () use ($pettycashrequest) {
-                DestroyPettyCashRequest::dispatch($pettycashrequest);
+            $lineIds = [];
+            $refusal = DB::transaction(function () use ($pettycashrequest, &$lineIds) {
+                // Lock the request and check everything again: it may have been approved or deleted since the checks above.
+                $locked = PettyCashRequest::where('created_by', creatorId())->whereKey($pettycashrequest->id)->lockForUpdate()->first();
+                if (!$locked) {
+                    return __('This petty cash request no longer exists.');
+                }
+                if (!$locked->isOpenTo(Auth::user())
+                    || ((int) $locked->status === 1 && !Auth::user()->can('approve-petty-cash-requests'))) {
+                    return __('Permission denied');
+                }
+
+                $expenses = PettyCashExpense::where('request_id', $locked->id)->lockForUpdate()->get();
+                if ($message = PettyCashLedger::cannotReverseMessage($expenses)) {
+                    return $message;
+                }
+
+                $lineIds = \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $locked->id)->pluck('id')->all();
+                DestroyPettyCashRequest::dispatch($locked);
 
                 // Approved spending is undone: journal removed and the amount returned to the fund.
-                PettyCashLedger::reverse(PettyCashExpense::with('pettyCash')->where('request_id', $pettycashrequest->id)->get());
+                PettyCashLedger::reverse($expenses);
 
                 // A bulk request also takes its lines with it, in the same transaction.
-                \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $pettycashrequest->id)->delete();
+                \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $locked->id)->delete();
 
-                $pettycashrequest->delete();
+                $locked->delete();
+
+                return null;
             });
+            if ($refusal) {
+                return redirect()->back()->with('error', $refusal);
+            }
 
             app(PettyCashAttachmentService::class)->removeAll(PettyCashAttachment::REQUEST, $pettycashrequest);
             $lineAttachments = $lineIds ? PettyCashAttachment::where('attachable_type', PettyCashAttachment::LINE)->whereIn('attachable_id', $lineIds)->get() : collect();

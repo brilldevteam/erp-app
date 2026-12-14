@@ -50,6 +50,26 @@ class PettyCashAttachmentController extends Controller
         return $record;
     }
 
+    /**
+     * Inside a transaction: lock the request (or fund) the document belongs to, then run every access and
+     * status check again on the locked row, so a document cannot change after the request was approved.
+     */
+    private function lockedRecord(string $type, int $id): Model
+    {
+        if ($type === PettyCashAttachment::LINE) {
+            $requestId = PettyCashRequestLine::where('created_by', creatorId())->whereKey($id)->value('request_id');
+            abort_unless($requestId, 404);
+            PettyCashRequest::where('created_by', creatorId())->whereKey($requestId)->lockForUpdate()->firstOrFail();
+            PettyCashRequestLine::whereKey($id)->lockForUpdate()->firstOrFail();
+        } elseif ($type === PettyCashAttachment::REQUEST) {
+            PettyCashRequest::where('created_by', creatorId())->whereKey($id)->lockForUpdate()->firstOrFail();
+        } else {
+            PettyCash::where('created_by', creatorId())->whereKey($id)->lockForUpdate()->firstOrFail();
+        }
+
+        return $this->record($type, $id, 'edit');
+    }
+
     private function pettyCashRequest(int $id, string $action): PettyCashRequest
     {
         $user = Auth::user();
@@ -65,7 +85,7 @@ class PettyCashAttachmentController extends Controller
 
     public function store(Request $request, string $type, int $id, PettyCashAttachmentService $service)
     {
-        $record = $this->record($type, $id, 'edit');
+        $this->record($type, $id, 'edit');
         $request->validate(
             array_merge($service::rules(), ['attachments' => 'required|array|min:1|max:' . $service::MAX_FILES]),
             $service::messages()
@@ -73,8 +93,9 @@ class PettyCashAttachmentController extends Controller
 
         $paths = [];
         try {
-            DB::transaction(function () use ($request, $record, $type, $service, &$paths) {
-                $record::whereKey($record->id)->lockForUpdate()->first();
+            DB::transaction(function () use ($request, $type, $id, $service, &$paths) {
+                // Check again with the parent locked: an approval may have happened since the check above.
+                $record = $this->lockedRecord($type, $id);
                 $service->store($type, $record, $request->file('attachments', []), $paths);
             });
         } catch (\Throwable $e) {
@@ -104,8 +125,12 @@ class PettyCashAttachmentController extends Controller
         $this->record($attachment->attachable_type, (int) $attachment->attachable_id, 'edit');
 
         DB::transaction(function () use ($attachment) {
-            $attachment->update(['removed_by' => Auth::id()]);
-            $attachment->delete();
+            // Check again with the parent locked: an approval may have happened since the check above.
+            $this->lockedRecord($attachment->attachable_type, (int) $attachment->attachable_id);
+            $locked = PettyCashAttachment::whereKey($attachment->id)->lockForUpdate()->first();
+            abort_unless($locked, 404);
+            $locked->update(['removed_by' => Auth::id()]);
+            $locked->delete();
         });
         $service->cleanup([$attachment->file_path]);
 

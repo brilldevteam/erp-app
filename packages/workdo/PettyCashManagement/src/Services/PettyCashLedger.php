@@ -117,7 +117,8 @@ class PettyCashLedger
                 app(\Workdo\Account\Services\JournalService::class)->deletePettyCashExpenseJournal($expense->id);
             }
 
-            if ($fund = $expense->pettyCash) {
+            // Lock the fund rows before changing balances, so two reversals or a reversal and an approval cannot overwrite each other.
+            if ($fund = $expense->pettycash_id ? PettyCash::whereKey($expense->pettycash_id)->lockForUpdate()->first() : null) {
                 $amount = (float) $expense->amount;
                 $fund->closing_balance += $amount;
                 $fund->total_expense = max(0, (float) $fund->total_expense - $amount);
@@ -128,6 +129,7 @@ class PettyCashLedger
                 PettyCash::where('created_by', $fund->created_by)
                     ->where(fn ($q) => $q->where('date', '>', $fund->date)
                         ->orWhere(fn ($q) => $q->where('date', $fund->date)->where('id', '>', $fund->id)))
+                    ->lockForUpdate()
                     ->get()
                     ->each(function (PettyCash $later) use ($amount) {
                         $later->opening_balance += $amount;

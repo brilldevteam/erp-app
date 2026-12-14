@@ -31,7 +31,7 @@ class AIAgentService
         $context = $this->buildContext($user);
         $plan    = $this->planQuery($message, $context, $history);
         $result  = $this->executeQuery($plan, $user, $context);
-        $reply   = $this->formatResponse($message, $result, $history);
+        $reply   = $this->formatResponse($message, $result, $history, $user);
 
         return ['reply' => $reply, 'intent' => $result['intent']];
     }
@@ -418,13 +418,13 @@ SYSTEM;
     }
 
     // Format response using AI
-    private function formatResponse(string $question, array $result, array $history): string
+    private function formatResponse(string $question, array $result, array $history, User $user): string
     {
         if ($result['intent'] === 'greeting') {
             return __('Hello! I can look up your business data (for example: "unpaid invoices this month" or "total expenses this year") and explain how to use the ERP (for example: "how do I export several ledgers to Excel?").');
         }
         if ($result['intent'] === 'how_to') {
-            return $this->answerHowTo($question, $history);
+            return $this->answerHowTo($question, $user);
         }
         if ($result['intent'] === 'planner_error') {
             return __('Sorry, I did not catch that. Please ask again in a different way.');
@@ -588,44 +588,61 @@ PROMPT;
      * "How do I..." answers come only from config/ai_agent_help.php (notes for active modules),
      * so the chat never claims a feature the ERP does not have and never reads company data here.
      */
-    private function answerHowTo(string $question, array $history): string
+    /**
+     * "How do I..." answers come only from config/ai_agent_help.php, word for word: no AI wording,
+     * so a question cannot make the chat claim a feature that does not exist. Only notes for active
+     * modules and for the user's permissions are used; the best keyword matches win (at most two).
+     */
+    private function answerHowTo(string $question, User $user): string
     {
-        $active = array_map('strtolower', (array) ActivatedModule());
-        $notes = collect(config('ai_agent_help', []))
-            ->filter(fn ($note) => $note['module'] === null || in_array(strtolower($note['module']), $active, true))
-            ->map(fn ($note) => '- '.$note['topic'].': '.$note['text'])
-            ->implode("\n");
+        $notes = $this->helpNotesFor($user);
+        $text = ' '.preg_replace('/[^a-z0-9&]+/', ' ', mb_strtolower($question)).' ';
 
-        $notSure = __('I am not sure this is available in your ERP. Please ask your administrator.');
-        $config = $this->getAIConfig();
-        if (!$config || $notes === '') {
-            return $notSure;
+        $scored = [];
+        foreach ($notes as $index => $note) {
+            $score = 0;
+            foreach ($note['keywords'] as $keyword) {
+                $keyword = trim(preg_replace('/[^a-z0-9&]+/', ' ', mb_strtolower($keyword)));
+                if ($keyword !== '' && str_contains($text, ' '.$keyword.' ')) {
+                    // Longer phrases are more specific than single words.
+                    $score += 1 + substr_count($keyword, ' ');
+                }
+            }
+            if ($score > 0) {
+                $scored[] = ['score' => $score, 'index' => $index, 'note' => $note];
+            }
         }
 
-        $historyJson = json_encode(array_slice($history, -4));
-        $prompt = <<<PROMPT
-You are the help assistant of this ERP. Answer the user's question about using the ERP.
-
-RULES:
-1. Use ONLY the ERP NOTES below. Do not use outside knowledge about other software.
-2. If the notes do not answer the question, reply exactly: "{$notSure}"
-3. Never say a feature exists unless the notes say so.
-4. Answer in 1 to 4 short sentences, plain text, no markdown. Mention the menu path when the notes give one.
-
-ERP NOTES:
-{$notes}
-
-CONVERSATION HISTORY: {$historyJson}
-QUESTION: "{$question}"
-PROMPT;
-
-        try {
-            $reply = trim($this->callAI($config['provider'], $config['model'], $config['api_key'], $prompt));
-
-            return $reply !== '' ? $reply : $notSure;
-        } catch (\Exception $e) {
-            return $this->formatError($e->getMessage());
+        if (!$scored) {
+            return __('I am not sure this is available in your ERP. Please ask your administrator.');
         }
+
+        usort($scored, fn ($a, $b) => [$b['score'], $a['index']] <=> [$a['score'], $b['index']]);
+        $best = [$scored[0]];
+        if (isset($scored[1]) && $scored[1]['score'] === $scored[0]['score']) {
+            $best[] = $scored[1];
+        }
+
+        return implode("\n\n", array_map(fn ($item) => __($item['note']['text']), $best));
+    }
+
+    /** Help notes this user may see: module active for the company and at least one of the note's permissions. */
+    private function helpNotesFor(User $user): array
+    {
+        $active = array_map('strtolower', (array) ActivatedModule($user->id));
+
+        return array_values(array_filter((array) config('ai_agent_help', []), function ($note) use ($active, $user) {
+            if (!empty($note['module']) && !in_array(strtolower($note['module']), $active, true)) {
+                return false;
+            }
+            foreach ((array) ($note['permissions'] ?? []) as $permission) {
+                if ($user->can($permission)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
     }
 
     private function formatError(string $error): string
