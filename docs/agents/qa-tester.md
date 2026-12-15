@@ -2,6 +2,12 @@
 
 How to check work locally and on live.
 
+## NEVER run the whole test suite on the local DB (data loss, 2026-12-15)
+
+- 11 test files use `RefreshDatabase` (all of `tests/Feature/Auth/*`, `Feature/ExampleTest.php`, `Feature/ProfileTest.php`, `Feature/Api/AuthSessionVersionTest.php`). It runs `migrate:fresh` on the CONFIGURED database. There is no `.env.testing` and `phpunit.xml` names no test database, so running `php artisan test tests/Feature` (or `php artisan test` unfiltered) drops every table of the local copy and leaves it empty. This happened on `erp_app_local` on 2026-12-15 and the copy had to be re-imported.
+- Smoke tests and most Feature tests use `DatabaseTransactions` on company 950 and are safe. Run them by file or with `--filter`, never by directory `tests/Feature` or `tests`.
+- Before any wide run: `grep -rl RefreshDatabase tests` and exclude those files, or point `DB_DATABASE` at a scratch database. Proper fix (not done): add `.env.testing` / a `phpunit.xml` test DB.
+
 ## Local
 
 - Server `http://127.0.0.1:8000`, DB `erp_live_copy`.
