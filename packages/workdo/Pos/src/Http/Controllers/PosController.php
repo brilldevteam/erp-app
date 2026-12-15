@@ -90,7 +90,7 @@ class PosController extends Controller
         }
     }
 
-    public function create()
+    public function create(Request $request)
     {
         if(Auth::user()->can('create-pos')){
             $customers = User::whereHas('roles', function($query) {
@@ -134,7 +134,21 @@ class PosController extends Controller
                     'product_ids'    => $d->products->pluck('id')->toArray(),
                 ]);
 
+            // Billing a dine-in order: its lines fill the cart (only an open order of this company).
+            $kitchenOrder = null;
+            if ($request->filled('kitchen_order')) {
+                $order = \Workdo\Pos\Models\PosKitchenOrder::where('created_by', creatorId())->where('status', 'open')
+                    ->with(['table:id,name', 'items' => fn ($q) => $q->where('status', '!=', 'cancelled')])->find($request->input('kitchen_order'));
+                if ($order) {
+                    $kitchenOrder = [
+                        'id' => $order->id, 'number' => $order->order_number, 'table' => $order->table?->name,
+                        'items' => $order->items->groupBy('product_id')->map(fn ($g, $id) => ['id' => (int) $id, 'quantity' => (int) $g->sum('quantity')])->values(),
+                    ];
+                }
+            }
+
             return Inertia::render('Pos/Pos/Create', [
+                'kitchenOrder' => $kitchenOrder,
                 'customers' => $customers,
                 'warehouses' => $warehouses,
                 'categories' => $categories,
@@ -241,6 +255,17 @@ class PosController extends Controller
                     $sale->creator_id = Auth::id();
                     $sale->created_by = creatorId();
                     $sale->save();
+
+                    // Billing a dine-in order closes it (checked again here, inside the transaction, so it is billed once).
+                    if (!empty($validated['kitchen_order_id'])) {
+                        $kot = \Workdo\Pos\Models\PosKitchenOrder::where('created_by', creatorId())->where('status', 'open')
+                            ->lockForUpdate()->find($validated['kitchen_order_id']);
+                        if (!$kot) {
+                            throw new \RuntimeException(__('This dine-in order is already billed or closed.'));
+                        }
+                        $kot->items()->whereIn('status', ['draft', 'sent', 'preparing', 'ready'])->update(['status' => 'served']);
+                        $kot->update(['status' => 'paid', 'pos_id' => $sale->id]);
+                    }
 
                     $finalAmount = 0;
                     $totalDiscount = 0;

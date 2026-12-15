@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnsureAuthSessionIsCurrent::class,
             \App\Http\Middleware\PreventAuthenticatedResponseCaching::class,
             \App\Http\Middleware\EnsureRouteModelsBelongToCompany::class,
+            \App\Http\Middleware\EnforceIndustryPages::class,
         ]);
         $middleware->api(append: [
             \App\Http\Middleware\EnsureRouteModelsBelongToCompany::class,

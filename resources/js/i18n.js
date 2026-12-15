@@ -74,12 +74,28 @@ const applyDirection = (language) => {
     }
 };
 
+// Industry wording (config/industries.php `labels`): an English word is shown as the industry's word everywhere it goes
+// through t(), e.g. Customers -> Clients for a construction company. Only English text is replaced, so other languages keep
+// their own translation. The labels come from the page props (kept up to date in app.tsx).
+const industryLabels = {
+    type: 'postProcessor',
+    name: 'industry',
+    process: (value, key, options, translator) => {
+        const labels = window.__industryLabels;
+        const k = Array.isArray(key) ? key[0] : key;
+        if (!labels || (translator?.language && translator.language !== 'en')) return value;
+        return Object.prototype.hasOwnProperty.call(labels, k) ? labels[k] : value;
+    },
+};
+
 i18n
+    .use(industryLabels)
     .use(customBackend)
     .use(initReactI18next)
     .init({
         lng: userLang,
         fallbackLng: userLang,
+        postProcess: ['industry'],
         interpolation: {
             escapeValue: false,
         },

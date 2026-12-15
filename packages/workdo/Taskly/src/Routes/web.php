@@ -84,6 +84,30 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Taskly'])->group(
     Route::delete('/projects/{project}/delete-member', [ProjectController::class, 'deleteMember'])->name('project.delete-member');
     Route::post('/projects/{project}/invite-client', [ProjectController::class, 'inviteClient'])->name('project.invite-client');
     Route::delete('/projects/{project}/delete-client', [ProjectController::class, 'deleteClient'])->name('project.delete-client');
+    // Construction: variation orders (changes to the BOQ)
+    Route::post('/projects/{project}/variations', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'store'])->name('project.variations.store')->middleware('throttle:30,1');
+    Route::get('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'show'])->name('project.variations.show');
+    Route::put('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'update'])->name('project.variations.update');
+    Route::delete('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'destroy'])->name('project.variations.destroy');
+    Route::post('/projects/{project}/variations/{variation}/lines', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'addLine'])->name('project.variations.lines.add')->middleware('throttle:120,1');
+    Route::delete('/projects/{project}/variations/{variation}/lines/{line}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'removeLine'])->name('project.variations.lines.remove');
+    Route::post('/projects/{project}/variations/{variation}/approve', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'approve'])->name('project.variations.approve')->middleware('throttle:30,1');
+    Route::post('/projects/{project}/variations/{variation}/reject', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'reject'])->name('project.variations.reject')->middleware('throttle:30,1');
+    Route::get('/projects/{project}/boq/template', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'importTemplate'])->name('project.boq.template');
+    Route::post('/projects/{project}/boq/import', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'importCsv'])->name('project.boq.import')->middleware('throttle:10,1');
+    // Construction: BOQ, progress claims, retention (company scoped in the controller)
+    Route::get('/projects/{project}/boq', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'index'])->name('project.boq');
+    Route::post('/projects/{project}/boq/items', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'storeItem'])->name('project.boq.items.store')->middleware('throttle:120,1');
+    Route::put('/projects/{project}/boq/items/{item}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'updateItem'])->name('project.boq.items.update')->middleware('throttle:120,1');
+    Route::delete('/projects/{project}/boq/items/{item}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'destroyItem'])->name('project.boq.items.destroy');
+    Route::post('/projects/{project}/boq/terms', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'updateTerms'])->name('project.boq.terms');
+    Route::post('/projects/{project}/claims', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'storeClaim'])->name('project.claims.store')->middleware('throttle:30,1');
+    Route::get('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'showClaim'])->name('project.claims.show');
+    Route::put('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'saveClaim'])->name('project.claims.save')->middleware('throttle:60,1');
+    Route::post('/projects/{project}/claims/{claim}/certify', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'certifyClaim'])->name('project.claims.certify')->middleware('throttle:30,1');
+    Route::post('/projects/{project}/claims/{claim}/invoice', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'invoiceClaim'])->name('project.claims.invoice')->middleware('throttle:20,1');
+    Route::delete('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'destroyClaim'])->name('project.claims.destroy');
+    Route::post('/projects/{project}/retention/release', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'release'])->name('project.retention.release')->middleware('throttle:30,1');
     Route::post('/projects/{project}/milestones', [ProjectController::class, 'storeMilestone'])->name('project.milestones.store');
     Route::get('/projects/milestones/{milestone}', [ProjectController::class, 'showMilestone'])->name('project.milestones.show');
     Route::put('/projects/{project}/milestones', [ProjectController::class, 'updateMilestone'])->name('project.milestones.update');

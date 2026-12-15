@@ -88,6 +88,13 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
     // })->name('dashboard');
 
     Route::get('dashboard', [HomeController::class, 'Dashboard'])->name('dashboard');
+    Route::get('onboarding', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('onboarding.show');
+    Route::post('onboarding', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('onboarding.store')->middleware('throttle:20,1');
+    Route::get('industries', [\App\Http\Controllers\IndustryAdminController::class, 'index'])->name('industries.index');
+    Route::post('industries/{company}', [\App\Http\Controllers\IndustryAdminController::class, 'update'])->name('industries.update')->middleware('throttle:20,1');
+    Route::get('settings/industry', [\App\Http\Controllers\OnboardingController::class, 'edit'])->name('onboarding.edit');
+    Route::post('settings/industry', [\App\Http\Controllers\OnboardingController::class, 'update'])->name('onboarding.update')->middleware('throttle:20,1');
+    Route::post('onboarding/skip', [\App\Http\Controllers\OnboardingController::class, 'skip'])->name('onboarding.skip')->middleware('throttle:20,1');
     Route::get('workspace', [WorkspaceController::class, 'index'])->name('workspace.home');
     Route::post('workspace/default', [WorkspaceController::class, 'updateDefault'])->name('workspace.default.update');
     Route::get('sales-dashboard', [\App\Http\Controllers\Workspace\SalesDashboardController::class, 'index'])->name('sales.dashboard');

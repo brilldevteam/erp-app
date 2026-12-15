@@ -1,0 +1,31 @@
+# Industry profiles
+
+A company has one industry (restaurant, construction, accounting, general). The industry limits which add-ons are active and which workspace apps show. Plans (price, users) are separate.
+
+- Profiles: `config/industries.php` (`addons` allow-list, `apps`, `hidden_pages`, `labels`; `always_addons` / `always_apps` stay on for everyone). `general` = no limit = behaviour before this feature.
+- Storage: company setting `industry` (no migration), same pattern as `app/Services/Workspace/WorkspaceDefault.php`. Code: `app/Services/Industry/Industry.php`.
+- Backend: `ActivatedModule()` in `app/Helpers/Helper.php` calls `Industry::limitAddons()`, so routes, permissions and `Module_is_active()` follow. Superadmin is never limited.
+- Frontend: `HandleInertiaRequests` shares `industry`; `buildWorkspace()` in `resources/js/utils/workspace/modules.ts` filters apps, hidden pages and labels.
+- Set one: `php artisan industry:set <company email> <key>`, or through onboarding (below).
+- Onboarding wizard (first sign-in of a company owner, `type=company`): `app/Http/Controllers/OnboardingController.php`, `app/Services/Onboarding/Onboarding.php`, page `resources/js/pages/onboarding.tsx`, routes `onboarding.show|store|skip`. Steps: Company (name, country, registration and tax no.), Industry, What you need (checklist from `needs` in config), Size. Answers are company settings: `industry`, `onboarding_needs` (JSON), `onboarding_answers`, `onboarding_completed`. `Industry::applyNeeds()` switches off the add-ons/apps of unticked needs; anything no need lists stays on. A need whose add-ons are outside the plan shows locked (`ActivatedModule($id, true)` ignores the industry limit).
+- One time only, three guards (`Onboarding::isPending`): company created on/after `industries.onboarding_since` (2026-12-13), answer read from the DB not the cache (company settings are cached forever: a direct insert was invisible and showed the wizard to an existing company), and done/skipped is final (`/onboarding` redirects away). The data migration also clears each company's settings cache.
+- Redirect: `HomeController::Dashboard` and `WorkspaceController::index` send a pending company to the wizard. Migration `2026_12_13_000001_mark_existing_companies_onboarded` (data only) marks existing companies done, so it must run on deploy or every live company sees the wizard once. Companies created later (register, superadmin, demo seeders) see it.
+- Change later: Settings > Company Settings > "Change industry and tools" opens the same wizard in edit mode (`/settings/industry`, routes `onboarding.edit|update`, company owner only, saves, no skip).
+- Page guard: `app/Http/Middleware/EnforceIndustryPages.php` (appended to the web group) sends a company away from pages of apps its industry does not use (or `hidden_pages`) to the dashboard. Only page navigations (browser load or Inertia visit) are checked; axios/fetch data calls never are. Rules come from `module-rules.json` via `Industry::ruleFor/pageAllowed`.
+- Classic sidebar: `applyIndustryToMenu()` (workspace/modules.ts), called from `allMenuItems()` in `resources/js/utils/menu.ts`, removes pages of unused apps, empty sections, and applies labels.
+- Industries: general, restaurant, construction, accounting, retail, trading.
+- Not done yet: labels inside pages (only menu titles are relabelled), per-industry seeded defaults (chart of accounts, tax), industry-only features (KOT, BOQ/retention, ...), a superadmin screen to set a company's industry (artisan `industry:set` only), Arabic/RTL and mobile checks.
+- Tests: `tests/Feature/IndustryProfilesTest.php`. `WorkspaceModuleRulesTest` has 2 failures that exist without this change (`/pos` route not found in the test run).
+- Security (reviewed 2026-12-15): wizard endpoints are company-owner only (`Onboarding::appliesTo`, type `company`; staff and superadmin get 403), `/industries` superadmin only; industry validated with `Rule::in(Industry::keys())`, needs intersected with the chosen profile's checklist, only whitelisted fields are saved, all writes go to the signed-in company's id. The 4 POST routes have `throttle:20,1`. `EnforceIndustryPages` is a convenience guard, not a security boundary (data calls are not blocked; permissions and plan still decide access) and matches on `decodedPath()`. Tests: `OnboardingAccessTest`.
+- Next steps (not built, estimates): restaurant kitchen orders and tables 4-6 days; construction BOQ and retention 5-7 days; chart of accounts and tax defaults per industry 3-4 days (needs an accountant's input); labels inside pages and Arabic live check 1 day.
+- Restaurant-only POS pages (`restaurant_pages` in config) are added to `hiddenPages` for every industry except `restaurant`, so other companies neither see nor can open them (`Industry::restaurantOnlyPages`).
+
+## Existing companies must not notice any of this (checked 2026-12-15)
+
+- Rule: a company that exists today gets `general` (no industry setting), no wizard, no hidden apps or add-ons, no replaced words. Only the brand-new restaurant pages are hidden for it (`restaurant_pages`), and BOQ pages are construction-only.
+- Wizard: `Onboarding::isPending` needs created_at >= `industries.onboarding_since` AND no `onboarding_completed` setting; the deploy migration `2026_12_13_000001` also marks every current company done (covers companies created between the cutoff and the deploy).
+- Company Settings "Industry and tools" banner: shown only when `shared.canChange` (company created on/after the cutoff, or an industry other than general is set). Existing companies do not see it; the opt-in page `/settings/industry` still opens if an owner types the URL, and writes nothing until saved.
+- New permissions (POS restaurant, Taskly BOQ/claims/variations) are granted to the `company` role only, never to staff roles.
+- Guarded by `tests/Feature/ExistingCompanyUnchangedTest.php` (self-contained, runs on any migrated database: `DB_DATABASE=erp_scratch php artisan test tests/Feature/ExistingCompanyUnchangedTest.php`).
+- Not covered by this work and visible to everyone once merged: the sign-in screen redesign (`18998794`) and the WorkDo add-on updates already on the base branch.
+

@@ -100,6 +100,8 @@ class PermissionTableSeeder extends Seeder
 
         ];
 
+        $permission = array_merge($permission, \Workdo\Taskly\Support\BoqPermissions::all());
+
         $company_role = Role::where('name', 'company')->first();
 
         foreach ($permission as $perm) {

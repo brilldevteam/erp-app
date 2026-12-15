@@ -517,3 +517,12 @@ button[aria-expanded] ~ .-right-2.rounded-full {
 .sticky.top-4 [data-radix-scroll-area-viewport] .space-y-1 > button.bg-muted.font-medium svg {
     color: hsl(var(--primary));
 }
+
+/* Printing a BOQ or progress claim: show only the page content, not the app chrome. */
+@media print {
+    body:has(#boq-print-area) * { visibility: hidden !important; }
+    body:has(#boq-print-area) #boq-print-area,
+    body:has(#boq-print-area) #boq-print-area * { visibility: visible !important; }
+    body:has(#boq-print-area) #boq-print-area { position: absolute; inset-inline: 0; top: 0; width: 100%; padding: 0 12mm; background: #fff; color: #000; }
+}
+

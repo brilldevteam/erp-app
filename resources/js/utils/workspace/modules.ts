@@ -114,18 +114,31 @@ function flatten(items: NavItem[], out: NavItem[] = []): NavItem[] {
 }
 
 /** Turns the user's permission-filtered menu into apps. Pages the rules do not know about go to Admin, under More. */
-export function buildWorkspace(menu: NavItem[], t: (key: string) => string, permissions: string[] = []): WorkspaceModule[] {
+export interface IndustryView {
+    key: string;
+    /** App ids this industry shows; null = every app. */
+    apps: string[] | null;
+    /** URL prefixes removed from the menu. */
+    hiddenPages: string[];
+    /** Words shown instead of the default ones (English key). */
+    labels: Record<string, string>;
+}
+
+export function buildWorkspace(menu: NavItem[], t: (key: string) => string, permissions: string[] = [], industry: IndustryView | null = null): WorkspaceModule[] {
+    const relabel = (text: string) => industry?.labels?.[text] ?? text;
+    const hiddenPages = industry?.hiddenPages ?? [];
     const seen = new Set<string>();
     const byModule = new Map<string, WorkspaceLeaf[]>();
 
     flatten(menu).forEach(item => {
         const path = pathOf(item.href);
         if (!path || path === '/dashboard' || seen.has(path)) return;
+        if (hiddenPages.some(prefix => matches(path, prefix))) return;
         seen.add(path);
 
         const rule = ruleFor(path);
         const leaf: WorkspaceLeaf = {
-            title: rule?.isDashboard ? t('Dashboard') : item.title,
+            title: rule?.isDashboard ? t('Dashboard') : relabel(item.title),
             href: item.href as string,
             path,
             moduleId: rule?.moduleId ?? 'admin',
@@ -145,7 +158,9 @@ export function buildWorkspace(menu: NavItem[], t: (key: string) => string, perm
         leaves.unshift({ title: t('Dashboard'), href: route(page.route), path: page.path, moduleId, group: null, isDashboard: true });
     });
 
-    return MODULES.filter(def => byModule.has(def.id)).map(def => {
+    const shown = industry?.apps ? new Set(industry.apps) : null;
+
+    return MODULES.filter(def => byModule.has(def.id) && (!shown || shown.has(def.id))).map(def => {
         const leaves = byModule.get(def.id) as WorkspaceLeaf[];
         const dashboard = leaves.find(l => l.isDashboard) ?? null;
         const labels = [...def.groups, ...leaves.map(l => l.group).filter((g): g is string => Boolean(g))];
@@ -183,4 +198,34 @@ export function currentLocation(modules: WorkspaceModule[], pathname: string): {
     const module = rule ? modules.find(m => m.id === rule.moduleId) : undefined;
 
     return module ? { module, leaf: null } : null;
+}
+
+/**
+ * The classic sidebar follows the industry too: pages of apps the industry does not use, and hidden pages, are removed,
+ * a section left with no pages disappears, and the industry's words replace the default ones. Pages no rule knows about stay.
+ */
+export function applyIndustryToMenu(items: NavItem[], industry: IndustryView | null | undefined): NavItem[] {
+    if (!industry) return items;
+    const shown = industry.apps ? new Set(industry.apps) : null;
+    const hidden = industry.hiddenPages ?? [];
+    if (!shown && hidden.length === 0 && Object.keys(industry.labels ?? {}).length === 0) return items;
+    const relabel = (text: string) => industry.labels?.[text] ?? text;
+
+    const walk = (list: NavItem[]): NavItem[] =>
+        list.flatMap(item => {
+            const path = pathOf(item.href);
+            if (path) {
+                if (hidden.some(prefix => matches(path, prefix))) return [];
+                const rule = shown ? ruleFor(path) : null;
+                if (shown && rule && !shown.has(rule.moduleId)) return [];
+            }
+            if (item.children?.length) {
+                const children = walk(item.children);
+                if (children.length === 0 && !path) return [];
+                return [{ ...item, title: relabel(item.title), children }];
+            }
+            return [{ ...item, title: relabel(item.title) }];
+        });
+
+    return walk(items);
 }
