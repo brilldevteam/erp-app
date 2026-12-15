@@ -51,7 +51,7 @@ class FinanceReportsTest extends TestCase
             $this->assertNotEmpty($data['columns'], $item['key']);
             $keys = array_column($data['columns'], 'key');
             foreach ($data['rows'] as $row) {
-                $this->assertEmpty(array_diff(array_keys($row), $keys, ['_style', 'level']), $item['key'].' has a value without a column');
+                $this->assertEmpty(array_diff(array_keys($row), $keys, ['_style', 'level', '_type', '_link', '_drill']), $item['key'].' has a value without a column');
             }
 
             $excel = $this->get(route('double-entry.reports.finance.excel', ['report' => $item['key']] + self::FILTERS))->assertOk();

@@ -2,6 +2,7 @@
 
 namespace Workdo\DoubleEntry\Services\FinanceReports;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -149,6 +150,37 @@ class LedgerHelper
         }
 
         return $profit;
+    }
+
+    /**
+     * The periods a statement compares: the selected one, the one just before it, the same one last
+     * year, and the year to date for both years. Each is [from, to].
+     */
+    public static function comparisonPeriods(string $fromDate, string $toDate): array
+    {
+        $from = Carbon::parse($fromDate);
+        $to = Carbon::parse($toDate);
+        // Whole months (a month, quarter or year): the prior period is the same number of months before.
+        // Any other range: the same number of days before.
+        $wholeMonths = $from->day === 1 && $to->isSameDay($to->copy()->endOfMonth());
+        $months = ($to->year - $from->year) * 12 + ($to->month - $from->month) + 1;
+        $priorStart = $wholeMonths
+            ? $from->copy()->subMonthsNoOverflow($months)
+            : $from->copy()->subDays((int) $from->diffInDays($to) + 1);
+
+        return [
+            'current' => [$from->toDateString(), $to->toDateString()],
+            'prior_period' => [$priorStart->toDateString(), $from->copy()->subDay()->toDateString()],
+            'prior_year' => [$from->copy()->subYear()->toDateString(), $to->copy()->subYear()->toDateString()],
+            'ytd' => [$to->copy()->startOfYear()->toDateString(), $to->toDateString()],
+            'prior_ytd' => [$to->copy()->subYear()->startOfYear()->toDateString(), $to->copy()->subYear()->toDateString()],
+        ];
+    }
+
+    /** Ids of the accounts for which the test is true. */
+    public function idsWhere(callable $test): array
+    {
+        return array_keys(array_filter($this->accounts(), $test));
     }
 
     /** Income statement group of a revenue/expense account. */

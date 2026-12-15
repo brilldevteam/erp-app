@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, Package as PackageIcon, Download, FileImage, Calendar, MapPin, DollarSign, Hash, Layers, CheckCircle, Wrench, XCircle } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, Package as PackageIcon, Download, FileImage, Calendar, MapPin, DollarSign, Hash, Layers, CheckCircle, Wrench, XCircle, Archive, Undo2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
@@ -21,10 +21,20 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import Create from './Create';
 import EditAsset from './Edit';
 import ViewAsset from './View';
+import DisposeAsset from './Dispose';
 
 import NoRecordsFound from '@/components/no-records-found';
 import { Asset, AssetsIndexProps, AssetFilters, AssetModalState } from './types';
 import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
+
+const DisposedBadge = ({ asset }: { asset: Asset }) => {
+    const { t } = useTranslation();
+    return (
+        <span className="ms-1 inline-flex items-center whitespace-nowrap rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
+            {t(asset.active_disposal?.disposal_type === 'sold' ? 'Sold' : 'Scrapped')} {formatDate(asset.active_disposal!.disposal_date)}
+        </span>
+    );
+};
 
 export default function Index() {
     const { t } = useTranslation();
@@ -49,6 +59,7 @@ export default function Index() {
         mode: '',
         data: null
     });
+    const [undoAsset, setUndoAsset] = useState<Asset | null>(null);
     const [isInitialMount, setIsInitialMount] = useState(true);
     const [pendingDateRange, setPendingDateRange] = useState(urlParams.get('date_range') || '');
 
@@ -114,7 +125,7 @@ export default function Index() {
         filters.date_range ? 1 : 0,
     ].reduce((a, b) => a + b, 0);
 
-    const openModal = (mode: 'add' | 'edit' | 'view', data: Asset | null = null) => {
+    const openModal = (mode: 'add' | 'edit' | 'view' | 'dispose', data: Asset | null = null) => {
         setModalState({ isOpen: true, mode, data });
     };
 
@@ -147,7 +158,10 @@ export default function Index() {
             header: t('Name'),
             sortable: true,
             render: (value: string, asset: Asset) => (
-                <div onClick={() => openModal('view', asset)} className="text-blue-600 dark:text-blue-300 cursor-pointer">{value}</div>
+                <div onClick={() => openModal('view', asset)} className="text-blue-600 dark:text-blue-300 cursor-pointer">
+                    {value}
+                    {asset.active_disposal && <DisposedBadge asset={asset} />}
+                </div>
             )
         },
         {
@@ -191,7 +205,7 @@ export default function Index() {
             sortable: false,
             render: (_: any, asset: Asset) => asset.location?.name || '-'
         },
-        ...(auth.user?.permissions?.some((p: string) => ['edit-assets', 'delete-assets', 'view-assets'].includes(p)) ? [{
+        ...(auth.user?.permissions?.some((p: string) => ['edit-assets', 'delete-assets', 'view-assets', 'dispose-assets', 'undo-asset-disposal'].includes(p)) ? [{
             key: 'actions',
             header: t('Actions'),
             render: (_: any, asset: Asset) => (
@@ -209,7 +223,7 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('edit-assets') && (
+                        {auth.user?.permissions?.includes('edit-assets') && !asset.active_disposal && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
@@ -222,7 +236,31 @@ export default function Index() {
                             </Tooltip>
                         )}
 
-                        {auth.user?.permissions?.includes('delete-assets') && (
+                        {auth.user?.permissions?.includes('dispose-assets') && !asset.active_disposal && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="sm" onClick={() => openModal('dispose', asset)} aria-label={t('Dispose Asset')} className="h-8 w-8 p-0 text-amber-600 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-300">
+                                        <Archive className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Dispose Asset')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {auth.user?.permissions?.includes('undo-asset-disposal') && asset.active_disposal && (
+                            <Tooltip delayDuration={0}>
+                                <TooltipTrigger asChild>
+                                    <Button variant="ghost" size="sm" onClick={() => setUndoAsset(asset)} aria-label={t('Undo Disposal')} className="h-8 w-8 p-0 text-amber-600 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-300">
+                                        <Undo2 className="h-4 w-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{t('Undo Disposal')}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
+                        {auth.user?.permissions?.includes('delete-assets') && !asset.active_disposal && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -473,6 +511,7 @@ export default function Index() {
                                                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary truncate max-w-full">
                                                             {asset.category?.name || t('Uncategorized')}
                                                         </span>
+                                                        {asset.active_disposal && <DisposedBadge asset={asset} />}
                                                     </div>
                                                 </div>
                                             </div>
@@ -546,7 +585,7 @@ export default function Index() {
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
-                                                    {auth.user?.permissions?.includes('edit-assets') && (
+                                                    {auth.user?.permissions?.includes('edit-assets') && !asset.active_disposal && (
                                                         <Tooltip delayDuration={200}>
                                                             <TooltipTrigger asChild>
                                                                 <Button variant="ghost" size="sm" onClick={() => openModal('edit', asset)} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
@@ -558,7 +597,31 @@ export default function Index() {
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
-                                                    {auth.user?.permissions?.includes('delete-assets') && (
+                                                    {auth.user?.permissions?.includes('dispose-assets') && !asset.active_disposal && (
+                                                        <Tooltip delayDuration={200}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => openModal('dispose', asset)} aria-label={t('Dispose Asset')} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-amber-600 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-300">
+                                                                    <Archive className="h-3.5 w-3.5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t('Dispose Asset')}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('undo-asset-disposal') && asset.active_disposal && (
+                                                        <Tooltip delayDuration={200}>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="sm" onClick={() => setUndoAsset(asset)} aria-label={t('Undo Disposal')} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-amber-600 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-300">
+                                                                    <Undo2 className="h-3.5 w-3.5" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>{t('Undo Disposal')}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                    {auth.user?.permissions?.includes('delete-assets') && !asset.active_disposal && (
                                                         <Tooltip delayDuration={200}>
                                                             <TooltipTrigger asChild>
                                                                 <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(asset.id)} className="h-8 w-8 sm:h-7 sm:w-7 p-0 text-destructive hover:text-destructive">
@@ -616,8 +679,23 @@ export default function Index() {
                         asset={modalState.data}
                     />
                 )}
+                {modalState.mode === 'dispose' && modalState.data && (
+                    <DisposeAsset asset={modalState.data} onSuccess={closeModal} />
+                )}
 
             </Dialog>
+
+            <ConfirmationDialog
+                open={!!undoAsset}
+                onOpenChange={() => setUndoAsset(null)}
+                title={t('Undo Disposal')}
+                message={`${undoAsset?.name || ''}: ${t('The asset goes back into use and into the asset reports. If you posted a gain or loss journal, reverse it too.')}`}
+                confirmText={t('Undo Disposal')}
+                onConfirm={() => {
+                    if (undoAsset) router.delete(route('assets.assets.undo-disposal', undoAsset.id), { preserveScroll: true });
+                    setUndoAsset(null);
+                }}
+            />
 
 
 

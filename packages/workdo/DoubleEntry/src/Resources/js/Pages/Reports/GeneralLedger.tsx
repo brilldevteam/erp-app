@@ -11,6 +11,7 @@ import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import axios from 'axios';
 import MultiLedgerExportDialog from './MultiLedgerExportDialog';
+import DrillDownDialog, { DrillTarget } from './DrillDownDialog';
 
 interface Account {
     id: number;
@@ -20,6 +21,8 @@ interface Account {
 
 interface Transaction {
     id: number;
+    journal_id: number;
+    journal_number: string | null;
     date: string;
     account_code: string;
     account_name: string;
@@ -54,6 +57,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
     const [data, setData] = useState<GeneralLedgerData | null>(null);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
     const [loading, setLoading] = useState(false);
+    const [drillTarget, setDrillTarget] = useState<DrillTarget | null>(null);
 
     const fetchData = async () => {
         if (!accountId) return;
@@ -210,7 +214,12 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                                     <span dir="ltr" className="inline-block">{formatDate(transaction.date)}</span>
                                                 </td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.description}</td>
-                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.reference_type}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">
+                                                    {transaction.reference_type}
+                                                    <button type="button" className="block text-primary underline-offset-2 hover:underline" title={t('Open the journal')} onClick={() => setDrillTarget({ title: t('Journal'), journalId: transaction.journal_id })}>
+                                                        {transaction.journal_number || `JE-${transaction.journal_id}`}
+                                                    </button>
+                                                </td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     {transaction.debit > 0 ? formatCurrency(transaction.debit) : '-'}
                                                 </td>
@@ -259,6 +268,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                     />
                 </CardContent>
             )}
+            <DrillDownDialog target={drillTarget} onClose={() => setDrillTarget(null)} />
         </Card>
     );
 }

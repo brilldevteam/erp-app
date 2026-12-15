@@ -18,6 +18,9 @@ interface JournalEntryData {
     date: string;
     reference_type: string;
     description: string;
+    created_by: string;
+    type: string;
+    document?: { label: string } | null;
     total_debit: number;
     total_credit: number;
     status: string;
@@ -113,7 +116,7 @@ export default function Print() {
                         <div className="flex justify-between mb-3 pb-2 border-b border-gray-200 dark:border-white/10">
                             <div>
                                 <p className="font-bold text-base">{entry.journal_number}</p>
-                                <p className="text-sm text-gray-600 dark:text-slate-300">{formatDate(entry.date)} | {entry.reference_type}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300">{formatDate(entry.date)} | {entry.document?.label || entry.reference_type} | {entry.type}{entry.created_by && ` | ${t('Created By')}: ${entry.created_by}`}</p>
                                 <p className="text-sm text-gray-700 dark:text-slate-300">{entry.description}</p>
                             </div>
                             <div className="text-right">

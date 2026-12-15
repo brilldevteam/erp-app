@@ -125,6 +125,16 @@ export default function View({ asset }: ViewProps) {
                     />
                 </div>
 
+                {asset.active_disposal && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                        <p className="font-semibold">
+                            {t(asset.active_disposal.disposal_type === 'sold' ? 'Sold' : 'Scrapped')} - {formatDate(asset.active_disposal.disposal_date)}
+                        </p>
+                        {asset.active_disposal.disposal_type === 'sold' && <p>{t('Sale Amount')}: {formatCurrency(asset.active_disposal.proceeds)}</p>}
+                        <p className="break-words">{t('Reason')}: {asset.active_disposal.reason}</p>
+                    </div>
+                )}
+
                 {/* Description */}
                 {asset.description && (
                     <>

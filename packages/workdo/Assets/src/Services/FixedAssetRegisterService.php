@@ -21,8 +21,7 @@ use Workdo\Assets\Models\AssetDepreciation;
  *   way it is posted to the ledger.
  * - It never goes below 0 or above cost minus salvage value.
  * - An asset with no depreciation record keeps its full cost (flagged in the report).
- * - Assets bought after the as-at date are left out. There is no disposal feature yet,
- *   so every asset still on record is treated as held.
+ * - Assets bought after the as-at date, or sold or scrapped on or before it, are left out.
  */
 class FixedAssetRegisterService
 {
@@ -34,6 +33,7 @@ class FixedAssetRegisterService
             ->where('created_by', creatorId())
             ->when(!Auth::user()->can('manage-any-assets'), fn ($q) => $q->where('creator_id', Auth::id()))
             ->where(fn ($q) => $q->whereNull('purchase_date')->orWhere('purchase_date', '<=', $asAtDate->toDateString()))
+            ->whereDoesntHave('activeDisposal', fn ($q) => $q->where('disposal_date', '<=', $asAtDate->toDateString()))
             ->with(['category:id,name', 'location:id,name', 'vendor:id,company_name'])
             ->orderBy('purchase_date')
             ->orderBy('id')

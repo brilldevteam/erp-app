@@ -14,6 +14,7 @@ use Workdo\Account\Http\Controllers\SystemSetupController;
 use Workdo\Account\Http\Controllers\VendorController;
 use Workdo\Account\Http\Controllers\CustomerController;
 use Workdo\Account\Http\Controllers\VendorPaymentController;
+use Workdo\Account\Http\Controllers\BankReconciliationController;
 use Workdo\Account\Http\Controllers\BankTransactionController;
 use Workdo\Account\Http\Controllers\BankTransferController;
 use Workdo\Account\Http\Controllers\DebitNoteController;
@@ -86,6 +87,15 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::get('/', [BankTransactionController::class, 'index'])->name('index');
         Route::get('/export', [BankTransactionController::class, 'export'])->name('export');
         Route::post('/{id}/mark-reconciled', [BankTransactionController::class, 'markReconciled'])->name('mark-reconciled');
+    });
+
+    Route::prefix('account/bank-reconciliations')->name('account.bank-reconciliations.')->group(function () {
+        Route::get('/', [BankReconciliationController::class, 'index'])->name('index');
+        Route::get('/create', [BankReconciliationController::class, 'create'])->name('create');
+        Route::get('/items', [BankReconciliationController::class, 'items'])->name('items');
+        Route::post('/', [BankReconciliationController::class, 'store'])->name('store');
+        Route::get('/{id}', [BankReconciliationController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/undo', [BankReconciliationController::class, 'undo'])->whereNumber('id')->name('undo');
     });
 
     Route::prefix('account/bank-transfers')->name('account.bank-transfers.')->group(function () {

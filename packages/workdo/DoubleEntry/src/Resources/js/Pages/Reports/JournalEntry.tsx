@@ -26,6 +26,10 @@ interface JournalEntryData {
     date: string;
     reference_type: string;
     description: string;
+    created_by: string;
+    type: string;
+    source: string;
+    document: { label: string; url: string | null } | null;
     total_debit: number;
     total_credit: number;
     status: string;
@@ -46,15 +50,24 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
     const [toDate, setToDate] = useState(financialYear?.year_end_date || '');
     const [status, setStatus] = useState('');
+    const [userId, setUserId] = useState('');
+    const [type, setType] = useState('');
+    const [source, setSource] = useState('');
+    const [options, setOptions] = useState<{ users: { id: number; name: string }[]; sources: string[] }>({ users: [], sources: [] });
     const [data, setData] = useState<JournalEntryData[]>([]);
     const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
     const [loading, setLoading] = useState(false);
+
+    // Only the filters that are set; " " is the "All" choice.
+    const params = () => Object.fromEntries(
+        Object.entries({ from_date: fromDate, to_date: toDate, status, user_id: userId, type, source }).filter(([, value]) => value.trim() !== '')
+    );
 
     const fetchData = async () => {
         setLoading(true);
         try {
             const response = await axios.get(route('double-entry.reports.journal-entry'), {
-                params: { from_date: fromDate, to_date: toDate, status }
+                params: params()
             });
             setData(response.data);
         } catch (error) {
@@ -66,6 +79,9 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
     useEffect(() => {
         fetchData();
+        axios.get(route('double-entry.reports.journal-entry.options'))
+            .then((response) => setOptions(response.data))
+            .catch((error) => console.error('Error fetching journal filters:', error));
     }, []);
 
     const toggleRow = (id: number) => {
@@ -80,19 +96,22 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
     const handleDownloadPDF = () => {
         const printUrl = route('double-entry.reports.journal-entry.print') +
-            `?from_date=${fromDate}&to_date=${toDate}&status=${status}&download=pdf`;
+            `?${new URLSearchParams({ ...params(), download: 'pdf' }).toString()}`;
         window.open(printUrl, '_blank');
     };
 
     const handleDownloadExcel = () => {
         window.location.href = route('double-entry.reports.journal-entry.excel') +
-            `?from_date=${fromDate}&to_date=${toDate}&status=${status}`;
+            `?${new URLSearchParams(params()).toString()}`;
     };
 
     const clearFilters = () => {
         setFromDate(financialYear?.year_start_date || '');
         setToDate(financialYear?.year_end_date || '');
         setStatus('');
+        setUserId('');
+        setType('');
+        setSource('');
     };
 
     return (
@@ -125,6 +144,45 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                 <SelectItem value=" ">{t('All Status')}</SelectItem>
                                 <SelectItem value="posted">{t('Posted')}</SelectItem>
                                 <SelectItem value="draft">{t('Draft')}</SelectItem>
+                                <SelectItem value="reversed">{t('Reversed')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('User')}</label>
+                        <Select value={userId} onValueChange={setUserId}>
+                            <SelectTrigger>
+                                <SelectValue placeholder={t('All Users')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value=" ">{t('All Users')}</SelectItem>
+                                {options.users.map((user) => <SelectItem key={user.id} value={String(user.id)}>{user.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Type')}</label>
+                        <Select value={type} onValueChange={setType}>
+                            <SelectTrigger>
+                                <SelectValue placeholder={t('All Types')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value=" ">{t('All Types')}</SelectItem>
+                                <SelectItem value="manual">{t('Manual')}</SelectItem>
+                                <SelectItem value="automatic">{t('Automatic')}</SelectItem>
+                                <SelectItem value="imported">{t('Imported')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Source')}</label>
+                        <Select value={source} onValueChange={setSource}>
+                            <SelectTrigger>
+                                <SelectValue placeholder={t('All Sources')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value=" ">{t('All Sources')}</SelectItem>
+                                {options.sources.map((name) => <SelectItem key={name} value={name}>{t(name)}</SelectItem>)}
                             </SelectContent>
                         </Select>
                     </div>
@@ -139,12 +197,13 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                         )}
                     </div>
                 </div>
+                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 text-left rtl:text-right">{t('Shows who created each journal. The system does not record an approver for journals.')}</p>
             </CardContent>
 
             <CardContent className="p-0">
                 {data.length > 0 ? (
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
-                        <div className="min-w-[900px]">
+                        <div className="min-w-[1000px]">
                             <table className="w-full">
                                 <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                     <tr>
@@ -153,6 +212,8 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Date')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Reference')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Description')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Type')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Created By')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Debit')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Credit')}</th>
                                         <th className="px-4 py-3 text-center text-sm font-semibold">{t('Status')}</th>
@@ -167,8 +228,16 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                                 </td>
                                                 <td className="px-4 py-3 text-sm font-medium text-left rtl:text-right">{entry.journal_number}</td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right whitespace-nowrap">{formatDate(entry.date)}</td>
-                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.reference_type}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">
+                                                    {entry.document?.url ? (
+                                                        <a href={entry.document.url} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>
+                                                            {entry.document.label}
+                                                        </a>
+                                                    ) : entry.document?.label || entry.reference_type}
+                                                </td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.description}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right whitespace-nowrap">{entry.type}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.created_by || '-'}</td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_debit)}</td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_credit)}</td>
                                                 <td className="px-4 py-3 text-sm text-center">
@@ -184,7 +253,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                             </tr>
                                             {expandedRows.has(entry.id) && (
                                                 <tr>
-                                                    <td colSpan={8} className="px-4 py-2 bg-gray-50 dark:bg-gray-800">
+                                                    <td colSpan={10} className="px-4 py-2 bg-gray-50 dark:bg-gray-800">
                                                         <table className="w-full">
                                                             <thead>
                                                                 <tr className="text-xs text-gray-600 dark:text-gray-400">

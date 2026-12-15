@@ -7,9 +7,15 @@ use Workdo\Account\Models\OpeningBalance;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
 use Illuminate\Support\Facades\DB;
+use Workdo\DoubleEntry\Services\FinanceReports\PartyNames;
+use Workdo\DoubleEntry\Services\FinanceReports\SourceDocuments;
 
 class ReportService
 {
+    public function __construct(private readonly PartyNames $parties, private readonly SourceDocuments $documents)
+    {
+    }
+
     public function getGeneralLedger($filters = [])
     {
         $accountId = $filters['account_id'] ?? null;
@@ -18,6 +24,7 @@ class ReportService
 
         $query = JournalEntryItem::select(
                 'journal_entry_items.id',
+                'journal_entry_items.journal_entry_id',
                 'journal_entries.journal_date',
                 'journal_entries.journal_number',
                 'journal_entries.reference_type',
@@ -50,6 +57,7 @@ class ReportService
             $runningBalance = round($runningBalance + $entry->debit_amount - $entry->credit_amount, 2);
             return [
                 'id' => $entry->id,
+                'journal_id' => $entry->journal_entry_id,
                 'date' => $entry->journal_date,
                 'journal_number' => $entry->journal_number,
                 'account_code' => $entry->account_code,
@@ -102,16 +110,25 @@ class ReportService
 
     public function getJournalEntries($filters = [])
     {
-        $query = JournalEntry::with(['items.account'])
-            ->where('created_by', creatorId())
+        $type = $filters['type'] ?? null;
+        $source = $filters['source'] ?? null;
+        $entries = JournalEntry::where('created_by', creatorId())
             ->when($filters['from_date'] ?? null, fn($q, $date) => $q->where('journal_date', '>=', $date))
             ->when($filters['to_date'] ?? null, fn($q, $date) => $q->where('journal_date', '<=', $date))
             ->when($filters['status'] ?? null, fn($q, $status) => $q->where('status', $status))
+            ->when($filters['user_id'] ?? null, fn($q, $userId) => $q->where('creator_id', $userId))
             ->orderBy('journal_date', 'desc')
             ->orderBy('id', 'desc')
-            ->get();
+            ->get()
+            // Type and source come from the reference text, so they are compared here and not in the query.
+            ->filter(fn($entry) => (!$type || JournalSource::type($entry->entry_type, $entry->reference_type) === $type)
+                && (!$source || JournalSource::source($entry->entry_type, $entry->reference_type) === $source))
+            ->values()
+            ->load('items.account');
+        $users = $this->parties->users($entries->pluck('creator_id')->filter()->unique()->all());
+        $documents = $this->documents->forJournals($entries);
 
-        return $query->map(function ($entry) {
+        return $entries->map(function ($entry) use ($users, $documents) {
             $totalDebit = $entry->items->sum('debit_amount');
             $totalCredit = $entry->items->sum('credit_amount');
 
@@ -121,6 +138,10 @@ class ReportService
                 'date' => $entry->journal_date,
                 'reference_type' => $entry->reference_type,
                 'description' => $entry->description,
+                'created_by' => $users[(int) $entry->creator_id] ?? '',
+                'type' => JournalSource::typeLabel(JournalSource::type($entry->entry_type, $entry->reference_type)),
+                'source' => JournalSource::source($entry->entry_type, $entry->reference_type),
+                'document' => $documents[$entry->id] ?? null,
                 'total_debit' => $totalDebit,
                 'total_credit' => $totalCredit,
                 'status' => $entry->status,
@@ -134,6 +155,20 @@ class ReportService
                 ]),
             ];
         });
+    }
+
+    /** People and sources found in this company's journals, for the filters of the journal report. */
+    public function getJournalEntryOptions(): array
+    {
+        $creators = DB::table('journal_entries')->where('created_by', creatorId())->whereNotNull('creator_id')->distinct()->pluck('creator_id')->all();
+        $sources = DB::table('journal_entries')->where('created_by', creatorId())->distinct()->get(['entry_type', 'reference_type'])
+            ->map(fn ($journal) => JournalSource::source($journal->entry_type, $journal->reference_type))
+            ->unique()->sort()->values()->all();
+
+        return [
+            'users' => collect($this->parties->users($creators))->map(fn ($name, $id) => ['id' => $id, 'name' => $name])->sortBy('name')->values()->all(),
+            'sources' => $sources,
+        ];
     }
 
     public function getAccountBalances($filters = [])

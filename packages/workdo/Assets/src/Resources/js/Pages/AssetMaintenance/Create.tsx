@@ -61,7 +61,7 @@ export default function Create({ onSuccess }: CreateAssetMaintenanceProps) {
                                 <SelectValue placeholder={t('Select asset')} />
                             </SelectTrigger>
                             <SelectContent>
-                                {assets?.map((asset: any) => (
+                                {assets?.filter((asset: any) => !asset.is_disposed).map((asset: any) => (
                                     <SelectItem key={asset.id} value={asset.id.toString()}>
                                         {asset.name}
                                     </SelectItem>

@@ -2,11 +2,13 @@
 
 namespace Workdo\DoubleEntry\Services\FinanceReports;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Workdo\Account\Services\BankReconciliationService;
 
 class CashReports
 {
-    public function __construct(private LedgerHelper $ledger, private PartyNames $parties)
+    public function __construct(private LedgerHelper $ledger, private PartyNames $parties, private BankReconciliationService $reconciliations, private SourceDocuments $sources)
     {
     }
 
@@ -43,7 +45,7 @@ class CashReports
             }
             $linked[$account['id']] = true;
             $total += $line['balance'];
-            $rows[] = $line;
+            $rows[] = $line + ['_drill' => ['balance' => DrillDown::ledger([$account['id']], null, $filters['as_of_date'])]];
         }
 
         foreach ($this->ledger->accounts() as $id => $account) {
@@ -62,11 +64,14 @@ class CashReports
                 'gl' => $account['label'],
                 'balance' => $balance,
                 'register' => null,
+                '_drill' => ['balance' => DrillDown::ledger([$id], null, $filters['as_of_date'])],
             ];
+            $linked[$id] = true;
             $total += $balance;
         }
         $counted = count($rows);
-        $rows[] = ['account' => __('Total Available'), 'balance' => round($total, 2), '_style' => 'total'];
+        $rows[] = ['account' => __('Total Available'), 'balance' => round($total, 2), '_style' => 'total',
+            '_drill' => ['balance' => DrillDown::ledger(array_keys($linked), null, $filters['as_of_date'])]];
         if ($excluded) {
             $rows[] = ['account' => __('Bank records not counted as cash'), '_style' => 'section'];
             array_push($rows, ...$excluded);
@@ -121,7 +126,7 @@ class CashReports
             ->selectRaw('user_id, SUM(COALESCE(approved_amount, amount)) as amount')
             ->pluck('amount', 'user_id');
 
-        $userIds = collect($requests->keys())->merge($reimbursements->keys())->filter()->unique()->all();
+        $userIds = collect($requests->keys())->merge($reimbursements->keys())->unique()->all();
         $names = $this->parties->users($userIds);
 
         $rows = [];
@@ -131,7 +136,8 @@ class CashReports
             $approved = (float) ($request->approved ?? 0);
             $spent = (float) ($request->spent ?? 0);
             $line = [
-                'employee' => $names[$userId] ?? __('User').' #'.$userId,
+                // A request can be saved without an employee; it must still be in the total.
+                'employee' => $userId ? $names[$userId] ?? __('User').' #'.$userId : __('No employee chosen'),
                 'requests' => (int) ($request->requests ?? 0),
                 'pending' => (int) ($request->pending_count ?? 0),
                 'pending_amount' => round((float) ($request->pending_amount ?? 0), 2),
@@ -140,13 +146,13 @@ class CashReports
                 'open' => round($approved - $spent, 2),
                 'reimbursed' => round((float) ($reimbursements[$userId] ?? 0), 2),
             ];
-            $rows[] = $line;
+            $rows[] = $line + ($userId ? ['_drill' => $this->pettyCashDrill($filters, (int) $userId)] : []);
             foreach ($sum as $key => $value) {
                 $sum[$key] += $line[$key];
             }
         }
         usort($rows, fn ($a, $b) => $b['approved'] <=> $a['approved']);
-        $rows[] = ['employee' => __('Total')] + array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $sum) + ['_style' => 'total'];
+        $rows[] = ['employee' => __('Total')] + array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $sum) + ['_style' => 'total', '_drill' => $this->pettyCashDrill($filters, null)];
 
         return [
             'columns' => [
@@ -166,6 +172,116 @@ class CashReports
                 ['label' => __('Waiting for Approval'), 'value' => round($sum['pending_amount'], 2), 'type' => 'money'],
             ],
             'notes' => [__('Open advance = approved requests minus the spending recorded against them.')],
+        ];
+    }
+
+    /**
+     * The last bank statement against the books, per cash account, with every item the bank has not
+     * shown yet and how old it is.
+     */
+    public function bankReconciliation(array $filters): array
+    {
+        $asOf = $filters['as_of_date'];
+        $asOfDate = Carbon::parse($asOf);
+        $rows = [];
+        $reconciled = 0;
+        $missing = 0;
+        $openCount = 0;
+        $differences = 0.0;
+
+        foreach ($this->reconciliations->accounts() as $account) {
+            $id = $account['id'];
+            $rows[] = ['item' => $account['label'].' ('.implode(', ', $account['banks']).')', '_style' => 'section'];
+            $last = $this->reconciliations->latest($id, $asOf);
+            if (!$last) {
+                $missing++;
+                $rows[] = ['item' => __('Not reconciled'), 'status' => __('No completed reconciliation up to this date'), 'level' => 1, '_style' => 'warning'];
+                $rows[] = ['item' => __('Book balance'), 'date' => $asOf, 'amount' => $this->reconciliations->bookBalance($id, $asOf), 'level' => 1,
+                    '_drill' => ['amount' => DrillDown::ledger([$id], null, $asOf)]];
+                continue;
+            }
+
+            $reconciled++;
+            $statementDate = $last->statement_date->toDateString();
+            $book = $this->reconciliations->bookBalance($id, $statementDate);
+            $open = $this->reconciliations->openItems($id, $last->start_date->toDateString(), $statementDate, $statementDate);
+            $deposits = round($open->where('amount', '>', 0)->sum('amount'), 2);
+            $withdrawals = round($open->where('amount', '<', 0)->sum('amount'), 2);
+            $difference = round((float) $last->statement_balance - ($book - $deposits - $withdrawals), 2);
+            $differences += abs($difference);
+
+            $rows[] = ['item' => __('Balance on the bank statement'), 'date' => $statementDate, 'amount' => round((float) $last->statement_balance, 2), 'level' => 1];
+            $rows[] = ['item' => __('Add deposits not on the statement yet'), 'amount' => $deposits, 'level' => 1];
+            $rows[] = ['item' => __('Less withdrawals not on the statement yet'), 'amount' => $withdrawals, 'level' => 1];
+            $rows[] = ['item' => __('Adjusted bank balance'), 'amount' => round((float) $last->statement_balance + $deposits + $withdrawals, 2), 'level' => 1, '_style' => 'subtotal'];
+            $rows[] = ['item' => __('Book balance'), 'date' => $statementDate, 'amount' => $book, 'level' => 1,
+                '_drill' => ['amount' => DrillDown::ledger([$id], null, $statementDate)]];
+            $rows[] = ['item' => __('Difference'), 'amount' => $difference, 'status' => $last->difference_reason ?? '', 'level' => 1,
+                '_style' => abs($difference) >= 0.01 ? 'warning' : 'subtotal'];
+            if (abs($book - (float) $last->book_balance) >= 0.01) {
+                $rows[] = ['item' => __('The books changed after this reconciliation was completed'), 'amount' => round($book - (float) $last->book_balance, 2), 'level' => 1, '_style' => 'warning'];
+            }
+
+            $later = $statementDate < $asOf
+                ? $this->reconciliations->openItems($id, $last->statement_date->copy()->addDay()->toDateString(), $asOf, $statementDate)
+                : collect();
+            $sources = $this->sources->forJournals($open->concat($later)->map(fn ($item) => (object) (['id' => (int) $item->journal_entry_id] + (array) $item)));
+            foreach ([[__('Not on the statement yet'), $open], [__('Recorded after the statement date'), $later]] as [$label, $items]) {
+                if ($items->isEmpty()) {
+                    continue;
+                }
+                $openCount += $items->count();
+                $rows[] = ['item' => $label, 'level' => 1, '_style' => 'label'];
+                foreach ($items as $item) {
+                    $rows[] = [
+                        'item' => $item->description,
+                        'date' => $item->journal_date,
+                        'number' => $item->journal_number,
+                        'days' => (int) Carbon::parse($item->journal_date)->diffInDays($asOfDate),
+                        'status' => $item->amount > 0 ? __('Money in') : __('Money out'),
+                        'amount' => $item->amount,
+                        'level' => 2,
+                        '_link' => ['number' => $sources[(int) $item->journal_entry_id]['url'] ?? null],
+                    ];
+                }
+            }
+        }
+
+        return [
+            'columns' => [
+                ['key' => 'item', 'label' => __('Item'), 'type' => 'text'],
+                ['key' => 'date', 'label' => __('Date'), 'type' => 'date'],
+                ['key' => 'number', 'label' => __('Journal #'), 'type' => 'text'],
+                ['key' => 'days', 'label' => __('Age (days)'), 'type' => 'number'],
+                ['key' => 'status', 'label' => __('Details'), 'type' => 'text'],
+                ['key' => 'amount', 'label' => __('Amount'), 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'summary' => [
+                ['label' => __('Accounts Reconciled'), 'value' => $reconciled, 'type' => 'number'],
+                ['label' => __('Accounts Not Reconciled'), 'value' => $missing, 'type' => 'number', 'warning' => $missing > 0],
+                ['label' => __('Unreconciled Items'), 'value' => $openCount, 'type' => 'number'],
+                ['label' => __('Total Difference'), 'value' => round($differences, 2), 'type' => 'money', 'warning' => $differences >= 0.01],
+            ],
+            'notes' => [
+                __('Reconcile a statement in Accounting > Banking > Bank Reconciliation.'),
+                __('Age = days from the journal date to the chosen date. Money in is plus, money out is minus.'),
+                __('Lines dated before the first reconciliation start date count as already cleared.'),
+            ],
+        ];
+    }
+
+    /** Petty cash requests behind each amount of an employee's line (null = every employee). */
+    private function pettyCashDrill(array $filters, ?int $userId): array
+    {
+        $base = ['from' => $filters['from_date'], 'to' => $filters['to_date']] + ($userId ? ['party' => $userId] : []);
+
+        return [
+            'pending_amount' => DrillDown::documents('petty_cash_requests', $base + ['measure' => 'pending']),
+            'approved' => DrillDown::documents('petty_cash_requests', $base + ['measure' => 'approved']),
+            'spent' => DrillDown::documents('petty_cash_requests', $base + ['measure' => 'spent']),
+            'open' => DrillDown::documents('petty_cash_requests', $base + ['measure' => 'open']),
+            'reimbursed' => DrillDown::documents('petty_cash_reimbursements', $base),
         ];
     }
 

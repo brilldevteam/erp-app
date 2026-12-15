@@ -9,7 +9,7 @@ export default function Print() {
     const { t } = useTranslation();
     const { report } = usePage<{ report: FinanceReportData }>().props;
     const [isDownloading, setIsDownloading] = useState(false);
-    const landscape = report.columns.length > 6;
+    const landscape = report.columns.length > 6 || report.key === 'management-summary';
 
     useEffect(() => {
         if (new URLSearchParams(window.location.search).get('download') === 'pdf') {

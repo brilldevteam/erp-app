@@ -52,6 +52,17 @@ class Asset extends Model
         return $this->hasMany(AssetAssignment::class);
     }
 
+    public function disposals()
+    {
+        return $this->hasMany(AssetDisposal::class);
+    }
+
+    /** The disposal that counts now; none while the asset is in use. */
+    public function activeDisposal()
+    {
+        return $this->hasOne(AssetDisposal::class, 'active_asset_id');
+    }
+
     public function maintenance()
     {
         return $this->hasMany(AssetMaintenance::class);

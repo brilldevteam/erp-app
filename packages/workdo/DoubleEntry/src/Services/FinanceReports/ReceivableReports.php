@@ -11,7 +11,7 @@ class ReceivableReports
     private const ISSUED_INVOICE_STATUSES = ['posted', 'partial', 'overdue', 'paid'];
     private const OPEN_NOTE_STATUSES = ['approved', 'partial'];
 
-    public function __construct(private LedgerHelper $ledger, private PartyNames $parties)
+    public function __construct(private LedgerHelper $ledger, private PartyNames $parties, private SourceDocuments $sources)
     {
     }
 
@@ -63,13 +63,13 @@ class ReceivableReports
                 'unallocated' => round($open, 2),
                 'net' => round($balance - $note - $open, 2),
             ];
-            $rows[] = $line;
+            $rows[] = $line + ['_drill' => $this->customerDrill((int) $customerId)];
             foreach ($sum as $key => $value) {
                 $sum[$key] += $line[$key];
             }
         }
         usort($rows, fn ($a, $b) => $b['net'] <=> $a['net']);
-        $rows[] = ['customer' => __('Total')] + array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $sum) + ['_style' => 'total'];
+        $rows[] = ['customer' => __('Total')] + array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $sum) + ['_style' => 'total', '_drill' => $this->customerDrill(null)];
 
         $control = $this->ledger->accountByCode(LedgerHelper::AR_CONTROL_CODE);
         $glBalance = $control ? round($this->ledger->balancesAsOf(now()->toDateString())[$control['id']] ?? 0, 2) : 0.0;
@@ -87,7 +87,8 @@ class ReceivableReports
             'rows' => $rows,
             'summary' => [
                 ['label' => __('Subledger (Customers)'), 'value' => round($sum['net'], 2), 'type' => 'money'],
-                ['label' => $control ? __('GL').' '.$control['label'] : __('GL Accounts Receivable (not found)'), 'value' => $glBalance, 'type' => 'money'],
+                ['label' => $control ? __('GL').' '.$control['label'] : __('GL Accounts Receivable (not found)'), 'value' => $glBalance, 'type' => 'money',
+                    '_drill' => $control ? DrillDown::ledger([$control['id']], null, now()->toDateString()) : null],
                 ['label' => __('Difference'), 'value' => $difference, 'type' => 'money', 'warning' => abs($difference) >= 0.01],
             ],
             'notes' => [
@@ -105,7 +106,7 @@ class ReceivableReports
             ->whereIn('i.status', self::ISSUED_INVOICE_STATUSES)
             ->whereBetween('i.invoice_date', [$filters['from_date'], $filters['to_date']])
             ->orderBy('i.invoice_date')->orderBy('i.id')
-            ->get(['i.invoice_number', 'i.invoice_date', 'i.customer_id', 'i.subtotal', 'i.discount_amount', 'i.tax_amount', 'i.total_amount',
+            ->get(['i.id', 'i.invoice_number', 'i.invoice_date', 'i.customer_id', 'i.subtotal', 'i.discount_amount', 'i.tax_amount', 'i.total_amount',
                 'i.paid_amount', 'i.balance_amount', 'i.status', 'i.currency_code', 's.name as salesperson']);
 
         $names = $this->parties->customers($invoices->pluck('customer_id')->all());
@@ -126,7 +127,7 @@ class ReceivableReports
                 'balance' => round((float) $invoice->balance_amount, 2),
                 'status' => ucfirst((string) $invoice->status),
             ];
-            $rows[] = $line;
+            $rows[] = $line + ['_link' => ['number' => $this->sources->url('sales_invoice', (int) $invoice->id)]];
             foreach ($sum as $key => $value) {
                 $sum[$key] += $line[$key];
             }
@@ -166,7 +167,7 @@ class ReceivableReports
             ->where('n.created_by', creatorId())
             ->whereBetween('n.credit_note_date', [$filters['from_date'], $filters['to_date']])
             ->orderBy('n.credit_note_date')->orderBy('n.id')
-            ->get(['n.credit_note_number', 'n.credit_note_date', 'n.customer_id', 'n.reason', 'n.status', 'n.approved_by',
+            ->get(['n.id', 'n.invoice_id', 'n.credit_note_number', 'n.credit_note_date', 'n.customer_id', 'n.reason', 'n.status', 'n.approved_by',
                 'n.total_amount', 'n.applied_amount', 'n.balance_amount', 'i.invoice_number']);
 
         $customers = $this->parties->customers($notes->pluck('customer_id')->all());
@@ -186,7 +187,10 @@ class ReceivableReports
                 'applied' => round((float) $note->applied_amount, 2),
                 'balance' => round((float) $note->balance_amount, 2),
             ];
-            $rows[] = $line;
+            $rows[] = $line + ['_link' => [
+                'number' => $this->sources->url('credit_note', (int) $note->id),
+                'invoice' => $note->invoice_number ? $this->sources->url('sales_invoice', (int) $note->invoice_id) : null,
+            ]];
             foreach ($sum as $key => $value) {
                 $sum[$key] += $line[$key];
             }
@@ -227,6 +231,7 @@ class ReceivableReports
 
         $names = $this->parties->customers($payments->pluck('customer_id')->all());
         $grandTotal = (float) $payments->sum('total');
+        $period = ['from' => $filters['from_date'], 'to' => $filters['to_date']];
         $rows = [];
         foreach ($payments as $payment) {
             $rows[] = [
@@ -235,9 +240,11 @@ class ReceivableReports
                 'last_date' => substr((string) $payment->last_date, 0, 10),
                 'total' => round((float) $payment->total, 2),
                 'share' => $grandTotal > 0 ? round((float) $payment->total / $grandTotal * 100, 1) : null,
+                '_drill' => ['total' => DrillDown::documents('customer_payments', $period + ['party' => (int) $payment->customer_id])],
             ];
         }
-        $rows[] = ['customer' => __('Total'), 'payments' => (int) $payments->sum('payments'), 'total' => round($grandTotal, 2), 'share' => $grandTotal > 0 ? 100.0 : null, '_style' => 'total'];
+        $rows[] = ['customer' => __('Total'), 'payments' => (int) $payments->sum('payments'), 'total' => round($grandTotal, 2), 'share' => $grandTotal > 0 ? 100.0 : null, '_style' => 'total',
+            '_drill' => ['total' => DrillDown::documents('customer_payments', $period)]];
 
         return [
             'columns' => [
@@ -285,6 +292,10 @@ class ReceivableReports
                 'sales' => round($sales, 2),
                 'receivable' => round($receivable, 2),
                 'dso' => $dso,
+                '_drill' => [
+                    'sales' => DrillDown::documents('sales_invoices', ['from' => $monthStart->toDateString(), 'to' => $monthEnd->toDateString()]),
+                    'receivable' => $control ? DrillDown::ledger([$control['id']], null, $monthEnd->toDateString()) : null,
+                ],
             ];
         }
 
@@ -303,6 +314,18 @@ class ReceivableReports
                 ['label' => __('12-Month Average (days)'), 'value' => $average, 'type' => 'number'],
             ],
             'notes' => [__('Receivables = balance of the Accounts Receivable control account. Months with no sales show no DSO.')],
+        ];
+    }
+
+    /** Documents behind each amount of a customer's line (null = every customer). */
+    private function customerDrill(?int $customerId): array
+    {
+        $party = $customerId ? ['party' => $customerId] : [];
+
+        return [
+            'balance' => DrillDown::documents('customer_invoices', $party),
+            'notes' => DrillDown::documents('customer_credit_notes', $party),
+            'unallocated' => DrillDown::documents('customer_unallocated', $party),
         ];
     }
 }

@@ -21,7 +21,7 @@ class ControlReports
         'create-bank-transfers' => 'approve-bank-transfer-requests',
     ];
 
-    public function __construct(private PartyNames $parties)
+    public function __construct(private PartyNames $parties, private SourceDocuments $sources)
     {
     }
 
@@ -88,6 +88,15 @@ class ControlReports
                 'created_by' => $creators[$row->creator_id] ?? '',
                 'days' => (int) Carbon::parse($row->doc_date)->diffInDays($asOfDate),
                 'amount' => round($amount, 2),
+                '_link' => ['number' => $this->sources->url(match ($document['table']) {
+                    'sales_invoices' => 'sales_invoice',
+                    'purchase_invoices' => 'purchase_invoice',
+                    'credit_notes' => 'credit_note',
+                    'debit_notes' => 'debit_note',
+                    'expenses' => 'expense',
+                    'revenues' => 'revenue',
+                    default => 'journal',
+                }, (int) $row->id, $row->number)],
             ];
             $total += $amount;
         }

@@ -58,6 +58,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/account-statement/print', [ReportController::class, 'printAccountStatement'])->name('account-statement.print');
         Route::get('/account-statement/excel', [ReportController::class, 'exportAccountStatement'])->name('account-statement.excel');
         Route::get('/journal-entry', [ReportController::class, 'journalEntry'])->name('journal-entry');
+        Route::get('/journal-entry/options', [ReportController::class, 'journalEntryOptions'])->name('journal-entry.options');
         Route::get('/journal-entry/print', [ReportController::class, 'printJournalEntry'])->name('journal-entry.print');
         Route::get('/journal-entry/excel', [ReportController::class, 'exportJournalEntry'])->name('journal-entry.excel');
         Route::get('/account-balance', [ReportController::class, 'accountBalance'])->name('account-balance');
@@ -70,6 +71,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/expense-report/print', [ReportController::class, 'printExpenseReport'])->name('expense-report.print');
         Route::get('/expense-report/excel', [ReportController::class, 'exportExpenseReport'])->name('expense-report.excel');
 
+        Route::get('/drill', [FinanceReportController::class, 'drill'])->name('drill');
+        Route::get('/drill/journals/{id}', [FinanceReportController::class, 'journal'])->whereNumber('id')->name('drill.journal');
         Route::get('/finance', [FinanceReportController::class, 'catalogue'])->name('finance.catalogue');
         Route::get('/finance/{report}', [FinanceReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('finance.show');
         Route::get('/finance/{report}/print', [FinanceReportController::class, 'print'])->where('report', '[a-z0-9-]+')->name('finance.print');

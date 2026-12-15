@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { FileText } from 'lucide-react';
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { AccountingReportDownloadMenu } from '@/components/accounting-report-download-menu';
 import NoRecordsFound from '@/components/no-records-found';
 import { FinanceReportData, FinanceReportTable, FinanceReportSummary } from './FinanceReportTable';
+import DrillDownDialog, { DrillTarget } from './DrillDownDialog';
 
 interface CatalogueItem {
     key: string;
@@ -37,6 +38,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     const [data, setData] = useState<FinanceReportData | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [drillTarget, setDrillTarget] = useState<DrillTarget | null>(null);
 
     useEffect(() => {
         axios.get(route('double-entry.reports.finance.catalogue')).then((response) => {
@@ -68,18 +70,23 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
 
     const query = () => new URLSearchParams(params() as Record<string, string>).toString();
 
+    const lastRequest = useRef(0);
+
     const fetchData = async (key = reportKey) => {
         if (!key) return;
+        // A slow answer for an earlier choice must not replace the report chosen after it.
+        const request = ++lastRequest.current;
         setLoading(true);
         setError('');
         try {
             const response = await axios.get(route('double-entry.reports.finance.show', { report: key }), { params: params() });
-            setData(response.data);
+            if (request === lastRequest.current) setData(response.data);
         } catch (requestError: any) {
+            if (request !== lastRequest.current) return;
             setData(null);
             setError(requestError?.response?.data?.message || t('The report could not be generated.'));
         } finally {
-            setLoading(false);
+            if (request === lastRequest.current) setLoading(false);
         }
     };
 
@@ -164,9 +171,9 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                             <h3 className="font-semibold text-lg">{data.title}</h3>
                             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{data.period}</p>
                         </div>
-                        <FinanceReportSummary data={data} />
+                        <FinanceReportSummary data={data} onDrill={setDrillTarget} />
                         <div className="overflow-auto max-h-[65vh] w-full">
-                            <FinanceReportTable data={data} />
+                            <FinanceReportTable data={data} onDrill={setDrillTarget} />
                         </div>
                         {data.notes.length > 0 && (
                             <ul className="p-4 border-t dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 space-y-1 list-disc ps-8">
@@ -185,6 +192,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                     )
                 )}
             </CardContent>
+            <DrillDownDialog target={drillTarget} onClose={() => setDrillTarget(null)} />
         </Card>
     );
 }

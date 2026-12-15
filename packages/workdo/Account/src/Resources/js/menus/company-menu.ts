@@ -84,6 +84,11 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                         permission: 'manage-bank-transactions',
                     },
                     {
+                        title: t('Bank Reconciliation'),
+                        href: route('account.bank-reconciliations.index'),
+                        permission: 'manage-bank-transactions',
+                    },
+                    {
                         title: t('Transfers'),
                         href: route('account.bank-transfers.index'),
                         permission: 'manage-bank-transfers',

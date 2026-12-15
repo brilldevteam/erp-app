@@ -1,6 +1,7 @@
 <?php
 
 use Workdo\Assets\Http\Controllers\AssetController;
+use Workdo\Assets\Http\Controllers\AssetDisposalController;
 use Workdo\Assets\Http\Controllers\CategoryController;
 use Workdo\Assets\Http\Controllers\AssetAssignmentController;
 use Workdo\Assets\Http\Controllers\AssetLocationController;
@@ -29,6 +30,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
         Route::post('/', [AssetController::class, 'store'])->name('store');
         Route::put('/{asset}', [AssetController::class, 'update'])->name('update');
         Route::delete('/{asset}', [AssetController::class, 'destroy'])->name('destroy');
+        Route::post('/{asset}/dispose', [AssetDisposalController::class, 'store'])->name('dispose');
+        Route::delete('/{asset}/dispose', [AssetDisposalController::class, 'destroy'])->name('undo-disposal');
     });
 
     Route::prefix('assets/asset-assignments')->name('assets.asset-assignments.')->group(function () {

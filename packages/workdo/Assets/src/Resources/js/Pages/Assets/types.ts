@@ -30,6 +30,16 @@ export interface Asset {
         code: string;
     };
     created_at: string;
+    /** Set while the asset is sold or scrapped. */
+    active_disposal?: AssetDisposal | null;
+}
+
+export interface AssetDisposal {
+    id: number;
+    disposal_date: string;
+    disposal_type: 'sold' | 'scrapped';
+    proceeds: number;
+    reason: string;
 }
 
 export interface CreateAssetFormData {
@@ -76,7 +86,7 @@ export interface AssetFilters {
 }
 
 export type PaginatedAssets = PaginatedData<Asset>;
-export type AssetModalState = ModalState<Asset>;
+export type AssetModalState = Omit<ModalState<Asset>, 'mode'> & { mode: ModalState<Asset>['mode'] | 'view' | 'dispose' };
 
 export interface AssetsIndexProps {
     assets: PaginatedAssets;

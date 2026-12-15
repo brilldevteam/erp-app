@@ -16,23 +16,7 @@ class StatementReports
      */
     public function incomeStatementComparative(array $filters): array
     {
-        $from = Carbon::parse($filters['from_date']);
-        $to = Carbon::parse($filters['to_date']);
-        // Whole months (a month, quarter or year): the prior period is the same number of months before.
-        // Any other range: the same number of days before.
-        $wholeMonths = $from->day === 1 && $to->isSameDay($to->copy()->endOfMonth());
-        $months = ($to->year - $from->year) * 12 + ($to->month - $from->month) + 1;
-        $priorStart = $wholeMonths
-            ? $from->copy()->subMonthsNoOverflow($months)
-            : $from->copy()->subDays((int) $from->diffInDays($to) + 1);
-
-        $periods = [
-            'current' => [$from->toDateString(), $to->toDateString()],
-            'prior_period' => [$priorStart->toDateString(), $from->copy()->subDay()->toDateString()],
-            'prior_year' => [$from->copy()->subYear()->toDateString(), $to->copy()->subYear()->toDateString()],
-            'ytd' => [$to->copy()->startOfYear()->toDateString(), $to->toDateString()],
-            'prior_ytd' => [$to->copy()->subYear()->startOfYear()->toDateString(), $to->copy()->subYear()->toDateString()],
-        ];
+        $periods = LedgerHelper::comparisonPeriods($filters['from_date'], $filters['to_date']);
 
         $movements = [];
         foreach ($periods as $name => [$start, $end]) {
@@ -49,6 +33,7 @@ class StatementReports
         ];
 
         $lines = array_fill_keys(array_keys($groups), []);
+        $ids = array_fill_keys(array_keys($groups), []);
         $totals = [];
         foreach (array_keys($groups) as $group) {
             $totals[$group] = array_fill_keys(array_keys($periods), 0.0);
@@ -69,29 +54,33 @@ class StatementReports
                 $hasValue = $hasValue || abs($amount) >= 0.005;
             }
             if ($hasValue) {
-                $lines[$group][] = $this->row($account['label'], $values);
+                $ids[$group][] = $id;
+                $lines[$group][] = $this->row($account['label'], $values) + $this->drill([$id], $groups[$group]['sign'] === 1 ? -1 : 1, $periods);
             }
         }
 
         $rows = [];
         $result = fn (array $add, array $subtract) => $this->combine($totals, $periods, $add, $subtract);
+        // Profit lines mix income and expense accounts: credits count as plus, debits as minus.
+        $profitDrill = fn (array ...$names) => $this->drill(array_merge(...array_map(fn ($group) => $ids[$group], array_merge(...$names))), -1, $periods);
 
         foreach (['revenue', 'cost_of_sales'] as $group) {
-            $this->appendGroup($rows, $groups[$group]['label'], $lines[$group], $totals[$group]);
+            $this->appendGroup($rows, $groups[$group]['label'], $lines[$group], $totals[$group], $this->drill($ids[$group], $groups[$group]['sign'] === 1 ? -1 : 1, $periods));
         }
-        $rows[] = $this->row(__('Gross Profit'), $result(['revenue'], ['cost_of_sales']), 'subtotal');
+        $rows[] = $this->row(__('Gross Profit'), $result(['revenue'], ['cost_of_sales']), 'subtotal') + $profitDrill(['revenue', 'cost_of_sales']);
 
-        $this->appendGroup($rows, $groups['operating_expenses']['label'], $lines['operating_expenses'], $totals['operating_expenses']);
-        $rows[] = $this->row(__('Operating Profit'), $result(['revenue'], ['cost_of_sales', 'operating_expenses']), 'subtotal');
+        $this->appendGroup($rows, $groups['operating_expenses']['label'], $lines['operating_expenses'], $totals['operating_expenses'], $this->drill($ids['operating_expenses'], 1, $periods));
+        $rows[] = $this->row(__('Operating Profit'), $result(['revenue'], ['cost_of_sales', 'operating_expenses']), 'subtotal') + $profitDrill(['revenue', 'cost_of_sales', 'operating_expenses']);
 
         foreach (['other_income', 'finance_costs'] as $group) {
-            $this->appendGroup($rows, $groups[$group]['label'], $lines[$group], $totals[$group]);
+            $this->appendGroup($rows, $groups[$group]['label'], $lines[$group], $totals[$group], $this->drill($ids[$group], $groups[$group]['sign'] === 1 ? -1 : 1, $periods));
         }
-        $rows[] = $this->row(__('Profit Before Tax'), $result(['revenue', 'other_income'], ['cost_of_sales', 'operating_expenses', 'finance_costs']), 'subtotal');
+        $rows[] = $this->row(__('Profit Before Tax'), $result(['revenue', 'other_income'], ['cost_of_sales', 'operating_expenses', 'finance_costs']), 'subtotal')
+            + $profitDrill(['revenue', 'other_income', 'cost_of_sales', 'operating_expenses', 'finance_costs']);
 
-        $this->appendGroup($rows, $groups['tax']['label'], $lines['tax'], $totals['tax']);
+        $this->appendGroup($rows, $groups['tax']['label'], $lines['tax'], $totals['tax'], $this->drill($ids['tax'], 1, $periods));
         $net = $result(['revenue', 'other_income'], ['cost_of_sales', 'operating_expenses', 'finance_costs', 'tax']);
-        $rows[] = $this->row(__('Net Profit'), $net, 'total');
+        $rows[] = $this->row(__('Net Profit'), $net, 'total') + $profitDrill(array_keys($groups));
 
         $label = fn (array $period) => $period[0].' - '.$period[1];
 
@@ -135,6 +124,11 @@ class StatementReports
 
         $sections = ['adjustments' => [], 'working_capital' => [], 'investing' => [], 'financing' => [], 'other' => []];
         $sectionTotals = array_fill_keys(array_keys($sections), 0.0);
+        $sectionIds = array_fill_keys(array_keys($sections), []);
+        $profitIds = $this->ledger->idsWhere(fn ($account) => in_array($account['category'], ['revenue', 'expenses'], true));
+        $cashIds = $this->ledger->idsWhere(fn ($account) => $account['is_cash']);
+        // Every line is minus the movement of its accounts, so credits open as plus.
+        $drill = fn (array $ids) => ['amount' => DrillDown::ledger($ids, $from, $to, -1)];
 
         foreach ($this->ledger->accounts() as $id => $account) {
             $movement = $movements[$id] ?? 0;
@@ -151,8 +145,9 @@ class StatementReports
                 default => 'other',
             };
             $effect = round(-$movement, 2);
-            $sections[$section][] = ['item' => $account['label'], 'amount' => $effect, 'level' => 1];
+            $sections[$section][] = ['item' => $account['label'], 'amount' => $effect, 'level' => 1, '_drill' => $drill([$id])];
             $sectionTotals[$section] += $effect;
+            $sectionIds[$section][] = $id;
         }
 
         $openingCash = 0.0;
@@ -171,7 +166,7 @@ class StatementReports
         $difference = round(($closingCash - $openingCash) - $netChange, 2);
 
         $rows = [['item' => __('Cash Flow from Operating Activities'), 'amount' => null, '_style' => 'section']];
-        $rows[] = ['item' => __('Net profit for the period'), 'amount' => round($profit, 2), 'level' => 1];
+        $rows[] = ['item' => __('Net profit for the period'), 'amount' => round($profit, 2), 'level' => 1, '_drill' => $drill($profitIds)];
         if ($sections['adjustments']) {
             $rows[] = ['item' => __('Add back non-cash items (depreciation)'), 'amount' => null, 'level' => 1, '_style' => 'label'];
             array_push($rows, ...$sections['adjustments']);
@@ -181,19 +176,21 @@ class StatementReports
             array_push($rows, ...$sections['working_capital']);
         }
         array_push($rows, ...$sections['other']);
-        $rows[] = ['item' => __('Net cash from operating activities'), 'amount' => round($operating, 2), '_style' => 'subtotal'];
+        $rows[] = ['item' => __('Net cash from operating activities'), 'amount' => round($operating, 2), '_style' => 'subtotal',
+            '_drill' => $drill(array_merge($profitIds, $sectionIds['adjustments'], $sectionIds['working_capital'], $sectionIds['other']))];
 
         $rows[] = ['item' => __('Cash Flow from Investing Activities'), 'amount' => null, '_style' => 'section'];
         array_push($rows, ...$sections['investing']);
-        $rows[] = ['item' => __('Net cash from investing activities'), 'amount' => round($sectionTotals['investing'], 2), '_style' => 'subtotal'];
+        $rows[] = ['item' => __('Net cash from investing activities'), 'amount' => round($sectionTotals['investing'], 2), '_style' => 'subtotal', '_drill' => $drill($sectionIds['investing'])];
 
         $rows[] = ['item' => __('Cash Flow from Financing Activities'), 'amount' => null, '_style' => 'section'];
         array_push($rows, ...$sections['financing']);
-        $rows[] = ['item' => __('Net cash from financing activities'), 'amount' => round($sectionTotals['financing'], 2), '_style' => 'subtotal'];
+        $rows[] = ['item' => __('Net cash from financing activities'), 'amount' => round($sectionTotals['financing'], 2), '_style' => 'subtotal', '_drill' => $drill($sectionIds['financing'])];
 
-        $rows[] = ['item' => __('Net change in cash'), 'amount' => round($netChange, 2), '_style' => 'total'];
-        $rows[] = ['item' => __('Cash and bank at start'), 'amount' => round($openingCash, 2)];
-        $rows[] = ['item' => __('Cash and bank at end'), 'amount' => round($closingCash, 2), '_style' => 'total'];
+        $rows[] = ['item' => __('Net change in cash'), 'amount' => round($netChange, 2), '_style' => 'total',
+            '_drill' => $difference == 0.0 ? ['amount' => DrillDown::ledger($cashIds, $from, $to)] : null];
+        $rows[] = ['item' => __('Cash and bank at start'), 'amount' => round($openingCash, 2), '_drill' => ['amount' => DrillDown::ledger($cashIds, null, $dayBefore)]];
+        $rows[] = ['item' => __('Cash and bank at end'), 'amount' => round($closingCash, 2), '_style' => 'total', '_drill' => ['amount' => DrillDown::ledger($cashIds, null, $to)]];
         if (abs($difference) >= 0.01) {
             $rows[] = ['item' => __('Difference (check the cash account setup)'), 'amount' => $difference, '_style' => 'warning'];
         }
@@ -232,6 +229,7 @@ class StatementReports
 
         $rows = [];
         $sum = ['opening' => 0.0, 'increases' => 0.0, 'decreases' => 0.0, 'closing' => 0.0];
+        $equityIds = [];
 
         foreach ($this->ledger->accounts() as $id => $account) {
             if ($account['category'] !== 'equity') {
@@ -248,7 +246,13 @@ class StatementReports
             if (abs($line['opening']) + $line['increases'] + $line['decreases'] + abs($line['closing']) < 0.005) {
                 continue;
             }
-            $rows[] = $line;
+            $rows[] = $line + ['_drill' => [
+                'opening' => DrillDown::ledger([$id], null, $dayBefore, -1),
+                'increases' => DrillDown::ledger([$id], $from, $to, 1, 'credit'),
+                'decreases' => DrillDown::ledger([$id], $from, $to, 1, 'debit'),
+                'closing' => DrillDown::ledger([$id], null, $to, -1),
+            ]];
+            $equityIds[] = $id;
             foreach ($sum as $key => $value) {
                 $sum[$key] += $line[$key];
             }
@@ -270,12 +274,21 @@ class StatementReports
             'decreases' => round(max(-$periodProfit, 0), 2),
             'closing' => round($profitAfter, 2),
         ];
-        $rows[] = $profitLine;
+        $profitIds = $this->ledger->idsWhere(fn ($account) => in_array($account['category'], ['revenue', 'expenses'], true));
+        $rows[] = $profitLine + ['_drill' => [
+            'opening' => DrillDown::ledger($profitIds, null, $dayBefore, -1),
+            'increases' => $periodProfit > 0 ? DrillDown::ledger($profitIds, $from, $to, -1) : null,
+            'decreases' => $periodProfit < 0 ? DrillDown::ledger($profitIds, $from, $to, 1) : null,
+            'closing' => DrillDown::ledger($profitIds, null, $to, -1),
+        ]];
         foreach ($sum as $key => $value) {
             $sum[$key] += $profitLine[$key];
         }
 
-        $rows[] = ['account' => __('Total Equity')] + array_map(fn ($value) => round($value, 2), $sum) + ['_style' => 'total'];
+        $rows[] = ['account' => __('Total Equity')] + array_map(fn ($value) => round($value, 2), $sum) + ['_style' => 'total', '_drill' => [
+            'opening' => DrillDown::ledger(array_merge($equityIds, $profitIds), null, $dayBefore, -1),
+            'closing' => DrillDown::ledger(array_merge($equityIds, $profitIds), null, $to, -1),
+        ]];
 
         return [
             'columns' => [
@@ -312,7 +325,7 @@ class StatementReports
         ];
     }
 
-    private function appendGroup(array &$rows, string $label, array $lines, array $total): void
+    private function appendGroup(array &$rows, string $label, array $lines, array $total, array $drill = []): void
     {
         if (!$lines) {
             return;
@@ -321,7 +334,17 @@ class StatementReports
         foreach ($lines as $line) {
             $rows[] = $line + ['level' => 1];
         }
-        $rows[] = $this->row(__('Total').' '.$label, $total, 'subtotal');
+        $rows[] = $this->row(__('Total').' '.$label, $total, 'subtotal') + $drill;
+    }
+
+    /** The same accounts opened for every compared period: one instruction per amount column. */
+    private function drill(array $ids, int $sign, array $periods): array
+    {
+        if (!$ids) {
+            return [];
+        }
+
+        return ['_drill' => array_map(fn ($period) => DrillDown::ledger($ids, $period[0], $period[1], $sign), $periods)];
     }
 
     private function combine(array $totals, array $periods, array $add, array $subtract): array

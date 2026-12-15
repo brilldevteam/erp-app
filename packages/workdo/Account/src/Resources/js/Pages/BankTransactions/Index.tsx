@@ -85,6 +85,7 @@ export default function Index() {
     const markReconciled = (id: number) => router.post(route('account.bank-transactions.mark-reconciled', id), {}, { preserveScroll: true });
 
     const pageActions = <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => router.get(route('account.bank-reconciliations.index'))}><Landmark className="h-4 w-4" />{t('Bank Reconciliation')}</Button>
         <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="outline" size="sm"><Download className="h-4 w-4" />{t('Export')}</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">

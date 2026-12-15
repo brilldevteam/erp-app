@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/utils/helpers';
+import type { DrillInstruction, DrillTarget } from './DrillDownDialog';
 
 export interface FinanceReportColumn {
     key: string;
@@ -11,6 +12,12 @@ export interface FinanceReportColumn {
 export type FinanceReportRow = Record<string, any> & {
     _style?: 'section' | 'subtotal' | 'total' | 'warning' | 'label' | null;
     level?: number;
+    /** Column type for this row only, for example a percentage in a money column. */
+    _type?: FinanceReportColumn['type'] | null;
+    /** Column key => page to open. */
+    _link?: Record<string, string | null> | null;
+    /** Column key => instruction that lists what is behind the figure. */
+    _drill?: Record<string, DrillInstruction | null> | null;
 };
 
 export interface FinanceReportData {
@@ -19,12 +26,14 @@ export interface FinanceReportData {
     period: string;
     columns: FinanceReportColumn[];
     rows: FinanceReportRow[];
-    summary: { label: string; value: any; type: string; warning?: boolean }[];
+    summary: { label: string; value: any; type: string; warning?: boolean; _drill?: DrillInstruction | null }[];
     notes: string[];
 }
 
 export const formatReportValue = (value: any, type: string) => {
     if (value === null || value === undefined || value === '') return '';
+    // A text such as "Not available" can stand in a number column.
+    if (typeof value === 'string' && Number.isNaN(Number(value))) return value;
     if (type === 'money') return formatCurrency(Number(value));
     if (type === 'percent') return `${Number(value).toFixed(1)}%`;
     if (type === 'number' && typeof value === 'number') return value.toLocaleString(undefined, { maximumFractionDigits: 4 });
@@ -50,7 +59,10 @@ const rowClass = (style?: string | null) => {
 
 const isNumeric = (type: string) => ['money', 'number', 'percent'].includes(type);
 
-export function FinanceReportSummary({ data }: { data: FinanceReportData }) {
+const drillClass = 'underline decoration-dotted decoration-gray-400 underline-offset-4 hover:text-primary hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm cursor-pointer';
+
+export function FinanceReportSummary({ data, onDrill }: { data: FinanceReportData; onDrill?: (target: DrillTarget) => void }) {
+    const { t } = useTranslation();
     if (!data.summary.length) return null;
 
     return (
@@ -61,15 +73,35 @@ export function FinanceReportSummary({ data }: { data: FinanceReportData }) {
                     className={`p-3 rounded-lg border text-center ${item.warning ? 'border-amber-300 bg-amber-50 dark:bg-amber-900/30 dark:border-amber-700' : 'bg-white dark:bg-gray-900 dark:border-gray-700'}`}
                 >
                     <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{item.label}</p>
-                    <p className="text-lg font-bold tabular-nums break-words">{formatReportValue(item.value, item.type) || '-'}</p>
+                    <p className="text-lg font-bold tabular-nums break-words">
+                        {item._drill && onDrill ? (
+                            <button type="button" className={drillClass} title={t('Show what is behind this figure')} onClick={() => onDrill({ title: item.label, drill: item._drill! })}>
+                                {formatReportValue(item.value, item.type) || '-'}
+                            </button>
+                        ) : (formatReportValue(item.value, item.type) || '-')}
+                    </p>
                 </div>
             ))}
         </div>
     );
 }
 
-export function FinanceReportTable({ data, printMode = false }: { data: FinanceReportData; printMode?: boolean }) {
+export function FinanceReportTable({ data, printMode = false, onDrill }: { data: FinanceReportData; printMode?: boolean; onDrill?: (target: DrillTarget) => void }) {
     const { t } = useTranslation();
+    const content = (row: FinanceReportRow, column: FinanceReportColumn) => {
+        const text = formatReportValue(row[column.key], row._type && isNumeric(column.type) ? row._type : column.type);
+        const drill = row._drill?.[column.key];
+        const link = row._link?.[column.key];
+        if (printMode || text === '') return text;
+        if (drill && onDrill) {
+            const title = [row[data.columns[0].key], column.label].filter(Boolean).join(' - ');
+            return <button type="button" className={drillClass} title={t('Show what is behind this figure')} onClick={() => onDrill({ title, drill })}>{text}</button>;
+        }
+        if (link) {
+            return <a href={link} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline">{text}</a>;
+        }
+        return text;
+    };
     const cell = printMode ? 'px-2 pt-1 pb-2.5 text-xs' : 'px-4 py-2.5 text-sm';
 
     return (
@@ -102,10 +134,10 @@ export function FinanceReportTable({ data, printMode = false }: { data: FinanceR
                             return (
                                 <td
                                     key={column.key}
-                                    className={`${cell} ${numeric ? 'text-right rtl:text-left tabular-nums whitespace-nowrap' : 'text-left rtl:text-right'} ${negative ? 'text-red-600 dark:text-red-400' : ''}`}
+                                    className={`${cell} ${numeric ? 'text-right rtl:text-left tabular-nums whitespace-nowrap' : 'text-left rtl:text-right'} ${column.type === 'date' ? 'whitespace-nowrap' : ''} ${negative ? 'text-red-600 dark:text-red-400' : ''}`}
                                     style={columnIndex === 0 && row.level ? { paddingInlineStart: `${row.level * 1.25 + (printMode ? 0.5 : 1)}rem` } : undefined}
                                 >
-                                    {formatReportValue(value, column.type)}
+                                    {content(row, column)}
                                 </td>
                             );
                         })}

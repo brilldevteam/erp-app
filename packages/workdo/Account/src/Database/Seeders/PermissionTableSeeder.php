@@ -92,6 +92,7 @@ class PermissionTableSeeder extends Seeder
             // BankTransaction Management
             ['name' => 'manage-bank-transactions', 'module' => 'bank-transaction', 'label' => 'Manage Bank Transaction'],
             ['name' => 'reconcile-bank-transactions', 'module' => 'bank-transaction', 'label' => 'Reconcile Bank Transaction'],
+            ['name' => 'undo-bank-reconciliation', 'module' => 'bank-transaction', 'label' => 'Undo Bank Reconciliation'],
 
             // DebitNote management (displayed to users as "Vendor Credit")
             ['name' => 'manage-debit-notes', 'module' => 'debit-notes', 'label' => 'Manage Vendor Credits'],

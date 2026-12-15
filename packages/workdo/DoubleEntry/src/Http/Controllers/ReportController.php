@@ -5,6 +5,7 @@ namespace Workdo\DoubleEntry\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Workdo\DoubleEntry\Services\JournalSource;
 use Workdo\DoubleEntry\Services\ReportService;
 use Workdo\DoubleEntry\Services\GeneralLedgerExcelExportService;
 use Workdo\DoubleEntry\Services\AccountingReportExcelExportService;
@@ -262,54 +263,62 @@ class ReportController extends Controller
 
     public function journalEntry(Request $request)
     {
-        $currentYear = date('Y');
-        $fromDate = $request->from_date ?: "$currentYear-01-01";
-        $toDate = $request->to_date ?: "$currentYear-12-31";
+        abort_unless(Auth::user()->can('view-journal-entry'), 403);
 
-        $data = $this->reportService->getJournalEntries([
-            'from_date' => $fromDate,
-            'to_date' => $toDate,
-            'status' => $request->status,
+        return response()->json($this->reportService->getJournalEntries($this->journalEntryFilters($request)));
+    }
+
+    /** Choices for the User and Source filters of the journal report. */
+    public function journalEntryOptions()
+    {
+        abort_unless(Auth::user()->can('view-journal-entry'), 403);
+
+        return response()->json($this->reportService->getJournalEntryOptions());
+    }
+
+    private function journalEntryFilters(Request $request): array
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date'],
+            'status' => ['nullable', 'string', 'in:draft,posted,reversed'],
+            'user_id' => ['nullable', 'integer'],
+            'type' => ['nullable', 'string', 'in:'.implode(',', JournalSource::TYPES)],
+            'source' => ['nullable', 'string', 'max:255'],
         ]);
+        $currentYear = date('Y');
+        $filters['from_date'] = ($filters['from_date'] ?? null) ?: "$currentYear-01-01";
+        $filters['to_date'] = ($filters['to_date'] ?? null) ?: "$currentYear-12-31";
 
-        return response()->json($data);
+        return $filters;
     }
 
     public function printJournalEntry(Request $request)
     {
-        $currentYear = date('Y');
-        $fromDate = $request->from_date ?: "$currentYear-01-01";
-        $toDate = $request->to_date ?: "$currentYear-12-31";
-
-        $data = $this->reportService->getJournalEntries([
-            'from_date' => $fromDate,
-            'to_date' => $toDate,
-            'status' => $request->status,
-        ]);
+        abort_unless(Auth::user()->can('print-journal-entry'), 403);
+        $filters = $this->journalEntryFilters($request);
+        $data = $this->reportService->getJournalEntries($filters);
 
         return Inertia::render('DoubleEntry/Reports/Print/JournalEntry', [
             'data' => $data,
-            'filters' => [
-                'from_date' => $fromDate,
-                'to_date' => $toDate,
-                'status' => $request->status,
-            ],
+            'filters' => $filters,
         ]);
     }
 
     public function exportJournalEntry(Request $request, AccountingReportExcelExportService $exporter)
     {
         abort_unless(Auth::user()->can('print-journal-entry'), 403);
-        $filters = $request->validate(['from_date' => ['required', 'date'], 'to_date' => ['required', 'date', 'after_or_equal:from_date'], 'status' => ['nullable', 'string']]);
+        $request->validate(['from_date' => ['required', 'date'], 'to_date' => ['required', 'date', 'after_or_equal:from_date']]);
+        $filters = $this->journalEntryFilters($request);
         $rows = [];
         foreach ($this->reportService->getJournalEntries($filters) as $entry) {
             foreach ($entry['items'] as $item) {
                 $rows[] = [$entry['date'], $entry['journal_number'], $entry['reference_type'], $item['account_code'], $item['account_name'],
-                    $item['description'] ?: $entry['description'], (float) $item['debit'], (float) $item['credit'], $entry['status']];
+                    $item['description'] ?: $entry['description'], (float) $item['debit'], (float) $item['credit'], $entry['status'], $entry['type'], $entry['source'], $entry['created_by']];
             }
         }
         $path = $exporter->create(__('Journal Entry Report'), [__('Period') => $filters['from_date'].' to '.$filters['to_date']],
-            [__('Date'), __('Journal Number'), __('Reference'), __('Account Code'), __('Account Name'), __('Description'), __('Debit'), __('Credit'), __('Status')], $rows, ['G', 'H']);
+            [__('Date'), __('Journal Number'), __('Reference'), __('Account Code'), __('Account Name'), __('Description'), __('Debit'), __('Credit'), __('Status'), __('Type'), __('Source'), __('Created By')], $rows, ['G', 'H']);
         return response()->download($path, 'JE-'.now()->format('Y-m-d').'.xlsx')->deleteFileAfterSend(true);
     }
 
