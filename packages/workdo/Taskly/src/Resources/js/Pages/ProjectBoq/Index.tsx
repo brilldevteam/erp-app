@@ -9,25 +9,27 @@ import { Input } from '@/components/ui/input';
 import { Trash2, Plus, Save, FileText } from 'lucide-react';
 import { formatCurrency } from '@/utils/helpers';
 
-interface Line { id: number; kind: 'section' | 'item'; code: string | null; description: string; unit: string | null; quantity: number; rate: number; amount: number | null }
+interface Line { id: number; vo: number | null; kind: 'section' | 'item'; code: string | null; description: string; unit: string | null; quantity: number; rate: number; amount: number | null }
 interface Claim { id: number; claim_no: number; claim_date: string; status: string; gross_this_claim: number; retention_this_claim: number; net_due: number }
 interface Props {
     project: { id: number; name: string };
+    variations: { id: number; vo_no: number; title: string; status: string; total_amount: number }[];
     items: Line[]; claims: Claim[]; releases: { id: number; release_date: string; amount: number; notes: string | null }[];
-    summary: { contract_sum: number; certified_gross: number; retention_percent: number; retention_withheld: number; retention_released: number; retention_held: number; net_certified: number };
-    locked: boolean; has_draft: boolean; can: { edit: boolean; claim: boolean; release: boolean };
+    summary: { original_sum: number; variations_total: number; contract_sum: number; certified_gross: number; retention_percent: number; retention_withheld: number; retention_released: number; retention_held: number; net_certified: number };
+    locked: boolean; has_draft: boolean; can: { edit: boolean; claim: boolean; release: boolean; variation: boolean };
 }
 
 const blank = { kind: 'item' as 'item' | 'section', code: '', description: '', unit: '', quantity: '', rate: '' };
 
 export default function BoqIndex() {
     const { t } = useTranslation();
-    const { project, items, claims, releases, summary, locked, has_draft, can } = usePage<Props>().props;
+    const { project, items, claims, releases, variations, summary, locked, has_draft, can } = usePage<Props>().props;
     const [form, setForm] = useState(blank);
     const [draft, setDraft] = useState<Record<number, any>>({});
     const [retention, setRetention] = useState(String(summary.retention_percent));
     const [rel, setRel] = useState({ release_date: new Date().toISOString().slice(0, 10), amount: '', notes: '' });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [voTitle, setVoTitle] = useState('');
     useFlashMessages();
     const opts = { preserveScroll: true, onError: (e: any) => setErrors(e) };
     const edit = can.edit && !locked;
@@ -55,9 +57,11 @@ export default function BoqIndex() {
             <Head title={t('BOQ and claims')} />
             {err && <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{String(err)}</div>}
 
-            <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
                 {[
-                    [t('Contract sum'), summary.contract_sum],
+                    [t('Original contract'), summary.original_sum],
+                    [t('Approved variations'), summary.variations_total],
+                    [t('Revised contract sum'), summary.contract_sum],
                     [t('Certified to date'), summary.certified_gross],
                     [t('Retention held'), summary.retention_held],
                     [t('Net certified'), summary.net_certified],
@@ -83,24 +87,24 @@ export default function BoqIndex() {
                     </tr></thead>
                     <tbody>
                         {items.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-gray-500">{t('No BOQ lines yet.')}</td></tr>}
-                        {items.map(l => l.kind === 'section' ? (
+                        {items.map(l => { const rowEdit = edit && !l.vo; return l.kind === 'section' ? (
                             <tr key={l.id} className="bg-gray-100 font-semibold dark:bg-gray-800">
-                                <td className="p-2">{edit ? <Input value={val(l, 'code')} onChange={e => set(l, 'code', e.target.value)} className="h-8 w-20" /> : l.code}</td>
-                                <td className="p-2" colSpan={4}>{edit ? <Input value={val(l, 'description')} onChange={e => set(l, 'description', e.target.value)} className="h-8" /> : l.description}</td>
+                                <td className="p-2">{rowEdit ? <Input value={val(l, 'code')} onChange={e => set(l, 'code', e.target.value)} className="h-8 w-20" /> : l.code}</td>
+                                <td className="p-2" colSpan={4}>{rowEdit ? <Input value={val(l, 'description')} onChange={e => set(l, 'description', e.target.value)} className="h-8" /> : l.description}</td>
                                 <td />
-                                <td className="p-2 text-end whitespace-nowrap">{edit && <>{draft[l.id] && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveRow(l)}><Save className="h-3 w-3" /></Button>}<Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => confirm(t('Delete this line?')) && router.delete(route('project.boq.items.destroy', [project.id, l.id]), opts)}><Trash2 className="h-3 w-3 text-red-600" /></Button></>}</td>
+                                <td className="p-2 text-end whitespace-nowrap">{rowEdit && <>{draft[l.id] && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveRow(l)}><Save className="h-3 w-3" /></Button>}<Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => confirm(t('Delete this line?')) && router.delete(route('project.boq.items.destroy', [project.id, l.id]), opts)}><Trash2 className="h-3 w-3 text-red-600" /></Button></>}</td>
                             </tr>
                         ) : (
                             <tr key={l.id} className="border-t dark:border-gray-800">
-                                <td className="p-2">{edit ? <Input value={val(l, 'code')} onChange={e => set(l, 'code', e.target.value)} className="h-8 w-20" /> : l.code}</td>
-                                <td className="p-2">{edit ? <Input value={val(l, 'description')} onChange={e => set(l, 'description', e.target.value)} className="h-8" /> : l.description}</td>
-                                <td className="p-2">{edit ? <Input value={val(l, 'unit')} onChange={e => set(l, 'unit', e.target.value)} className="h-8 w-16" /> : l.unit}</td>
-                                <td className="p-2 text-end">{edit ? <Input type="number" step="0.001" min={0} value={val(l, 'quantity')} onChange={e => set(l, 'quantity', e.target.value)} className="h-8 w-24 text-end" /> : l.quantity}</td>
-                                <td className="p-2 text-end">{edit ? <Input type="number" step="0.01" min={0} value={val(l, 'rate')} onChange={e => set(l, 'rate', e.target.value)} className="h-8 w-28 text-end" /> : formatCurrency(l.rate)}</td>
+                                <td className="p-2">{rowEdit ? <Input value={val(l, 'code')} onChange={e => set(l, 'code', e.target.value)} className="h-8 w-20" /> : l.code}</td>
+                                <td className="p-2">{rowEdit ? <Input value={val(l, 'description')} onChange={e => set(l, 'description', e.target.value)} className="h-8" /> : <>{l.description}{l.vo && <span className="ms-2 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800 dark:bg-amber-900 dark:text-amber-100">VO {l.vo}</span>}</>}</td>
+                                <td className="p-2">{rowEdit ? <Input value={val(l, 'unit')} onChange={e => set(l, 'unit', e.target.value)} className="h-8 w-16" /> : l.unit}</td>
+                                <td className="p-2 text-end">{rowEdit ? <Input type="number" step="0.001" min={0} value={val(l, 'quantity')} onChange={e => set(l, 'quantity', e.target.value)} className="h-8 w-24 text-end" /> : l.quantity}</td>
+                                <td className="p-2 text-end">{rowEdit ? <Input type="number" step="0.01" min={0} value={val(l, 'rate')} onChange={e => set(l, 'rate', e.target.value)} className="h-8 w-28 text-end" /> : formatCurrency(l.rate)}</td>
                                 <td className="p-2 text-end tabular-nums">{formatCurrency(l.amount ?? 0)}</td>
-                                <td className="p-2 text-end whitespace-nowrap">{edit && <>{draft[l.id] && <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Save')} onClick={() => saveRow(l)}><Save className="h-3 w-3" /></Button>}<Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Delete')} onClick={() => confirm(t('Delete this line?')) && router.delete(route('project.boq.items.destroy', [project.id, l.id]), opts)}><Trash2 className="h-3 w-3 text-red-600" /></Button></>}</td>
+                                <td className="p-2 text-end whitespace-nowrap">{rowEdit && <>{draft[l.id] && <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Save')} onClick={() => saveRow(l)}><Save className="h-3 w-3" /></Button>}<Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Delete')} onClick={() => confirm(t('Delete this line?')) && router.delete(route('project.boq.items.destroy', [project.id, l.id]), opts)}><Trash2 className="h-3 w-3 text-red-600" /></Button></>}</td>
                             </tr>
-                        ))}
+                        ); })}
                     </tbody>
                 </table>
             </CardContent></Card>
@@ -118,6 +122,28 @@ export default function BoqIndex() {
                         <Input className="w-32" type="number" step="0.01" min={0} placeholder={t('Rate')} value={form.rate} onChange={e => setForm({ ...form, rate: e.target.value })} />
                     </>}
                     <Button type="submit"><Plus className="h-4 w-4 me-1" />{t('Add line')}</Button>
+                </form>
+            )}
+
+            <h3 className="mb-2 text-base font-semibold">{t('Variation orders')}</h3>
+            <Card className="mb-3"><CardContent className="overflow-x-auto p-0">
+                <table className="w-full text-sm">
+                    <tbody>
+                        {variations.length === 0 && <tr><td className="p-4 text-center text-gray-500">{t('No variations yet.')}</td></tr>}
+                        {variations.map(v => (
+                            <tr key={v.id} className="border-t first:border-t-0 dark:border-gray-800">
+                                <td className="p-2">VO {v.vo_no}</td><td className="p-2">{v.title}</td><td className="p-2">{t(v.status)}</td>
+                                <td className="p-2 text-end tabular-nums">{v.status === 'approved' ? formatCurrency(v.total_amount) : ''}</td>
+                                <td className="p-2 text-end"><Button size="sm" variant="outline" onClick={() => router.get(route('project.variations.show', [project.id, v.id]))}>{t('Open')}</Button></td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </CardContent></Card>
+            {can.variation && (
+                <form className="mb-6 flex gap-2" onSubmit={e => { e.preventDefault(); router.post(route('project.variations.store', project.id), { title: voTitle }, opts); }}>
+                    <Input className="max-w-sm" placeholder={t('Variation title')} maxLength={200} required value={voTitle} onChange={e => setVoTitle(e.target.value)} />
+                    <Button type="submit" variant="outline"><Plus className="h-4 w-4 me-1" />{t('New variation')}</Button>
                 </form>
             )}
 

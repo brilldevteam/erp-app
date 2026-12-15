@@ -84,6 +84,15 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Taskly'])->group(
     Route::delete('/projects/{project}/delete-member', [ProjectController::class, 'deleteMember'])->name('project.delete-member');
     Route::post('/projects/{project}/invite-client', [ProjectController::class, 'inviteClient'])->name('project.invite-client');
     Route::delete('/projects/{project}/delete-client', [ProjectController::class, 'deleteClient'])->name('project.delete-client');
+    // Construction: variation orders (changes to the BOQ)
+    Route::post('/projects/{project}/variations', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'store'])->name('project.variations.store')->middleware('throttle:30,1');
+    Route::get('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'show'])->name('project.variations.show');
+    Route::put('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'update'])->name('project.variations.update');
+    Route::delete('/projects/{project}/variations/{variation}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'destroy'])->name('project.variations.destroy');
+    Route::post('/projects/{project}/variations/{variation}/lines', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'addLine'])->name('project.variations.lines.add')->middleware('throttle:120,1');
+    Route::delete('/projects/{project}/variations/{variation}/lines/{line}', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'removeLine'])->name('project.variations.lines.remove');
+    Route::post('/projects/{project}/variations/{variation}/approve', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'approve'])->name('project.variations.approve')->middleware('throttle:30,1');
+    Route::post('/projects/{project}/variations/{variation}/reject', [\Workdo\Taskly\Http\Controllers\ProjectVariationController::class, 'reject'])->name('project.variations.reject')->middleware('throttle:30,1');
     // Construction: BOQ, progress claims, retention (company scoped in the controller)
     Route::get('/projects/{project}/boq', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'index'])->name('project.boq');
     Route::post('/projects/{project}/boq/items', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'storeItem'])->name('project.boq.items.store')->middleware('throttle:120,1');

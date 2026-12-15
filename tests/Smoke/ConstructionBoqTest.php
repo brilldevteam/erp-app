@@ -145,4 +145,100 @@ class ConstructionBoqTest extends TestCase
         $this->get(route('project.boq', $this->project->id))->assertForbidden();
         $this->post(route('project.claims.store', $this->project->id))->assertForbidden();
     }
+
+    private function vo(string $title = 'VO'): \Workdo\Taskly\Models\ProjectVariation
+    {
+        $this->post(route('project.variations.store', $this->project->id), ['title' => $title])->assertRedirect();
+
+        return \Workdo\Taskly\Models\ProjectVariation::where('project_id', $this->project->id)->latest('id')->firstOrFail();
+    }
+
+    private function claimTo(ProjectBoqItem $item, float $percent): ProjectClaim
+    {
+        $this->post(route('project.claims.store', $this->project->id));
+        $c = ProjectClaim::where('project_id', $this->project->id)->where('status', 'draft')->firstOrFail();
+        $this->save($c, [$item->id => $percent])->assertSessionHasNoErrors();
+        $this->post(route('project.claims.certify', [$this->project->id, $c->id]))->assertSessionHasNoErrors();
+
+        return $c->refresh();
+    }
+
+    public function test_variation_adds_and_adjusts_lines_and_feeds_the_next_claim(): void
+    {
+        $a = $this->line(10, 100); // 1000
+        $c1 = $this->claimTo($a, 50); // 500 claimed
+        $this->assertSame('certified', $c1->status);
+
+        $vo = $this->vo('Extra works');
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo->id]), ['action' => 'adjust', 'boq_item_id' => $a->id, 'quantity' => 4])->assertSessionHasNoErrors();
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo->id]), ['action' => 'add', 'description' => 'Extra piling', 'unit' => 'nr', 'quantity' => 3, 'rate' => 200])->assertSessionHasNoErrors();
+        // Nothing changes before approval.
+        $this->assertSame(10.0, (float) $a->refresh()->quantity);
+        $this->post(route('project.variations.approve', [$this->project->id, $vo->id]))->assertSessionHasNoErrors();
+
+        $this->assertSame(14.0, (float) $a->refresh()->quantity);
+        $new = ProjectBoqItem::where('project_id', $this->project->id)->where('variation_id', $vo->id)->firstOrFail();
+        $this->assertSame('Extra piling', $new->description);
+        $this->assertEqualsWithDelta(1000.0, (float) $vo->refresh()->total_amount, 0.001); // 4x100 + 3x200
+        $this->assertSame('approved', $vo->status);
+
+        // Approved variations are final; lines added through variations cannot be edited directly.
+        $this->post(route('project.variations.approve', [$this->project->id, $vo->id]))->assertStatus(422);
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo->id]), ['action' => 'adjust', 'boq_item_id' => $a->id, 'quantity' => 1])->assertStatus(422);
+        $this->delete(route('project.variations.destroy', [$this->project->id, $vo->id]))->assertStatus(422);
+        $this->delete(route('project.boq.items.destroy', [$this->project->id, $new->id]))->assertStatus(422);
+
+        // Next claim: the new line is claimable, the changed line keeps what was paid (500 = 35.71% of 1400).
+        $this->post(route('project.claims.store', $this->project->id));
+        $c2 = ProjectClaim::where('project_id', $this->project->id)->where('claim_no', 2)->firstOrFail();
+        $this->save($c2, [$a->id => 50, $new->id => 100])->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(600.0 + 200.0, (float) $c2->refresh()->gross_this_claim, 0.001); // (700-500) + 600
+    }
+
+    public function test_variation_cannot_cut_below_zero_or_below_what_was_claimed_or_with_a_draft_claim_open(): void
+    {
+        $a = $this->line(10, 100);
+        $this->claimTo($a, 60); // 600 claimed => at least 6 units must remain
+        $vo = $this->vo();
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo->id]), ['action' => 'adjust', 'boq_item_id' => $a->id, 'quantity' => -5]);
+        $this->post(route('project.variations.approve', [$this->project->id, $vo->id]))->assertStatus(422);
+        $this->assertSame(10.0, (float) $a->refresh()->quantity);
+
+        $vo2 = $this->vo('Smaller cut');
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo2->id]), ['action' => 'adjust', 'boq_item_id' => $a->id, 'quantity' => -4]);
+        // A draft claim is open: its amounts came from the old BOQ, so approval waits.
+        $this->post(route('project.claims.store', $this->project->id));
+        $this->post(route('project.variations.approve', [$this->project->id, $vo2->id]))->assertStatus(422);
+        ProjectClaim::where('project_id', $this->project->id)->where('status', 'draft')->get()->each->delete();
+        $this->post(route('project.variations.approve', [$this->project->id, $vo2->id]))->assertSessionHasNoErrors();
+        $this->assertSame(6.0, (float) $a->refresh()->quantity);
+
+        // Zero quantity, below-zero add, other project's line, empty variation: all refused.
+        $vo3 = $this->vo('Bad');
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo3->id]), ['action' => 'adjust', 'boq_item_id' => $a->id, 'quantity' => 0])->assertStatus(422);
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo3->id]), ['action' => 'add', 'description' => 'x', 'quantity' => -1, 'rate' => 1])->assertStatus(422);
+        $this->post(route('project.variations.approve', [$this->project->id, $vo3->id]))->assertStatus(422);
+    }
+
+    public function test_variation_isolation_and_permissions(): void
+    {
+        $a = $this->line(10, 100);
+        $other = User::factory()->create(['type' => 'company', 'created_by' => null]);
+        $foreign = Project::create(['name' => 'Foreign', 'status' => 'Ongoing', 'creator_id' => $other->id, 'created_by' => $other->id]);
+        $fi = ProjectBoqItem::create(['project_id' => $foreign->id, 'kind' => 'item', 'sort_order' => 1, 'description' => 'f', 'quantity' => 5, 'rate' => 1, 'creator_id' => $other->id, 'created_by' => $other->id]);
+        $fv = \Workdo\Taskly\Models\ProjectVariation::create(['project_id' => $foreign->id, 'vo_no' => 1, 'title' => 'F', 'status' => 'draft', 'created_by' => $other->id]);
+
+        $this->assertContains($this->post(route('project.variations.store', $foreign->id), ['title' => 'x'])->getStatusCode(), [403, 404]);
+        $this->assertContains($this->post(route('project.variations.approve', [$foreign->id, $fv->id]))->getStatusCode(), [403, 404]);
+        // Own variation cannot touch a foreign BOQ line, and a foreign variation cannot be reached through our project.
+        $vo = $this->vo();
+        $this->post(route('project.variations.lines.add', [$this->project->id, $vo->id]), ['action' => 'adjust', 'boq_item_id' => $fi->id, 'quantity' => 1])->assertStatus(422);
+        $this->assertContains($this->get(route('project.variations.show', [$this->project->id, $fv->id]))->getStatusCode(), [403, 404]);
+        $this->assertSame('draft', $fv->refresh()->status);
+
+        $staff = User::factory()->create(['type' => 'staff', 'created_by' => 950]);
+        $this->be($staff);
+        $this->post(route('project.variations.store', $this->project->id), ['title' => 'x'])->assertForbidden();
+        $this->post(route('project.variations.approve', [$this->project->id, $vo->id]))->assertForbidden();
+    }
 }

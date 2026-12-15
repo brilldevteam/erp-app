@@ -13,6 +13,7 @@ use Workdo\Taskly\Models\ProjectBoqTerm;
 use Workdo\Taskly\Models\ProjectClaim;
 use Workdo\Taskly\Models\ProjectClaimItem;
 use Workdo\Taskly\Models\ProjectRetentionRelease;
+use Workdo\Taskly\Models\ProjectVariation;
 use Workdo\Taskly\Services\BoqClaimCalculator;
 
 /**
@@ -67,13 +68,16 @@ class ProjectBoqController extends Controller
         $items = ProjectBoqItem::where('project_id', $project->id)->where('created_by', creatorId())->orderBy('sort_order')->orderBy('id')->get();
         $claims = ProjectClaim::where('project_id', $project->id)->where('created_by', creatorId())->orderBy('claim_no')->get();
         $releases = ProjectRetentionRelease::where('project_id', $project->id)->where('created_by', creatorId())->orderBy('release_date')->get(['id', 'release_date', 'amount', 'notes']);
+        $variations = ProjectVariation::where('project_id', $project->id)->where('created_by', creatorId())->orderBy('vo_no')->get(['id', 'vo_no', 'title', 'status', 'total_amount']);
+        $voNo = $variations->pluck('vo_no', 'id');
+        $variationTotal = round((float) $variations->where('status', 'approved')->sum('total_amount'), 2);
         $contractSum = round($items->where('kind', 'item')->sum(fn ($i) => BoqClaimCalculator::amount((float) $i->quantity, (float) $i->rate)), 2);
         $certified = $claims->where('status', 'certified');
 
         return Inertia::render('Taskly/ProjectBoq/Index', [
             'project' => ['id' => $project->id, 'name' => $project->name],
             'items' => $items->map(fn ($i) => [
-                'id' => $i->id, 'kind' => $i->kind, 'code' => $i->code, 'description' => $i->description, 'unit' => $i->unit,
+                'id' => $i->id, 'vo' => $i->variation_id ? ($voNo[$i->variation_id] ?? null) : null, 'kind' => $i->kind, 'code' => $i->code, 'description' => $i->description, 'unit' => $i->unit,
                 'quantity' => (float) $i->quantity, 'rate' => (float) $i->rate,
                 'amount' => $i->kind === 'item' ? BoqClaimCalculator::amount((float) $i->quantity, (float) $i->rate) : null,
             ])->values(),
@@ -82,8 +86,11 @@ class ProjectBoqController extends Controller
                 'gross_this_claim' => (float) $c->gross_this_claim, 'retention_this_claim' => (float) $c->retention_this_claim, 'net_due' => (float) $c->net_due,
             ])->values(),
             'releases' => $releases,
+            'variations' => $variations->map(fn ($v) => ['id' => $v->id, 'vo_no' => $v->vo_no, 'title' => $v->title, 'status' => $v->status, 'total_amount' => (float) $v->total_amount])->values(),
             'summary' => [
                 'contract_sum' => $contractSum,
+                'variations_total' => $variationTotal,
+                'original_sum' => round($contractSum - $variationTotal, 2),
                 'certified_gross' => round((float) $certified->sum('gross_this_claim'), 2),
                 'retention_percent' => $this->retentionPercent($project),
                 'retention_withheld' => round((float) $certified->sum('retention_this_claim'), 2),
@@ -97,6 +104,7 @@ class ProjectBoqController extends Controller
                 'edit' => Auth::user()->can('edit-project-boq'),
                 'claim' => Auth::user()->can('create-project-claims'),
                 'release' => Auth::user()->can('release-project-retention'),
+                'variation' => Auth::user()->can('edit-project-boq'),
             ],
         ]);
     }
@@ -133,6 +141,7 @@ class ProjectBoqController extends Controller
     {
         $this->allow('edit-project-boq', $project);
         $this->item($project, $item);
+        abort_if($item->variation_id, 422, __('This line came from a variation. Change it with another variation.'));
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
         $data = $request->validate($this->itemRules());
         if ($item->kind === 'section') {
@@ -149,6 +158,7 @@ class ProjectBoqController extends Controller
     {
         $this->allow('edit-project-boq', $project);
         $this->item($project, $item);
+        abort_if($item->variation_id, 422, __('This line came from a variation. Change it with another variation.'));
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
         abort_if(ProjectClaim::where('project_id', $project->id)->where('status', 'draft')->exists(), 422, __('Delete or certify the draft claim first.'));
         $item->delete();

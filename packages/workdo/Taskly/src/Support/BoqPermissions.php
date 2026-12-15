@@ -12,6 +12,7 @@ class BoqPermissions
             ['name' => 'edit-project-boq', 'module' => 'project-boq', 'label' => 'Edit Project BOQ'],
             ['name' => 'create-project-claims', 'module' => 'project-boq', 'label' => 'Create and Edit Progress Claims'],
             ['name' => 'certify-project-claims', 'module' => 'project-boq', 'label' => 'Certify Progress Claims'],
+            ['name' => 'approve-project-variations', 'module' => 'project-boq', 'label' => 'Approve Project Variations'],
             ['name' => 'release-project-retention', 'module' => 'project-boq', 'label' => 'Release Project Retention'],
         ];
     }
