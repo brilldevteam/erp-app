@@ -73,10 +73,12 @@ class FixedAssetRegisterController extends Controller
         foreach ($report['rows'] as $item) {
             // Text typed by users is written as text, never as a formula.
             foreach (['A' => 'name', 'B' => 'serial_code', 'C' => 'category', 'D' => 'location', 'E' => 'supplier',
-                'F' => 'purchase_voucher_no', 'G' => 'purchase_date', 'I' => 'method'] as $column => $key) {
+                'F' => 'purchase_voucher_no', 'G' => 'purchase_date'] as $column => $key) {
                 $sheet->setCellValueExplicit("{$column}{$row}", (string) ($item[$key] ?? ''), DataType::TYPE_STRING);
             }
             $sheet->setCellValue("H{$row}", $item['cost']);
+            $method = $item['method'] ? __(ucwords(str_replace('_', ' ', $item['method']))) : __('Not set');
+            $sheet->setCellValueExplicit("I{$row}", $method, DataType::TYPE_STRING);
             $sheet->setCellValue("J{$row}", $item['useful_life_years']);
             $sheet->setCellValue("K{$row}", $item['salvage_value']);
             $sheet->setCellValue("L{$row}", $item['annual_depreciation']);

@@ -27,7 +27,8 @@ export default function Print() {
                     image: { type: 'jpeg' as const, quality: 0.98 },
                     html2canvas: { scale: 2 },
                     jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' as const },
-                }).from(content as HTMLElement).save();
+                    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.keep-together'] },
+                } as any).from(content as HTMLElement).save();
                 setTimeout(() => window.close(), 1000);
             } catch (error) {
                 console.error('PDF generation failed:', error);
@@ -55,7 +56,7 @@ export default function Print() {
                     </div>
                 </div>
                 <RegisterTable report={report} compact />
-                <div className="mt-6">
+                <div className="mt-6 keep-together">
                     <LedgerCheck report={report} />
                 </div>
                 <div className="mt-6 pt-3 border-t text-center text-xs text-gray-600">

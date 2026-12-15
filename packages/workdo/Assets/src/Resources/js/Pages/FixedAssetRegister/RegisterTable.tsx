@@ -39,11 +39,12 @@ const methodLabel = (method: string | null, t: (key: string) => string) => {
 
 export function RegisterTable({ report, compact = false }: { report: RegisterReport; compact?: boolean }) {
     const { t } = useTranslation();
-    const cell = compact ? 'px-2 py-1 text-xs' : 'px-3 py-2 text-sm';
+    // The PDF picture draws text a little low, so print rows need more space under the text.
+    const cell = compact ? 'px-2 pt-1 pb-2.5 text-xs align-top' : 'px-3 py-2 text-sm';
 
     return (
         <div className={compact ? '' : 'overflow-x-auto max-h-[60vh] overflow-y-auto'}>
-            <table className="w-full min-w-[1100px] border-collapse">
+            <table className={`w-full border-collapse ${compact ? '' : 'min-w-[1100px]'}`}>
                 <thead className={compact ? 'border-b-2 border-black' : 'bg-gray-100 dark:bg-gray-800 sticky top-0'}>
                     <tr>
                         <th className={`${cell} text-left font-semibold`}>{t('Asset')}</th>
@@ -108,8 +109,8 @@ export function LedgerCheck({ report }: { report: RegisterReport }) {
                 <tbody>
                     {ledger.accounts.map(account => (
                         <tr key={account.account_code}>
-                            <td className="py-0.5">{account.account_code} - {account.account_name}</td>
-                            <td className="py-0.5 text-right tabular-nums">{formatCurrency(account.balance)}</td>
+                            <td className="pt-0.5 pb-1.5">{account.account_code} - {account.account_name}</td>
+                            <td className="pt-0.5 pb-1.5 text-right tabular-nums">{formatCurrency(account.balance)}</td>
                         </tr>
                     ))}
                     <tr className="border-t">
