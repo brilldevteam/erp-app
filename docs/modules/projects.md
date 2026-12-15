@@ -13,3 +13,14 @@ Code: `packages/workdo/Taskly/src/`.
 - Incomplete forces progress 0, Complete forces 100 (`ProjectController::updateMilestone`); only Ongoing keeps the typed progress, and it must be 1-99 ("Set the progress of an ongoing milestone (1-99%).").
 - Edit modal: slider disabled unless Ongoing.
 - Permissions: `manage-/create-/edit-/delete-project-milestone`. The Staff role has none by default; the company admin grants them in Roles. Without `manage-project-milestone` the section is hidden.
+
+## Construction: BOQ, progress claims, retention (added 2026-12-15)
+
+- Only for industries in `config/industries.php` `boq_industries` (`construction`); `Industry::allowsBoq()` is checked in every action (others get 404, or the page guard redirects first). Button "BOQ and claims" on the project page (`Project/View.tsx`) when industry is construction and the user has `manage-project-boq`.
+- Tables (migration `2026_12_15_000001_create_project_boq_and_claims_tables`): `project_boq_terms` (retention % per project, default 10), `project_boq_items` (section/item, qty x rate), `project_claims` (+ `project_claim_items`), `project_retention_releases`. Code: `Http/Controllers/ProjectBoqController.php`, `Services/BoqClaimCalculator.php` (pure money rules), pages `Resources/js/Pages/ProjectBoq/Index.tsx` and `Claim.tsx`, routes `project.boq`, `project.claims.*`, `project.retention.release`.
+- Claim = CUMULATIVE percent complete per BOQ line. This claim = cumulative amount minus what earlier CERTIFIED claims paid. Retention = claim's retention % (snapshot of the project's % when the claim is opened) of this claim's gross. Net due = gross - retention. Rounded per line to 2 decimals. Amounts are always recalculated on the server; the browser only sends percents.
+- Rules: one draft claim at a time; a line cannot go below what earlier claims paid; a claim with nothing new cannot be certified; certified claims never change and cannot be deleted; the BOQ and the retention % are fixed after the first certified claim (variation orders are not built); retention released can never exceed retention held (serialised with a row lock).
+- Permissions (`Support/BoqPermissions.php`, seeder + migration `..._000002_grant_boq_permissions` give them to the company role): `manage-project-boq`, `edit-project-boq`, `create-project-claims`, `certify-project-claims`, `release-project-retention`.
+- Tracking only: NO journals are posted and there is no link to Project Payments yet (`project_claims.project_payment_id` is reserved). Next steps: variation orders, link a certified claim to a client invoice/payment, retention receivable journal (needs an accountant), BOQ CSV import, print layout.
+- Tests: `tests/Smoke/ConstructionBoqTest.php`.
+

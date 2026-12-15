@@ -109,6 +109,7 @@ interface ShowProps {
 export default function Show() {
     const { t } = useTranslation();
     const isRTL = typeof window !== 'undefined' && document.documentElement.dir === 'rtl';
+    const { industry } = usePage<any>().props as { industry?: { key: string } };
     const { project, teamMembers, available_clients, projectStats, chartData, chartLines, activityLogs, projectFiles, projectContracts, auth } = usePage<ShowProps>().props;
     const videoHubButtons = usePageButtons('projectShowButtons', { project });
     const spreadsheetButtons = usePageButtons('spreadsheetBtn', { module: 'Projects', id: project.id });
@@ -349,6 +350,11 @@ export default function Show() {
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">{t('Back')}</span>
             </Button>
+            {industry?.key === 'construction' && auth.user?.permissions?.includes('manage-project-boq') && (
+                <Button variant="outline" size="sm" onClick={() => router.get(route('project.boq', project.id))}>
+                    <span>{t('BOQ and claims')}</span>
+                </Button>
+            )}
             {project.category === 'production' && auth.user?.permissions?.some(permission => [
                 'view-video-production',
                 'view-video-production-dashboard',

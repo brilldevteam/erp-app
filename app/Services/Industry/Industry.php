@@ -131,6 +131,12 @@ class Industry
         return in_array($industryKey, config('industries.restaurant_industries', []), true) ? [] : config('industries.restaurant_pages', []);
     }
 
+    /** BOQ, claims and retention are a construction feature. */
+    public static function allowsBoq(User $user): bool
+    {
+        return in_array(self::keyFor($user), config('industries.boq_industries', []), true);
+    }
+
     public static function set(User $company, string $key): void
     {
         setSetting(self::KEY, $key, self::companyId($company), false);

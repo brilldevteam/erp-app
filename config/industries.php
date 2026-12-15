@@ -27,6 +27,9 @@ return [
     'restaurant_pages' => ['/pos/floor', '/pos/kitchen', '/pos/tables', '/pos/dine-in'],
     'restaurant_industries' => ['restaurant'],
 
+    // BOQ, progress claims and retention (Projects): only for these industries.
+    'boq_industries' => ['construction'],
+
     'profiles' => [
         'general' => [
             'name' => 'General',
