@@ -1,4 +1,4 @@
-import { Building2, FolderOpen, UserCheck, MapPin, Wrench, TrendingDown } from 'lucide-react';
+import { Building2, FolderOpen, UserCheck, MapPin, Wrench, TrendingDown, FileSpreadsheet } from 'lucide-react';
 
 declare global {
     function route(name: string): string;
@@ -49,5 +49,14 @@ export const assetsCompanyMenu = (t: (key: string) => string) => [
                 order: 30,
             },
         ],
-    }
+    },
+    {
+        // Shown in the Reports menu with the accounting reports (Sithari's review #6).
+        title: t('Fixed Asset Register'),
+        icon: FileSpreadsheet,
+        href: route('assets.fixed-asset-register.index'),
+        permission: 'manage-assets',
+        parent: 'reports',
+        order: 48,
+    },
 ];

@@ -22,7 +22,7 @@ class AIAgentService
         'password', 'remember_token', 'api_key', 'ai_api_key', 'secret',
         'token', 'stripe_key', 'stripe_secret', 'card_number',
         'card_exp_month', 'card_exp_year', 'txn_id', 'receipt',
-        'account_number', 'bank_identifier_code', 'tax_payer_id',
+        'account_number', 'bank_identifier_code', 'tax_payer_id', 'passport_number',
     ];
 
     // Main entry point
@@ -31,7 +31,7 @@ class AIAgentService
         $context = $this->buildContext($user);
         $plan    = $this->planQuery($message, $context, $history);
         $result  = $this->executeQuery($plan, $user, $context);
-        $reply   = $this->formatResponse($message, $result, $history);
+        $reply   = $this->formatResponse($message, $result, $history, $user);
 
         return ['reply' => $reply, 'intent' => $result['intent']];
     }
@@ -153,7 +153,8 @@ class AIAgentService
             $response = $this->callAI($config['provider'], $config['model'], $config['api_key'], $systemPrompt);
             $plan     = $this->parseAIResponse($response);
             
-            return $plan && isset($plan['intent']) ? $plan : ['intent' => 'out_of_scope'];
+            // A reply the planner could not read is a failure, not an off-topic question.
+            return $plan && isset($plan['intent']) ? $plan : ['intent' => 'planner_error'];
         } catch (\Exception $e) {
             return ['intent' => 'api_error', 'message' => $this->formatError($e->getMessage())];
         }
@@ -199,7 +200,9 @@ QUERY RULES:
 2. Only plan a query if user has a relevant permission for that table.
 3. Do NOT include 'created_by' in filters — PHP always adds it automatically.
 4. For user-level scoping: if the user should only see their own records, suggest the scope field and use "USER_ID" as placeholder value.
-5. If the question is unrelated to business data → return intent: "out_of_scope".
+5. Greetings or small talk ("hi", "hello", "thanks", "who are you") → return {"intent":"greeting"}.
+5a. Questions about HOW to use this ERP or whether it can do something ("can we create invoices in multiple currencies", "how do I export a ledger", "where is the trial balance") → return {"intent":"how_to"}.
+5b. Only if the question is about neither business data nor using this ERP (weather, news, general knowledge, coding) → return intent: "out_of_scope".
 6. If user lacks permission for the requested data → return intent: "no_permission".
 7. Never include these columns in select: password, remember_token, token, secret, api_key, card_number, account_number, bank_identifier_code, tax_payer_id.
 8. Use conversation history to understand context references like "those", "them", "it".
@@ -415,10 +418,19 @@ SYSTEM;
     }
 
     // Format response using AI
-    private function formatResponse(string $question, array $result, array $history): string
+    private function formatResponse(string $question, array $result, array $history, User $user): string
     {
+        if ($result['intent'] === 'greeting') {
+            return __('Hello! I can look up your business data (for example: "unpaid invoices this month" or "total expenses this year") and explain how to use the ERP (for example: "how do I export several ledgers to Excel?").');
+        }
+        if ($result['intent'] === 'how_to') {
+            return $this->answerHowTo($question, $user);
+        }
+        if ($result['intent'] === 'planner_error') {
+            return __('Sorry, I did not catch that. Please ask again in a different way.');
+        }
         if ($result['intent'] === 'out_of_scope') {
-            return __('I can only answer questions about your business data. Please ask about invoices, tasks, employees, etc.');
+            return __('I can help with your business data and with using this ERP. Please ask about invoices, payments, expenses, reports, employees and so on.');
         }
         if ($result['intent'] === 'no_permission') {
             return __('You do not have permission to access that data.');
@@ -450,6 +462,8 @@ SYSTEM;
         $historyJson = json_encode(array_slice($history, -4));
         $dataJson = json_encode($result['data']);
         $intent = $result['intent'];
+        // Amounts use the company's own currency symbol (e.g. QAR), never a fixed "$".
+        $symbol = $this->currencySymbol();
 
         if ($intent === 'aggregate') {
             $fn = $result['data']['function'];
@@ -467,16 +481,16 @@ FORMATTING INSTRUCTIONS:
 1. Write ONE clear sentence that directly answers the question
 2. Format numbers properly:
    - COUNT: Use whole numbers with commas (e.g., "1,234 invoices")
-   - SUM: Use 2 decimals with currency symbol (e.g., "\$12,450.50" or "₹1,23,450.50")
-   - AVG: Use 2 decimals with currency symbol (e.g., "\$1,245.50 per invoice")
+   - SUM: Use 2 decimals with the company currency "{$symbol}" (e.g., "{$symbol} 12,450.50")
+   - AVG: Use 2 decimals with the company currency "{$symbol}" (e.g., "{$symbol} 1,245.50 per invoice")
 3. Include time context from the question ("this month", "this year", "today", etc.)
 4. Use business terminology (revenue, sales, expenses, etc.)
 5. Be direct and professional - no extra commentary
 
 EXAMPLES:
-- Question: "What's my total revenue this month?" → "Your total revenue this month is \$45,230.75."
+- Question: "What's my total revenue this month?" → "Your total revenue this month is {$symbol} 45,230.75."
 - Question: "How many pending invoices?" → "You have 12 pending invoices."
-- Question: "Average deal value this year?" → "The average deal value this year is \$8,450.25."
+- Question: "Average deal value this year?" → "The average deal value this year is {$symbol} 8,450.25."
 
 OUTPUT: Return ONLY the formatted sentence. No markdown, no explanations, no extra text.
 PROMPT;
@@ -508,7 +522,7 @@ FORMATTING INSTRUCTIONS:
    - 2-3 most relevant fields (status, amount, date)
    - Use pipe separator (|) between fields
 4. Format data properly:
-   - Amounts: 2 decimals with currency (\$1,234.50)
+   - Amounts: 2 decimals with the company currency "{$symbol}" ({$symbol} 1,234.50)
    - Dates: Short format (Jan 15, 2024 or 2024-01-15)
    - Status: Capitalize first letter (Draft, Paid, Pending)
 5. If showing partial results, add "(showing first 10 of {$count})" after summary
@@ -518,9 +532,9 @@ EXAMPLES:
 
 For invoices:
 "I found 5 draft invoices:
-• INV-001 | Draft | \$1,250.00 | Jan 15, 2024
-• INV-002 | Draft | \$3,400.50 | Jan 18, 2024
-• INV-003 | Draft | \$890.00 | Jan 20, 2024"
+• INV-001 | Draft | {$symbol} 1,250.00 | Jan 15, 2024
+• INV-002 | Draft | {$symbol} 3,400.50 | Jan 18, 2024
+• INV-003 | Draft | {$symbol} 890.00 | Jan 20, 2024"
 
 For leads:
 "Here are 3 active leads:
@@ -530,9 +544,9 @@ For leads:
 
 For projects:
 "I found 4 ongoing projects:
-• Website Redesign | Ongoing | \$15,000.00 | Jan 1 - Mar 31
-• Mobile App | Ongoing | \$25,000.00 | Feb 1 - Jun 30
-• CRM Integration | Ongoing | \$8,500.00 | Jan 15 - Apr 15"
+• Website Redesign | Ongoing | {$symbol} 15,000.00 | Jan 1 - Mar 31
+• Mobile App | Ongoing | {$symbol} 25,000.00 | Feb 1 - Jun 30
+• CRM Integration | Ongoing | {$symbol} 8,500.00 | Jan 15 - Apr 15"
 
 OUTPUT: Return ONLY the formatted list. No markdown code blocks, no extra commentary.
 PROMPT;
@@ -544,7 +558,7 @@ PROMPT;
         if ($result['intent'] === 'aggregate') {
             $fn = $result['data']['function'];
             $value = $result['data']['result'];
-            $formatted = ($fn === 'COUNT') ? number_format($value, 0) : number_format($value, 2);
+            $formatted = ($fn === 'COUNT') ? number_format($value, 0) : $this->currencySymbol().' '.number_format($value, 2);
             return "{$fn}: {$formatted}";
         }
 
@@ -561,6 +575,82 @@ PROMPT;
         }
 
         return implode("\n", $lines);
+    }
+
+    private function currencySymbol(): string
+    {
+        $symbol = trim((string) company_setting('currencySymbol', creatorId()));
+
+        return $symbol !== '' ? $symbol : (string) (company_setting('defaultCurrency', creatorId()) ?: '');
+    }
+
+    /**
+     * "How do I..." answers come only from config/ai_agent_help.php, word for word: no AI wording,
+     * so a question cannot make the chat claim a feature that does not exist. Only sentences for active
+     * modules and for the user's permissions are used; the best keyword matches win (at most two).
+     */
+    private function answerHowTo(string $question, User $user): string
+    {
+        $notes = $this->helpNotesFor($user);
+        $text = ' '.preg_replace('/[^a-z0-9&]+/', ' ', mb_strtolower($question)).' ';
+
+        $scored = [];
+        foreach ($notes as $index => $note) {
+            $score = 0;
+            foreach ($note['keywords'] as $keyword) {
+                $keyword = trim(preg_replace('/[^a-z0-9&]+/', ' ', mb_strtolower($keyword)));
+                if ($keyword !== '' && str_contains($text, ' '.$keyword.' ')) {
+                    // Longer phrases are more specific than single words.
+                    $score += 1 + substr_count($keyword, ' ');
+                }
+            }
+            if ($score > 0) {
+                $scored[] = ['score' => $score, 'index' => $index, 'note' => $note];
+            }
+        }
+
+        if (!$scored) {
+            return __('I am not sure this is available in your ERP. Please ask your administrator.');
+        }
+
+        usort($scored, fn ($a, $b) => [$b['score'], $a['index']] <=> [$a['score'], $b['index']]);
+        $best = [$scored[0]];
+        if (isset($scored[1]) && $scored[1]['score'] === $scored[0]['score']) {
+            $best[] = $scored[1];
+        }
+
+        return implode("\n\n", array_map(fn ($item) => $item['note']['text'], $best));
+    }
+
+    /**
+     * Help notes this user may see, with only the sentences they may see: the module is active for the
+     * company and the user holds every permission of the sentence. A note with no sentence left is dropped.
+     */
+    private function helpNotesFor(User $user): array
+    {
+        $active = array_map('strtolower', (array) ActivatedModule($user->id));
+        $isActive = fn (?string $module) => $module === null || in_array(strtolower($module), $active, true);
+
+        $notes = [];
+        foreach ((array) config('ai_agent_help', []) as $note) {
+            if (!$isActive($note['module'] ?? null)) {
+                continue;
+            }
+            $sentences = [];
+            foreach ($note['parts'] as $part) {
+                // A part without permissions is a mistake in the notes: hide it rather than show it to everyone.
+                $allowed = !empty($part['needs']) && $isActive($part['module'] ?? null)
+                    && collect($part['needs'])->every(fn ($permission) => $user->can($permission));
+                if ($allowed) {
+                    $sentences[] = __($part['text']);
+                }
+            }
+            if ($sentences) {
+                $notes[] = ['keywords' => $note['keywords'], 'text' => implode(' ', $sentences)];
+            }
+        }
+
+        return $notes;
     }
 
     private function formatError(string $error): string

@@ -114,6 +114,63 @@ class ReportController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
+    /** Most ledgers and lines in one multi-ledger file, so a request cannot exhaust the server. */
+    private const MULTI_LEDGER_MAX_ACCOUNTS = 50;
+    private const MULTI_LEDGER_MAX_LINES = 20000;
+
+    public function exportGeneralLedgerMulti(Request $request, GeneralLedgerExcelExportService $exporter)
+    {
+        abort_unless(Auth::user()->can('print-general-ledger'), 403);
+
+        $filters = $request->validate([
+            'account_ids' => ['required', 'array', 'min:1', 'max:'.self::MULTI_LEDGER_MAX_ACCOUNTS],
+            'account_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                \Illuminate\Validation\Rule::exists('chart_of_accounts', 'id')
+                    ->where(fn ($query) => $query->where('created_by', creatorId())),
+            ],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+        ]);
+
+        $accounts = ChartOfAccount::where('created_by', creatorId())
+            ->whereIn('id', $filters['account_ids'])
+            ->orderBy('account_code')
+            ->get();
+        abort_if($accounts->count() !== count($filters['account_ids']), 404);
+
+        $lines = \Workdo\Account\Models\JournalEntryItem::join('journal_entries', 'journal_entry_items.journal_entry_id', '=', 'journal_entries.id')
+            ->where('journal_entries.status', 'posted')
+            ->where('journal_entries.created_by', creatorId())
+            ->whereIn('journal_entry_items.account_id', $accounts->pluck('id'))
+            ->whereBetween('journal_entries.journal_date', [$filters['from_date'], $filters['to_date']])
+            ->count();
+        if ($lines > self::MULTI_LEDGER_MAX_LINES) {
+            return back()->with('error', __('Too many lines for one file (:lines). Choose fewer accounts or a shorter period (up to :max lines).', [
+                'lines' => number_format($lines),
+                'max' => number_format(self::MULTI_LEDGER_MAX_LINES),
+            ]));
+        }
+
+        $ledgers = $accounts->map(fn (ChartOfAccount $account) => [
+            'account' => $account,
+            'data' => $this->reportService->getGeneralLedger([
+                'account_id' => $account->id,
+                'from_date' => $filters['from_date'],
+                'to_date' => $filters['to_date'],
+            ]),
+        ])->all();
+
+        $path = $exporter->createMany($ledgers, $filters);
+        $filename = 'GL-'.$accounts->count().'-accounts-'.$filters['from_date'].'-to-'.$filters['to_date'].'.xlsx';
+
+        return response()->download($path, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
     private function validateGeneralLedgerFilters(Request $request): array
     {
         return $request->validate([

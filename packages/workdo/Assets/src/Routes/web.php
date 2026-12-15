@@ -6,6 +6,7 @@ use Workdo\Assets\Http\Controllers\AssetAssignmentController;
 use Workdo\Assets\Http\Controllers\AssetLocationController;
 use Workdo\Assets\Http\Controllers\AssetMaintenanceController;
 use Workdo\Assets\Http\Controllers\AssetDepreciationController;
+use Workdo\Assets\Http\Controllers\FixedAssetRegisterController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,11 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
         Route::put('/{category}', [CategoryController::class, 'update'])->name('update');
         Route::delete('/{category}', [CategoryController::class, 'destroy'])->name('destroy');
     });
+
+    // Fixed Asset Register report (before the assets/{asset} routes).
+    Route::get('assets/fixed-asset-register', [FixedAssetRegisterController::class, 'index'])->name('assets.fixed-asset-register.index');
+    Route::get('assets/fixed-asset-register/print', [FixedAssetRegisterController::class, 'print'])->name('assets.fixed-asset-register.print');
+    Route::get('assets/fixed-asset-register/excel', [FixedAssetRegisterController::class, 'excel'])->name('assets.fixed-asset-register.excel');
 
     Route::prefix('assets')->name('assets.assets.')->group(function () {
         Route::get('/', [AssetController::class, 'index'])->name('index');

@@ -6,6 +6,7 @@ use Workdo\PettyCashManagement\Http\Controllers\PettyCashRequestController;
 use Workdo\PettyCashManagement\Http\Controllers\PettyCashController;
 use Workdo\PettyCashManagement\Http\Controllers\PettyCashCategoryController;
 use Workdo\PettyCashManagement\Http\Controllers\PettyCashAttachmentController;
+use Workdo\PettyCashManagement\Http\Controllers\BulkPettyCashRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:PettyCashManagement'])->group(function () {
@@ -28,6 +29,12 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:PettyCashManageme
     Route::prefix('petty-cash-management/petty-cash-requests')->name('petty-cash-management.petty-cash-requests.')->group(function () {
         Route::get('/', [PettyCashRequestController::class, 'index'])->name('index');
         Route::post('/', [PettyCashRequestController::class, 'store'])->name('store');
+        // Bulk requests with several spending lines (Sithari's review #5).
+        Route::get('/bulk/create', [BulkPettyCashRequestController::class, 'create'])->name('bulk.create');
+        Route::post('/bulk', [BulkPettyCashRequestController::class, 'store'])->name('bulk.store');
+        Route::get('/bulk/{pettycashrequest}', [BulkPettyCashRequestController::class, 'show'])->whereNumber('pettycashrequest')->name('bulk.show');
+        Route::post('/bulk/{pettycashrequest}', [BulkPettyCashRequestController::class, 'update'])->whereNumber('pettycashrequest')->name('bulk.update');
+        Route::post('/bulk/{pettycashrequest}/decide', [BulkPettyCashRequestController::class, 'decide'])->whereNumber('pettycashrequest')->name('bulk.decide');
         Route::put('/{pettycashrequest}', [PettyCashRequestController::class, 'update'])->name('update');
         Route::put('/{pettycashrequest}/status', [PettyCashRequestController::class, 'updateStatus'])->name('update-status');
         Route::delete('/{pettycashrequest}', [PettyCashRequestController::class, 'destroy'])->name('destroy');

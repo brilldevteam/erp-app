@@ -145,6 +145,7 @@ class EmployeeController extends Controller
             $employee->shift = $validated['shift_id'];
             $employee->date_of_joining = $validated['date_of_joining'];
             $employee->employment_type = $validated['employment_type'];
+            $employee->passport_number = $validated['passport_number'] ?? null;
             $employee->address_line_1 = $validated['address_line_1'];
             $employee->address_line_2 = $validated['address_line_2'];
             $employee->city = $validated['city'];
@@ -258,6 +259,7 @@ class EmployeeController extends Controller
             $employee->shift = $validated['shift_id'];
             $employee->date_of_joining = $validated['date_of_joining'];
             $employee->employment_type = $validated['employment_type'];
+            $employee->passport_number = $validated['passport_number'] ?? null;
             $employee->address_line_1 = $validated['address_line_1'];
             $employee->address_line_2 = $validated['address_line_2'];
             $employee->city = $validated['city'];

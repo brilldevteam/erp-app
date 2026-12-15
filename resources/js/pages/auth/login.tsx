@@ -70,7 +70,7 @@ export default function Login({
                     <div className="grid gap-2">
                         <Label htmlFor="email">{t('Email Address')}</Label>
                         <div className="relative">
-                            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                            <Mail className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" />
                             <Input
                                 id="email"
                                 type="email"
@@ -102,7 +102,7 @@ export default function Login({
                             )}
                         </div>
                         <div className="relative">
-                            <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                            <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" />
                             <Input
                                 id="password"
                                 type={showPassword ? 'text' : 'password'}
@@ -177,14 +177,7 @@ export default function Login({
                     )}
                 </div>
 
-                {enableRegistration && (
-                    <div className="text-center text-sm text-muted-foreground">
-                        {t("Don't have an account?")}{' '}
-                        <Link href={route('register')} tabIndex={6} className="font-semibold text-primary hover:underline">
-                            {t('Sign up')}
-                        </Link>
-                    </div>
-                )}
+                {/* Sign up now lives in the Log in / Sign up switch at the top of the card (auth-simple-layout). */}
             </form>
         </AuthLayout>
     );

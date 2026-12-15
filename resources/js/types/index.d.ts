@@ -24,6 +24,8 @@ export interface NavItem {
     parent?: string;
     name?: string;
     order?: number;
+    // Package that must be active for the company before this item shows (e.g. 'Hrm').
+    module?: string;
 }
 
 export type PageProps<

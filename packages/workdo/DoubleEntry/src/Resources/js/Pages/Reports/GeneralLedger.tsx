@@ -10,6 +10,7 @@ import { AccountingReportDownloadMenu } from '@/components/accounting-report-dow
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import axios from 'axios';
+import MultiLedgerExportDialog from './MultiLedgerExportDialog';
 
 interface Account {
     id: number;
@@ -153,6 +154,9 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                         <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         {data && auth.user?.permissions?.includes('print-general-ledger') && (
                             <AccountingReportDownloadMenu onPdf={handleDownloadPDF} onExcel={handleDownloadExcel} />
+                        )}
+                        {accounts.length > 0 && auth.user?.permissions?.includes('print-general-ledger') && (
+                            <MultiLedgerExportDialog accounts={accounts} fromDate={fromDate} toDate={toDate} />
                         )}
                     </div>
                 </div>

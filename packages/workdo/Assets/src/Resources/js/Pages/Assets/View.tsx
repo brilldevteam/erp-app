@@ -90,6 +90,8 @@ export default function View({ asset }: ViewProps) {
                         <InfoRow label={t('Serial Code')} value={asset.serial_code || '-'} icon={<Hash className="w-4 h-4" />} iconColor="text-blue-600 dark:text-blue-300" />
                         <InfoRow label={t('Category')} value={asset.category?.name || '-'} icon={<Tag className="w-4 h-4" />} iconColor="text-purple-600 dark:text-purple-300" />
                         <InfoRow label={t('Location')} value={asset.location?.name || '-'} icon={<MapPin className="w-4 h-4" />} iconColor="text-emerald-600 dark:text-emerald-300" />
+                        <InfoRow label={t('Supplier')} value={asset.vendor?.company_name || '-'} icon={<Tag className="w-4 h-4" />} iconColor="text-sky-600 dark:text-sky-300" />
+                        <InfoRow label={t('Purchase Voucher Number')} value={asset.purchase_voucher_no || '-'} icon={<Hash className="w-4 h-4" />} iconColor="text-sky-600 dark:text-sky-300" />
                         <InfoRow label={t('Quantity')} value={<Badge variant="secondary" className="font-bold px-3 py-1">{asset.quantity || 0}</Badge>} icon={<Layers className="w-4 h-4" />} iconColor="text-orange-600 dark:text-orange-300" />
                         <InfoRow label={t('Warranty Period')} value={asset.warranty_period || '-'} icon={<ShieldCheck className="w-4 h-4" />} iconColor="text-rose-600 dark:text-rose-300" />
                     </div>

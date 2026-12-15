@@ -23,6 +23,7 @@ class UpdateEmployeeRequest extends FormRequest
             'shift_id' => ['required', \Illuminate\Validation\Rule::exists('shifts', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'date_of_joining' => 'required|date',
             'employment_type' => 'required',
+            'passport_number' => 'nullable|string|max:20',
             'emergency_contact_name' => 'required|max:100',
             'emergency_contact_relationship' => 'required|string    |max:100',
             'emergency_contact_number' => 'required|string|regex:/^\+\d{1,3}\d{9,13}$/',

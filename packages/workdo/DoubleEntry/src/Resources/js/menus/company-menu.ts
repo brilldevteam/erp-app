@@ -9,6 +9,8 @@ export const doubleentryCompanyMenu = (t: (key: string) => string) => [
         title: t('Reports'),
         icon: BookOpen,
         permission: 'manage-double-entry',
+        // Other modules add their reports here with parent: 'reports' (Accounting, HRM).
+        name: 'reports',
         order: 39,
         children: [
             {

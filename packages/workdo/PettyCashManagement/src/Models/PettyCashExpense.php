@@ -14,6 +14,7 @@ class PettyCashExpense extends Model
     protected $fillable = [
         'pettycash_id',
         'request_id',
+        'request_line_id',
         'reimbursement_id',
         'type',
         'amount',
@@ -37,6 +38,12 @@ class PettyCashExpense extends Model
             'approved_by' => 'integer',
             'created_by'  => 'integer'
         ];
+    }
+
+    // The bulk request line this spending posts (null for single requests and reimbursements).
+    public function requestLine()
+    {
+        return $this->belongsTo(PettyCashRequestLine::class, 'request_line_id');
     }
 
     public function request()

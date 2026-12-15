@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, CheckCircle, XCircle, User as UserIcon, Tag as TagIcon, Calendar as CalendarIcon } from "lucide-react";
+import { Plus, Edit as EditIcon, Trash2, Eye, FileText as FileTextIcon, Download, FileImage, CheckCircle, XCircle, User as UserIcon, Tag as TagIcon, Calendar as CalendarIcon, Layers } from "lucide-react";
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { CurrencyInput } from '@/components/ui/currency-input';
@@ -93,6 +93,15 @@ export default function Index() {
         router.get(route('petty-cash-management.petty-cash-requests.index'), {per_page: perPage, view: viewMode});
     };
 
+    // A bulk request opens on its own page, with its lines (Sithari's review #5).
+    const openView = (item: PettyCashRequest) => {
+        if (item.is_bulk) {
+            inertiaRouter.get(route('petty-cash-management.petty-cash-requests.bulk.show', item.id));
+        } else {
+            setViewingItem(item);
+        }
+    };
+
     const openModal = (mode: 'add' | 'edit', data: PettyCashRequest | null = null) => {
         setModalState({ isOpen: true, mode, data });
     };
@@ -143,9 +152,10 @@ export default function Index() {
             render: (value: string, row: PettyCashRequest) => value ? (
                 <span
                     className="text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer"
-                    onClick={() => auth.user?.permissions?.includes('view-petty-cash-requests') && setViewingItem(row)}
+                    onClick={() => auth.user?.permissions?.includes('view-petty-cash-requests') && openView(row)}
                 >
                     {value}
+                    {row.is_bulk && <span className="ml-2 rtl:ml-0 rtl:mr-2 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200 text-xs">{t('Bulk')}</span>}
                 </span>
             ) : '-'
         },
@@ -189,6 +199,8 @@ export default function Index() {
                     '0': { label: t('Pending'), className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' },
                     '1': { label: t('Approved'), className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
                     '2': { label: t('Rejected'), className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' },
+                    '3': { label: t('Draft'), className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' },
+                    '4': { label: t('Returned'), className: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' },
                 };
                 const statusInfo = statusMap[value as keyof typeof statusMap] || { label: t('Unknown'), className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' };
                 return (
@@ -204,7 +216,7 @@ export default function Index() {
             render: (_: any, pettycashrequest: PettyCashRequest) => (
                 <div className="flex gap-1">
                     <TooltipProvider>
-                        {auth.user?.permissions?.includes('approve-petty-cash-requests') && pettycashrequest.status === '0' && (
+                        {auth.user?.permissions?.includes('approve-petty-cash-requests') && pettycashrequest.status === '0' && !pettycashrequest.is_bulk && (
                             <>
                                 <Tooltip delayDuration={0}>
                                     <TooltipTrigger asChild>
@@ -231,7 +243,7 @@ export default function Index() {
                         {auth.user?.permissions?.includes('view-petty-cash-requests') && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashrequest)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                    <Button variant="ghost" size="sm" onClick={() => openView(pettycashrequest)} className="h-8 w-8 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                         <Eye className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
@@ -240,7 +252,7 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('edit-petty-cash-requests') && pettycashrequest.status === '0' && (
+                        {auth.user?.permissions?.includes('edit-petty-cash-requests') && pettycashrequest.status === '0' && !pettycashrequest.is_bulk && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashrequest)} className="h-8 w-8 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
@@ -252,7 +264,7 @@ export default function Index() {
                                 </TooltipContent>
                             </Tooltip>
                         )}
-                        {auth.user?.permissions?.includes('delete-petty-cash-requests') && pettycashrequest.status === '0' && (
+                        {auth.user?.permissions?.includes('delete-petty-cash-requests') && (pettycashrequest.status === '0' || (!!pettycashrequest.is_bulk && ['3', '4'].includes(pettycashrequest.status))) && (
                             <Tooltip delayDuration={0}>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -295,6 +307,12 @@ export default function Index() {
                                 <p>{t('Create')}</p>
                             </TooltipContent>
                         </Tooltip>
+                    )}
+                    {auth.user?.permissions?.includes('create-petty-cash-requests') && (
+                        <Button size="sm" variant="outline" className="ml-2 rtl:ml-0 rtl:mr-2" onClick={() => inertiaRouter.get(route('petty-cash-management.petty-cash-requests.bulk.create'))}>
+                            <Layers className="h-4 w-4 mr-1 rtl:mr-0 rtl:ml-1" />
+                            {t('Bulk Request')}
+                        </Button>
                     )}
                 </TooltipProvider>
             }
@@ -388,6 +406,8 @@ export default function Index() {
                                         <SelectItem value="0">{t('Pending')}</SelectItem>
                                         <SelectItem value="1">{t('Approved')}</SelectItem>
                                         <SelectItem value="2">{t('Rejected')}</SelectItem>
+                                        <SelectItem value="3">{t('Draft')}</SelectItem>
+                                        <SelectItem value="4">{t('Returned')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -438,7 +458,8 @@ export default function Index() {
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <div className="min-w-0">
-                                                            <h3 className="font-semibold text-sm text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer truncate" onClick={() => auth.user?.permissions?.includes('view-petty-cash-requests') && setViewingItem(pettycashrequest)}>{pettycashrequest.request_number}</h3>
+                                                            <h3 className="font-semibold text-sm text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer truncate" onClick={() => auth.user?.permissions?.includes('view-petty-cash-requests') && openView(pettycashrequest)}>{pettycashrequest.request_number}</h3>
+                                                            {pettycashrequest.is_bulk && <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200 text-xs">{t('Bulk')}</span>}
                                                             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                                                                 <CalendarIcon className="h-3 w-3 shrink-0" />
                                                                 <span className="truncate">{(pettycashrequest.request_date || pettycashrequest.created_at) ? formatDate(pettycashrequest.request_date || pettycashrequest.created_at) : '-'}</span>
@@ -450,6 +471,8 @@ export default function Index() {
                                                             '0': { label: 'Pending', className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' },
                                                             '1': { label: 'Approved', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
                                                             '2': { label: 'Rejected', className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' },
+                                                            '3': { label: 'Draft', className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' },
+                                                            '4': { label: 'Returned', className: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' },
                                                         };
                                                         const status = statusMap[pettycashrequest.status] || { label: pettycashrequest.status, className: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' };
                                                         return <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 ${status.className}`}>{t(status.label)}</span>;
@@ -491,7 +514,7 @@ export default function Index() {
                                             {/* Actions Footer */}
                                             <div className="flex justify-end gap-2 p-3 border-t bg-gray-50/50 dark:bg-white/5 flex-shrink-0 mt-auto">
                                                 <TooltipProvider>
-                                                    {auth.user?.permissions?.includes('approve-petty-cash-requests') && pettycashrequest.status === '0' && (
+                                                    {auth.user?.permissions?.includes('approve-petty-cash-requests') && pettycashrequest.status === '0' && !pettycashrequest.is_bulk && (
                                                         <>
                                                             <Tooltip delayDuration={300}>
                                                                 <TooltipTrigger asChild>
@@ -518,7 +541,7 @@ export default function Index() {
                                                     {auth.user?.permissions?.includes('view-petty-cash-requests') && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
-                                                                <Button variant="ghost" size="sm" onClick={() => setViewingItem(pettycashrequest)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
+                                                                <Button variant="ghost" size="sm" onClick={() => openView(pettycashrequest)} className="h-9 w-9 p-0 text-green-600 dark:text-green-300 hover:text-green-700 dark:hover:text-green-300">
                                                                     <Eye className="h-4 w-4" />
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -527,7 +550,7 @@ export default function Index() {
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
-                                                    {auth.user?.permissions?.includes('edit-petty-cash-requests') && pettycashrequest.status === '0' && (
+                                                    {auth.user?.permissions?.includes('edit-petty-cash-requests') && pettycashrequest.status === '0' && !pettycashrequest.is_bulk && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
                                                                 <Button variant="ghost" size="sm" onClick={() => openModal('edit', pettycashrequest)} className="h-9 w-9 p-0 text-blue-600 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300">
@@ -539,7 +562,7 @@ export default function Index() {
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     )}
-                                                    {auth.user?.permissions?.includes('delete-petty-cash-requests') && pettycashrequest.status === '0' && (
+                                                    {auth.user?.permissions?.includes('delete-petty-cash-requests') && (pettycashrequest.status === '0' || (!!pettycashrequest.is_bulk && ['3', '4'].includes(pettycashrequest.status))) && (
                                                         <Tooltip delayDuration={300}>
                                                             <TooltipTrigger asChild>
                                                                 <Button
