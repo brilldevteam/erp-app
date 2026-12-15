@@ -6,7 +6,7 @@ import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trash2, Plus, Save, FileText } from 'lucide-react';
+import { Trash2, Plus, Save, FileText, Printer, Upload, Download } from 'lucide-react';
 import { formatCurrency } from '@/utils/helpers';
 
 interface Line { id: number; vo: number | null; kind: 'section' | 'item'; code: string | null; description: string; unit: string | null; quantity: number; rate: number; amount: number | null }
@@ -30,6 +30,8 @@ export default function BoqIndex() {
     const [rel, setRel] = useState({ release_date: new Date().toISOString().slice(0, 10), amount: '', notes: '' });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [voTitle, setVoTitle] = useState('');
+    const [file, setFile] = useState<File | null>(null);
+    const [fileKey, setFileKey] = useState(0);
     useFlashMessages();
     const opts = { preserveScroll: true, onError: (e: any) => setErrors(e) };
     const edit = can.edit && !locked;
@@ -48,14 +50,22 @@ export default function BoqIndex() {
     const val = (l: Line, k: keyof Line) => (draft[l.id]?.[k] ?? l[k] ?? '') as any;
     const set = (l: Line, k: string, v: string) => setDraft(p => ({ ...p, [l.id]: { ...p[l.id], [k]: v } }));
     const err = Object.values(errors)[0];
+    const errText = err ? String(err) : '';
 
     return (
         <AuthenticatedLayout
             breadcrumbs={[{ label: t('Projects'), url: route('project.index') }, { label: project.name, url: route('project.show', project.id) }, { label: t('BOQ and claims') }]}
             pageTitle={`${t('BOQ and claims')} · ${project.name}`}
+            pageActions={<Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4 me-1" />{t('Print')}</Button>}
         >
             <Head title={t('BOQ and claims')} />
-            {err && <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{String(err)}</div>}
+            <div id="boq-print-area">
+            <div className="mb-4 hidden border-b pb-2 print:block">
+                <p className="text-sm text-gray-600">{(usePage().props as any).auth?.user?.name}</p>
+                <h1 className="text-xl font-semibold">{`${t('BOQ and claims')} · ${project.name}`}</h1>
+                <p className="text-xs text-gray-500">{new Date().toISOString().slice(0, 10)}</p>
+            </div>
+            {err && <div className="mb-3 whitespace-pre-line rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{errText}</div>}
 
             <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
                 {[
@@ -110,7 +120,17 @@ export default function BoqIndex() {
             </CardContent></Card>
 
             {edit && (
-                <form onSubmit={add} className="mb-6 flex flex-wrap items-end gap-2">
+                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-dashed p-3 text-sm print:hidden">
+                    <Upload className="h-4 w-4 text-gray-500" />
+                    <span className="font-medium">{t('Import lines from CSV')}</span>
+                    <input key={fileKey} type="file" accept=".csv,.txt,text/csv" className="max-w-[260px] text-xs" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+                    <Button size="sm" variant="outline" disabled={!file} onClick={() => file && router.post(route('project.boq.import', project.id), { file }, { ...opts, forceFormData: true, onSuccess: () => { setFile(null); setFileKey(k => k + 1); setErrors({}); } })}>{t('Import')}</Button>
+                    <a className="inline-flex items-center gap-1 text-xs text-primary underline" href={route('project.boq.template', project.id)}><Download className="h-3 w-3" />{t('Download template')}</a>
+                    <span className="w-full text-xs text-gray-500">{t('Columns: type (section or item), code, description, unit, quantity, rate. The whole file is checked first; nothing is imported if a row is wrong.')}</span>
+                </div>
+            )}
+            {edit && (
+                <form onSubmit={add} className="mb-6 flex print:hidden flex-wrap items-end gap-2">
                     <select className="h-9 rounded-md border bg-white px-2 text-sm dark:bg-gray-900" value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value as any })}>
                         <option value="item">{t('Item')}</option><option value="section">{t('Section')}</option>
                     </select>
@@ -141,7 +161,7 @@ export default function BoqIndex() {
                 </table>
             </CardContent></Card>
             {can.variation && (
-                <form className="mb-6 flex gap-2" onSubmit={e => { e.preventDefault(); router.post(route('project.variations.store', project.id), { title: voTitle }, opts); }}>
+                <form className="mb-6 flex gap-2 print:hidden" onSubmit={e => { e.preventDefault(); router.post(route('project.variations.store', project.id), { title: voTitle }, opts); }}>
                     <Input className="max-w-sm" placeholder={t('Variation title')} maxLength={200} required value={voTitle} onChange={e => setVoTitle(e.target.value)} />
                     <Button type="submit" variant="outline"><Plus className="h-4 w-4 me-1" />{t('New variation')}</Button>
                 </form>
@@ -168,7 +188,7 @@ export default function BoqIndex() {
                     </tbody>
                 </table>
             </CardContent></Card>
-            {can.claim && <Button className="mb-6" disabled={has_draft || items.length === 0} onClick={() => router.post(route('project.claims.store', project.id), {}, opts)}><Plus className="h-4 w-4 me-1" />{t('New claim')}</Button>}
+            {can.claim && <Button className="mb-6 print:hidden" disabled={has_draft || items.length === 0} onClick={() => router.post(route('project.claims.store', project.id), {}, opts)}><Plus className="h-4 w-4 me-1" />{t('New claim')}</Button>}
 
             <h3 className="mb-2 text-base font-semibold">{t('Retention')}</h3>
             <div className="mb-2 grid grid-cols-3 gap-3 text-sm">
@@ -178,13 +198,14 @@ export default function BoqIndex() {
             </div>
             {releases.length > 0 && <ul className="mb-3 text-sm">{releases.map(r => <li key={r.id}>{r.release_date} · {formatCurrency(r.amount)} {r.notes && `· ${r.notes}`}</li>)}</ul>}
             {can.release && summary.retention_held > 0 && (
-                <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); router.post(route('project.retention.release', project.id), rel, { ...opts, onSuccess: () => { setRel({ ...rel, amount: '', notes: '' }); setErrors({}); } }); }}>
+                <form className="flex flex-wrap items-end gap-2 print:hidden" onSubmit={e => { e.preventDefault(); router.post(route('project.retention.release', project.id), rel, { ...opts, onSuccess: () => { setRel({ ...rel, amount: '', notes: '' }); setErrors({}); } }); }}>
                     <Input className="w-40" type="date" value={rel.release_date} onChange={e => setRel({ ...rel, release_date: e.target.value })} required />
                     <Input className="w-36" type="number" step="0.01" min={0.01} max={summary.retention_held} placeholder={t('Amount')} value={rel.amount} onChange={e => setRel({ ...rel, amount: e.target.value })} required />
                     <Input className="min-w-[160px] flex-1" placeholder={t('Notes')} maxLength={500} value={rel.notes} onChange={e => setRel({ ...rel, notes: e.target.value })} />
                     <Button type="submit" variant="outline">{t('Release retention')}</Button>
                 </form>
             )}
+            </div>
         </AuthenticatedLayout>
     );
 }

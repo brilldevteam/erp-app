@@ -308,4 +308,79 @@ class ConstructionBoqTest extends TestCase
         $this->be($staff);
         $this->post(route('project.claims.invoice', [$this->project->id, $claim->id]), ['customer_id' => $this->customer()->id])->assertForbidden();
     }
+
+    private function csv(string $content, string $name = 'boq.csv')
+    {
+        return $this->post(route('project.boq.import', $this->project->id), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent($name, $content)]);
+    }
+
+    private function boqCount(): int
+    {
+        return ProjectBoqItem::where('project_id', $this->project->id)->count();
+    }
+
+    public function test_csv_import_appends_sections_and_items_with_comma_and_semicolon_files(): void
+    {
+        $this->line(1, 1, 'Existing');
+        $this->csv("\xEF\xBB\xBFtype,code,description,unit,quantity,rate\nsection,1,Substructure,,,\nitem,1.1,Excavation,m3,120,18.50\nitem,1.2,\"Concrete, C30\",m3,\"1,045\",310\n\n")->assertSessionHasNoErrors();
+        $this->assertSame(4, $this->boqCount());
+        $items = ProjectBoqItem::where('project_id', $this->project->id)->orderBy('sort_order')->get();
+        $this->assertSame(['Existing', 'Substructure', 'Excavation', 'Concrete, C30'], $items->pluck('description')->all());
+        $this->assertSame('section', $items[1]->kind);
+        $this->assertEqualsWithDelta(1045.0, (float) $items[3]->quantity, 0.001);
+        $orders = $items->pluck('sort_order')->map(fn ($o) => (int) $o)->all();
+        $sorted = $orders;
+        sort($sorted);
+        $this->assertSame($sorted, $orders);
+        $this->assertSame(4, count(array_unique($orders)));
+
+        // Semicolon file, decimal commas, header aliases, no type column: a row without qty and rate is a section.
+        $this->csv("No;Item;UOM;Qty;Unit rate\nA;Roofing;;;\nA1;Tiles;m2;80;12,50\n")->assertSessionHasNoErrors();
+        $this->assertSame(6, $this->boqCount());
+        $tiles = ProjectBoqItem::where('project_id', $this->project->id)->where('description', 'Tiles')->firstOrFail();
+        $this->assertEqualsWithDelta(12.5, (float) $tiles->rate, 0.001);
+        $this->assertSame('section', ProjectBoqItem::where('project_id', $this->project->id)->where('description', 'Roofing')->value('kind'));
+    }
+
+    public function test_csv_import_is_all_or_nothing_and_reports_rows(): void
+    {
+        $r = $this->csv("type,code,description,unit,quantity,rate\nitem,1,Good,m,1,1\nitem,2,,m,1,1\nitem,3,Bad qty,m,abc,5\nitem,4,Neg,m,1,-2\nwall,5,Bad type,m,1,1\nitem,6,No rate,m,1,\n");
+        $msg = (string) session('errors')->first('import');
+        foreach (['Row 3', 'Row 4', 'Row 5', 'Row 6', 'Row 7'] as $needle) {
+            $this->assertStringContainsString($needle, $msg);
+        }
+        $this->assertSame(0, $this->boqCount());
+
+        $this->csv("code,qty\n1,2\n")->assertSessionHasErrors('import'); // no description column
+        $this->csv("description\n")->assertSessionHasErrors('import');      // no lines
+        $this->csv("description,quantity,rate\n\xFF\xFE,1,1\n")->assertStatus(422); // not UTF-8
+        $this->assertSame(0, $this->boqCount());
+        $this->post(route('project.boq.import', $this->project->id), ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('x.exe', 'description')])->assertSessionHasErrors('file');
+        $this->assertSame(0, $this->boqCount());
+    }
+
+    public function test_csv_import_respects_lock_permissions_and_company(): void
+    {
+        $this->csv("description,quantity,rate\nX,1,1\n");
+        $this->assertSame(1, $this->boqCount());
+        $this->get(route('project.boq.template', $this->project->id))->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        // Locked after the first certified claim.
+        $item = ProjectBoqItem::where('project_id', $this->project->id)->firstOrFail();
+        $this->post(route('project.claims.store', $this->project->id));
+        $c = ProjectClaim::where('project_id', $this->project->id)->firstOrFail();
+        $this->save($c, [$item->id => 50]);
+        $this->post(route('project.claims.certify', [$this->project->id, $c->id]));
+        $this->csv("description,quantity,rate\nY,1,1\n")->assertStatus(422);
+        $this->assertSame(1, $this->boqCount());
+
+        // Another company's project, and a staff user without permission.
+        $other = User::factory()->create(['type' => 'company', 'created_by' => null]);
+        $foreign = Project::create(['name' => 'F', 'status' => 'Ongoing', 'creator_id' => $other->id, 'created_by' => $other->id]);
+        $up = ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('b.csv', "description,quantity,rate\nZ,1,1\n")];
+        $this->assertContains($this->post(route('project.boq.import', $foreign->id), $up)->getStatusCode(), [403, 404]);
+        $this->assertSame(0, ProjectBoqItem::where('project_id', $foreign->id)->count());
+        $this->be(User::factory()->create(['type' => 'staff', 'created_by' => 950]));
+        $this->post(route('project.boq.import', $this->project->id), $up)->assertForbidden();
+    }
 }

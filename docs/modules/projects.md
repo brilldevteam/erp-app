@@ -21,7 +21,7 @@ Code: `packages/workdo/Taskly/src/`.
 - Claim = CUMULATIVE percent complete per BOQ line. This claim = cumulative amount minus what earlier CERTIFIED claims paid. Retention = claim's retention % (snapshot of the project's % when the claim is opened) of this claim's gross. Net due = gross - retention. Rounded per line to 2 decimals. Amounts are always recalculated on the server; the browser only sends percents.
 - Rules: one draft claim at a time; a line cannot go below what earlier claims paid; a claim with nothing new cannot be certified; certified claims never change and cannot be deleted; the BOQ and the retention % are fixed after the first certified claim (changes go through variation orders); retention released can never exceed retention held (serialised with a row lock).
 - Permissions (`Support/BoqPermissions.php`, seeder + migration `..._000002_grant_boq_permissions` give them to the company role): `manage-project-boq`, `edit-project-boq`, `create-project-claims`, `certify-project-claims`, `release-project-retention`.
-- Tracking only: NO journals are posted and claims link to a draft sales invoice (below); `project_claims.project_payment_id` stays reserved and unused (Project Payments are milestone based, not claim based). Next steps: retention receivable journal (needs an accountant), BOQ CSV import, print layout.
+- Tracking only: NO journals are posted and claims link to a draft sales invoice (below); `project_claims.project_payment_id` stays reserved and unused (Project Payments are milestone based, not claim based). Next steps: retention receivable journal (needs an accountant), 
 - Tests: `tests/Smoke/ConstructionBoqTest.php`.
 
 ### Variation orders (added 2026-12-16)
@@ -38,4 +38,10 @@ Code: `packages/workdo/Taskly/src/`.
 - It makes ONE draft service invoice through `SalesInvoiceService::create`: a single line "Progress claim N - project" for the **net due** (gross less retention), base currency, due in 30 days, tax 0, notes carry gross/retention/net. Nothing is posted: the accountant reviews, adds tax if needed and posts it in Sales. The `CreateSalesInvoice` integration event is not dispatched (it needs the form request).
 - One invoice per claim. If the draft invoice is later deleted, the claim can be invoiced again (a link to a missing invoice counts as no link).
 - Retention is NOT invoiced or journaled here; it stays in the project retention ledger. A retention receivable entry and invoicing the released retention still need an accountant's decision.
+
+### CSV import and printing (added 2026-12-18)
+
+- BOQ page has "Import lines from CSV" (`ProjectBoqController::importCsv`, route `project.boq.import`, throttle 10/min; template at `project.boq.template`). Needs `edit-project-boq`, an unlocked BOQ (no certified claim), file <= 1 MB, `.csv`/`.txt`, UTF-8 (BOM ok), <= 2000 rows. Columns by header name in any order: type (section|item), code, description, unit, quantity, rate (aliases: qty, uom, unit rate, price, item, ...). Comma or semicolon separated (semicolon files use decimal commas). Without a type column a row with no quantity and no rate is a section.
+- All or nothing: the whole file is validated first; any bad row (empty description, non-number, negative, over-long text, unknown type) aborts with up to 30 "Row n: ..." messages and nothing is saved. Lines are appended after the existing ones in one transaction.
+- Printing: the BOQ page and the claim page have a Print button. `resources/css/app.css` has an `@media print` rule that hides everything except `#boq-print-area` (the page content, with a company/title/date header shown only in print). Reuse the same id on other pages to get the same behaviour.
 

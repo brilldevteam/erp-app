@@ -121,6 +121,132 @@ class ProjectBoqController extends Controller
         ];
     }
 
+    /** The CSV header and one example line per kind, for the import. */
+    public function importTemplate(Project $project)
+    {
+        $this->allow('edit-project-boq', $project);
+        $csv = "type,code,description,unit,quantity,rate\nsection,1,Substructure,,,\nitem,1.1,Excavation,m3,120,18.50\nitem,1.2,Concrete C30,m3,45,310\n";
+
+        return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="boq-template.csv"']);
+    }
+
+    /**
+     * Appends the lines of a CSV file to the BOQ. All or nothing: the whole file is checked first and any bad row stops the import
+     * with its row number. Columns (by header name, any order): type (section|item), code, description, unit, quantity, rate.
+     * Without a type column a row with no quantity and no rate is a section. Comma or semicolon separated, UTF-8.
+     */
+    public function importCsv(Request $request, Project $project)
+    {
+        $this->allow('edit-project-boq', $project);
+        abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
+        $request->validate(['file' => ['required', 'file', 'max:1024', 'mimes:csv,txt']]);
+
+        $text = (string) file_get_contents($request->file('file')->getRealPath());
+        $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+        abort_unless(mb_check_encoding($text, 'UTF-8'), 422, __('Save the file as CSV UTF-8.'));
+        $firstLine = strtok($text, "\n") ?: '';
+        $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, $text);
+        rewind($stream);
+        $header = fgetcsv($stream, 0, $delimiter);
+        $aliases = ['type' => ['type', 'kind'], 'code' => ['code', 'no', 'item no', 'item code', 'ref'], 'description' => ['description', 'desc', 'item', 'name'],
+            'unit' => ['unit', 'uom'], 'quantity' => ['quantity', 'qty'], 'rate' => ['rate', 'unit rate', 'price', 'unit price']];
+        $col = [];
+        foreach ($header ?: [] as $i => $h) {
+            $h = strtolower(trim((string) $h));
+            foreach ($aliases as $key => $names) {
+                if (in_array($h, $names, true) && !isset($col[$key])) {
+                    $col[$key] = $i;
+                }
+            }
+        }
+        if (!isset($col['description'])) {
+            fclose($stream);
+
+            return back()->withErrors(['import' => __('The first row must be a header with at least a "description" column.')]);
+        }
+
+        $number = function (string $v) use ($delimiter): ?float {
+            $v = str_replace([' ', "\xC2\xA0"], '', trim($v));
+            if ($v === '') {
+                return null;
+            }
+            $v = $delimiter === ';' ? str_replace(',', '.', str_replace('.', '', $v)) : str_replace(',', '', $v);
+
+            return is_numeric($v) ? (float) $v : NAN;
+        };
+        $rows = [];
+        $errors = [];
+        $line = 1;
+        while (($r = fgetcsv($stream, 0, $delimiter)) !== false) {
+            $line++;
+            if (count($r) === 1 && trim((string) $r[0]) === '') {
+                continue;
+            }
+            $get = fn (string $k) => isset($col[$k]) ? trim((string) ($r[$col[$k]] ?? '')) : '';
+            $qty = $number($get('quantity'));
+            $rate = $number($get('rate'));
+            $type = strtolower($get('type'));
+            $kind = in_array($type, ['section', 'item'], true) ? $type : ($type === '' && $qty === null && $rate === null ? 'section' : 'item');
+            $desc = $get('description');
+            $bad = [];
+            if ($desc === '') {
+                $bad[] = __('description is empty');
+            } elseif (mb_strlen($desc) > 500) {
+                $bad[] = __('description is longer than 500 characters');
+            }
+            if ($type !== '' && !in_array($type, ['section', 'item'], true)) {
+                $bad[] = __('type must be section or item');
+            }
+            if (mb_strlen($get('code')) > 30) {
+                $bad[] = __('code is longer than 30 characters');
+            }
+            if (mb_strlen($get('unit')) > 20) {
+                $bad[] = __('unit is longer than 20 characters');
+            }
+            if ($kind === 'item') {
+                foreach (['quantity' => $qty, 'rate' => $rate] as $name => $v) {
+                    if ($v === null) {
+                        $bad[] = __(':f is missing', ['f' => $name]);
+                    } elseif (is_nan($v) || $v < 0 || $v > 999999999) {
+                        $bad[] = __(':f is not a valid number', ['f' => $name]);
+                    }
+                }
+            }
+            if ($bad) {
+                if (count($errors) < 30) {
+                    $errors[] = __('Row :n: :e', ['n' => $line, 'e' => implode(', ', $bad)]);
+                }
+                $rows[] = null;
+            } else {
+                $rows[] = ['kind' => $kind, 'code' => $get('code') ?: null, 'description' => $desc, 'unit' => $kind === 'item' ? ($get('unit') ?: null) : null,
+                    'quantity' => $kind === 'item' ? $qty : 0, 'rate' => $kind === 'item' ? $rate : 0];
+            }
+            if (count($rows) > 2000) {
+                $errors[] = __('The file has more than 2000 rows. Split it.');
+                break;
+            }
+        }
+        fclose($stream);
+        if ($errors) {
+            return back()->withErrors(['import' => implode("\n", $errors)]);
+        }
+        if (!$rows) {
+            return back()->withErrors(['import' => __('The file has no lines.')]);
+        }
+
+        DB::transaction(function () use ($rows, $project) {
+            $order = (int) ProjectBoqItem::where('project_id', $project->id)->where('created_by', creatorId())->lockForUpdate()->max('sort_order');
+            foreach ($rows as $row) {
+                ProjectBoqItem::create($row + ['project_id' => $project->id, 'sort_order' => ++$order, 'creator_id' => Auth::id(), 'created_by' => creatorId()]);
+            }
+        });
+
+        return back()->with('success', __(':n lines imported.', ['n' => count($rows)]));
+    }
+
     public function storeItem(Request $request, Project $project)
     {
         $this->allow('edit-project-boq', $project);

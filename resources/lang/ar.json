@@ -2187,5 +2187,22 @@
     "Only a certified claim can be invoiced.": "لا يمكن فوترة إلا مطالبة معتمدة.",
     "This claim already has an invoice.": "لهذه المطالبة فاتورة بالفعل.",
     "The net due is zero, so there is nothing to invoice.": "الصافي المستحق صفر، فلا شيء لفوترته.",
-    "Work certified this period, net of retention.": "أعمال معتمدة لهذه الفترة، صافية بعد المحتجزات."
+    "Work certified this period, net of retention.": "أعمال معتمدة لهذه الفترة، صافية بعد المحتجزات.",
+    "Import lines from CSV": "استيراد البنود من ملف CSV",
+    "Import": "استيراد",
+    "Download template": "تنزيل النموذج",
+    "Columns: type (section or item), code, description, unit, quantity, rate. The whole file is checked first; nothing is imported if a row is wrong.": "الأعمدة: النوع (قسم أو بند)، الرمز، الوصف، الوحدة، الكمية، السعر. يُفحص الملف كاملاً أولاً، ولا يُستورد شيء إذا كان أي صف خاطئاً.",
+    "Save the file as CSV UTF-8.": "احفظ الملف بصيغة CSV UTF-8.",
+    "The first row must be a header with at least a \"description\" column.": "يجب أن يكون الصف الأول عناوين الأعمدة وفيها على الأقل عمود \"description\".",
+    "description is empty": "الوصف فارغ",
+    "description is longer than 500 characters": "الوصف أطول من 500 حرف",
+    "type must be section or item": "النوع يجب أن يكون section أو item",
+    "code is longer than 30 characters": "الرمز أطول من 30 حرفاً",
+    "unit is longer than 20 characters": "الوحدة أطول من 20 حرفاً",
+    ":f is missing": "الحقل :f مفقود",
+    ":f is not a valid number": "الحقل :f ليس رقماً صالحاً",
+    "Row :n: :e": "الصف :n: :e",
+    "The file has more than 2000 rows. Split it.": "الملف فيه أكثر من 2000 صف. قسّمه.",
+    "The file has no lines.": "الملف لا يحتوي على بنود.",
+    ":n lines imported.": "تم استيراد :n بنداً."
 }

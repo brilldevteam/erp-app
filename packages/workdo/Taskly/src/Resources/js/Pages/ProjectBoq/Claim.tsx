@@ -41,6 +41,12 @@ export default function ClaimPage() {
             pageActions={<Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4 me-1" />{t('Print')}</Button>}
         >
             <Head title={`${t('Claim')} ${claim.claim_no}`} />
+            <div id="boq-print-area">
+            <div className="mb-4 hidden border-b pb-2 print:block">
+                <p className="text-sm text-gray-600">{(usePage().props as any).auth?.user?.name}</p>
+                <h1 className="text-xl font-semibold">{`${t('Progress claim')} ${claim.claim_no} · ${project.name}`}</h1>
+                <p className="text-xs text-gray-500">{new Date().toISOString().slice(0, 10)}</p>
+            </div>
             {error && <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
             <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
                 <span className="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">{t(claim.status)}</span>
@@ -100,6 +106,7 @@ export default function ClaimPage() {
                 </form>
             )}
             {!isDraft && claim.certified_at && <p className="text-sm text-gray-500">{t('Certified')} {claim.certified_at}</p>}
+            </div>
         </AuthenticatedLayout>
     );
 }
