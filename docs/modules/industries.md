@@ -19,3 +19,13 @@ A company has one industry (restaurant, construction, accounting, general). The 
 - Security (reviewed 2026-12-15): wizard endpoints are company-owner only (`Onboarding::appliesTo`, type `company`; staff and superadmin get 403), `/industries` superadmin only; industry validated with `Rule::in(Industry::keys())`, needs intersected with the chosen profile's checklist, only whitelisted fields are saved, all writes go to the signed-in company's id. The 4 POST routes have `throttle:20,1`. `EnforceIndustryPages` is a convenience guard, not a security boundary (data calls are not blocked; permissions and plan still decide access) and matches on `decodedPath()`. Tests: `OnboardingAccessTest`.
 - Next steps (not built, estimates): restaurant kitchen orders and tables 4-6 days; construction BOQ and retention 5-7 days; chart of accounts and tax defaults per industry 3-4 days (needs an accountant's input); labels inside pages and Arabic live check 1 day.
 - Restaurant-only POS pages (`restaurant_pages` in config) are added to `hiddenPages` for every industry except `restaurant`, so other companies neither see nor can open them (`Industry::restaurantOnlyPages`).
+
+## Existing companies must not notice any of this (checked 2026-12-15)
+
+- Rule: a company that exists today gets `general` (no industry setting), no wizard, no hidden apps or add-ons, no replaced words. Only the brand-new restaurant pages are hidden for it (`restaurant_pages`), and BOQ pages are construction-only.
+- Wizard: `Onboarding::isPending` needs created_at >= `industries.onboarding_since` AND no `onboarding_completed` setting; the deploy migration `2026_12_13_000001` also marks every current company done (covers companies created between the cutoff and the deploy).
+- Company Settings "Industry and tools" banner: shown only when `shared.canChange` (company created on/after the cutoff, or an industry other than general is set). Existing companies do not see it; the opt-in page `/settings/industry` still opens if an owner types the URL, and writes nothing until saved.
+- New permissions (POS restaurant, Taskly BOQ/claims/variations) are granted to the `company` role only, never to staff roles.
+- Guarded by `tests/Feature/ExistingCompanyUnchangedTest.php` (self-contained, runs on any migrated database: `DB_DATABASE=erp_scratch php artisan test tests/Feature/ExistingCompanyUnchangedTest.php`).
+- Not covered by this work and visible to everyone once merged: the sign-in screen redesign (`18998794`) and the WorkDo add-on updates already on the base branch.
+

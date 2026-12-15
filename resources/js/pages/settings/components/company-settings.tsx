@@ -35,7 +35,7 @@ interface CompanySettingsProps {
 
 export default function CompanySettings({ userSettings, auth }: CompanySettingsProps) {
   const { t } = useTranslation();
-  const { industry } = usePage().props as { industry?: { key: string; name: string } | null };
+  const { industry } = usePage().props as { industry?: { key: string; name: string; canChange?: boolean } | null };
   const isOwner = auth?.user?.roles?.includes('company');
   const [isLoading, setIsLoading] = useState(false);
   const canEdit = auth?.user?.permissions?.includes('edit-company-settings');
@@ -136,7 +136,7 @@ export default function CompanySettings({ userSettings, auth }: CompanySettingsP
         )}
       </CardHeader>
       <CardContent>
-        {isOwner && (
+        {isOwner && industry?.canChange && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><LayoutGrid className="h-5 w-5" /></span>

@@ -122,7 +122,20 @@ class Industry
             'apps' => $apps === null ? null : array_values(array_unique(array_merge($apps, config('industries.always_apps', [])))),
             'hiddenPages' => array_values(array_unique(array_merge($profile['hidden_pages'] ?? [], self::restaurantOnlyPages($profile['key'])))),
             'labels' => $profile['labels'] ?? [],
+            // Whether the "Change industry and tools" entry is shown in Company Settings. Hidden for companies that existed
+            // before industry profiles (created before `industries.onboarding_since`) until they have chosen an industry.
+            'canChange' => self::canChange($user, $profile['key']),
         ];
+    }
+
+    public static function canChange(User $user, string $key): bool
+    {
+        if ($key !== config('industries.default', 'general')) {
+            return true;
+        }
+        $since = config('industries.onboarding_since');
+
+        return ! $since || ! $user->created_at || $user->created_at->gte(\Illuminate\Support\Carbon::parse($since));
     }
 
     /** POS pages that only a restaurant uses: hidden (menu and typed URL) for every other industry, "general" included. */
