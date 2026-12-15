@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings, Plus } from 'lucide-react';
+import { Settings, Plus, Globe } from 'lucide-react';
 import { usePage, router } from '@inertiajs/react';
 import { CreateLanguageModal } from './create-language-modal';
 import languagesData from '@/../lang/language.json';
@@ -23,7 +23,8 @@ const getCountryFlag = (countryCode: string): string => {
 };
 
 // compact: below md only the globe and flag show, to fit the mobile header
-export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
+// minimal: bordered chip with a globe and the language code (sign-in screens; avoids flag emoji, which show as letters on Windows)
+export function LanguageSwitcher({ compact = false, minimal = false }: { compact?: boolean; minimal?: boolean }) {
     const { i18n, t } = useTranslation();
     const { auth, availableLanguages } = usePage().props as any;
     const [currentLanguage, setCurrentLanguage] = useState(auth?.lang || i18n.language || 'en');
@@ -76,13 +77,22 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         <>
             <Select value={currentLanguage} onValueChange={handleLanguageChange}>
                 <SelectTrigger
-                    className="h-8 w-auto gap-1 border-none bg-transparent px-1.5 py-1 shadow-none hover:bg-muted/50 sm:px-2"
+                    className={minimal
+                        ? 'h-10 w-auto gap-2 rounded-xl border border-slate-200 bg-white px-3 text-slate-900 shadow-sm hover:bg-slate-50 dark:border-white/10 dark:bg-card dark:text-slate-100 dark:hover:bg-white/5'
+                        : 'h-8 w-auto gap-1 border-none bg-transparent px-1.5 py-1 shadow-none hover:bg-muted/50 sm:px-2'}
                     aria-label={t('Change language')}
                 >
-                    <div className="flex items-center gap-1.5">
-                        <span className="text-sm" aria-hidden="true">{currentLang.flag}</span>
-                        <span className="text-xs font-medium uppercase">{currentLang.code}</span>
-                    </div>
+                    {minimal ? (
+                        <div className="flex items-center gap-2">
+                            <Globe className="h-4 w-4" aria-hidden="true" />
+                            <span className="text-sm font-medium uppercase">{currentLang.code}</span>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-sm" aria-hidden="true">{currentLang.flag}</span>
+                            <span className="text-xs font-medium uppercase">{currentLang.code}</span>
+                        </div>
+                    )}
                 </SelectTrigger>
                 <SelectContent align="end">
                     {languages.map((language: Language) => (

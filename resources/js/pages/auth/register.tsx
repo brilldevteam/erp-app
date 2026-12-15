@@ -55,7 +55,7 @@ export default function Register() {
                 <div className="grid gap-6">
                     <div className="grid gap-2">
                         <Label htmlFor="name">{t('Name')}</Label>
-                        <div className="relative"><UserRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" /><Input
+                        <div className="relative"><UserRound className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" /><Input
                             id="name"
                             type="text"
                             name="name"
@@ -76,7 +76,7 @@ export default function Register() {
 
                     <div className="grid gap-2">
                         <Label htmlFor="email">{t('Email Address')}</Label>
-                        <div className="relative"><Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" /><Input
+                        <div className="relative"><Mail className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" /><Input
                             id="email"
                             type="email"
                             name="email"
@@ -93,7 +93,7 @@ export default function Register() {
 
                     <div className="grid gap-2">
                         <Label htmlFor="password">{t('Password')}</Label>
-                        <div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" /><Input
+                        <div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" /><Input
                             id="password"
                             type="password"
                             name="password"
@@ -112,7 +112,7 @@ export default function Register() {
                         <Label htmlFor="password_confirmation">
                             {t('Confirm Password')}
                         </Label>
-                        <div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" /><Input
+                        <div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-primary" /><Input
                             id="password_confirmation"
                             type="password"
                             name="password_confirmation"
