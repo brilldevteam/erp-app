@@ -23,6 +23,10 @@ return [
     'always_addons' => ['ProductService', 'LandingPage', 'Workflow', 'NoticeBoard', 'Stripe', 'Paypal'],
     'always_apps' => ['admin', 'tools'],
 
+    // Restaurant-only POS pages (tables, floor, kitchen, dine-in orders): hidden for every industry not listed here.
+    'restaurant_pages' => ['/pos/floor', '/pos/kitchen', '/pos/tables', '/pos/dine-in'],
+    'restaurant_industries' => ['restaurant'],
+
     'profiles' => [
         'general' => [
             'name' => 'General',

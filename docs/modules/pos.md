@@ -28,6 +28,7 @@ Code: `packages/workdo/Pos/src/`.
 - Billing is the normal POS sale: "Bill and pay" opens `pos.create?kitchen_order=ID`, the cart is filled from the order, and `PosController::store` (inside its transaction, with `lockForUpdate`) marks the order `paid` and stores `pos_id`. `StorePosRequest` only accepts an OPEN order of the same company (`kitchen_order_id`), so an order is billed once. Dishes without stock in the chosen warehouse are not added and the cashier is warned.
 - Every query is scoped with `created_by = creatorId()`; ids from the browser are looked up inside that scope (other company's order/table = 404).
 - Permissions are listed in `Support/RestaurantPermissions.php` (seeder + migration `2026_12_15_000002_grant_restaurant_permissions` give them to the company role). Other roles get them in Roles and Permissions.
-- Not built: kitchen ticket printing, split bill, table merge/transfer, reservations, per-item stock check when ordering (stock is checked at billing), hiding these menu items for non-restaurant industries.
+- Not built: kitchen ticket printing, split bill, table merge/transfer, reservations, per-item stock check when ordering (stock is checked at billing).
+- Visibility: Floor/Kitchen/Tables/dine-in pages are listed in `config/industries.php` `restaurant_pages` and hidden (menu and typed URL, by `hiddenPages` in `Industry::shared`) for every industry not in `restaurant_industries` (only `restaurant`; `general` too). Arabic strings added to `resources/lang/ar.json`.
 - Tests: `tests/Smoke/RestaurantDineInTest.php`.
 

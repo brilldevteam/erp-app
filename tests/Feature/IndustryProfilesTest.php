@@ -116,4 +116,18 @@ class IndustryProfilesTest extends TestCase
         $this->assertTrue($industry::pageAllowed($shared, '/settings'), 'pages without a rule are always allowed');
         $this->assertTrue($industry::pageAllowed(['apps' => null, 'hiddenPages' => []], '/pos/orders'), 'general limits nothing');
     }
+
+    public function test_restaurant_pages_are_hidden_for_every_other_industry(): void
+    {
+        $industry = \App\Services\Industry\Industry::class;
+        $this->assertSame([], $industry::restaurantOnlyPages('restaurant'));
+        foreach (['general', 'retail', 'construction', 'accounting', 'trading'] as $key) {
+            $hidden = $industry::restaurantOnlyPages($key);
+            $this->assertContains('/pos/floor', $hidden, $key);
+            $shared = ['apps' => null, 'hiddenPages' => $hidden];
+            $this->assertFalse($industry::pageAllowed($shared, '/pos/kitchen'), $key);
+            $this->assertFalse($industry::pageAllowed($shared, '/pos/dine-in/5'), $key);
+            $this->assertTrue($industry::pageAllowed($shared, '/pos/create'), 'normal POS stays');
+        }
+    }
 }

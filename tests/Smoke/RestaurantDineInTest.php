@@ -38,6 +38,14 @@ class RestaurantDineInTest extends TestCase
             'type' => 'product', 'is_active' => true, 'creator_id' => 950, 'created_by' => 950]);
     }
 
+    protected function tearDown(): void
+    {
+        // Company settings are cached outside the database transaction; do not leave a test industry behind.
+        \Illuminate\Support\Facades\Cache::forget('company_settings_950');
+        \Illuminate\Support\Facades\Cache::forget('company_settings_950_public');
+        parent::tearDown();
+    }
+
     private function table(int $owner = 950, string $name = null): PosTable
     {
         return PosTable::create(['name' => $name ?? 'T' . uniqid(), 'seats' => 4, 'is_active' => true, 'creator_id' => $owner, 'created_by' => $owner]);
@@ -122,6 +130,7 @@ class RestaurantDineInTest extends TestCase
 
     public function test_users_without_the_permission_are_refused(): void
     {
+        \App\Services\Industry\Industry::set($this->company, 'restaurant');
         $staff = User::factory()->create(['type' => 'staff', 'created_by' => 950]);
         $this->be($staff);
         $this->get(route('pos.floor'))->assertForbidden();
@@ -142,5 +151,23 @@ class RestaurantDineInTest extends TestCase
         $this->assertTrue(PosTable::whereKey($t->id)->exists(), 'a table with an open order is not deleted');
         $this->post(route('pos.kitchen.cancel', $order->id));
         $this->delete(route('pos.tables.destroy', $t->id))->assertSessionHas('success');
+    }
+
+    public function test_waiter_can_cancel_a_sent_item_and_it_is_not_billed(): void
+    {
+        $order = PosKitchenOrder::create(['order_number' => '#KOT09997', 'status' => 'open', 'creator_id' => 950, 'created_by' => 950]);
+        $line = PosKitchenOrderItem::create(['kitchen_order_id' => $order->id, 'product_id' => $this->dish->id, 'quantity' => 1, 'status' => 'sent', 'created_by' => 950]);
+        $this->post(route('pos.kitchen.items.cancel', [$order->id, $line->id]))->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $line->refresh()->status);
+        $this->post(route('pos.kitchen.charge', $order->id))->assertSessionHas('error');
+    }
+
+    public function test_restaurant_pages_are_blocked_for_a_non_restaurant_company(): void
+    {
+        \App\Services\Industry\Industry::set($this->company, 'retail');
+        $this->get(route('pos.floor'))->assertRedirect(route('dashboard'));
+        $this->get(route('pos.kitchen'))->assertRedirect(route('dashboard'));
+        \App\Services\Industry\Industry::set($this->company, 'restaurant');
+        $this->get(route('pos.floor'))->assertOk();
     }
 }

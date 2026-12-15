@@ -120,9 +120,15 @@ class Industry
             'key' => $profile['key'],
             'name' => $profile['name'] ?? $profile['key'],
             'apps' => $apps === null ? null : array_values(array_unique(array_merge($apps, config('industries.always_apps', [])))),
-            'hiddenPages' => $profile['hidden_pages'] ?? [],
+            'hiddenPages' => array_values(array_unique(array_merge($profile['hidden_pages'] ?? [], self::restaurantOnlyPages($profile['key'])))),
             'labels' => $profile['labels'] ?? [],
         ];
+    }
+
+    /** POS pages that only a restaurant uses: hidden (menu and typed URL) for every other industry, "general" included. */
+    public static function restaurantOnlyPages(string $industryKey): array
+    {
+        return in_array($industryKey, config('industries.restaurant_industries', []), true) ? [] : config('industries.restaurant_pages', []);
     }
 
     public static function set(User $company, string $key): void
