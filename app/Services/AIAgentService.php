@@ -22,7 +22,7 @@ class AIAgentService
         'password', 'remember_token', 'api_key', 'ai_api_key', 'secret',
         'token', 'stripe_key', 'stripe_secret', 'card_number',
         'card_exp_month', 'card_exp_year', 'txn_id', 'receipt',
-        'account_number', 'bank_identifier_code', 'tax_payer_id',
+        'account_number', 'bank_identifier_code', 'tax_payer_id', 'passport_number',
     ];
 
     // Main entry point

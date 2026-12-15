@@ -38,6 +38,7 @@ export default function Create() {
         shift_id: '',
         date_of_joining: '',
         employment_type: 'Full Time',
+        passport_number: '',
         address_line_1: '',
         address_line_2: '',
         city: '',
@@ -417,6 +418,12 @@ export default function Create() {
                                                     {t('Create designation here.')} <button type="button" onClick={(e) => { e.preventDefault(); router.get(route('hrm.designations.index')); }} className="text-gray-600 dark:text-gray-300 hover:underline">{t('Create designation')}</button>
                                                 </p>
                                             )}
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="passport_number">{t('Passport Number')}</Label>
+                                            <Input id="passport_number" type="text" value={data.passport_number || ''} onChange={(e) => setData('passport_number', e.target.value)} placeholder={t('Enter Passport Number')} maxLength={20} />
+                                            <InputError message={errors.passport_number} />
                                         </div>
                                     </div>
                                 </div>

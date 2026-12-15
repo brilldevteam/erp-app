@@ -365,6 +365,12 @@ export default function Edit() {
                                             </Select>
                                             <InputError message={errors.designation_id} />
                                         </div>
+
+                                        <div>
+                                            <Label htmlFor="passport_number">{t('Passport Number')}</Label>
+                                            <Input id="passport_number" type="text" value={data.passport_number || ''} onChange={(e) => setData('passport_number', e.target.value)} placeholder={t('Enter Passport Number')} maxLength={20} />
+                                            <InputError message={errors.passport_number} />
+                                        </div>
                                     </div>
                                 </div>
 
