@@ -142,7 +142,7 @@ if (!function_exists('getImageUrlPrefix')) {
 
 // Users Activated Module
 if (!function_exists('ActivatedModule')) {
-    function ActivatedModule($user_id = null)
+    function ActivatedModule($user_id = null, bool $ignoreIndustry = false)
     {
         $activated_module = user::$superadmin_activated_module;
         $user_active_module = [];
@@ -170,6 +170,10 @@ if (!function_exists('ActivatedModule')) {
                     $active_module = UserActiveModule::where('user_id', $user->id)->pluck('module')->toArray();
                     $user_active_module = array_values(array_intersect($available_modules, $active_module));
                     $user_active_module = array_values(array_unique(array_merge($activated_module,$user_active_module)));
+                    // Industry profile (config/industries.php): a restaurant never gets construction add-ons, etc.
+                    if (! $ignoreIndustry) {
+                        $user_active_module = \App\Services\Industry\Industry::limitAddons($user, $user_active_module);
+                    }
                 }
             }
         } else {

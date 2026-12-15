@@ -170,6 +170,8 @@ createInertiaApp({
     setup({ el, App, props }) {
         // Make props globally available
         (window as any).page = props;
+        // Industry wording for t(): see the post-processor in i18n.js.
+        (window as any).__industryLabels = (props as any)?.initialPage?.props?.industry?.labels ?? null;
         const root = createRoot(el);
 
         root.render(
@@ -212,5 +214,8 @@ createInertiaApp({
 });
 
 // Busy cursor + slightly thicker bar while a page visit is in flight.
+router.on("navigate", (event) => {
+    (window as any).__industryLabels = (event.detail.page.props as any)?.industry?.labels ?? null;
+});
 router.on("start", () => document.documentElement.classList.add("is-navigating"));
 router.on("finish", () => document.documentElement.classList.remove("is-navigating"));

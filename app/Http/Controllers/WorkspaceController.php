@@ -16,8 +16,12 @@ class WorkspaceController extends Controller
      * menu the sidebar uses. The live numbers (what needs attention, key figures) come from WorkspaceInsights, which only
      * returns figures for the user's own company that the user has the permission to open.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        if (\App\Services\Onboarding\Onboarding::isPending($request->user())) {
+            return redirect()->route('onboarding.show');
+        }
+
         $insights = WorkspaceInsights::for($request->user());
 
         return Inertia::render('workspace/home', [

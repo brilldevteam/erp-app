@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { allMenuItems } from '@/utils/menu';
-import { buildWorkspace, currentLocation, type WorkspaceLeaf, type WorkspaceModule } from '@/utils/workspace/modules';
+import { buildWorkspace, currentLocation, type IndustryView, type WorkspaceLeaf, type WorkspaceModule } from '@/utils/workspace/modules';
 
 /*
  * The workspace navigation. Each person can choose it for themselves (stored in this browser); a person who has not
@@ -108,13 +108,14 @@ export interface RecentPage {
 /** The apps the user may open, the app and page they are on, and the pages they opened last. */
 export function useWorkspace() {
     const { t } = useTranslation();
-    const { url, props } = usePage<{ auth?: { user?: { id?: number; permissions?: string[] } } }>();
+    const { url, props } = usePage<{ auth?: { user?: { id?: number; permissions?: string[] } }; industry?: IndustryView | null }>();
     const menu = allMenuItems();
     const permissions = props.auth?.user?.permissions;
+    const industry = props.industry ?? null;
     // Recent pages are kept per person: several people can share one browser (a till, an office PC).
     const storageKey = `${RECENT_KEY}:${props.auth?.user?.id ?? 'guest'}`;
 
-    const modules: WorkspaceModule[] = useMemo(() => buildWorkspace(menu, t, permissions ?? []), [menu, t, permissions]);
+    const modules: WorkspaceModule[] = useMemo(() => buildWorkspace(menu, t, permissions ?? [], industry), [menu, t, permissions, industry]);
     const pathname = url.split('?')[0];
     const here = useMemo(() => currentLocation(modules, pathname), [modules, pathname]);
 

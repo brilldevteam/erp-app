@@ -1,4 +1,4 @@
-import { LayoutGrid, Users, Building2, Settings, Shield, Image, Package, CreditCard, FileText, Ticket, Mail, Bell, Headphones, Clock} from 'lucide-react';
+import { LayoutGrid, Users, Building2, Settings, Shield, Image, Package, CreditCard, FileText, Ticket, Mail, Bell, Headphones, Clock, LayoutDashboard} from 'lucide-react';
 import { NavItem } from '@/types';
 
 export const getSuperAdminMenu = (t: (key: string) => string): NavItem[] => [
@@ -15,6 +15,12 @@ export const getSuperAdminMenu = (t: (key: string) => string): NavItem[] => [
         icon: Users,
         permission: 'manage-users',
         order: 20,
+    },
+    {
+        title: t('Industries'),
+        href: route('industries.index'),
+        icon: LayoutDashboard,
+        order: 25,
     },
     {
         title: t('Helpdesk'),

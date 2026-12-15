@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
-import { Building, Save } from 'lucide-react';
+import { Building, LayoutGrid, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { CountrySelect } from '@/components/country-select';
 
 interface CompanySettings {
@@ -35,6 +35,8 @@ interface CompanySettingsProps {
 
 export default function CompanySettings({ userSettings, auth }: CompanySettingsProps) {
   const { t } = useTranslation();
+  const { industry } = usePage().props as { industry?: { key: string; name: string } | null };
+  const isOwner = auth?.user?.roles?.includes('company');
   const [isLoading, setIsLoading] = useState(false);
   const canEdit = auth?.user?.permissions?.includes('edit-company-settings');
 
@@ -134,6 +136,18 @@ export default function CompanySettings({ userSettings, auth }: CompanySettingsP
         )}
       </CardHeader>
       <CardContent>
+        {isOwner && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><LayoutGrid className="h-5 w-5" /></span>
+              <div>
+                <p className="text-sm font-medium">{t('Industry and tools')}: {t(industry?.name ?? 'General')}</p>
+                <p className="text-xs text-muted-foreground">{t('Choose which tools your company uses. Everything else is hidden.')}</p>
+              </div>
+            </div>
+            <Button asChild size="sm" variant="outline"><Link href={route('onboarding.edit')}>{t('Change industry and tools')}</Link></Button>
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
             <Label htmlFor="company_name">{t('Company Name')}</Label>

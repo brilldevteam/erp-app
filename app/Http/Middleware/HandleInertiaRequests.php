@@ -103,6 +103,8 @@ class HandleInertiaRequests extends Middleware
             'workspaceNav' => $request->user() && \App\Services\Workspace\WorkspaceDefault::appliesTo($request->user())
                 ? ['default' => \App\Services\Workspace\WorkspaceDefault::get($request->user()), 'canManage' => \App\Services\Workspace\WorkspaceDefault::canManage($request->user())]
                 : ['default' => 'classic', 'canManage' => false],
+            // Industry of the company (key, apps shown, hidden pages, labels). Plain data, not a secret.
+            'industry' => $request->user() ? \App\Services\Industry\Industry::shared($request->user()) : null,
             'loginBrandSetting' => $request->user() ? [] : $this->getPublicLoginBrandSetting(),
             'imageUrlPrefix' =>  getImageUrlPrefix(),
             'baseUrl' =>  url('/'),

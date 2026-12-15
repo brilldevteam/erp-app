@@ -24,6 +24,11 @@ class HomeController extends Controller
             return $this->superAdminDashboard();
         }
 
+        // A new company answers the setup questions first (existing companies are marked done by a migration).
+        if (\App\Services\Onboarding\Onboarding::isPending(Auth::user())) {
+            return redirect()->route('onboarding.show');
+        }
+
         // Company default menu is "workspace": sign-in lands on Home (the one-app skip then applies). A person who chose the
         // classic menu themselves is not sent there: the browser keeps that choice in a plain cookie (`wazely_nav`, one word),
         // and `classic=1` is the fallback Home uses for a browser that has no cookie yet, so it never loops.

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getSuperAdminMenu } from './menus/superadmin-menu';
 import { getCompanyMenu } from './menus/company-menu';
 import * as LucideIcons from 'lucide-react';
+import { applyIndustryToMenu } from './workspace/modules';
 
 // Get role-based core menu items
 const getCoreMenuItems = (userRoles: string[], t: (key: string) => string): NavItem[] => {
@@ -137,7 +138,7 @@ const filterByPermission = (items: NavItem[], userPermissions: string[], userRol
 
 // Main function to get filtered menu items
 export const allMenuItems = (): NavItem[] => {
-    const { auth } = usePage().props as any;
+    const { auth, industry } = usePage().props as any;
     const { t } = useTranslation();
     const userPermissions = auth?.user?.permissions || [];
     const userRoles = auth?.user?.roles || [];
@@ -164,5 +165,5 @@ export const allMenuItems = (): NavItem[] => {
 
     const finalMenuItems = filterByPermission(sortedMenuItems, userPermissions, userRoles);
 
-    return finalMenuItems;
+    return applyIndustryToMenu(finalMenuItems, industry);
 };
