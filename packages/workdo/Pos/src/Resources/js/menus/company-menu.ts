@@ -24,6 +24,21 @@ export const posCompanyMenu = (t: (key: string) => string) => [
                 permission: 'create-pos',
             },
             {
+                title: t('Floor'),
+                href: route('pos.floor'),
+                permission: 'manage-pos-kitchen',
+            },
+            {
+                title: t('Kitchen'),
+                href: route('pos.kitchen'),
+                permission: 'view-pos-kitchen-screen',
+            },
+            {
+                title: t('Tables'),
+                href: route('pos.tables'),
+                permission: 'manage-pos-tables',
+            },
+            {
                 title: t('POS Orders'),
                 href: route('pos.orders'),
                 permission: 'manage-pos-orders',

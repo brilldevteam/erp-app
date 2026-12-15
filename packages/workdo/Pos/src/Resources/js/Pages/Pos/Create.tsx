@@ -79,6 +79,7 @@ interface CreateProps {
         bank_account_id?: number;
     }>;
     discounts: PosDiscount[];
+    kitchenOrder?: { id: number; number: string; table: string | null; items: Array<{ id: number; quantity: number }> } | null;
 }
 
 // Mirrors backend getDiscountFromTrait::getApplicableDiscount
@@ -122,7 +123,7 @@ function computeItemDiscount(
     return { item_discount_value: discount.discount_value, item_discount_amount: amount };
 }
 
-function CreateContent({ customers = [], warehouses = [], categories = [], counters = [], discounts = [] }: CreateProps) {
+function CreateContent({ customers = [], warehouses = [], categories = [], counters = [], discounts = [], kitchenOrder = null }: CreateProps) {
     const { t } = useTranslation();
     const { adminAllSetting, companyAllSetting, auth } = usePage().props as any;
     useFavicon();
@@ -176,7 +177,29 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
     // Clear cart only when warehouse changes
     useEffect(() => {
         setCart([]);
+        setKotApplied(false);
     }, [selectedWarehouse]);
+
+    // Billing a dine-in order: put its lines in the cart once the menu is loaded. Dishes that cannot be sold right now
+    // (no stock for them or their ingredients) are listed so the cashier sees what is missing.
+    const [kotApplied, setKotApplied] = useState(false);
+    const [kotMissing, setKotMissing] = useState<string[]>([]);
+    useEffect(() => {
+        if (!kitchenOrder || kotApplied || loading || products.length === 0) return;
+        const lines: CartItem[] = [];
+        const missing: number[] = [];
+        kitchenOrder.items.forEach(line => {
+            const p = products.find(x => x.id === line.id);
+            if (!p) { missing.push(line.id); return; }
+            const qty = Math.min(line.quantity, p.stock);
+            if (qty < line.quantity) missing.push(line.id);
+            const d = getApplicableDiscount(discounts, p.id, qty, p.category_id);
+            lines.push({ ...p, quantity: qty, ...computeItemDiscount(d, p.price, qty) });
+        });
+        setCart(lines);
+        setKotMissing(missing.map(id => String(id)));
+        setKotApplied(true);
+    }, [kitchenOrder, kotApplied, loading, products]);
 
     const handleSkuInput = (value: string) => {
         setSkuInput(value);
@@ -328,7 +351,8 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                     tax_amount: getTaxAmount(),
                     payment_method: paymentMethod,
                     paid_amount: parseFloat(paidAmount || '0'),
-                    pos_number: freshPosNumber
+                    pos_number: freshPosNumber,
+                    kitchen_order_id: kitchenOrder?.id ?? null,
                 };
 
                 setProcessing(true);
@@ -748,6 +772,12 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                         </CardContent>
 
                         <CardContent className="flex-1 overflow-auto p-2 sm:p-3 xl:p-4 min-h-0 dark:bg-black">
+                            {kitchenOrder && (
+                                <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+                                    {t('Billing dine-in order')} {kitchenOrder.number}{kitchenOrder.table ? ` · ${kitchenOrder.table}` : ''}
+                                    {kotMissing.length > 0 && <div className="mt-1 font-medium">{t('Some items could not be added (not in stock in this warehouse). Check the cart before charging.')}</div>}
+                                </div>
+                            )}
                             {cart.length === 0 ? (
                                 <div className="text-center py-10 sm:py-12">
                                     <div className="bg-gray-100 dark:bg-gray-950 rounded-full w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center mx-auto mb-3 sm:mb-4">

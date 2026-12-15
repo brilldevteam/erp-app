@@ -54,6 +54,8 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'complete-pos-returns', 'module' => 'pos-returns', 'label' => 'Complete Pos Returns'],
         ];
 
+        $permission = array_merge($permission, \Workdo\Pos\Support\RestaurantPermissions::all());
+
         $company_role = Role::where('name', 'company')->first();
 
         foreach ($permission as $perm) {
