@@ -24,6 +24,13 @@ class PosKitchenOrder extends Model
         return $this->hasMany(PosKitchenOrderItem::class, 'kitchen_order_id');
     }
 
+    /** Changes whenever a line that has to be billed is added, changed or cancelled. Kitchen progress does not change it. */
+    public static function linesKey(iterable $items): string
+    {
+        return md5(collect($items)->where('status', '!=', 'cancelled')->sortBy('id')
+            ->map(fn ($i) => $i->id.':'.$i->product_id.':'.$i->quantity)->implode(','));
+    }
+
     public static function nextNumber(int $companyId): string
     {
         return \App\Support\DocumentNumber::next(self::where('created_by', $companyId), 'order_number', '#KOT', 5);

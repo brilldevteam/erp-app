@@ -142,6 +142,7 @@ class PosController extends Controller
                 if ($order) {
                     $kitchenOrder = [
                         'id' => $order->id, 'number' => $order->order_number, 'table' => $order->table?->name,
+                        'key' => \Workdo\Pos\Models\PosKitchenOrder::linesKey($order->items),
                         'items' => $order->items->groupBy('product_id')->map(fn ($g, $id) => ['id' => (int) $id, 'quantity' => (int) $g->sum('quantity')])->values(),
                     ];
                 }
@@ -262,6 +263,10 @@ class PosController extends Controller
                             ->lockForUpdate()->find($validated['kitchen_order_id']);
                         if (!$kot) {
                             throw new \RuntimeException(__('This dine-in order is already billed or closed.'));
+                        }
+                        // A dish added after the cashier opened the bill is not in this sale: stop, so it is not served for free.
+                        if (! hash_equals(\Workdo\Pos\Models\PosKitchenOrder::linesKey($kot->items()->lockForUpdate()->get()), (string) ($validated['kitchen_order_key'] ?? ''))) {
+                            throw new \RuntimeException(__('The order changed after this bill was opened. Check the updated cart and charge again.'));
                         }
                         $kot->items()->whereIn('status', ['draft', 'sent', 'preparing', 'ready'])->update(['status' => 'served']);
                         $kot->update(['status' => 'paid', 'pos_id' => $sale->id]);

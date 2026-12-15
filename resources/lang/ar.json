@@ -2300,5 +2300,9 @@
     "Row :n: :e": "الصف :n: :e",
     "The file has more than 2000 rows. Split it.": "الملف فيه أكثر من 2000 صف. قسّمه.",
     "The file has no lines.": "الملف لا يحتوي على بنود.",
-    ":n lines imported.": "تم استيراد :n بنداً."
+    ":n lines imported.": "تم استيراد :n بنداً.",
+    "Delete or certify the draft claim first.": "احذف المستخلص المسودة أو اعتمده أولاً.",
+    "The order changed after this bill was opened. Check the updated cart and charge again.": "تغيّر الطلب بعد فتح هذه الفاتورة. راجع السلة المحدّثة ثم حصّل المبلغ مرة أخرى.",
+    "Kitchen note": "ملاحظة للمطبخ",
+    "Kitchen note, e.g. no onions": "ملاحظة للمطبخ، مثل: بدون بصل"
 }

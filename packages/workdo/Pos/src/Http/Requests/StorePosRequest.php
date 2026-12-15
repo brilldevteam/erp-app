@@ -61,6 +61,7 @@ class StorePosRequest extends FormRequest
             'billing_counter_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('pos_billing_counters', 'id')->where(fn ($query) => $query->where('created_by', creatorId())->where('status', true))],
             'pos_date' => 'nullable|date',
             'kitchen_order_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('pos_kitchen_orders', 'id')->where(fn ($q) => $q->where('created_by', creatorId())->where('status', 'open'))],
+            'kitchen_order_key' => ['required_with:kitchen_order_id', 'nullable', 'string', 'max:64'],
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:product_service_items,id',
             'items.*.quantity' => 'required|numeric|min:1',

@@ -39,6 +39,15 @@ class PosKitchenController extends Controller
         return $order;
     }
 
+    /** Changes the lines while the order row is locked, so a sale being saved at the same moment cannot miss the change. */
+    private function changeLines(PosKitchenOrder $order, \Closure $change): void
+    {
+        DB::transaction(function () use ($order, $change) {
+            $this->openOrder(PosKitchenOrder::whereKey($order->id)->lockForUpdate()->firstOrFail());
+            $change();
+        });
+    }
+
     private function price(): \Closure
     {
         return fn ($i) => (float) ($i->product->sale_price ?? 0) * $i->quantity;
@@ -118,12 +127,14 @@ class PosKitchenController extends Controller
             ->where('sale_price', '>', 0)->findOrFail($data['product_id']);
         $qty = $data['quantity'] ?? 1;
 
-        $line = $order->items()->where('product_id', $product->id)->where('status', 'draft')->where('notes', $data['notes'] ?? null)->first();
-        if ($line) {
-            $line->update(['quantity' => min(99, $line->quantity + $qty)]);
-        } else {
-            $order->items()->create(['product_id' => $product->id, 'quantity' => $qty, 'notes' => $data['notes'] ?? null, 'status' => 'draft', 'created_by' => creatorId()]);
-        }
+        $this->changeLines($order, function () use ($order, $product, $data, $qty) {
+            $line = $order->items()->where('product_id', $product->id)->where('status', 'draft')->where('notes', $data['notes'] ?? null)->first();
+            if ($line) {
+                $line->update(['quantity' => min(99, $line->quantity + $qty)]);
+            } else {
+                $order->items()->create(['product_id' => $product->id, 'quantity' => $qty, 'notes' => $data['notes'] ?? null, 'status' => 'draft', 'created_by' => creatorId()]);
+            }
+        });
 
         return back();
     }
@@ -136,7 +147,9 @@ class PosKitchenController extends Controller
         abort_unless($item->kitchen_order_id === $order->id && $item->created_by == creatorId(), 404);
         abort_unless($item->status === 'draft', 422, __('This item was already sent to the kitchen.'));
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:0', 'max:99'], 'notes' => ['nullable', 'string', 'max:255']]);
-        $data['quantity'] === 0 ? $item->delete() : $item->update(['quantity' => $data['quantity'], 'notes' => $data['notes'] ?? $item->notes]);
+        // A note that is not sent stays; an empty one removes it.
+        $notes = array_key_exists('notes', $data) ? $data['notes'] : $item->notes;
+        $this->changeLines($order, fn () => (int) $data['quantity'] === 0 ? $item->delete() : $item->update(['quantity' => $data['quantity'], 'notes' => $notes]));
 
         return back();
     }
@@ -148,7 +161,7 @@ class PosKitchenController extends Controller
         $order = $this->openOrder($kitchenOrder);
         abort_unless($item->kitchen_order_id === $order->id && $item->created_by == creatorId(), 404);
         abort_if(in_array($item->status, ['draft', 'cancelled'], true), 422);
-        $item->update(['status' => 'cancelled']);
+        $this->changeLines($order, fn () => $item->update(['status' => 'cancelled']));
 
         return back();
     }

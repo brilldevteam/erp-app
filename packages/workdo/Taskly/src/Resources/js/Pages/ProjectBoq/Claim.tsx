@@ -6,6 +6,7 @@ import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import PrintInput from './PrintInput';
 import { Printer, Save, CheckCircle2, Trash2, FileText } from 'lucide-react';
 import { formatCurrency } from '@/utils/helpers';
 
@@ -50,7 +51,7 @@ export default function ClaimPage() {
             {error && <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
             <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
                 <span className="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">{t(claim.status)}</span>
-                {isDraft && can.claim ? <Input type="date" className="w-40" value={date} onChange={e => setDate(e.target.value)} /> : <span>{claim.claim_date}</span>}
+                {isDraft && can.claim ? <PrintInput type="date" className="w-40" value={date} onChange={e => setDate(e.target.value)} /> : <span>{claim.claim_date}</span>}
                 <span>{t('Retention')}: {claim.retention_percent}%</span>
             </div>
             <Card className="mb-4"><CardContent className="overflow-x-auto p-0">
@@ -67,7 +68,7 @@ export default function ClaimPage() {
                                 <td className="p-2">{r.code}</td><td className="p-2">{r.description} <span className="text-xs text-gray-500">{r.quantity} {r.unit}</span></td>
                                 <td className="p-2 text-end tabular-nums">{formatCurrency(r.contract_amount ?? 0)}</td>
                                 <td className="p-2 text-end">{isDraft && can.claim
-                                    ? <Input type="number" min={0} max={100} step="0.01" className="ms-auto h-8 w-24 text-end" value={percent[r.id]} onChange={e => setPercent({ ...percent, [r.id]: e.target.value })} />
+                                    ? <PrintInput type="number" min={0} max={100} step="0.01" className="ms-auto h-8 w-24 text-end" value={percent[r.id]} onChange={e => setPercent({ ...percent, [r.id]: e.target.value })} />
                                     : `${r.cumulative_percent}%`}</td>
                                 <td className="p-2 text-end tabular-nums">{formatCurrency(r.cumulative_amount ?? 0)}</td>
                                 <td className="p-2 text-end tabular-nums">{formatCurrency(r.previous_amount ?? 0)}</td>
@@ -84,7 +85,7 @@ export default function ClaimPage() {
                 <div className="flex justify-between border-t pt-1 text-base font-semibold dark:border-gray-700"><span>{t('Net due')}</span><span>{formatCurrency(claim.net_due)}</span></div>
                 {isDraft && <p className="text-xs text-gray-500">{t('Amounts update when you save.')}</p>}
             </div>
-            {isDraft && can.claim && <Input className="mb-3" placeholder={t('Notes')} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} />}
+            {isDraft && can.claim && <PrintInput className="mb-3" placeholder={t('Notes')} maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} />}
             {isDraft && (
                 <div className="flex flex-wrap gap-2 print:hidden">
                     {can.claim && <Button onClick={save}><Save className="h-4 w-4 me-1" />{t('Save')}</Button>}

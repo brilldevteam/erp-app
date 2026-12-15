@@ -46,7 +46,7 @@ class RestaurantDineInTest extends TestCase
         parent::tearDown();
     }
 
-    private function table(int $owner = 950, string $name = null): PosTable
+    private function table(int $owner = 950, ?string $name = null): PosTable
     {
         return PosTable::create(['name' => $name ?? 'T' . uniqid(), 'seats' => 4, 'is_active' => true, 'creator_id' => $owner, 'created_by' => $owner]);
     }
@@ -87,7 +87,7 @@ class RestaurantDineInTest extends TestCase
         WarehouseStock::create(['product_id' => $this->dish->id, 'warehouse_id' => $warehouse->id, 'quantity' => 10]);
         $bank = \Workdo\Account\Models\BankAccount::where('created_by', 950)->whereNotNull('gl_account_id')->firstOrFail();
         $counter = PosBillingCounter::create(['name' => 'KOT C', 'code' => 'K' . uniqid(), 'status' => true, 'bank_account_id' => $bank->id, 'creator_id' => 950, 'created_by' => 950]);
-        $payload = ['warehouse_id' => $warehouse->id, 'billing_counter_id' => $counter->id, 'kitchen_order_id' => $order->id, 'pos_date' => '2026-12-15',
+        $payload = ['warehouse_id' => $warehouse->id, 'billing_counter_id' => $counter->id, 'kitchen_order_id' => $order->id, 'kitchen_order_key' => PosKitchenOrder::linesKey($order->items()->get()), 'pos_date' => '2026-12-15',
             'items' => [['id' => $this->dish->id, 'quantity' => 3, 'price' => 30]], 'tax_amount' => 0, 'discount' => 0];
         $this->from('/pos/create')->post(route('pos.store'), $payload)->assertSessionHasNoErrors()->assertSessionHas('success');
 
@@ -99,6 +99,45 @@ class RestaurantDineInTest extends TestCase
         $before = Pos::where('warehouse_id', $warehouse->id)->count();
         $this->from('/pos/create')->post(route('pos.store'), $payload)->assertSessionHasErrors('kitchen_order_id');
         $this->assertSame($before, Pos::where('warehouse_id', $warehouse->id)->count());
+    }
+
+    /** A waiter adds a dish while the cashier has the bill open: the sale must stop, not serve the new dish for free. */
+    public function test_a_bill_opened_before_the_order_changed_is_refused(): void
+    {
+        $order = PosKitchenOrder::create(['order_number' => '#KOT09996', 'status' => 'open', 'creator_id' => 950, 'created_by' => 950]);
+        $this->post(route('pos.kitchen.items.add', $order->id), ['product_id' => $this->dish->id, 'quantity' => 1]);
+        $key = PosKitchenOrder::linesKey($order->items()->get());
+        $warehouse = Warehouse::create(['name' => 'KOT WH', 'address' => 'T', 'city' => 'Doha', 'zip_code' => '0', 'is_active' => true, 'creator_id' => 950, 'created_by' => 950]);
+        WarehouseStock::create(['product_id' => $this->dish->id, 'warehouse_id' => $warehouse->id, 'quantity' => 10]);
+        $bank = \Workdo\Account\Models\BankAccount::where('created_by', 950)->whereNotNull('gl_account_id')->firstOrFail();
+        $counter = PosBillingCounter::create(['name' => 'KOT C', 'code' => 'K' . uniqid(), 'status' => true, 'bank_account_id' => $bank->id, 'creator_id' => 950, 'created_by' => 950]);
+        $payload = ['warehouse_id' => $warehouse->id, 'billing_counter_id' => $counter->id, 'kitchen_order_id' => $order->id, 'kitchen_order_key' => $key,
+            'pos_date' => '2026-12-15', 'items' => [['id' => $this->dish->id, 'quantity' => 1, 'price' => 30]], 'tax_amount' => 0, 'discount' => 0];
+
+        $this->post(route('pos.kitchen.items.add', $order->id), ['product_id' => $this->dish->id, 'quantity' => 3, 'notes' => 'no onions']);
+        $this->from('/pos/create')->post(route('pos.store'), $payload)->assertSessionHasErrors('pos');
+        $this->assertSame('open', $order->refresh()->status);
+        $this->assertSame(0, Pos::where('warehouse_id', $warehouse->id)->count());
+        $this->assertSame(0, $order->items()->where('status', 'served')->count());
+        $this->from('/pos/create')->post(route('pos.store'), array_diff_key($payload, ['kitchen_order_key' => 1]))->assertSessionHasErrors('kitchen_order_key');
+
+        $payload['kitchen_order_key'] = PosKitchenOrder::linesKey($order->items()->get());
+        $payload['items'][0]['quantity'] = 4;
+        $this->from('/pos/create')->post(route('pos.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertSame('paid', $order->refresh()->status);
+    }
+
+    public function test_a_kitchen_note_can_be_set_kept_and_cleared_before_sending(): void
+    {
+        $order = PosKitchenOrder::create(['order_number' => '#KOT09995', 'status' => 'open', 'creator_id' => 950, 'created_by' => 950]);
+        $this->post(route('pos.kitchen.items.add', $order->id), ['product_id' => $this->dish->id]);
+        $line = $order->items()->firstOrFail();
+        $this->put(route('pos.kitchen.items.update', [$order->id, $line->id]), ['quantity' => 1, 'notes' => 'no onions']);
+        $this->assertSame('no onions', $line->refresh()->notes);
+        $this->put(route('pos.kitchen.items.update', [$order->id, $line->id]), ['quantity' => 2]);
+        $this->assertSame('no onions', $line->refresh()->notes, 'changing the quantity keeps the note');
+        $this->put(route('pos.kitchen.items.update', [$order->id, $line->id]), ['quantity' => 2, 'notes' => '']);
+        $this->assertNull($line->refresh()->notes);
     }
 
     public function test_other_companys_data_cannot_be_touched(): void
@@ -149,6 +188,9 @@ class RestaurantDineInTest extends TestCase
         $order = PosKitchenOrder::create(['order_number' => '#KOT09998', 'pos_table_id' => $t->id, 'status' => 'open', 'creator_id' => 950, 'created_by' => 950]);
         $this->delete(route('pos.tables.destroy', $t->id))->assertSessionHas('error');
         $this->assertTrue(PosTable::whereKey($t->id)->exists(), 'a table with an open order is not deleted');
+        $this->put(route('pos.tables.update', $t->id), ['name' => 'DupName', 'seats' => 4, 'is_active' => false])->assertSessionHas('error');
+        $this->assertTrue((bool) $t->refresh()->is_active, 'a table with an open order stays on the floor');
+        $this->put(route('pos.tables.update', $t->id), ['name' => 'DupName', 'seats' => 6, 'is_active' => true])->assertSessionHas('success');
         $this->post(route('pos.kitchen.cancel', $order->id));
         $this->delete(route('pos.tables.destroy', $t->id))->assertSessionHas('success');
     }

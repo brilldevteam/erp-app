@@ -115,6 +115,67 @@ class ConstructionBoqTest extends TestCase
         $this->post(route('project.retention.release', $this->project->id), ['release_date' => '2026-12-22', 'amount' => 0.01])->assertStatus(422);
     }
 
+    public function test_boq_cannot_change_while_a_draft_claim_is_open(): void
+    {
+        $a = $this->line(10, 100);
+        $this->post(route('project.claims.store', $this->project->id));
+        $c = ProjectClaim::where('project_id', $this->project->id)->firstOrFail();
+
+        $this->put(route('project.boq.items.update', [$this->project->id, $a->id]), ['kind' => 'item', 'description' => 'x', 'quantity' => 20, 'rate' => 100])->assertStatus(422);
+        $this->post(route('project.boq.items.store', $this->project->id), ['kind' => 'item', 'description' => 'new', 'quantity' => 1, 'rate' => 1])->assertStatus(422);
+        $this->post(route('project.boq.terms', $this->project->id), ['retention_percent' => 5])->assertStatus(422);
+        $csv = \Illuminate\Http\UploadedFile::fake()->createWithContent('b.csv', "type,description,quantity,rate\nitem,Tiles,5,100\n");
+        $this->post(route('project.boq.import', $this->project->id), ['file' => $csv])->assertStatus(422);
+        $this->assertSame(1, ProjectBoqItem::where('project_id', $this->project->id)->count());
+
+        $this->delete(route('project.claims.destroy', [$this->project->id, $c->id]));
+        $this->put(route('project.boq.items.update', [$this->project->id, $a->id]), ['kind' => 'item', 'description' => 'x', 'quantity' => 20, 'rate' => 100])->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(20.0, (float) $a->refresh()->quantity, 0.0001);
+    }
+
+    /** Paid 5,000 of a line that a variation raised to 13,000 is 38.4615%: the rounded percent must not claim -0.20. */
+    public function test_untouched_line_claims_nothing_after_a_variation(): void
+    {
+        $dig = $this->line(100, 100, 'Dig');
+        $con = $this->line(10, 333.33, 'Concrete');
+        $this->post(route('project.claims.store', $this->project->id));
+        $c1 = ProjectClaim::where('project_id', $this->project->id)->firstOrFail();
+        $this->save($c1, [$dig->id => 50]);
+        $this->post(route('project.claims.certify', [$this->project->id, $c1->id]));
+
+        $this->post(route('project.variations.store', $this->project->id), ['title' => 'More digging']);
+        $v = \Workdo\Taskly\Models\ProjectVariation::where('project_id', $this->project->id)->firstOrFail();
+        $this->post(route('project.variations.lines.add', [$this->project->id, $v->id]), ['action' => 'adjust', 'boq_item_id' => $dig->id, 'quantity' => 30]);
+        $this->post(route('project.variations.approve', [$this->project->id, $v->id]))->assertSessionHasNoErrors();
+        // The page of a decided variation opens.
+        $this->get(route('project.variations.show', [$this->project->id, $v->id]))->assertOk();
+
+        $this->post(route('project.claims.store', $this->project->id));
+        $c2 = ProjectClaim::where('project_id', $this->project->id)->where('claim_no', 2)->firstOrFail();
+        $this->assertEqualsWithDelta(0.0, (float) $c2->gross_this_claim, 0.0001);
+        $this->save($c2, [$dig->id => 38.46, $con->id => 100])->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(3333.30, (float) $c2->refresh()->gross_this_claim, 0.0001);
+        $this->save($c2, [$dig->id => 100, $con->id => 100]);
+        $this->assertEqualsWithDelta(11333.30, (float) $c2->refresh()->gross_this_claim, 0.0001, 'the rest of the line can still be claimed in full');
+    }
+
+    public function test_a_nearly_paid_line_can_still_be_finished(): void
+    {
+        $this->assertSame(99.99, BoqClaimCalculator::percentOf(9999.60, 10000.00));
+        $r = BoqClaimCalculator::calculate([1 => ['contract_amount' => 10000.00, 'previous_amount' => 9999.60, 'cumulative_percent' => 100]], 0);
+        $this->assertSame(0.40, $r['gross_this_claim']);
+        $r = BoqClaimCalculator::calculate([1 => ['contract_amount' => 10000.00, 'previous_amount' => 9999.60, 'cumulative_percent' => 99.99]], 0);
+        $this->assertSame(0.0, $r['gross_this_claim']);
+    }
+
+    public function test_rejected_variation_page_opens(): void
+    {
+        $this->post(route('project.variations.store', $this->project->id), ['title' => 'No']);
+        $v = \Workdo\Taskly\Models\ProjectVariation::where('project_id', $this->project->id)->firstOrFail();
+        $this->post(route('project.variations.reject', [$this->project->id, $v->id]));
+        $this->get(route('project.variations.show', [$this->project->id, $v->id]))->assertOk();
+    }
+
     public function test_browser_amounts_are_ignored_and_other_companys_project_is_untouchable(): void
     {
         $a = $this->line(10, 100);

@@ -1,6 +1,6 @@
 import { Head, router, usePage, Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +82,7 @@ interface CreateProps {
         bank_account_id?: number;
     }>;
     discounts: PosDiscount[];
-    kitchenOrder?: { id: number; number: string; table: string | null; items: Array<{ id: number; quantity: number }> } | null;
+    kitchenOrder?: { id: number; key: string; number: string; table: string | null; items: Array<{ id: number; quantity: number }> } | null;
 }
 
 // Mirrors backend getDiscountFromTrait::getApplicableDiscount
@@ -194,13 +194,21 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
             if (!p) { missing.push(line.id); return; }
             const qty = Math.min(line.quantity, p.stock);
             if (qty < line.quantity) missing.push(line.id);
-            const d = getApplicableDiscount(discounts, p.id, qty, p.category_id);
+            const d = getApplicableDiscount(discounts, p.id, qty, p.category_id, p.price);
             lines.push({ ...p, quantity: qty, ...computeItemDiscount(d, p.price, qty) });
         });
         setCart(lines);
         setKotMissing(missing.map(id => String(id)));
         setKotApplied(true);
     }, [kitchenOrder, kotApplied, loading, products]);
+    // The waiter changed the order while the bill was open: fill the cart again and let the cashier check the new total.
+    const kotKey = useRef(kitchenOrder?.key);
+    useEffect(() => {
+        if (!kitchenOrder || kotKey.current === kitchenOrder.key) return;
+        kotKey.current = kitchenOrder.key;
+        setKotApplied(false);
+        setShowPaymentModal(false);
+    }, [kitchenOrder?.key]);
 
     const handleSkuInput = (value: string) => {
         setSkuInput(value);
@@ -367,6 +375,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                     paid_amount: parseFloat(paidAmount || '0'),
                     pos_number: freshPosNumber,
                     kitchen_order_id: kitchenOrder?.id ?? null,
+                    kitchen_order_key: kitchenOrder?.key ?? null,
                 };
 
                 setProcessing(true);

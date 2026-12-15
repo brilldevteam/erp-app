@@ -520,9 +520,23 @@ button[aria-expanded] ~ .-right-2.rounded-full {
 
 /* Printing a BOQ or progress claim: show only the page content, not the app chrome. */
 @media print {
-    body:has(#boq-print-area) * { visibility: hidden !important; }
-    body:has(#boq-print-area) #boq-print-area,
-    body:has(#boq-print-area) #boq-print-area * { visibility: visible !important; }
-    body:has(#boq-print-area) #boq-print-area { position: absolute; inset-inline: 0; top: 0; width: 100%; padding: 0 12mm; background: #fff; color: #000; }
+    /* Everything outside the document is removed, and the page frame around it stops scrolling, so it uses the full width and every page prints. */
+    body:has(#boq-print-area) *:not(:has(#boq-print-area), #boq-print-area, #boq-print-area *) { display: none !important; }
+    body:has(#boq-print-area),
+    body:has(#boq-print-area) *:has(#boq-print-area) {
+        display: block !important; position: static !important; overflow: visible !important; transform: none !important;
+        width: auto !important; max-width: none !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+        margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: #fff !important;
+    }
+    #boq-print-area { page: boq; color: #000; }
+    @page boq { size: A4; margin: 12mm; }
+    /* The tables scroll sideways on screen; on paper every column has to fit. */
+    #boq-print-area .overflow-x-auto { overflow: visible !important; }
+    #boq-print-area table { min-width: 0 !important; font-size: 11px; }
+    #boq-print-area th,
+    #boq-print-area td { padding: 4px 5px; }
+    #boq-print-area th { font-size: 10px; }
+    #boq-print-area tr { break-inside: avoid; }
+    #boq-print-area .text-lg { font-size: 13px; }
 }
 
