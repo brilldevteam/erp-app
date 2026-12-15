@@ -585,12 +585,8 @@ PROMPT;
     }
 
     /**
-     * "How do I..." answers come only from config/ai_agent_help.php (notes for active modules),
-     * so the chat never claims a feature the ERP does not have and never reads company data here.
-     */
-    /**
      * "How do I..." answers come only from config/ai_agent_help.php, word for word: no AI wording,
-     * so a question cannot make the chat claim a feature that does not exist. Only notes for active
+     * so a question cannot make the chat claim a feature that does not exist. Only sentences for active
      * modules and for the user's permissions are used; the best keyword matches win (at most two).
      */
     private function answerHowTo(string $question, User $user): string
@@ -623,26 +619,38 @@ PROMPT;
             $best[] = $scored[1];
         }
 
-        return implode("\n\n", array_map(fn ($item) => __($item['note']['text']), $best));
+        return implode("\n\n", array_map(fn ($item) => $item['note']['text'], $best));
     }
 
-    /** Help notes this user may see: module active for the company and at least one of the note's permissions. */
+    /**
+     * Help notes this user may see, with only the sentences they may see: the module is active for the
+     * company and the user holds every permission of the sentence. A note with no sentence left is dropped.
+     */
     private function helpNotesFor(User $user): array
     {
         $active = array_map('strtolower', (array) ActivatedModule($user->id));
+        $isActive = fn (?string $module) => $module === null || in_array(strtolower($module), $active, true);
 
-        return array_values(array_filter((array) config('ai_agent_help', []), function ($note) use ($active, $user) {
-            if (!empty($note['module']) && !in_array(strtolower($note['module']), $active, true)) {
-                return false;
+        $notes = [];
+        foreach ((array) config('ai_agent_help', []) as $note) {
+            if (!$isActive($note['module'] ?? null)) {
+                continue;
             }
-            foreach ((array) ($note['permissions'] ?? []) as $permission) {
-                if ($user->can($permission)) {
-                    return true;
+            $sentences = [];
+            foreach ($note['parts'] as $part) {
+                // A part without permissions is a mistake in the notes: hide it rather than show it to everyone.
+                $allowed = !empty($part['needs']) && $isActive($part['module'] ?? null)
+                    && collect($part['needs'])->every(fn ($permission) => $user->can($permission));
+                if ($allowed) {
+                    $sentences[] = __($part['text']);
                 }
             }
+            if ($sentences) {
+                $notes[] = ['keywords' => $note['keywords'], 'text' => implode(' ', $sentences)];
+            }
+        }
 
-            return false;
-        }));
+        return $notes;
     }
 
     private function formatError(string $error): string
