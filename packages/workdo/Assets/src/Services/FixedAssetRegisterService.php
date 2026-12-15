@@ -46,7 +46,16 @@ class FixedAssetRegisterService
             ->unique('asset_id')
             ->keyBy('asset_id');
 
-        $rows = $assets->map(function (Asset $asset) use ($depreciations, $asAtDate) {
+        $custodians = DB::table('asset_assignments as a')
+            ->join('users as u', 'u.id', '=', 'a.user_id')
+            ->where('a.created_by', creatorId())
+            ->whereNull('a.returned_date')
+            ->whereIn('a.status', ['active', 'overdue'])
+            ->whereIn('a.asset_id', $assets->pluck('id'))
+            ->orderBy('a.assigned_date')
+            ->pluck('u.name', 'a.asset_id');
+
+        $rows = $assets->map(function (Asset $asset) use ($depreciations, $custodians, $asAtDate) {
             $cost = round((float) $asset->purchase_cost, 2);
             $record = $depreciations->get($asset->id);
             $accumulated = $record ? $this->accumulatedAt($record, $cost, $asAtDate) : 0.0;
@@ -57,6 +66,7 @@ class FixedAssetRegisterService
                 'serial_code' => $asset->serial_code,
                 'category' => $asset->category?->name,
                 'location' => $asset->location?->name,
+                'custodian' => $custodians[$asset->id] ?? null,
                 'supplier' => $asset->vendor?->company_name,
                 'purchase_voucher_no' => $asset->purchase_voucher_no,
                 'purchase_date' => $asset->purchase_date?->toDateString(),
@@ -88,7 +98,8 @@ class FixedAssetRegisterService
         ];
     }
 
-    private function accumulatedAt(AssetDepreciation $record, float $cost, Carbon $asAt): float
+    /** Accumulated depreciation as at a date; also used by the Depreciation Schedule so both agree. */
+    public function accumulatedAt(AssetDepreciation $record, float $cost, Carbon $asAt): float
     {
         $limit = max($cost - (float) $record->salvage_value, 0);
         $monthly = (float) $record->annual_depreciation / 12;

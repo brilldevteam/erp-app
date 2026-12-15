@@ -66,7 +66,7 @@ class FixedAssetRegisterController extends Controller
 
         $headers = [__('Asset'), __('Serial Code'), __('Category'), __('Location'), __('Supplier'), __('Purchase Voucher Number'),
             __('Purchase Date'), __('Cost'), __('Method'), __('Useful Life (Years)'), __('Salvage Value'),
-            __('Annual Depreciation'), __('Accumulated Depreciation'), __('Net Book Value')];
+            __('Annual Depreciation'), __('Accumulated Depreciation'), __('Net Book Value'), __('Custodian')];
         $sheet->fromArray($headers, null, 'A4');
 
         $row = 5;
@@ -84,6 +84,7 @@ class FixedAssetRegisterController extends Controller
             $sheet->setCellValue("L{$row}", $item['annual_depreciation']);
             $sheet->setCellValue("M{$row}", $item['accumulated_depreciation']);
             $sheet->setCellValue("N{$row}", $item['net_book_value']);
+            $sheet->setCellValueExplicit("O{$row}", (string) ($item['custodian'] ?? ''), DataType::TYPE_STRING);
             $row++;
         }
 
@@ -112,11 +113,11 @@ class FixedAssetRegisterController extends Controller
         }
 
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
-        $sheet->getStyle('A4:N4')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
-        $sheet->getStyle('A4:N4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF111827');
+        $sheet->getStyle('A4:O4')->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+        $sheet->getStyle('A4:O4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF111827');
         $sheet->getStyle("H5:N{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
         $sheet->getStyle("J5:J{$row}")->getNumberFormat()->setFormatCode('0');
-        foreach (range('A', 'N') as $column) {
+        foreach (range('A', 'O') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
         $sheet->freezePane('B5');

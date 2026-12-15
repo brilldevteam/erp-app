@@ -70,7 +70,7 @@ export function FinanceReportSummary({ data }: { data: FinanceReportData }) {
 
 export function FinanceReportTable({ data, printMode = false }: { data: FinanceReportData; printMode?: boolean }) {
     const { t } = useTranslation();
-    const cell = printMode ? 'px-2 py-1.5 text-xs' : 'px-4 py-2.5 text-sm';
+    const cell = printMode ? 'px-2 pt-1 pb-2.5 text-xs' : 'px-4 py-2.5 text-sm';
 
     return (
         <table className="w-full border-collapse">

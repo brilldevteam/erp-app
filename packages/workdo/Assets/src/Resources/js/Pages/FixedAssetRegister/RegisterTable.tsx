@@ -7,6 +7,7 @@ export interface RegisterRow {
     serial_code: string | null;
     category: string | null;
     location: string | null;
+    custodian: string | null;
     supplier: string | null;
     purchase_voucher_no: string | null;
     purchase_date: string | null;
@@ -65,6 +66,8 @@ export function RegisterTable({ report, compact = false }: { report: RegisterRep
                             <td className={cell}>
                                 <div className="font-medium">{row.name}</div>
                                 {row.serial_code && <div className="text-xs text-gray-500">{row.serial_code}</div>}
+                                {row.location && <div className="text-xs text-gray-500">{t('Location')}: {row.location}</div>}
+                                {row.custodian && <div className="text-xs text-gray-500">{t('Custodian')}: {row.custodian}</div>}
                             </td>
                             <td className={cell}>{row.category || '-'}</td>
                             <td className={cell}>{row.supplier || '-'}</td>

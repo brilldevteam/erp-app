@@ -58,7 +58,7 @@ function CustomerPaymentChart({ data = [] }: { data?: Array<{ month: string; cus
             <defs><linearGradient id="customerPaymentFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0f9f8f" stopOpacity={0.3} /><stop offset="95%" stopColor="#0f9f8f" stopOpacity={0.02} /></linearGradient></defs>
             <CartesianGrid vertical={false} stroke="#e8eef1" strokeDasharray="3 5" />
             <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} tickMargin={10} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(value) => Number(value).toLocaleString()} width={58} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(value) => Number(value).toLocaleString()} width={78} />
             <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => [formatCurrency(value), 'Customer payments']} cursor={{ stroke: '#cbd5e1', strokeDasharray: '4 4' }} />
             <Area type="monotone" dataKey="customer_payments" stroke="#0f9f8f" strokeWidth={2.5} fill="url(#customerPaymentFill)" activeDot={{ r: 5, fill: '#0f9f8f', stroke: '#fff', strokeWidth: 3 }} />
         </AreaChart>
@@ -72,7 +72,7 @@ function VendorPaymentChart({ data = [] }: { data?: Array<{ month: string; vendo
         <BarChart data={data} margin={{ top: 12, right: 8, left: -12, bottom: 0 }} barCategoryGap="35%">
             <CartesianGrid vertical={false} stroke="#e8eef1" strokeDasharray="3 5" />
             <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} tickMargin={10} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(value) => Number(value).toLocaleString()} width={58} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(value) => Number(value).toLocaleString()} width={78} />
             <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => [formatCurrency(value), 'Vendor payments']} cursor={{ fill: '#f1f5f9' }} />
             <Bar dataKey="vendor_payments" fill="#334155" radius={[7, 7, 2, 2]} maxBarSize={46} />
         </BarChart>

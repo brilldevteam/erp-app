@@ -98,6 +98,15 @@ class FinanceReportsTest extends TestCase
         );
     }
 
+    public function test_depreciation_schedule_agrees_with_the_fixed_asset_register(): void
+    {
+        $schedule = collect($this->report('depreciation-schedule', ['from_date' => '2026-01-01', 'to_date' => '2026-09-15'])['rows'])->firstWhere('_style', 'total');
+        $register = app(\Workdo\Assets\Services\FixedAssetRegisterService::class)->build('2026-09-15')['totals'];
+
+        $this->assertGreaterThan(0, $schedule['closing']);
+        $this->assertEqualsWithDelta($register['accumulated_depreciation'], $schedule['closing'], 0.01);
+    }
+
     public function test_each_company_sees_only_its_own_figures(): void
     {
         $own = collect($this->report('sales-register')['rows'])->pluck('number')->filter()->all();

@@ -4,82 +4,18 @@ namespace Workdo\DoubleEntry\Services\FinanceReports;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Workdo\Assets\Models\AssetDepreciation;
+use Workdo\Assets\Services\FixedAssetRegisterService;
 
 class AssetInventoryReports
 {
-    public function __construct(private LedgerHelper $ledger, private PartyNames $parties)
+    public function __construct(private LedgerHelper $ledger, private FixedAssetRegisterService $register)
     {
-    }
-
-    /** Every asset with cost, accumulated depreciation, net book value, location and custodian. */
-    public function fixedAssetRegister(array $filters): array
-    {
-        $assets = $this->assets();
-        $custodians = DB::table('asset_assignments')
-            ->where('created_by', creatorId())
-            ->whereNull('returned_date')
-            ->whereIn('status', ['active', 'overdue'])
-            ->orderBy('assigned_date')
-            ->pluck('user_id', 'asset_id');
-        $names = $this->parties->users($custodians->values()->all());
-
-        $rows = [];
-        $sum = ['cost' => 0.0, 'accumulated' => 0.0, 'nbv' => 0.0];
-        foreach ($assets as $asset) {
-            $cost = $this->cost($asset);
-            $accumulated = $asset->depreciation_id ? (float) $asset->accumulated_depreciation : 0.0;
-            $nbv = $asset->depreciation_id ? (float) $asset->book_value : $cost;
-            $line = [
-                'asset' => $asset->name,
-                'serial' => $asset->serial_code,
-                'category' => $asset->category ?? '',
-                'location' => $asset->location ?? '',
-                'custodian' => isset($custodians[$asset->id]) ? ($names[$custodians[$asset->id]] ?? '') : '',
-                'purchase_date' => substr((string) $asset->purchase_date, 0, 10),
-                'method' => $asset->depreciation_method ? ucwords(str_replace('_', ' ', $asset->depreciation_method)) : __('Not set'),
-                'life' => $asset->useful_life_years,
-                'cost' => round($cost, 2),
-                'accumulated' => round($accumulated, 2),
-                'nbv' => round($nbv, 2),
-                'as_at' => $asset->last_calculated_date ? substr((string) $asset->last_calculated_date, 0, 10) : '',
-            ];
-            $rows[] = $line;
-            foreach ($sum as $key => $value) {
-                $sum[$key] += $line[$key];
-            }
-        }
-        $rows[] = ['asset' => __('Total')] + array_map(fn ($v) => round($v, 2), $sum) + ['_style' => 'total'];
-
-        return [
-            'columns' => [
-                ['key' => 'asset', 'label' => __('Asset'), 'type' => 'text'],
-                ['key' => 'serial', 'label' => __('Serial / Code'), 'type' => 'text'],
-                ['key' => 'category', 'label' => __('Category'), 'type' => 'text'],
-                ['key' => 'location', 'label' => __('Location'), 'type' => 'text'],
-                ['key' => 'custodian', 'label' => __('Custodian'), 'type' => 'text'],
-                ['key' => 'purchase_date', 'label' => __('Purchase Date'), 'type' => 'date'],
-                ['key' => 'method', 'label' => __('Method'), 'type' => 'text'],
-                ['key' => 'life', 'label' => __('Life (years)'), 'type' => 'number'],
-                ['key' => 'cost', 'label' => __('Cost'), 'type' => 'money'],
-                ['key' => 'accumulated', 'label' => __('Accumulated Depreciation'), 'type' => 'money'],
-                ['key' => 'nbv', 'label' => __('Net Book Value'), 'type' => 'money'],
-                ['key' => 'as_at', 'label' => __('Depreciation As At'), 'type' => 'date'],
-            ],
-            'rows' => $rows,
-            'summary' => [
-                ['label' => __('Assets'), 'value' => count($assets), 'type' => 'number'],
-                ['label' => __('Total Cost'), 'value' => round($sum['cost'], 2), 'type' => 'money'],
-                ['label' => __('Accumulated Depreciation'), 'value' => round($sum['accumulated'], 2), 'type' => 'money'],
-                ['label' => __('Net Book Value'), 'value' => round($sum['nbv'], 2), 'type' => 'money'],
-            ],
-            'notes' => [__('Depreciation figures are as stored on each asset (see "Depreciation As At"). Assets without a depreciation setup show their cost as net book value.')],
-        ];
     }
 
     /**
      * Depreciation charge per asset for a period, grouped by category.
-     * Each asset's stored accumulated depreciation is rolled forward or back at its annual rate,
-     * never below zero and never beyond cost less salvage value.
+     * Uses the Fixed Asset Register's calculation (counted at each month end), so both reports agree.
      */
     public function depreciationSchedule(array $filters): array
     {
@@ -154,7 +90,7 @@ class AssetInventoryReports
                 ['label' => __('Difference'), 'value' => round($grand['charge'] - $booked, 2), 'type' => 'money', 'warning' => abs($grand['charge'] - $booked) >= 0.01],
             ],
             'notes' => [
-                __('The charge is worked out day by day from each asset\'s annual charge, starting from the depreciation stored on the asset.'),
+                __('Depreciation is counted at each month end, the same way as the Fixed Asset Register.'),
                 __('"Booked in GL" = expense accounts with "Depreciation" in their name. A difference means depreciation journals are not posted yet for the period.'),
             ],
         ];
@@ -355,16 +291,17 @@ class AssetInventoryReports
 
     private function accumulatedAt(object $asset, Carbon $date): float
     {
-        $start = $asset->depreciation_start_date ? Carbon::parse($asset->depreciation_start_date) : null;
-        if (!$start || $date->lt($start)) {
-            return 0.0;
-        }
-        $limit = max($this->cost($asset) - (float) $asset->salvage_value, 0);
-        $anchor = $asset->last_calculated_date ? Carbon::parse($asset->last_calculated_date) : $start;
-        $anchorValue = $asset->last_calculated_date ? (float) $asset->accumulated_depreciation : 0.0;
-        $value = $anchorValue + (float) $asset->annual_depreciation * ($anchor->diffInDays($date, false) / 365);
+        $record = (new AssetDepreciation())->setRawAttributes([
+            'depreciation_method' => $asset->depreciation_method,
+            'useful_life_years' => $asset->useful_life_years,
+            'salvage_value' => $asset->salvage_value,
+            'annual_depreciation' => $asset->annual_depreciation,
+            'accumulated_depreciation' => $asset->accumulated_depreciation,
+            'depreciation_start_date' => $asset->depreciation_start_date,
+            'last_calculated_date' => $asset->last_calculated_date,
+        ]);
 
-        return min(max($value, 0), $limit);
+        return $this->register->accumulatedAt($record, $this->cost($asset), $date->copy()->endOfDay());
     }
 
     /** Stock on hand with a unit cost: latest recorded stock cost, else purchase price. */

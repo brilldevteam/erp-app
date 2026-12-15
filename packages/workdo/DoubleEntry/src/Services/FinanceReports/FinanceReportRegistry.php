@@ -53,7 +53,6 @@ class FinanceReportRegistry
             'cash-position' => ['section' => 'cash', 'title' => __('Cash Position'), 'filters' => 'as_of', 'handler' => [CashReports::class, 'cashPosition']],
             'petty-cash-by-employee' => ['section' => 'cash', 'title' => __('Petty Cash by Employee'), 'filters' => 'period', 'handler' => [CashReports::class, 'pettyCashByEmployee']],
 
-            'fixed-asset-register' => ['section' => 'assets_inventory', 'title' => __('Fixed Asset Register'), 'filters' => 'none', 'handler' => [AssetInventoryReports::class, 'fixedAssetRegister']],
             'depreciation-schedule' => ['section' => 'assets_inventory', 'title' => __('Depreciation Schedule'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'depreciationSchedule']],
             'inventory-valuation' => ['section' => 'assets_inventory', 'title' => __('Inventory Valuation'), 'filters' => 'none', 'handler' => [AssetInventoryReports::class, 'inventoryValuation']],
             'slow-moving-stock' => ['section' => 'assets_inventory', 'title' => __('Slow-Moving Stock'), 'filters' => 'as_of', 'handler' => [AssetInventoryReports::class, 'slowMovingStock']],
