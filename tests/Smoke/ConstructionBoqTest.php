@@ -241,4 +241,71 @@ class ConstructionBoqTest extends TestCase
         $this->post(route('project.variations.store', $this->project->id), ['title' => 'x'])->assertForbidden();
         $this->post(route('project.variations.approve', [$this->project->id, $vo->id]))->assertForbidden();
     }
+
+    private function customer(int $tenant = 950): User
+    {
+        return User::factory()->create(['type' => 'client', 'created_by' => $tenant]);
+    }
+
+    public function test_certified_claim_becomes_one_draft_invoice_for_the_net_due(): void
+    {
+        if (!$this->company->can('create-sales-invoices')) {
+            $this->markTestSkipped('Test company lacks create-sales-invoices.');
+        }
+        $a = $this->line(10, 100);
+        $draft = null;
+        $this->post(route('project.claims.store', $this->project->id));
+        $draft = ProjectClaim::where('project_id', $this->project->id)->firstOrFail();
+        $cust = $this->customer();
+
+        // A draft claim cannot be invoiced.
+        $this->post(route('project.claims.invoice', [$this->project->id, $draft->id]), ['customer_id' => $cust->id])->assertStatus(422);
+
+        $this->save($draft, [$a->id => 50])->assertSessionHasNoErrors();
+        $this->post(route('project.claims.certify', [$this->project->id, $draft->id]))->assertSessionHasNoErrors();
+        $draft->refresh(); // gross 500, retention 50, net 450
+
+        $this->post(route('project.claims.invoice', [$this->project->id, $draft->id]), ['customer_id' => $cust->id])->assertSessionHasNoErrors();
+        $draft->refresh();
+        $invoice = \App\Models\SalesInvoice::findOrFail($draft->sales_invoice_id);
+        $this->assertSame('draft', $invoice->status);
+        $this->assertSame(950, (int) $invoice->created_by);
+        $this->assertSame($cust->id, (int) $invoice->customer_id);
+        $this->assertEqualsWithDelta(450.0, (float) $invoice->total_amount, 0.001);
+        $this->assertCount(1, $invoice->items);
+        $this->assertStringContainsString('Progress claim 1', (string) $invoice->subject);
+
+        // Only one invoice per claim.
+        $this->post(route('project.claims.invoice', [$this->project->id, $draft->id]), ['customer_id' => $cust->id])->assertStatus(422);
+        $this->assertSame(1, \App\Models\SalesInvoice::where('subject', 'like', '%BOQ Test Tower%')->where('created_by', 950)->count());
+
+        // If the draft invoice is deleted, the claim can be invoiced again.
+        $invoice->items()->delete();
+        $invoice->delete();
+        $this->post(route('project.claims.invoice', [$this->project->id, $draft->id]), ['customer_id' => $cust->id])->assertSessionHasNoErrors();
+        $this->assertNotSame($invoice->id, (int) $draft->refresh()->sales_invoice_id);
+    }
+
+    public function test_claim_invoice_isolation_and_permissions(): void
+    {
+        if (!$this->company->can('create-sales-invoices')) {
+            $this->markTestSkipped('Test company lacks create-sales-invoices.');
+        }
+        $a = $this->line(10, 100);
+        $this->post(route('project.claims.store', $this->project->id));
+        $claim = ProjectClaim::where('project_id', $this->project->id)->firstOrFail();
+        $this->save($claim, [$a->id => 50]);
+        $this->post(route('project.claims.certify', [$this->project->id, $claim->id]));
+
+        // Another company's customer cannot be used.
+        $other = User::factory()->create(['type' => 'company', 'created_by' => null]);
+        $foreign = $this->customer($other->id);
+        $this->post(route('project.claims.invoice', [$this->project->id, $claim->id]), ['customer_id' => $foreign->id])->assertSessionHasErrors('customer_id');
+        $this->assertNull($claim->refresh()->sales_invoice_id);
+
+        // Staff without the permission are refused.
+        $staff = User::factory()->create(['type' => 'staff', 'created_by' => 950]);
+        $this->be($staff);
+        $this->post(route('project.claims.invoice', [$this->project->id, $claim->id]), ['customer_id' => $this->customer()->id])->assertForbidden();
+    }
 }

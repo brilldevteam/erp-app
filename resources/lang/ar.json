@@ -2179,5 +2179,13 @@
     "Withheld": "المحتجز",
     "approved": "معتمد",
     "certified": "معتمدة",
-    "rejected": "مرفوض"
+    "rejected": "مرفوض",
+    "Invoice": "فاتورة",
+    "Choose a customer": "اختر العميل",
+    "Create draft invoice": "إنشاء فاتورة مسودة",
+    "Invoices the net due. You review and post it in Sales.": "تُفوتر الصافي المستحق. تراجعها وتعتمدها من المبيعات.",
+    "Only a certified claim can be invoiced.": "لا يمكن فوترة إلا مطالبة معتمدة.",
+    "This claim already has an invoice.": "لهذه المطالبة فاتورة بالفعل.",
+    "The net due is zero, so there is nothing to invoice.": "الصافي المستحق صفر، فلا شيء لفوترته.",
+    "Work certified this period, net of retention.": "أعمال معتمدة لهذه الفترة، صافية بعد المحتجزات."
 }

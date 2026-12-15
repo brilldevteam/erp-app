@@ -245,6 +245,12 @@ class ProjectBoqController extends Controller
         $this->claim($project, $claim);
         $boq = ProjectBoqItem::where('project_id', $project->id)->where('created_by', creatorId())->orderBy('sort_order')->orderBy('id')->get()->keyBy('id');
         $lines = ProjectClaimItem::where('claim_id', $claim->id)->get()->keyBy('boq_item_id');
+        $invoice = $claim->sales_invoice_id
+            ? \App\Models\SalesInvoice::where('created_by', creatorId())->find($claim->sales_invoice_id, ['id', 'invoice_number', 'status', 'total_amount', 'balance_amount'])
+            : null;
+        $canInvoice = $claim->status === 'certified' && !$invoice && Auth::user()->canAny(['certify-project-claims']) && Auth::user()->can('create-sales-invoices');
+        $customers = $canInvoice ? \App\Models\User::accountingCustomers(creatorId())->orderBy('name')->get(['id', 'name']) : collect();
+        $projectClient = $canInvoice ? $project->clients()->whereIn('users.id', $customers->pluck('id'))->value('users.id') : null;
 
         return Inertia::render('Taskly/ProjectBoq/Claim', [
             'project' => ['id' => $project->id, 'name' => $project->name],
@@ -256,8 +262,64 @@ class ProjectBoqController extends Controller
                 : ($lines->has($b->id) ? ['id' => $b->id, 'kind' => 'item', 'code' => $b->code, 'description' => $b->description, 'unit' => $b->unit,
                     'quantity' => (float) $b->quantity, 'rate' => (float) $b->rate] + collect($lines[$b->id]->only(['contract_amount', 'cumulative_percent', 'cumulative_amount', 'previous_amount', 'this_amount']))->map(fn ($v) => (float) $v)->all() : null))
                 ->filter()->values(),
-            'can' => ['claim' => Auth::user()->can('create-project-claims'), 'certify' => Auth::user()->can('certify-project-claims')],
+            'can' => ['claim' => Auth::user()->can('create-project-claims'), 'certify' => Auth::user()->can('certify-project-claims'), 'invoice' => $canInvoice],
+            'invoice' => $invoice?->only(['id', 'invoice_number', 'status', 'total_amount', 'balance_amount']),
+            'customers' => $customers->values(),
+            'default_customer_id' => $projectClient,
         ]);
+    }
+
+    /**
+     * Turns a certified claim into ONE draft sales invoice for its net due (gross less retention), in the company's base currency.
+     * Draft only: nothing is posted, so the accountant reviews, adds tax if needed and posts it in Sales. The retention stays in
+     * the project's retention ledger; no retention journal is made here.
+     */
+    public function invoiceClaim(Request $request, Project $project, ProjectClaim $claim, \App\Services\SalesInvoiceService $invoices)
+    {
+        $this->allow('certify-project-claims', $project);
+        $this->claim($project, $claim);
+        abort_unless(Auth::user()->can('create-sales-invoices'), 403);
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', new \App\Rules\TenantAccountingCustomer(creatorId())],
+            'invoice_date' => ['nullable', 'date'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
+        ]);
+        abort_unless(\App\Support\SalesItemTypes::allows(Auth::user(), 'service'), 403);
+
+        $invoice = DB::transaction(function () use ($project, $claim, $data, $invoices) {
+            $locked = ProjectClaim::whereKey($claim->id)->lockForUpdate()->first();
+            abort_unless($locked->status === 'certified', 422, __('Only a certified claim can be invoiced.'));
+            // A link to an invoice that was deleted since is treated as no link.
+            $existing = $locked->sales_invoice_id ? \App\Models\SalesInvoice::where('created_by', creatorId())->whereKey($locked->sales_invoice_id)->exists() : false;
+            abort_if($existing, 422, __('This claim already has an invoice.'));
+            abort_if((float) $locked->net_due <= 0, 422, __('The net due is zero, so there is nothing to invoice.'));
+
+            $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->baseCurrency(creatorId());
+            $date = $data['invoice_date'] ?? now()->toDateString();
+            $title = __('Progress claim :no', ['no' => $locked->claim_no]).' - '.$project->name;
+            $invoice = $invoices->create([
+                'customer_id' => $data['customer_id'],
+                'type' => 'service',
+                'invoice_date' => $date,
+                'due_date' => $data['due_date'] ?? \Illuminate\Support\Carbon::parse($date)->addDays(30)->toDateString(),
+                'currency_code' => $currency,
+                'exchange_rate' => 1,
+                'subject' => $title,
+                'notes' => __('Gross :gross, less retention :pct% (:ret). Net due :net.', ['gross' => number_format((float) $locked->gross_this_claim, 2), 'pct' => rtrim(rtrim(number_format((float) $locked->retention_percent, 2), '0'), '.'), 'ret' => number_format((float) $locked->retention_this_claim, 2), 'net' => number_format((float) $locked->net_due, 2)]),
+                'items' => [[
+                    'item_name' => $title,
+                    'description' => __('Work certified this period, net of retention.'),
+                    'quantity' => 1,
+                    'unit_price' => (float) $locked->net_due,
+                    'tax_percentage' => 0,
+                ]],
+            ], Auth::id(), creatorId());
+            $locked->update(['sales_invoice_id' => $invoice->id]);
+
+            return $invoice;
+        });
+
+        return redirect()->route('sales-invoices.show', $invoice->id)->with('success', __('Draft invoice :n created from the claim. Review it, add tax if needed and post it.', ['n' => $invoice->invoice_number]));
     }
 
     public function saveClaim(Request $request, Project $project, ProjectClaim $claim)

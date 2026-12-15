@@ -103,6 +103,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Taskly'])->group(
     Route::get('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'showClaim'])->name('project.claims.show');
     Route::put('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'saveClaim'])->name('project.claims.save')->middleware('throttle:60,1');
     Route::post('/projects/{project}/claims/{claim}/certify', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'certifyClaim'])->name('project.claims.certify')->middleware('throttle:30,1');
+    Route::post('/projects/{project}/claims/{claim}/invoice', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'invoiceClaim'])->name('project.claims.invoice')->middleware('throttle:20,1');
     Route::delete('/projects/{project}/claims/{claim}', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'destroyClaim'])->name('project.claims.destroy');
     Route::post('/projects/{project}/retention/release', [\Workdo\Taskly\Http\Controllers\ProjectBoqController::class, 'release'])->name('project.retention.release')->middleware('throttle:30,1');
     Route::post('/projects/{project}/milestones', [ProjectController::class, 'storeMilestone'])->name('project.milestones.store');

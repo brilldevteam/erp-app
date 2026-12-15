@@ -21,7 +21,7 @@ Code: `packages/workdo/Taskly/src/`.
 - Claim = CUMULATIVE percent complete per BOQ line. This claim = cumulative amount minus what earlier CERTIFIED claims paid. Retention = claim's retention % (snapshot of the project's % when the claim is opened) of this claim's gross. Net due = gross - retention. Rounded per line to 2 decimals. Amounts are always recalculated on the server; the browser only sends percents.
 - Rules: one draft claim at a time; a line cannot go below what earlier claims paid; a claim with nothing new cannot be certified; certified claims never change and cannot be deleted; the BOQ and the retention % are fixed after the first certified claim (changes go through variation orders); retention released can never exceed retention held (serialised with a row lock).
 - Permissions (`Support/BoqPermissions.php`, seeder + migration `..._000002_grant_boq_permissions` give them to the company role): `manage-project-boq`, `edit-project-boq`, `create-project-claims`, `certify-project-claims`, `release-project-retention`.
-- Tracking only: NO journals are posted and there is no link to Project Payments yet (`project_claims.project_payment_id` is reserved). Next steps: link a certified claim to a client invoice/payment, retention receivable journal (needs an accountant), BOQ CSV import, print layout.
+- Tracking only: NO journals are posted and claims link to a draft sales invoice (below); `project_claims.project_payment_id` stays reserved and unused (Project Payments are milestone based, not claim based). Next steps: retention receivable journal (needs an accountant), BOQ CSV import, print layout.
 - Tests: `tests/Smoke/ConstructionBoqTest.php`.
 
 ### Variation orders (added 2026-12-16)
@@ -31,4 +31,11 @@ Code: `packages/workdo/Taskly/src/`.
 - Approval is refused when: a draft claim is open (its amounts came from the old BOQ), a line would go below zero, or a line would fall below what certified claims already paid for it. Next claims pick up new/changed lines automatically; earlier certified claims never change.
 - BOQ page shows original contract, approved variations and revised contract sum. Permission `approve-project-variations` (new; migration `2026_12_16_000002_grant_variation_permission` gives it to the company role); creating/editing a draft uses `edit-project-boq`.
 - Not built: changing a line's rate through a variation, attaching documents, client approval workflow.
+
+### Claim to invoice (added 2026-12-17)
+
+- A certified claim with net due > 0 gets a "Create draft invoice" form on its page (`ProjectBoqController::invoiceClaim`, route `project.claims.invoice`, column `project_claims.sales_invoice_id`, migration `2026_12_17_000001_add_sales_invoice_to_project_claims`). Needs `certify-project-claims` + `create-sales-invoices` and a customer from the company's accounting customers (a project client is preselected when it is one).
+- It makes ONE draft service invoice through `SalesInvoiceService::create`: a single line "Progress claim N - project" for the **net due** (gross less retention), base currency, due in 30 days, tax 0, notes carry gross/retention/net. Nothing is posted: the accountant reviews, adds tax if needed and posts it in Sales. The `CreateSalesInvoice` integration event is not dispatched (it needs the form request).
+- One invoice per claim. If the draft invoice is later deleted, the claim can be invoiced again (a link to a missing invoice counts as no link).
+- Retention is NOT invoiced or journaled here; it stays in the project retention ledger. A retention receivable entry and invoicing the released retention still need an accountant's decision.
 
