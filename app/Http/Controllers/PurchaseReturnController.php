@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseReturn;
 use App\Models\PurchaseReturnItem;
 use App\Models\PurchaseReturnItemTax;
@@ -187,10 +188,14 @@ class PurchaseReturnController extends Controller
         $return->status = 'draft';
         $return->creator_id = Auth::id();
         $return->created_by = creatorId();
-        $return->save();
+        app(AuditTrail::class)->created(function () use ($return, $request) {
+            $return->save();
 
-        // Create return items
-        $this->createReturnItems($return->id, $request->items, $request->original_invoice_id);
+            // Create return items
+            $this->createReturnItems($return->id, $request->items, $request->original_invoice_id);
+
+            return $return;
+        });
 
         try {
             CreatePurchaseReturn::dispatch($request, $return);
@@ -263,7 +268,7 @@ class PurchaseReturnController extends Controller
 
             try {
                 // Everything is saved or nothing is. Locked and re-checked, so a second click cannot approve it twice.
-                $approved = DB::transaction(function () use ($return) {
+                $approved = app(AuditTrail::class)->record($return, 'approved', function () use ($return) {
                     $locked = PurchaseReturn::whereKey($return->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'draft') {
                         return false;
@@ -273,7 +278,7 @@ class PurchaseReturnController extends Controller
                     $locked->update(['status' => 'approved']);
 
                     return true;
-                }, 3);
+                }, attempts: 3);
             } catch (\Throwable $th) {
                 return back()->with('error', $th->getMessage());
             }
@@ -296,9 +301,15 @@ class PurchaseReturnController extends Controller
             return redirect()->back()->with('error', __('Only approved returns can be completed.'));
         }
 
-        CompletePurchaseReturn::dispatch($return);
+        // The stock and the status are saved together. Re-checked, so a second click cannot move the stock twice.
+        $completed = app(AuditTrail::class)->record($return, 'completed', function () use ($return) {
+            CompletePurchaseReturn::dispatch($return);
 
-        $return->update(['status' => 'completed']);
+            return $return->update(['status' => 'completed']);
+        }, status: 'approved');
+        if ($completed === false) {
+            return redirect()->back()->with('error', __('Only approved returns can be completed.'));
+        }
 
             return redirect()->back()->with('success', __('The purchase return has been completed successfully.'));
         }
@@ -313,9 +324,14 @@ class PurchaseReturnController extends Controller
             if ($return->status !== 'draft') {
             return redirect()->back()->with('error', __('Only draft returns can be deleted.'));
         }
-            DestroyPurchaseReturn::dispatch($return);
+            $deleted = app(AuditTrail::class)->record($return, 'deleted', function () use ($return) {
+                DestroyPurchaseReturn::dispatch($return);
 
-            $return->delete();
+                return $return->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return redirect()->back()->with('error', __('Only draft returns can be deleted.'));
+            }
 
             return redirect()->route('purchase-returns.index')->with('success', __('The purchase return has been deleted.'));
         }

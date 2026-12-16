@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceAttachment;
 use App\Models\PurchaseInvoiceItem;
@@ -20,7 +21,6 @@ use Workdo\ProductService\Models\ProductServiceUnit;
 use Illuminate\Http\Request;
 use Workdo\Account\Models\ChartOfAccount;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Events\CreatePurchaseInvoice;
@@ -283,11 +283,15 @@ class PurchaseInvoiceController extends Controller
             $invoice->balance_amount = $totals['total_amount'];
             $invoice->creator_id = Auth::id();
             $invoice->created_by = creatorId();
-            $invoice->save();
+            app(AuditTrail::class)->created(function () use ($invoice, $items, $request) {
+                $invoice->save();
 
-            // Create invoice items
-            $this->createInvoiceItems($invoice->id, $items);
-            $this->storeAttachments($invoice, $request);
+                // Create invoice items
+                $this->createInvoiceItems($invoice->id, $items);
+                $this->storeAttachments($invoice, $request);
+
+                return $invoice;
+            });
 
             try {
                 CreatePurchaseInvoice::dispatch($request, $invoice);
@@ -412,12 +416,17 @@ class PurchaseInvoiceController extends Controller
             $purchaseInvoice->discount_amount = $totals['discount_amount'];
             $purchaseInvoice->total_amount = $totals['total_amount'];
             $purchaseInvoice->balance_amount = $totals['total_amount'];
-            $purchaseInvoice->save();
+            $updated = app(AuditTrail::class)->record($purchaseInvoice, 'changed', function () use ($purchaseInvoice, $items, $request) {
+                $purchaseInvoice->save();
 
-            // Delete existing items and recreate
-            $purchaseInvoice->items()->delete();
-            $this->createInvoiceItems($purchaseInvoice->id, $items);
-            $this->storeAttachments($purchaseInvoice, $request);
+                // Delete existing items and recreate
+                $purchaseInvoice->items()->delete();
+                $this->createInvoiceItems($purchaseInvoice->id, $items);
+                $this->storeAttachments($purchaseInvoice, $request);
+            }, status: 'draft');
+            if ($updated === false) {
+                return redirect()->route('purchase-invoices.index')->with('error', __('Cannot update posted invoice.'));
+            }
 
             // Dispatch event for packages to handle their fields
             UpdatePurchaseInvoice::dispatch($request, $purchaseInvoice);
@@ -438,10 +447,15 @@ class PurchaseInvoiceController extends Controller
             }
 
             // Dispatch event before deletion
-            DestroyPurchaseInvoice::dispatch($purchaseInvoice);
+            $deleted = app(AuditTrail::class)->record($purchaseInvoice, 'deleted', function () use ($purchaseInvoice) {
+                DestroyPurchaseInvoice::dispatch($purchaseInvoice);
 
+                return $purchaseInvoice->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
+            }
             Storage::disk('public')->deleteDirectory("purchase-invoices/{$purchaseInvoice->id}");
-            $purchaseInvoice->delete();
 
             return redirect()->route('purchase-invoices.index')->with('success', __('The purchase invoice has been deleted.'));
         }
@@ -567,7 +581,7 @@ class PurchaseInvoiceController extends Controller
     {
         if(Auth::user()->can('post-purchase-invoices')){
         try {
-            DB::transaction(function () use ($purchaseInvoice) {
+            app(AuditTrail::class)->record($purchaseInvoice, 'posted', function () use ($purchaseInvoice) {
                 $lockedInvoice = PurchaseInvoice::whereKey($purchaseInvoice->id)->lockForUpdate()->firstOrFail();
                 if ($lockedInvoice->status !== 'draft') {
                     throw new \RuntimeException(__('Only draft invoices can be posted.'));

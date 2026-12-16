@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoiceReturn;
 use App\Models\SalesInvoiceReturnItem;
 use App\Models\SalesInvoiceReturnItemTax;
@@ -188,10 +189,14 @@ class SalesReturnController extends Controller
         $return->status = 'draft';
         $return->creator_id = Auth::id();
         $return->created_by = creatorId();
-        $return->save();
+        app(AuditTrail::class)->created(function () use ($return, $request) {
+            $return->save();
 
-        // Create return items
-        $this->createReturnItems($return->id, $request->items, $request->original_invoice_id);
+            // Create return items
+            $this->createReturnItems($return->id, $request->items, $request->original_invoice_id);
+
+            return $return;
+        });
         try {
             CreateSalesReturn::dispatch($request, $return);
              
@@ -251,7 +256,7 @@ class SalesReturnController extends Controller
 
             try {
                 // Everything is saved or nothing is. Locked and re-checked, so a second click cannot approve it twice.
-                $approved = DB::transaction(function () use ($salesReturn) {
+                $approved = app(AuditTrail::class)->record($salesReturn, 'approved', function () use ($salesReturn) {
                     $locked = SalesInvoiceReturn::whereKey($salesReturn->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'draft') {
                         return false;
@@ -261,7 +266,7 @@ class SalesReturnController extends Controller
                     $locked->update(['status' => 'approved']);
 
                     return true;
-                }, 3);
+                }, attempts: 3);
             } catch (\Throwable $th) {
                 return back()->with('error', $th->getMessage());
             }
@@ -284,9 +289,15 @@ class SalesReturnController extends Controller
             return redirect()->back()->with('error', __('Only approved returns can be completed.'));
         }
 
-        CompleteSalesReturn::dispatch($salesReturn);
+        // The stock and the status are saved together. Re-checked, so a second click cannot move the stock twice.
+        $completed = app(AuditTrail::class)->record($salesReturn, 'completed', function () use ($salesReturn) {
+            CompleteSalesReturn::dispatch($salesReturn);
 
-        $salesReturn->update(['status' => 'completed']);
+            return $salesReturn->update(['status' => 'completed']);
+        }, status: 'approved');
+        if ($completed === false) {
+            return redirect()->back()->with('error', __('Only approved returns can be completed.'));
+        }
 
             return redirect()->route('sales-returns.index')->with('success', __('The sales return has been completed successfully.'));
         }
@@ -301,9 +312,14 @@ class SalesReturnController extends Controller
             if ($salesReturn->status !== 'draft') {
             return redirect()->back()->with('error', __('Only draft returns can be deleted.'));
         }
-            DestroySalesReturn::dispatch($salesReturn);
+            $deleted = app(AuditTrail::class)->record($salesReturn, 'deleted', function () use ($salesReturn) {
+                DestroySalesReturn::dispatch($salesReturn);
 
-            $salesReturn->delete();
+                return $salesReturn->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return redirect()->back()->with('error', __('Only draft returns can be deleted.'));
+            }
 
             return redirect()->route('sales-returns.index')->with('success', __('The sales return has been deleted.'));
         }

@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Listeners;
 
+use App\Services\Audit\AuditTrail;
 use App\Events\ApprovePurchaseReturn;
 use Workdo\Account\Models\DebitNote;
 use Illuminate\Support\Facades\Auth;
@@ -28,31 +29,35 @@ class CreateDebitNoteFromReturn
             $debitNote->balance_amount = $purchaseReturn->total_amount;
             $debitNote->creator_id = Auth::id();
             $debitNote->created_by = creatorId();
-            $debitNote->save();
+            app(AuditTrail::class)->created(function () use ($debitNote, $purchaseReturn) {
+                $debitNote->save();
 
-            // Copy items from return
-            foreach ($purchaseReturn->items as $returnItem) {
-                $debitNote->items()->create([
-                    'product_id' => $returnItem->product_id,
-                    'quantity' => $returnItem->return_quantity,
-                    'unit_price' => $returnItem->unit_price,
-                    'discount_percentage' => $returnItem->discount_percentage ?? 0,
-                    'discount_amount' => $returnItem->discount_amount ?? 0,
-                    'tax_percentage' => $returnItem->tax_percentage ?? 0,
-                    'tax_amount' => $returnItem->tax_amount,
-                    'total_amount' => $returnItem->total_amount,
-                    'creator_id' => Auth::id(),
-                    'created_by' => creatorId()
-                ]);
-
-                // Copy taxes
-                foreach ($returnItem->taxes as $tax) {
-                    $debitNote->items()->latest()->first()->taxes()->create([
-                        'tax_name' => $tax->tax_name,
-                        'tax_rate' => $tax->tax_rate
+                // Copy items from return
+                foreach ($purchaseReturn->items as $returnItem) {
+                    $noteItem = $debitNote->items()->create([
+                        'product_id' => $returnItem->product_id,
+                        'quantity' => $returnItem->return_quantity,
+                        'unit_price' => $returnItem->unit_price,
+                        'discount_percentage' => $returnItem->discount_percentage ?? 0,
+                        'discount_amount' => $returnItem->discount_amount ?? 0,
+                        'tax_percentage' => $returnItem->tax_percentage ?? 0,
+                        'tax_amount' => $returnItem->tax_amount,
+                        'total_amount' => $returnItem->total_amount,
+                        'creator_id' => Auth::id(),
+                        'created_by' => creatorId()
                     ]);
+
+                    // Copy taxes
+                    foreach ($returnItem->taxes as $tax) {
+                        $noteItem->taxes()->create([
+                            'tax_name' => $tax->tax_name,
+                            'tax_rate' => $tax->tax_rate
+                        ]);
+                    }
                 }
-            }
+
+                return $debitNote;
+            });
         }
     }
 }

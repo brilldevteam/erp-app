@@ -2,6 +2,7 @@
 
 namespace Workdo\Retainer\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Workdo\Retainer\Models\SalesRetainer;
 use Workdo\Retainer\Models\SalesRetainerItem;
@@ -159,9 +160,11 @@ class RetainerController extends Controller
             $retainer->balance_amount  = $totals['total_amount'];
             $retainer->creator_id      = Auth::id();
             $retainer->created_by      = creatorId();
-            DB::transaction(function () use ($retainer, $request) {
+            app(AuditTrail::class)->created(function () use ($retainer, $request) {
                 $retainer->save();
                 $this->createRetainerItems($retainer->id, $request->items);
+
+                return $retainer;
             });
 
             try {
@@ -238,11 +241,14 @@ class RetainerController extends Controller
             $retainer->discount_amount = $totals['discount_amount'];
             $retainer->total_amount    = $totals['total_amount'];
             $retainer->balance_amount  = $totals['total_amount'] - $retainer->paid_amount;
-            DB::transaction(function () use ($retainer, $request) {
+            $updated = app(AuditTrail::class)->record($retainer, 'changed', function () use ($retainer, $request) {
                 $retainer->save();
                 $retainer->items()->delete();
                 $this->createRetainerItems($retainer->id, $request->items);
-            });
+            }, status: 'draft');
+            if ($updated === false) {
+                return redirect()->route('retainers.index')->with('error', __('Cannot update sent retainer.'));
+            }
 
             UpdateRetainer::dispatch($request, $retainer);
 
@@ -259,9 +265,14 @@ class RetainerController extends Controller
                 return back()->with('error', __('Only draft retainers can be deleted.'));
             }
 
-            DestroyRetainer::dispatch($retainer);
+            $deleted = app(AuditTrail::class)->record($retainer, 'deleted', function () use ($retainer) {
+                DestroyRetainer::dispatch($retainer);
 
-            $retainer->delete();
+                return $retainer->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Only draft retainers can be deleted.'));
+            }
 
             return back()->with('success', __('The retainer has been deleted.'));
         } else {
@@ -332,9 +343,14 @@ class RetainerController extends Controller
                 return back()->with('error', __('Only draft retainers can be sent.'));
             }
 
-            SentSalesRetainer::dispatch($retainer);
+            $done = app(AuditTrail::class)->record($retainer, 'sent', function () use ($retainer) {
+                SentSalesRetainer::dispatch($retainer);
 
-            $retainer->update(['status' => 'sent']);
+                return $retainer->update(['status' => 'sent']);
+            }, status: 'draft');
+            if ($done === false) {
+                return back()->with('error', __('Only draft retainers can be sent.'));
+            }
 
             return back()->with('success', __('The retainer has been sent successfully.'));
         } else {
@@ -349,9 +365,14 @@ class RetainerController extends Controller
                 return back()->with('error', __('Only sent retainers can be accepted.'));
             }
 
-            AcceptSalesRetainer::dispatch($retainer);
+            $done = app(AuditTrail::class)->record($retainer, 'accepted', function () use ($retainer) {
+                AcceptSalesRetainer::dispatch($retainer);
 
-            $retainer->update(['status' => 'accepted']);
+                return $retainer->update(['status' => 'accepted']);
+            }, status: 'sent');
+            if ($done === false) {
+                return back()->with('error', __('Only sent retainers can be accepted.'));
+            }
 
             return back()->with('success', __('The retainer has been accepted successfully.'));
         } else {
@@ -366,9 +387,14 @@ class RetainerController extends Controller
                 return back()->with('error', __('Only sent retainers can be rejected.'));
             }
 
-            RejectSalesRetainer::dispatch($retainer);
+            $done = app(AuditTrail::class)->record($retainer, 'rejected', function () use ($retainer) {
+                RejectSalesRetainer::dispatch($retainer);
 
-            $retainer->update(['status' => 'rejected']);
+                return $retainer->update(['status' => 'rejected']);
+            }, status: 'sent');
+            if ($done === false) {
+                return back()->with('error', __('Only sent retainers can be rejected.'));
+            }
 
             return back()->with('success', __('The retainer has been rejected successfully.'));
         } else {
@@ -402,19 +428,23 @@ class RetainerController extends Controller
             $duplicate->paid_amount          = 0;
             $duplicate->balance_amount       = $duplicate->total_amount;
             $duplicate->creator_id           = Auth::id();
-            $duplicate->save();
+            app(AuditTrail::class)->created(function () use ($duplicate, $retainer) {
+                $duplicate->save();
 
-            foreach ($retainer->items as $item) {
-                $newItem              = $item->replicate();
-                $newItem->retainer_id = $duplicate->id;
-                $newItem->save();
+                foreach ($retainer->items as $item) {
+                    $newItem              = $item->replicate();
+                    $newItem->retainer_id = $duplicate->id;
+                    $newItem->save();
 
-                foreach ($item->taxes as $tax) {
-                    $newTax          = $tax->replicate();
-                    $newTax->item_id = $newItem->id;
-                    $newTax->save();
+                    foreach ($item->taxes as $tax) {
+                        $newTax          = $tax->replicate();
+                        $newTax->item_id = $newItem->id;
+                        $newTax->save();
+                    }
                 }
-            }
+
+                return $duplicate;
+            });
 
             return back()->with('success', __('Retainer duplicated successfully.'));
         } else {
@@ -427,7 +457,7 @@ class RetainerController extends Controller
         if (Auth::user()->can('convert-to-invoice-retainer') && $this->canAccessRetainer($retainer)) {
             try {
                 // Locked and saved together: a double click cannot make two invoices, and a failed journal leaves nothing behind.
-                $error = DB::transaction(function () use ($retainer) {
+                $error = app(AuditTrail::class)->record($retainer, 'converted_to_invoice', function () use ($retainer) {
                     $locked = SalesRetainer::whereKey($retainer->id)->lockForUpdate()->firstOrFail();
                     if ($locked->converted_to_invoice) {
                         return __('Retainer already converted to invoice.');
@@ -479,31 +509,35 @@ class RetainerController extends Controller
         $invoice->notes           = $retainer->notes;
         $invoice->creator_id      = Auth::id();
         $invoice->created_by      = creatorId();
-        $invoice->save();
+        app(AuditTrail::class)->created(function () use ($invoice, $retainer) {
+            $invoice->save();
 
-        // Copy retainer items to invoice items
-        foreach ($retainer->items as $retainerItem) {
-            $invoiceItem                      = new SalesInvoiceItem();
-            $invoiceItem->invoice_id          = $invoice->id;
-            $invoiceItem->product_id          = $retainerItem->product_id;
-            $invoiceItem->quantity            = $retainerItem->quantity;
-            $invoiceItem->unit_price          = $retainerItem->unit_price;
-            $invoiceItem->discount_percentage = $retainerItem->discount_percentage;
-            $invoiceItem->discount_amount     = $retainerItem->discount_amount;
-            $invoiceItem->tax_percentage      = $retainerItem->tax_percentage;
-            $invoiceItem->tax_amount          = $retainerItem->tax_amount;
-            $invoiceItem->total_amount        = $retainerItem->total_amount;
-            $invoiceItem->save();
+            // Copy retainer items to invoice items
+            foreach ($retainer->items as $retainerItem) {
+                $invoiceItem                      = new SalesInvoiceItem();
+                $invoiceItem->invoice_id          = $invoice->id;
+                $invoiceItem->product_id          = $retainerItem->product_id;
+                $invoiceItem->quantity            = $retainerItem->quantity;
+                $invoiceItem->unit_price          = $retainerItem->unit_price;
+                $invoiceItem->discount_percentage = $retainerItem->discount_percentage;
+                $invoiceItem->discount_amount     = $retainerItem->discount_amount;
+                $invoiceItem->tax_percentage      = $retainerItem->tax_percentage;
+                $invoiceItem->tax_amount          = $retainerItem->tax_amount;
+                $invoiceItem->total_amount        = $retainerItem->total_amount;
+                $invoiceItem->save();
 
-            // Copy tax details
-            foreach ($retainerItem->taxes as $tax) {
-                $invoiceTax           = new SalesInvoiceItemTax();
-                $invoiceTax->item_id  = $invoiceItem->id;
-                $invoiceTax->tax_name = $tax->tax_name;
-                $invoiceTax->tax_rate = $tax->tax_rate;
-                $invoiceTax->save();
+                // Copy tax details
+                foreach ($retainerItem->taxes as $tax) {
+                    $invoiceTax           = new SalesInvoiceItemTax();
+                    $invoiceTax->item_id  = $invoiceItem->id;
+                    $invoiceTax->tax_name = $tax->tax_name;
+                    $invoiceTax->tax_rate = $tax->tax_rate;
+                    $invoiceTax->save();
+                }
             }
-        }
+
+            return $invoice;
+        });
 
         ConvertSalesRetainer::dispatch($retainer, $invoice);
 

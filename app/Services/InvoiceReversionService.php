@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\InvoiceStatusHistory;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\DebitNote;
 use Workdo\Account\Services\JournalService;
@@ -21,7 +21,7 @@ class InvoiceReversionService
 
     public function sales(SalesInvoice $invoice, string $reason): SalesInvoice
     {
-        return DB::transaction(function () use ($invoice, $reason) {
+        return app(AuditTrail::class)->record($invoice, 'reverted_to_draft', function () use ($invoice, $reason) {
             $invoice = SalesInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $this->assertCommon($invoice);
             if ($invoice->paymentAllocations()->exists()) {
@@ -42,7 +42,7 @@ class InvoiceReversionService
 
     public function purchase(PurchaseInvoice $invoice, string $reason): PurchaseInvoice
     {
-        return DB::transaction(function () use ($invoice, $reason) {
+        return app(AuditTrail::class)->record($invoice, 'reverted_to_draft', function () use ($invoice, $reason) {
             $invoice = PurchaseInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $this->assertCommon($invoice);
             if ($invoice->paymentAllocations()->exists()) {

@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseReturn;
 use App\Models\User;
@@ -12,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Events\ApproveDebitNote;
 use Workdo\Account\Events\DestroyDebitNote;
 use Workdo\Account\Http\Requests\StoreDebitNoteRequest;
@@ -170,7 +170,7 @@ class DebitNoteController extends Controller
                 ->get()
                 ->keyBy('id');
 
-            $debitNote = DB::transaction(function () use ($validated, $products, $tenantId) {
+            $debitNote = app(AuditTrail::class)->created(function () use ($validated, $products, $tenantId) {
                 $subtotal = 0;
                 $taxAmount = 0;
                 $lineData = [];
@@ -285,7 +285,7 @@ class DebitNoteController extends Controller
             }
             try {
                 // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
-                $approved = DB::transaction(function () use ($debitNote) {
+                $approved = app(AuditTrail::class)->record($debitNote, 'approved', function () use ($debitNote) {
                     $locked = DebitNote::whereKey($debitNote->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'draft') {
                         return false;
@@ -300,7 +300,7 @@ class DebitNoteController extends Controller
                     ]);
 
                     return true;
-                }, 3);
+                }, attempts: 3);
 
                 if (!$approved) {
                     return back()->with('error', __('Only draft debit notes can be approved.'));
@@ -343,9 +343,14 @@ class DebitNoteController extends Controller
                 return back()->with('error', __('Only draft debit notes can be deleted.'));
             }
 
-            DestroyDebitNote::dispatch($debitNote);
+            $deleted = app(AuditTrail::class)->record($debitNote, 'deleted', function () use ($debitNote) {
+                DestroyDebitNote::dispatch($debitNote);
 
-            $debitNote->delete();
+                return $debitNote->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Only draft debit notes can be deleted.'));
+            }
             return back()->with('success', __('Debit note deleted successfully.'));
         }
         else {

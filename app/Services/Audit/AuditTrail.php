@@ -28,11 +28,13 @@ class AuditTrail
     }
 
     /**
-     * Record a change to an existing document. The document is read and locked first, so $work must do its own
-     * status check on a fresh copy. Nothing is recorded when nothing changed, for example when $work refuses.
-     * A change inside another change of the same document belongs to the outer one and gets no record of its own.
+     * Record a change to an existing document. The document is read and locked first. With $status, $work runs only
+     * while the locked document still has that status; otherwise false is returned and nothing is done.
+     * Nothing is recorded when nothing changed. A change inside another change of the same document belongs to the
+     * outer one and gets no record of its own. Use $attempts above 1 only when $work loads its own models, because
+     * a second try must not continue with models the first try has changed.
      */
-    public function record(Model $document, string $action, Closure $work, int $attempts = 3): mixed
+    public function record(Model $document, string $action, Closure $work, ?string $status = null, int $attempts = 1): mixed
     {
         AuditDocuments::for($document);
         $key = $document::class.':'.$document->getKey();
@@ -42,8 +44,11 @@ class AuditTrail
 
         $this->open[$key] = true;
         try {
-            return DB::transaction(function () use ($document, $action, $work) {
+            return DB::transaction(function () use ($document, $action, $work, $status) {
                 $before = $this->snapshot($document, true);
+                if ($status !== null && ($before['status'] ?? null) !== $status) {
+                    return false;
+                }
                 $result = $work();
                 $after = $this->snapshot($document);
 
@@ -60,7 +65,7 @@ class AuditTrail
     }
 
     /** Record a new document. $work creates it with all its lines and returns the model. */
-    public function created(Closure $work, string $action = 'created', int $attempts = 3): Model
+    public function created(Closure $work, string $action = 'created', int $attempts = 1): Model
     {
         return DB::transaction(function () use ($work, $action) {
             $document = $work();
@@ -116,6 +121,7 @@ class AuditTrail
 
         return [
             'company' => $row['created_by'] ?? null,
+            'status' => $row['status'] ?? null,
             'number' => $definition['number'] ? $row[$definition['number']] : null,
             'values' => $values,
         ];

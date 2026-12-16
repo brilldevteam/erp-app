@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceItem;
 use App\Models\SalesInvoiceItemTax;
@@ -17,7 +18,6 @@ use Workdo\ProductService\Models\ProductServiceCategory;
 use Workdo\ProductService\Models\ProductServiceUnit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Events\CreateSalesInvoice;
 use App\Events\UpdateSalesInvoice;
@@ -353,7 +353,7 @@ class SalesInvoiceController extends Controller
                 ? $currencyService->transactionValuesFromBase($request->validated(), $totals['total_amount'], $this->calculateTotals($request->items)['total_amount'])
                 : $currencyService->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
-            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $salesInvoice, $totals, $currency, $items) {
+            $updated = app(AuditTrail::class)->record($salesInvoice, 'changed', function () use ($request, $salesInvoice, $totals, $currency, $items) {
             $salesInvoice->invoice_date = $request->invoice_date;
             $salesInvoice->sales_order_reference = $request->sales_order_reference;
             $salesInvoice->due_date = $request->due_date;
@@ -383,7 +383,10 @@ class SalesInvoiceController extends Controller
             // Delete existing items and recreate
             $salesInvoice->items()->delete();
             $this->createInvoiceItems($salesInvoice->id, $items);
-            });
+            }, status: 'draft');
+            if ($updated === false) {
+                return redirect()->route('sales-invoices.index')->with('error', __('Cannot update posted invoice.'));
+            }
 
             // Dispatch event for packages to handle their fields
             UpdateSalesInvoice::dispatch($request, $salesInvoice);
@@ -404,9 +407,14 @@ class SalesInvoiceController extends Controller
             }
 
             // Dispatch event before deletion
-            DestroySalesInvoice::dispatch($salesInvoice);
+            $deleted = app(AuditTrail::class)->record($salesInvoice, 'deleted', function () use ($salesInvoice) {
+                DestroySalesInvoice::dispatch($salesInvoice);
 
-            $salesInvoice->delete();
+                return $salesInvoice->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
+            }
 
             return redirect()->route('sales-invoices.index')->with('success', __('The sales invoice has been deleted.'));
         }
@@ -474,7 +482,7 @@ class SalesInvoiceController extends Controller
     {
         if(Auth::user()->can('post-sales-invoices')){
         try {
-            DB::transaction(function () use ($salesInvoice) {
+            app(AuditTrail::class)->record($salesInvoice, 'posted', function () use ($salesInvoice) {
                 $lockedInvoice = SalesInvoice::whereKey($salesInvoice->id)->lockForUpdate()->firstOrFail();
                 if ($lockedInvoice->status !== 'draft') {
                     throw new \RuntimeException(__('Only draft invoices can be posted.'));
@@ -644,7 +652,7 @@ class SalesInvoiceController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
-        $duplicate = DB::transaction(function () use ($salesInvoice) {
+        $duplicate = app(AuditTrail::class)->created(function () use ($salesInvoice) {
             // Copy from a freshly loaded record so only real columns are replicated.
             $salesInvoice = SalesInvoice::with('items.taxes')->findOrFail($salesInvoice->id);
             $paymentDays = $salesInvoice->invoice_date && $salesInvoice->due_date

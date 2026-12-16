@@ -2,6 +2,7 @@
 
 namespace Workdo\PurchaseOrder\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceItem;
 use App\Models\PurchaseInvoiceItemTax;
@@ -13,7 +14,7 @@ class PurchaseOrderToInvoiceService
 {
     public function convert(PurchaseOrder $order,array $quantities,int $userId): PurchaseInvoice
     {
-        return DB::transaction(function()use($order,$quantities,$userId){$order=PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+        return app(AuditTrail::class)->created(function()use($order,$quantities,$userId){$order=PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if($order->order_status!=='issued')throw ValidationException::withMessages(['purchase_order'=>__('Only issued purchase orders can be converted.')]);
             $items=$order->items()->with(['taxes','allocations'])->lockForUpdate()->get();$selected=[];
             foreach($items as $item){$qty=round((float)($quantities[$item->id]??0),4);if($qty<0||$qty>$item->remaining_quantity)throw ValidationException::withMessages(["quantities.{$item->id}"=>__('Invoice quantity exceeds the remaining quantity.')]);if($qty>0)$selected[]=[$item,$qty];}
