@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,7 @@ class AssetDisposalService
 {
     public function dispose(Asset $asset, array $data): AssetDisposal
     {
-        return DB::transaction(function () use ($asset, $data) {
+        return app(AuditTrail::class)->created(function () use ($asset, $data) {
             // Locked, so two people cannot dispose the same asset, and an assignment cannot slip in between.
             $asset = Asset::where('created_by', creatorId())->lockForUpdate()->findOrFail($asset->id);
 
@@ -51,7 +52,7 @@ class AssetDisposalService
             if (!$disposal) {
                 throw ValidationException::withMessages(['disposal' => __('This asset is not disposed.')]);
             }
-            $disposal->update(['active_asset_id' => null, 'voided_at' => now(), 'voided_by' => Auth::id()]);
+            app(AuditTrail::class)->record($disposal, 'undone', fn () => $disposal->update(['active_asset_id' => null, 'voided_at' => now(), 'voided_by' => Auth::id()]));
         });
     }
 

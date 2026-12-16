@@ -2,13 +2,13 @@
 
 namespace Workdo\Pos\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use App\Models\Warehouse;
 use Workdo\ProductService\Models\WarehouseStock;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Pos\Events\CreatePos;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -243,7 +243,7 @@ class PosController extends Controller
             try {
                 // The sale, its stock movement, the cash register entry and the accounting are saved together.
                 // If any step fails, nothing is saved and the cashier sees why (it used to say "created" anyway).
-                DB::transaction(function () use ($request, $validated, &$sale, &$posPayment) {
+                app(AuditTrail::class)->created(function () use ($request, $validated, &$sale, &$posPayment) {
                     $saleNumber = Pos::generateSaleNumber();
                     $sale = new Pos();
                     $sale->sale_number = $saleNumber;
@@ -334,6 +334,8 @@ class PosController extends Controller
                     $posPayment->save();
 
                     CreatePos::dispatch($request, $sale);
+
+                    return $sale;
                 });
             } catch (\Throwable $th) {
                 report($th);

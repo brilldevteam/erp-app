@@ -2,8 +2,8 @@
 
 namespace Workdo\Pos\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Services\BankTransactionsService;
 use Workdo\Account\Services\JournalService;
 use Workdo\Pos\Models\Pos;
@@ -25,7 +25,7 @@ class PosVoidService
 
     public function void(Pos $sale, string $reason): Pos
     {
-        return DB::transaction(function () use ($sale, $reason) {
+        return app(AuditTrail::class)->record($sale, 'voided', function () use ($sale, $reason) {
             $sale = Pos::whereKey($sale->id)->lockForUpdate()->firstOrFail();
 
             if ((int) $sale->created_by !== (int) creatorId()) {

@@ -6,6 +6,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\PurchaseReturn;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceReturn;
+use App\Models\Transfer;
 use Illuminate\Database\Eloquent\Model;
 use Workdo\Account\Models\BankReconciliation;
 use Workdo\Account\Models\BankTransfer;
@@ -16,11 +17,15 @@ use Workdo\Account\Models\Expense;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\Revenue;
 use Workdo\Account\Models\VendorPayment;
+use Workdo\Assets\Models\AssetDisposal;
+use Workdo\Hrm\Models\Payroll;
 use Workdo\Hrm\Models\PayrollEntry;
 use Workdo\PettyCashManagement\Models\PettyCash;
 use Workdo\PettyCashManagement\Models\PettyCashExpense;
 use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
+use Workdo\Pos\Models\Pos;
+use Workdo\Pos\Models\PosReturn;
 use Workdo\Retainer\Models\SalesRetainer;
 use Workdo\Retainer\Models\SalesRetainerPayment;
 
@@ -176,9 +181,41 @@ class AuditDocuments
                 'fields' => ['reimbursement_number', 'request_date', 'user_id', 'category_id', 'amount', 'status', 'description', 'receipt_path', 'approved_date',
                     'approved_by', 'approved_amount', 'rejection_reason'],
             ],
+            Transfer::class => [
+                'type' => 'stock_transfer',
+                'fields' => ['from_warehouse', 'to_warehouse', 'product_id', 'quantity', 'date'],
+            ],
+            AssetDisposal::class => [
+                'type' => 'asset_disposal',
+                'fields' => ['asset_id', 'active_asset_id', 'disposal_date', 'disposal_type', 'proceeds', 'reason', 'voided_at', 'voided_by'],
+            ],
+            Pos::class => [
+                'type' => 'pos_sale',
+                'number' => 'sale_number',
+                'fields' => ['sale_number', 'customer_id', 'warehouse_id', 'billing_counter_id', 'pos_date', 'status', 'bank_account_id', 'void_reason',
+                    'voided_at', 'voided_by'],
+                'lines' => ['items' => ['product_id', 'quantity', 'price', 'subtotal', 'tax_ids', 'tax_amount', 'item_discount_value', 'item_discount_amount',
+                    'total_amount'], 'payment' => ['discount', 'amount', 'discount_amount']],
+            ],
+            PosReturn::class => [
+                'type' => 'pos_return',
+                'number' => 'return_number',
+                'fields' => ['return_number', 'return_date', 'customer_id', 'warehouse_id', 'original_pos_id', 'reason', 'subtotal', 'tax_amount',
+                    'discount_amount', 'total_amount', 'status', 'notes'],
+                'lines' => ['items' => ['product_id', 'original_pos_item_id', 'original_quantity', 'return_quantity', 'unit_price', 'discount_amount',
+                    'tax_amount', 'total_amount', 'reason']],
+            ],
+            Payroll::class => [
+                'type' => 'payroll',
+                'fields' => ['title', 'payroll_frequency', 'pay_period_start', 'pay_period_end', 'pay_date', 'notes', 'total_gross_pay', 'total_deductions',
+                    'total_net_pay', 'employee_count', 'status', 'is_payroll_paid', 'bank_account_id'],
+                'restricted' => true,
+            ],
             PayrollEntry::class => [
                 'type' => 'payroll_entry',
-                'fields' => ['payroll_id', 'employee_id', 'basic_salary', 'total_allowances', 'total_deductions', 'total_loans', 'gross_pay', 'net_pay', 'status'],
+                'fields' => ['payroll_id', 'employee_id', 'basic_salary', 'total_allowances', 'total_manual_overtimes', 'attendance_overtime_amount',
+                    'half_day_deduction', 'absent_day_deduction', 'unpaid_leave_deduction', 'unpaid_holiday_deduction', 'total_deductions', 'total_loans',
+                    'gross_pay', 'net_pay', 'status'],
                 'restricted' => true,
             ],
         ];

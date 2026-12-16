@@ -1676,60 +1676,57 @@ class JournalService
      */
     public function createPosCOGSJournal($posSale)
     {
-        try {
-            $posSale->load('items.product');
-            // Menu items with a recipe cost what their raw materials cost; other items cost their purchase price.
-            $totalCost = app(\Workdo\ProductService\Services\RecipeStockService::class)->saleCost($posSale);
+        // A failure here is passed on, so the sale or return is not saved without its cost.
+        $posSale->load('items.product');
+        // Menu items with a recipe cost what their raw materials cost; other items cost their purchase price.
+        $totalCost = app(\Workdo\ProductService\Services\RecipeStockService::class)->saleCost($posSale);
 
-            if ($totalCost <= 0.01) {
-                return null;
-            }
-
-            $this->validateAccounts(['5100', '1200']);
-
-            $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
-            $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
-
-            $this->validateBalance($totalCost, $totalCost);
-
-            $journalEntry = JournalEntry::create([
-                'journal_date' => $posSale->pos_date ?? now(),
-                'entry_type' => 'automatic',
-                'reference_type' => 'pos_sale_cogs',
-                'reference_id' => $posSale->id,
-                'description' => 'COGS for POS Sale ' . $posSale->sale_number,
-                'total_debit' => $totalCost,
-                'total_credit' => $totalCost,
-                'status' => 'posted',
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $cogsAccount->id,
-                'description' => 'Cost of goods sold',
-                'debit_amount' => $totalCost,
-                'credit_amount' => 0,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $inventoryAccount->id,
-                'description' => 'Inventory reduction',
-                'debit_amount' => 0,
-                'credit_amount' => $totalCost,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            $this->updateAccountBalances($journalEntry);
-            return $journalEntry;
-        } catch (\Exception $e) {
+        if ($totalCost <= 0.01) {
             return null;
         }
+
+        $this->validateAccounts(['5100', '1200']);
+
+        $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
+        $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
+
+        $this->validateBalance($totalCost, $totalCost);
+
+        $journalEntry = JournalEntry::create([
+            'journal_date' => $posSale->pos_date ?? now(),
+            'entry_type' => 'automatic',
+            'reference_type' => 'pos_sale_cogs',
+            'reference_id' => $posSale->id,
+            'description' => 'COGS for POS Sale ' . $posSale->sale_number,
+            'total_debit' => $totalCost,
+            'total_credit' => $totalCost,
+            'status' => 'posted',
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $cogsAccount->id,
+            'description' => 'Cost of goods sold',
+            'debit_amount' => $totalCost,
+            'credit_amount' => 0,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $inventoryAccount->id,
+            'description' => 'Inventory reduction',
+            'debit_amount' => 0,
+            'credit_amount' => $totalCost,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        $this->updateAccountBalances($journalEntry);
+        return $journalEntry;
     }
 
     /**
@@ -1738,69 +1735,66 @@ class JournalService
      */
     public function approvePosReturnCOGSJournal($posReturn)
     {
-        try {
-            $posReturn->load('items.product');
-            $totalCost = 0;
+        // A failure here is passed on, so the sale or return is not saved without its cost.
+        $posReturn->load('items.product');
+        $totalCost = 0;
 
-            foreach ($posReturn->items as $item) {
-                if (!$item->product) {
-                    continue;
-                }
-                $costPrice = $item->product->purchase_price ?? 0;
-                $totalCost += $item->return_quantity * $costPrice;
+        foreach ($posReturn->items as $item) {
+            if (!$item->product) {
+                continue;
             }
+            $costPrice = $item->product->purchase_price ?? 0;
+            $totalCost += $item->return_quantity * $costPrice;
+        }
 
-            if ($totalCost <= 0.01) {
-                return null;
-            }
-
-            $this->validateAccounts(['5100', '1200']);
-
-            $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
-            $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
-
-            $this->validateBalance($totalCost, $totalCost);
-
-            $journalEntry = JournalEntry::create([
-                'journal_date' => $posReturn->return_date ?? now(),
-                'entry_type' => 'automatic',
-                'reference_type' => 'pos_return_cogs',
-                'reference_id' => $posReturn->id,
-                'description' => 'COGS Reversal for POS Return ' . $posReturn->return_number,
-                'total_debit' => $totalCost,
-                'total_credit' => $totalCost,
-                'status' => 'posted',
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            // Debit: Inventory (goods returned)
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $inventoryAccount->id,
-                'description' => 'Inventory returned',
-                'debit_amount' => $totalCost,
-                'credit_amount' => 0,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            // Credit: COGS (reversal)
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $cogsAccount->id,
-                'description' => 'COGS reversal',
-                'debit_amount' => 0,
-                'credit_amount' => $totalCost,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            $this->updateAccountBalances($journalEntry);
-            return $journalEntry;
-        } catch (\Exception $e) {
+        if ($totalCost <= 0.01) {
             return null;
         }
+
+        $this->validateAccounts(['5100', '1200']);
+
+        $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
+        $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
+
+        $this->validateBalance($totalCost, $totalCost);
+
+        $journalEntry = JournalEntry::create([
+            'journal_date' => $posReturn->return_date ?? now(),
+            'entry_type' => 'automatic',
+            'reference_type' => 'pos_return_cogs',
+            'reference_id' => $posReturn->id,
+            'description' => 'COGS Reversal for POS Return ' . $posReturn->return_number,
+            'total_debit' => $totalCost,
+            'total_credit' => $totalCost,
+            'status' => 'posted',
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        // Debit: Inventory (goods returned)
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $inventoryAccount->id,
+            'description' => 'Inventory returned',
+            'debit_amount' => $totalCost,
+            'credit_amount' => 0,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        // Credit: COGS (reversal)
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $cogsAccount->id,
+            'description' => 'COGS reversal',
+            'debit_amount' => 0,
+            'credit_amount' => $totalCost,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        $this->updateAccountBalances($journalEntry);
+        return $journalEntry;
     }
 
     /**

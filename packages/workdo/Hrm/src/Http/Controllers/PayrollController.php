@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Payroll;
 use Workdo\Hrm\Http\Requests\StorePayrollRequest;
 use Workdo\Hrm\Http\Requests\UpdatePayrollRequest;
@@ -104,9 +105,13 @@ class PayrollController extends Controller
 
             $payroll->creator_id = Auth::id();
             $payroll->created_by = creatorId();
-            $payroll->save();
+            app(AuditTrail::class)->created(function () use ($request, $payroll) {
+                $payroll->save();
+                // The Account module saves the chosen bank account here.
+                CreatePayroll::dispatch($request, $payroll);
 
-            CreatePayroll::dispatch($request, $payroll);
+                return $payroll;
+            });
 
             return redirect()->route('hrm.payrolls.index')->with('success', __('The payroll has been created successfully.'));
         } else {
@@ -126,9 +131,11 @@ class PayrollController extends Controller
             $payroll->notes = $validated['notes'];
             $payroll->status = $validated['status'];
             $payroll->is_payroll_paid = $validated['is_payroll_paid'] ?? 'unpaid';
-            $payroll->save();
-
-            UpdatePayroll::dispatch($request, $payroll);
+            app(AuditTrail::class)->record($payroll, 'changed', function () use ($request, $payroll) {
+                $payroll->save();
+                // The Account module saves the chosen bank account here.
+                UpdatePayroll::dispatch($request, $payroll);
+            });
 
             return redirect()->back()->with('success', __('The payroll details are updated successfully.'));
         } else {
@@ -163,8 +170,14 @@ class PayrollController extends Controller
     public function destroy(Payroll $payroll)
     {
         if (Auth::user()->can('delete-payrolls')) {
-            DestroyPayroll::dispatch($payroll);
-            $payroll->delete();
+            app(AuditTrail::class)->record($payroll, 'deleted', function () use ($payroll) {
+                DestroyPayroll::dispatch($payroll);
+                // The payslips go with the payroll, each with its own record.
+                foreach ($payroll->payrollEntries()->get() as $entry) {
+                    app(AuditTrail::class)->record($entry, 'deleted', fn () => $entry->delete());
+                }
+                $payroll->delete();
+            });
 
             return redirect()->back()->with('success', __('The payroll has been deleted.'));
         } else {
@@ -177,62 +190,76 @@ class PayrollController extends Controller
         if (Auth::user()->can('run-payrolls')) {
 
             try {
-                $payroll->update(['status' => 'processing']);
+                // All payslips and totals are saved, or none. The payroll is locked, so a second click waits and adds nothing twice.
+                $result = app(AuditTrail::class)->record($payroll, 'processed', function () use ($payroll) {
+                    $payroll->refresh();
 
-                // Calculate working days in pay period (excludes weekends and holidays)
-                $startDate = new \DateTime($payroll->pay_period_start);
-                $endDate = new \DateTime($payroll->pay_period_end);
-                $runDate = now()->format('Y-m-d');
-                
-                // Limit end date to one day before run date to exclude incomplete current day
-                $cutoffDate = new \DateTime($runDate);
-                $cutoffDate->sub(new \DateInterval('P1D'));
-                if ($cutoffDate < $startDate) {
-                    $cutoffDate = $startDate;
-                }
-                if ($cutoffDate < $endDate) {
-                    $endDate = $cutoffDate;
-                }
-                
-                $workingDays = $this->payrollCalculationService->getWorkingDays($startDate, $endDate);
-
-                if (empty($workingDays)) {
-                    $payroll->update(['status' => 'draft']);
-                    return redirect()->back()->with('error', __('Please configure working days first.'));
-                }
-
-                // Get all employees
-                $employees = Employee::with('user')->where('created_by', creatorId())->get();
-                $newEntriesCount = 0;
-
-                foreach ($employees as $employee) {
-                    // Check if payroll entry already exists for this employee
-                    $existingEntry = PayrollEntry::where('payroll_id', $payroll->id)
-                        ->where('employee_id', $employee->user_id)
-                        ->first();
-
-                    if (!$existingEntry) {
-                        $this->payrollCalculationService->processEmployeePayroll($payroll, $employee, $workingDays, $startDate, $endDate, $runDate);
-                        $newEntriesCount++;
+                    // Calculate working days in pay period (excludes weekends and holidays)
+                    $startDate = new \DateTime($payroll->pay_period_start);
+                    $endDate = new \DateTime($payroll->pay_period_end);
+                    $runDate = now()->format('Y-m-d');
+                    
+                    // Limit end date to one day before run date to exclude incomplete current day
+                    $cutoffDate = new \DateTime($runDate);
+                    $cutoffDate->sub(new \DateInterval('P1D'));
+                    if ($cutoffDate < $startDate) {
+                        $cutoffDate = $startDate;
                     }
-                }
+                    if ($cutoffDate < $endDate) {
+                        $endDate = $cutoffDate;
+                    }
+                    
+                    $workingDays = $this->payrollCalculationService->getWorkingDays($startDate, $endDate);
 
-                // Calculate totals from entries
-                $entries = $payroll->payrollEntries;
-                $totalGrossPay = $entries->sum('gross_pay');
-                $totalDeductions = $entries->sum('total_deductions');
-                $totalNetPay = $entries->sum('net_pay');
-                $employeeCount = $entries->count();
+                    if (empty($workingDays)) {
+                        return null;
+                    }
 
-                // Update payroll totals
-                $payroll->update([
-                    'status' => 'completed',
-                    'total_gross_pay' => $totalGrossPay,
-                    'total_deductions' => $totalDeductions,
-                    'total_net_pay' => $totalNetPay,
-                    'employee_count' => $employeeCount
-                ]);
+                    // Get all employees
+                    $employees = Employee::with('user')->where('created_by', creatorId())->get();
+                    $newEntriesCount = 0;
 
+                    foreach ($employees as $employee) {
+                        // Check if payroll entry already exists for this employee
+                        $existingEntry = PayrollEntry::where('payroll_id', $payroll->id)
+                            ->where('employee_id', $employee->user_id)
+                            ->first();
+
+                        if (!$existingEntry) {
+                            $this->payrollCalculationService->processEmployeePayroll($payroll, $employee, $workingDays, $startDate, $endDate, $runDate);
+                            $newEntriesCount++;
+                        }
+                    }
+
+                    // Calculate totals from entries
+                    $entries = $payroll->payrollEntries;
+                    $totalGrossPay = $entries->sum('gross_pay');
+                    $totalDeductions = $entries->sum('total_deductions');
+                    $totalNetPay = $entries->sum('net_pay');
+                    $employeeCount = $entries->count();
+
+                    // Update payroll totals
+                    $payroll->update([
+                        'status' => 'completed',
+                        'total_gross_pay' => $totalGrossPay,
+                        'total_deductions' => $totalDeductions,
+                        'total_net_pay' => $totalNetPay,
+                        'employee_count' => $employeeCount
+                    ]);
+
+                    return [$newEntriesCount, $entries];
+                });
+            } catch (\Exception $e) {
+                return redirect()->back()->with('error', __('Failed to process payroll: :error', ['error' => $e->getMessage()]));
+            }
+
+            if ($result === null) {
+                return redirect()->back()->with('error', __('Please configure working days first.'));
+            }
+            [$newEntriesCount, $entries] = $result;
+
+            // The payroll is saved; a problem with an email must not undo it.
+            try {
                 // Send payroll processed email to each employee
                 if (company_setting('Payroll Processed') == 'on') {
                     $payroll->load('payrollEntries.employee.user');
@@ -268,21 +295,19 @@ class PayrollController extends Controller
                         }
                     }
                 }
-
-                if ($newEntriesCount > 0) {
-                    return redirect()->back()->with('success', __('Payroll processed successfully. New payslips created for :new employees. Total employees: :total', [
-                        'new' => $newEntriesCount,
-                        'total' => $entries->count(),
-                    ]));
-                } else {
-                    return redirect()->back()->with('error', __('Payroll already processed. All employee payslips are created. Total employees: :count', [
-                        'count' => $entries->count(),
-                    ]));
-                }
-            
             } catch (\Exception $e) {
-                $payroll->update(['status' => 'draft']);
-                return redirect()->back()->with('error', __('Failed to process payroll: :error', ['error' => $e->getMessage()]));
+                report($e);
+            }
+
+            if ($newEntriesCount > 0) {
+                return redirect()->back()->with('success', __('Payroll processed successfully. New payslips created for :new employees. Total employees: :total', [
+                    'new' => $newEntriesCount,
+                    'total' => $entries->count(),
+                ]));
+            } else {
+                return redirect()->back()->with('error', __('Payroll already processed. All employee payslips are created. Total employees: :count', [
+                    'count' => $entries->count(),
+                ]));
             }
         } else {
             return redirect()->back()->with('error', __('Permission denied'));
@@ -295,24 +320,26 @@ class PayrollController extends Controller
     {
         if (Auth::user()->can('delete-payslip')) {
             $payroll = Payroll::find($payrollEntry->payroll_id);
-            DestroySalarySlip::dispatch($payrollEntry);
-            // Delete the entry
-            $payrollEntry->delete();
+            app(AuditTrail::class)->record($payroll, 'payslip_deleted', function () use ($payroll, $payrollEntry) {
+                DestroySalarySlip::dispatch($payrollEntry);
+                // Delete the entry
+                app(AuditTrail::class)->record($payrollEntry, 'deleted', fn () => $payrollEntry->delete());
 
-            // Recalculate totals from remaining entries
-            $entries = $payroll->payrollEntries;
-            $totalGrossPay = $entries->sum('gross_pay');
-            $totalDeductions = $entries->sum('total_deductions');
-            $totalNetPay = $entries->sum('net_pay');
-            $employeeCount = $entries->count();
+                // Recalculate totals from remaining entries
+                $entries = $payroll->payrollEntries;
+                $totalGrossPay = $entries->sum('gross_pay');
+                $totalDeductions = $entries->sum('total_deductions');
+                $totalNetPay = $entries->sum('net_pay');
+                $employeeCount = $entries->count();
 
-            // Update payroll totals
-            $payroll->update([
-                'total_gross_pay' => $totalGrossPay,
-                'total_deductions' => $totalDeductions,
-                'total_net_pay' => $totalNetPay,
-                'employee_count' => $employeeCount
-            ]);
+                // Update payroll totals
+                $payroll->update([
+                    'total_gross_pay' => $totalGrossPay,
+                    'total_deductions' => $totalDeductions,
+                    'total_net_pay' => $totalNetPay,
+                    'employee_count' => $employeeCount
+                ]);
+            });
 
             return redirect()->back()->with('success', __('The Payroll Entry has been deleted.'));
         } else {
@@ -346,13 +373,15 @@ class PayrollController extends Controller
                         return false;
                     }
 
-                    PaySalary::dispatch($request, $locked);
-                    $locked->update(['status' => 'paid']);
+                    app(AuditTrail::class)->record($locked, 'paid', function () use ($request, $locked) {
+                        PaySalary::dispatch($request, $locked);
+                        $locked->update(['status' => 'paid']);
+                    });
 
                     // Check if all payroll entries are paid and update payroll status
                     $unpaidEntries = $payroll->payrollEntries()->where('status', '!=', 'paid')->count();
                     if ($unpaidEntries === 0) {
-                        $payroll->update(['is_payroll_paid' => 'paid']);
+                        app(AuditTrail::class)->record($payroll, 'paid', fn () => $payroll->update(['is_payroll_paid' => 'paid']));
                     }
 
                     return true;

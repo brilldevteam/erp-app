@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Services;
 
+use App\Services\Audit\AuditTrail;
 use Carbon\Carbon;
 use Workdo\Hrm\Models\Allowance;
 use Workdo\Hrm\Models\Attendance;
@@ -533,7 +534,7 @@ class PayrollCalculationService
         $netPay = $grossPay - $totalAllDeductions;
 
         // Create payroll entry
-        PayrollEntry::create([
+        app(AuditTrail::class)->created(fn () => PayrollEntry::create([
             'payroll_id' => $payroll->id,
             'employee_id' => $employee->user_id,
             'basic_salary' => $basicSalary,
@@ -574,6 +575,6 @@ class PayrollCalculationService
 
             'creator_id' => auth()->id(),
             'created_by' => creatorId(),
-        ]);
+        ]));
     }
 }

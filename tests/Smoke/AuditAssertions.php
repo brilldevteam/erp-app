@@ -36,7 +36,7 @@ trait AuditAssertions
      */
     private function recorded(bool $journals = false): array
     {
-        $logs = AuditLog::where('id', '>', $this->lastId)->orderBy('id')->get();
+        $logs = AuditLog::withRestricted()->where('id', '>', $this->lastId)->orderBy('id')->get();
         $this->assertSame([], $logs->where('company_id', '!=', self::COMPANY)->all());
         $this->assertSame([], $logs->where('source', '!=', 'screen')->all());
 
@@ -51,7 +51,7 @@ trait AuditAssertions
 
     private function last(string $type): AuditLog
     {
-        return AuditLog::where('document_type', $type)->orderByDesc('id')->firstOrFail();
+        return AuditLog::withRestricted()->where('document_type', $type)->orderByDesc('id')->firstOrFail();
     }
 
     private function make(string $class, array $values): Model
