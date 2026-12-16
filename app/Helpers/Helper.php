@@ -30,10 +30,10 @@ if (!function_exists('setSetting')) {
     function setSetting(string $key, $value, $userId = null, $isPublic = false): void
     {
         $createdBy = $userId ?? creatorId();
-        Setting::updateOrCreate(
+        \App\Services\Audit\AuditSettings::save($key, (int) $createdBy, fn () => Setting::updateOrCreate(
             ['key' => $key, 'created_by' => $createdBy],
             ['value' => $value, 'is_public' => $isPublic]
-        );
+        ));
 
         // Clear user-specific cache
         if (Auth::check() && Auth::user()->type == 'superadmin'){

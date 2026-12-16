@@ -35,7 +35,7 @@ use Workdo\Retainer\Models\SalesRetainerPayment;
  * so a new column is never recorded by accident. Never list passwords, keys or tokens.
  *
  * type: name in the audit trail; number: column with the document number; fields: header columns;
- * lines: relation => columns; restricted: salary data.
+ * lines: relation => columns; restricted: salary data. Master records are listed in AuditMasterRecords.
  */
 class AuditDocuments
 {
@@ -230,9 +230,9 @@ class AuditDocuments
 
     public static function for(Model $document): array
     {
-        $definition = self::definitions($document)[$document::class]
-            ?? throw new \LogicException($document::class.' is not listed in AuditDocuments.');
+        $definition = (self::definitions($document) + AuditMasterRecords::definitions($document))[$document::class]
+            ?? throw new \LogicException($document::class.' is not listed in AuditDocuments or AuditMasterRecords.');
 
-        return $definition + ['number' => null, 'lines' => [], 'restricted' => false];
+        return $definition + ['number' => null, 'lines' => [], 'masked' => [], 'hidden' => [], 'company' => 'created_by', 'restricted' => false];
     }
 }

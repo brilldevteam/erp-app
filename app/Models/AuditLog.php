@@ -15,6 +15,7 @@ class AuditLog extends Model
     protected $casts = [
         'old_values' => 'array',
         'new_values' => 'array',
+        'labels' => 'array',
         'is_restricted' => 'boolean',
         'created_at' => 'datetime',
     ];

@@ -16,6 +16,9 @@ use Illuminate\Support\Str;
  */
 class AuditTrail
 {
+    /** Stored in place of a value that must never be in the trail. */
+    public const HIDDEN = '(hidden)';
+
     private string $batchId;
 
     private ?string $source = null;
@@ -23,7 +26,7 @@ class AuditTrail
     /** Documents whose change is being recorded now. */
     private array $open = [];
 
-    public function __construct()
+    public function __construct(private AuditLabels $labels = new AuditLabels())
     {
         $this->batchId = (string) Str::uuid();
     }
@@ -131,7 +134,7 @@ class AuditTrail
         }
 
         $row = $current->getRawOriginal();
-        $values = $this->pick($row, $definition['fields']);
+        $values = $this->pick($row, [...$definition['fields'], ...$definition['masked'], ...$definition['hidden']]);
         foreach ($definition['lines'] as $relation => $fields) {
             $query = $current->{$relation}();
             $values[$relation] = $query->orderBy($query->getRelated()->getQualifiedKeyName())
@@ -140,7 +143,7 @@ class AuditTrail
         }
 
         return [
-            'company' => $row['created_by'] ?? null,
+            'company' => $row[$definition['company']] ?? null,
             'status' => $row['status'] ?? null,
             'number' => $definition['number'] ? $row[$definition['number']] : null,
             'values' => $values,
@@ -179,6 +182,8 @@ class AuditTrail
             throw new \LogicException('An audit record needs the company of the document.');
         }
         $definition = AuditDocuments::for($document);
+        $old = $this->withoutSecrets($old, $definition);
+        $new = $this->withoutSecrets($new, $definition);
 
         $this->insert([
             'company_id' => $snapshot['company'],
@@ -188,8 +193,26 @@ class AuditTrail
             'action' => $action,
             'old_values' => $old ?: null,
             'new_values' => $new ?: null,
+            'labels' => $this->labels->find($definition['type'], (int) $snapshot['company'], $old, $new) ?: null,
             'is_restricted' => $definition['restricted'],
         ], Auth::user());
+    }
+
+    /**
+     * Called after the comparison, so a change is recorded even when both sides look the same:
+     * a masked or hidden field in a "changed" record means that it was changed.
+     */
+    private function withoutSecrets(array $values, array $definition): array
+    {
+        foreach (array_intersect($definition['hidden'], array_keys($values)) as $field) {
+            $values[$field] = (string) $values[$field] === '' ? null : self::HIDDEN;
+        }
+        foreach (array_intersect($definition['masked'], array_keys($values)) as $field) {
+            $value = (string) $values[$field];
+            $values[$field] = $value === '' ? null : '****'.(mb_strlen($value) > 4 ? mb_substr($value, -4) : '');
+        }
+
+        return $values;
     }
 
     private function insert(array $record, ?User $user): void

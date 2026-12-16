@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services\Audit;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The names behind the ids in an audit record: ['customer_id' => [105 => 'Name']]. Only rows of the same company are
+ * read, so an id of another company never shows a name. An id without a name is simply missing in the result.
+ */
+class AuditLabels
+{
+    private const USER = ['users', 'name'];
+
+    private const ACCOUNT = ['chart_of_accounts', 'account_code', 'account_name'];
+
+    private const BANK = ['bank_accounts', 'account_name'];
+
+    private const WAREHOUSE = ['warehouses', 'name'];
+
+    private const PURCHASE_INVOICE = ['purchase_invoices', 'invoice_number'];
+
+    private const PETTY_CATEGORY = ['petty_cash_categories', 'name'];
+
+    /** Column => table and the columns that make the name. */
+    private const FIELDS = [
+        'customer_id' => self::USER, 'vendor_id' => self::USER, 'contact_id' => self::USER, 'user_id' => self::USER, 'employee_id' => self::USER,
+        'approved_by' => self::USER, 'voided_by' => self::USER, 'undone_by' => self::USER,
+        'salesperson_id' => ['quotation_salespersons', 'name'],
+        'account_id' => self::ACCOUNT, 'chart_of_account_id' => self::ACCOUNT, 'gl_account_id' => self::ACCOUNT, 'revenue_account_id' => self::ACCOUNT,
+        'bank_account_id' => self::BANK, 'from_account_id' => self::BANK, 'to_account_id' => self::BANK,
+        'warehouse_id' => self::WAREHOUSE, 'from_warehouse' => self::WAREHOUSE, 'to_warehouse' => self::WAREHOUSE,
+        'product_id' => ['product_service_items', 'name'],
+        'asset_id' => ['assets', 'name'],
+        'billing_counter_id' => ['pos_billing_counters', 'name'],
+        'quotation_id' => ['sales_quotations', 'quotation_number'],
+        'invoice_id' => ['sales_invoices', 'invoice_number'],
+        'original_invoice_id' => ['sales_invoices', 'invoice_number'],
+        'return_id' => ['sales_invoice_returns', 'return_number'],
+        'credit_note_id' => ['credit_notes', 'credit_note_number'],
+        'debit_note_id' => ['debit_notes', 'debit_note_number'],
+        'retainer_id' => ['sales_retainers', 'retainer_number'],
+        'original_pos_id' => ['pos', 'sale_number'],
+        'journal_entry_id' => ['journal_entries', 'journal_number'],
+        'payroll_id' => ['payrolls', 'title'],
+        'pettycash_id' => ['petty_cashes', 'pettycash_number'],
+        'request_id' => ['petty_cash_requests', 'request_number'],
+        'reimbursement_id' => ['petty_cash_reimbursements', 'reimbursement_number'],
+        'categorie_id' => self::PETTY_CATEGORY,
+    ];
+
+    /** Columns that point to another table in some document types. */
+    private const BY_TYPE = [
+        'purchase_return' => ['original_invoice_id' => self::PURCHASE_INVOICE],
+        'debit_note' => ['invoice_id' => self::PURCHASE_INVOICE, 'return_id' => ['purchase_returns', 'return_number']],
+        'vendor_payment' => ['invoice_id' => self::PURCHASE_INVOICE],
+        'expense' => ['category_id' => ['expense_categories', 'category_name']],
+        'revenue' => ['category_id' => ['revenue_categories', 'category_name']],
+        'petty_cash_request' => ['category_id' => self::PETTY_CATEGORY],
+        'petty_cash_reimbursement' => ['category_id' => self::PETTY_CATEGORY],
+    ];
+
+    /** $values: the old and the new values of a record; lines are lists of rows inside them. */
+    public function find(string $type, int $companyId, array ...$values): array
+    {
+        $sources = (self::BY_TYPE[$type] ?? []) + self::FIELDS;
+        $ids = [];
+        foreach ($values as $fields) {
+            $rows = [$fields];
+            foreach ($fields as $value) {
+                if (is_array($value)) {
+                    $rows = [...$rows, ...array_filter($value, 'is_array')];
+                }
+            }
+            foreach ($rows as $row) {
+                foreach (array_intersect_key($row, $sources) as $field => $id) {
+                    if (is_numeric($id) && $id > 0) {
+                        $ids[$field][(int) $id] = true;
+                    }
+                }
+            }
+        }
+
+        // One query for each table, also when several columns point to it.
+        $tables = [];
+        foreach ($ids as $field => $wanted) {
+            $tables[$sources[$field][0]] = ($tables[$sources[$field][0]] ?? []) + $wanted;
+        }
+        $names = [];
+        foreach ($ids as $field => $wanted) {
+            $table = $sources[$field][0];
+            $names[$table] ??= $this->names($sources[$field], $companyId, array_keys($tables[$table]));
+        }
+
+        return array_filter(array_map(
+            fn ($field) => array_intersect_key($names[$sources[$field][0]], $ids[$field]),
+            array_combine(array_keys($ids), array_keys($ids))
+        ));
+    }
+
+    private function names(array $source, int $companyId, array $ids): array
+    {
+        $columns = array_slice($source, 1);
+
+        return DB::table($source[0])->whereIn('id', $ids)
+            ->where(fn ($query) => $query->where('created_by', $companyId)
+                // The owner of the company is a user that the superadmin created.
+                ->when($source[0] === 'users', fn ($owner) => $owner->orWhere('id', $companyId)))
+            ->get(['id', ...$columns])
+            ->mapWithKeys(fn ($row) => [$row->id => trim(implode(' ', array_map(fn ($column) => $row->{$column}, $columns)))])
+            ->filter(fn ($name) => $name !== '')->all();
+    }
+}

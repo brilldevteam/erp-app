@@ -208,7 +208,7 @@ class AuditTrailTest extends TestCase
         $log = $this->logs()->sole();
 
         foreach ([fn () => $log->update(['action' => 'other']), fn () => $log->delete(),
-            fn () => $this->audit->record(new User, 'changed', fn () => null)] as $forbidden) {
+            fn () => $this->audit->record(new AuditLog, 'changed', fn () => null)] as $forbidden) {
             try {
                 $forbidden();
                 $this->fail('This must be refused');
