@@ -169,11 +169,11 @@ class ChartOfAccountController extends Controller
     public function destroy(ChartOfAccount $chartofaccount)
     {
         if(Auth::user()->can('delete-chart-of-accounts')){
-
-            // Dispatch event for packages to handle their fields
-            DestroyChartOfAccount::dispatch($chartofaccount);
-
-            $chartofaccount->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($chartofaccount, fn () => DestroyChartOfAccount::dispatch($chartofaccount));
+            if ($problem) {
+                return redirect()->back()->with('error', $problem);
+            }
 
             return redirect()->back()->with('success', __('The chart of account has been deleted.'));
         }

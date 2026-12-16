@@ -33,7 +33,7 @@ class ProfitLossService
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
             WHERE coa.account_code >= '4000' AND coa.account_code <= '5999'
-              AND coa.is_active = 1
+              AND " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance, ob.effective_date
         ", [$fromDate, $toDate, $fromDate, $toDate, $fromDate, $toDate, $fromDate, $toDate, creatorId()]);
@@ -57,7 +57,7 @@ class ProfitLossService
         }
 
         $netProfit = $totalRevenue - $totalExpenses;
-        $incomeStatementAccounts = ChartOfAccount::where('is_active', true)
+        $incomeStatementAccounts = ChartOfAccount::reportable()
             ->where('created_by', creatorId())
             ->whereBetween('account_code', ['4000', '5999'])
             ->count();

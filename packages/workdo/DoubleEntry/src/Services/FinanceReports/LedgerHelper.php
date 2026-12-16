@@ -19,7 +19,7 @@ class LedgerHelper
 
     private ?array $accounts = null;
 
-    /** All active accounts of the company, keyed by id, with their classification. */
+    /** All accounts of the company that are active or still carry figures, keyed by id, with their classification. */
     public function accounts(): array
     {
         if ($this->accounts !== null) {
@@ -37,7 +37,7 @@ class LedgerHelper
             ->leftJoin('account_types as t', 't.id', '=', 'coa.account_type_id')
             ->leftJoin('account_categories as c', 'c.id', '=', 't.category_id')
             ->where('coa.created_by', creatorId())
-            ->where('coa.is_active', 1)
+            ->whereRaw(\Workdo\Account\Models\ChartOfAccount::reportableSql('coa'))
             ->orderBy('coa.account_code')
             ->get([
                 'coa.id', 'coa.account_code', 'coa.account_name', 'coa.normal_balance', 'coa.opening_balance',

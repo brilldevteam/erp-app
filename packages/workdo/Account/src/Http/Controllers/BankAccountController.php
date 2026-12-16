@@ -147,8 +147,11 @@ class BankAccountController extends Controller
     public function destroy(BankAccount $bankaccount)
     {
         if(Auth::user()->can('delete-bank-accounts')){
-            DestroyBankAccount::dispatch($bankaccount);
-            $bankaccount->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($bankaccount, fn () => DestroyBankAccount::dispatch($bankaccount));
+            if ($problem) {
+                return redirect()->back()->with('error', $problem);
+            }
 
             return redirect()->back()->with('success', __('The bank account has been deleted.'));
         }

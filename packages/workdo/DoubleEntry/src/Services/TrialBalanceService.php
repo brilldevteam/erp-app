@@ -38,7 +38,7 @@ class TrialBalanceService
             FROM chart_of_accounts coa
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
-            WHERE coa.is_active = 1
+            WHERE " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance
             ORDER BY coa.account_code ASC
@@ -235,7 +235,7 @@ class TrialBalanceService
         if ($account->account_code === self::RETAINED_EARNINGS_CODE) {
             // Earlier years' income and expense results belong to Retained Earnings.
             $resultAccounts = ChartOfAccount::where('created_by', $account->created_by)
-                ->where('is_active', true)
+                ->reportable()
                 ->whereBetween('account_code', ['4000', '5999'])
                 ->get(['id', 'account_code', 'normal_balance', 'opening_balance'])
                 ->filter(fn ($row) => in_array($this->section($row->account_code), ['income', 'expense'], true));

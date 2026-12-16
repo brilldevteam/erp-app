@@ -35,7 +35,7 @@ class BalanceSheetService
             FROM chart_of_accounts coa
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
-            WHERE coa.is_active = 1
+            WHERE " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance
             ORDER BY coa.account_code ASC
@@ -215,7 +215,7 @@ class BalanceSheetService
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
             WHERE coa.account_code >= '4000' AND coa.account_code <= '5999'
-              AND coa.is_active = 1
+              AND " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance, ob.effective_date
         ", [$asOfDate, $asOfDate, $asOfDate, $asOfDate, creatorId()]);

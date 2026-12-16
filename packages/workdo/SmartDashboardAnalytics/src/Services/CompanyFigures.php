@@ -41,7 +41,6 @@ class CompanyFigures
             ->where('je.created_by', $company)
             ->where('coa.created_by', $company)
             ->where('je.status', 'posted')
-            ->where('coa.is_active', 1)
             ->whereBetween('coa.account_code', ['4000', '5999']);
     }
 

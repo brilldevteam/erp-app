@@ -377,6 +377,10 @@ class UserController extends Controller
             if ($this->linkedParty($user)) {
                 return back()->with('error', __('This account is linked to a customer or vendor and cannot be deleted here.'));
             }
+            // Deleting a company removes all its data on purpose; any other user must not take invoices or payments along.
+            if ($user->type !== 'company' && $problem = app(\Workdo\Account\Services\DeletionGuard::class)->partyUserProblem($user->id)) {
+                return back()->with('error', $problem);
+            }
             $user->delete();
 
             return back()->with('success', __('The user has been deleted.'));

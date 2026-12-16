@@ -93,11 +93,11 @@ class AccountTypeController extends Controller
     public function destroy(AccountType $accounttype)
     {
         if (Auth::user()->can('delete-account-types')) {
-
-            // Dispatch event for packages to handle their fields
-            DestroyAccountType::dispatch($accounttype);
-
-            $accounttype->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($accounttype, fn () => DestroyAccountType::dispatch($accounttype));
+            if ($problem) {
+                return redirect()->back()->with('error', $problem);
+            }
 
             return redirect()->back()->with('success', __('The account type has been deleted.'));
         } else {

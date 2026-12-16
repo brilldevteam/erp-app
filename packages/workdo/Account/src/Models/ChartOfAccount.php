@@ -52,6 +52,23 @@ class ChartOfAccount extends Model
         return $this->belongsTo(ChartOfAccount::class);
     }
 
+    /**
+     * Accounts a report must include: the active ones, and inactive ones that still carry figures. Without the
+     * second part, making an account inactive would change the totals of past periods.
+     */
+    public const REPORTABLE_SQL = '(%1$s.is_active = 1 OR COALESCE(%1$s.opening_balance, 0) <> 0'
+        .' OR EXISTS (SELECT 1 FROM journal_entry_items used_items WHERE used_items.account_id = %1$s.id))';
+
+    public static function reportableSql(string $alias = 'chart_of_accounts'): string
+    {
+        return sprintf(self::REPORTABLE_SQL, $alias);
+    }
+
+    public function scopeReportable($query)
+    {
+        return $query->whereRaw(self::reportableSql());
+    }
+
     public function journalEntryItems(): HasMany
     {
         return $this->hasMany(JournalEntryItem::class, 'account_id');
