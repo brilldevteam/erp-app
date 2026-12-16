@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Models\AuditLog;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Runs a change to a document and writes its audit record in the same transaction:
+ * both are saved or neither is. Registered as scoped, so one request or job has one batch id.
+ */
+class AuditTrail
+{
+    private string $batchId;
+
+    private ?string $source = null;
+
+    /** Documents whose change is being recorded now. */
+    private array $open = [];
+
+    public function __construct()
+    {
+        $this->batchId = (string) Str::uuid();
+    }
+
+    /**
+     * Record a change to an existing document. The document is read and locked first, so $work must do its own
+     * status check on a fresh copy. Nothing is recorded when nothing changed, for example when $work refuses.
+     * A change inside another change of the same document belongs to the outer one and gets no record of its own.
+     */
+    public function record(Model $document, string $action, Closure $work, int $attempts = 3): mixed
+    {
+        AuditDocuments::for($document);
+        $key = $document::class.':'.$document->getKey();
+        if (isset($this->open[$key])) {
+            return $work();
+        }
+
+        $this->open[$key] = true;
+        try {
+            return DB::transaction(function () use ($document, $action, $work) {
+                $before = $this->snapshot($document, true);
+                $result = $work();
+                $after = $this->snapshot($document);
+
+                [$old, $new] = $this->difference($before, $after);
+                if ($old !== [] || $new !== []) {
+                    $this->write($document, $action, $before ?? $after, $old, $new);
+                }
+
+                return $result;
+            }, $attempts);
+        } finally {
+            unset($this->open[$key]);
+        }
+    }
+
+    /** Record a new document. $work creates it with all its lines and returns the model. */
+    public function created(Closure $work, string $action = 'created', int $attempts = 3): Model
+    {
+        return DB::transaction(function () use ($work, $action) {
+            $document = $work();
+            if (!$document instanceof Model || !$document->exists) {
+                throw new \LogicException('The work of a created document must return the saved document.');
+            }
+            $after = $this->snapshot($document) ?? throw new \LogicException('The created document was not found.');
+            $this->write($document, $action, $after, [], $after['values']);
+
+            return $document;
+        }, $attempts);
+    }
+
+    /** Label everything recorded inside $work, for example 'import'. */
+    public function withSource(string $source, Closure $work): mixed
+    {
+        $previous = $this->source;
+        $this->source = $source;
+        try {
+            return $work();
+        } finally {
+            $this->source = $previous;
+        }
+    }
+
+    public function batchId(): string
+    {
+        return $this->batchId;
+    }
+
+    /**
+     * The document as it is in the database now, or null when it does not exist.
+     * With $lock every read is a locking read. A plain read here would fix what the transaction can see
+     * before $work takes its own locks, and $work could then decide on old data.
+     */
+    private function snapshot(Model $document, bool $lock = false): ?array
+    {
+        $definition = AuditDocuments::for($document);
+        $current = $document->newQueryWithoutScopes()->whereKey($document->getKey())
+            ->when($lock, fn ($query) => $query->lockForUpdate())->first();
+        if (!$current) {
+            return null;
+        }
+
+        $row = $current->getRawOriginal();
+        $values = $this->pick($row, $definition['fields']);
+        foreach ($definition['lines'] as $relation => $fields) {
+            $query = $current->{$relation}();
+            $values[$relation] = $query->orderBy($query->getRelated()->getQualifiedKeyName())
+                ->when($lock, fn ($lines) => $lines->lockForUpdate())->get()
+                ->map(fn (Model $line) => $this->pick($line->getRawOriginal(), $fields))->values()->all();
+        }
+
+        return [
+            'company' => $row['created_by'] ?? null,
+            'number' => $definition['number'] ? $row[$definition['number']] : null,
+            'values' => $values,
+        ];
+    }
+
+    private function pick(array $row, array $fields): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            if (!array_key_exists($field, $row)) {
+                throw new \LogicException("The audit field {$field} does not exist.");
+            }
+            $values[$field] = $row[$field];
+        }
+
+        return $values;
+    }
+
+    /** Only what differs. A deleted document keeps all its old values; changed lines are kept as whole lists. */
+    private function difference(?array $before, ?array $after): array
+    {
+        $old = $before['values'] ?? [];
+        $new = $after['values'] ?? [];
+        if (!$before || !$after) {
+            return [$old, $new];
+        }
+        $changed = array_filter(array_keys($new), fn ($field) => $old[$field] !== $new[$field]);
+
+        return [array_intersect_key($old, array_flip($changed)), array_intersect_key($new, array_flip($changed))];
+    }
+
+    private function write(Model $document, string $action, array $snapshot, array $old, array $new): void
+    {
+        if (!$snapshot['company']) {
+            throw new \LogicException('An audit record needs the company of the document.');
+        }
+        $definition = AuditDocuments::for($document);
+        $user = Auth::user();
+        $request = request();
+
+        AuditLog::create([
+            'company_id' => $snapshot['company'],
+            'user_id' => $user?->id,
+            'user_name' => $user?->name,
+            'impersonator_id' => $request->hasSession() ? $request->session()->get('impersonator_id') : null,
+            'document_type' => $definition['type'],
+            'document_id' => $document->getKey(),
+            'document_number' => $snapshot['number'],
+            'action' => $action,
+            'old_values' => $old ?: null,
+            'new_values' => $new ?: null,
+            'source' => $this->source ?? $this->detectSource(),
+            'batch_id' => $this->batchId,
+            'is_restricted' => $definition['restricted'],
+        ]);
+    }
+
+    private function detectSource(): string
+    {
+        if (!request()->route()) {
+            return 'system';
+        }
+
+        return request()->is('api/*') ? 'api' : 'screen';
+    }
+}

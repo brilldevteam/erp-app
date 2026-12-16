@@ -16,6 +16,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One batch id per request or job.
+        $this->app->scoped(\App\Services\Audit\AuditTrail::class);
+
         // Same wiring as Laravel's own session middleware (see SessionServiceProvider), for our subclass.
         $this->app->singleton(\App\Http\Middleware\StartSession::class, function ($app) {
             return new \App\Http\Middleware\StartSession(
