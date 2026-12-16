@@ -131,6 +131,7 @@ class AuditMoneyJournalTest extends TestCase
         $this->ok($this->delete(route('account.bank-transfers.destroy', $this->transfer())));
         $this->assertSame(['bank_transfer deleted'], $this->recorded(true));
 
+        $this->checkFailure = false; // the trigger below works once
         $broken = $this->transfer();
         $stop = true;
         DB::listen(function ($query) use (&$stop) {
@@ -163,6 +164,19 @@ class AuditMoneyJournalTest extends TestCase
             ['account_id' => $this->account('5200'), 'description' => 'Debit', 'debit_amount' => $amount, 'credit_amount' => 0],
             ['account_id' => $this->account('1000'), 'description' => 'Credit', 'debit_amount' => 0, 'credit_amount' => $amount],
         ]];
+    }
+
+    public function test_a_bank_line_marked_as_reconciled(): void
+    {
+        $line = DB::table('bank_transactions')->where('created_by', self::COMPANY)->value('id');
+        DB::table('bank_transactions')->where('id', $line)->update(['reconciliation_status' => 'unreconciled']);
+
+        $this->ok($this->post(route('account.bank-transactions.mark-reconciled', $line)));
+        $this->assertSame(['bank_transaction reconciled'], $this->recorded(true));
+        $this->assertSame([['reconciliation_status' => 'unreconciled'], ['reconciliation_status' => 'reconciled']], [$this->last('bank_transaction')->old_values, $this->last('bank_transaction')->new_values]);
+
+        $this->post(route('account.bank-transactions.mark-reconciled', $line))->assertSessionHas('error');
+        $this->assertSame([], $this->recorded(true));
     }
 
     public function test_manual_journal_actions(): void

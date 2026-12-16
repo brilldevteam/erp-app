@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\BankTransaction;
 use Workdo\Account\Models\BankAccount;
 use Illuminate\Routing\Controller;
@@ -115,8 +116,7 @@ class BankTransactionController extends Controller
                 ->first();
 
             if($transaction && $transaction->reconciliation_status === 'unreconciled') {
-                $transaction->reconciliation_status = 'reconciled';
-                $transaction->save();
+                app(AuditTrail::class)->record($transaction, 'reconciled', fn () => $transaction->update(['reconciliation_status' => 'reconciled']));
 
                 return back()->with('success', __('Transaction marked as reconciled'));
             }

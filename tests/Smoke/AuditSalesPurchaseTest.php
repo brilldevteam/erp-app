@@ -351,6 +351,7 @@ class AuditSalesPurchaseTest extends TestCase
 
     public function test_an_action_is_refused_when_another_request_was_faster(): void
     {
+        $this->checkFailure = false; // the trigger below works once
         $bill = $this->bill('draft');
         $changed = false;
         PurchaseInvoice::retrieved(function ($model) use ($bill, &$changed) {

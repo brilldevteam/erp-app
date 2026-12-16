@@ -146,6 +146,7 @@ class AuditPayrollStockPosTest extends TestCase
     /** The other request deletes the transfer after this one has already loaded it. */
     public function test_a_transfer_deleted_twice_puts_the_stock_back_once(): void
     {
+        $this->checkFailure = false; // the trigger below works once
         $transfer = $this->make(Transfer::class, ['from_warehouse' => $this->shop->id, 'to_warehouse' => $this->store->id, 'product_id' => $this->product->id, 'quantity' => 4, 'date' => now()]);
         $deleted = false;
         Transfer::retrieved(function ($model) use ($transfer, &$deleted) {

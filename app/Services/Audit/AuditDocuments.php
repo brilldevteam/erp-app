@@ -9,6 +9,7 @@ use App\Models\SalesInvoiceReturn;
 use App\Models\Transfer;
 use Illuminate\Database\Eloquent\Model;
 use Workdo\Account\Models\BankReconciliation;
+use Workdo\Account\Models\BankTransaction;
 use Workdo\Account\Models\BankTransfer;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\CustomerPayment;
@@ -142,6 +143,12 @@ class AuditDocuments
                 'number' => 'transfer_number',
                 'fields' => ['transfer_number', 'transfer_date', 'from_account_id', 'to_account_id', 'transfer_amount', 'transfer_charges', 'reference_number',
                     'description', 'status', 'journal_entry_id', 'currency_code', 'exchange_rate', 'base_amount'],
+            ],
+            // Only the manual "mark reconciled" is recorded; the line itself belongs to the document that made it.
+            BankTransaction::class => [
+                'type' => 'bank_transaction',
+                'number' => 'reference_number',
+                'fields' => ['bank_account_id', 'transaction_date', 'transaction_type', 'amount', 'reconciliation_status'],
             ],
             // The ticked lines are not copied here: they stay in bank_reconciliation_lines, also after an undo.
             BankReconciliation::class => [
