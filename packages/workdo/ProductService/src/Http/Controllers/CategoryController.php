@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -49,7 +50,7 @@ class CategoryController extends Controller
             $category->color = $validated['color'];
             $category->creator_id = Auth::id();
             $category->created_by = creatorId();
-            $category->save();
+            app(AuditTrail::class)->created(fn () => tap($category)->save());
 
             // Dispatch event for packages to handle their fields
             CreateProductServiceCategory::dispatch($request, $category);
@@ -69,7 +70,7 @@ class CategoryController extends Controller
 
             $itemCategory->name = $validated['name'];
             $itemCategory->color = $validated['color'];
-            $itemCategory->save();
+            app(AuditTrail::class)->record($itemCategory, 'changed', fn () => $itemCategory->save());
 
              // Dispatch event for packages to handle their fields
             UpdateProductServiceCategory::dispatch($request, $itemCategory);
@@ -83,9 +84,10 @@ class CategoryController extends Controller
     {
         if(Auth::user()->can('delete-product-service-categories')){
 
-            DestroyProductServiceCategory::dispatch($itemCategory);
-
-            $itemCategory->delete();
+            app(AuditTrail::class)->record($itemCategory, 'deleted', function () use ($itemCategory) {
+                DestroyProductServiceCategory::dispatch($itemCategory);
+                $itemCategory->delete();
+            });
 
             return redirect()->route('product-service.item-categories.index')->with('success', __('The category has been deleted.'));
         }

@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -183,36 +184,42 @@ class RecipeController extends Controller
         }
 
         DB::transaction(function () use ($item, $validated, $lines) {
+            $audit = app(AuditTrail::class);
             if (!$lines) {
-                Recipe::where('product_id', $item->id)->delete();
+                Recipe::where('product_id', $item->id)->get()->each(fn (Recipe $recipe) => $audit->record($recipe, 'deleted', fn () => $recipe->delete()));
                 return;
             }
-
-            $recipe = Recipe::firstOrNew(['product_id' => $item->id, 'created_by' => creatorId()]);
-            $recipe->fill([
-                'is_active' => $validated['is_active'] ?? true,
-                'notes' => $validated['notes'] ?? null,
-                'creator_id' => $recipe->creator_id ?? Auth::id(),
-            ])->save();
 
             // Ingredient costs typed on the recipe page are the ingredients' purchase price (per stock unit).
             foreach ($lines as $line) {
                 $cost = $validated['costs'][$line['ingredient_id']] ?? null;
                 if ($cost !== null && $cost !== '') {
-                    ProductServiceItem::where('created_by', creatorId())->whereKey($line['ingredient_id'])
-                        ->update(['purchase_price' => round((float) $cost, 2)]);
+                    $ingredient = ProductServiceItem::where('created_by', creatorId())->findOrFail($line['ingredient_id']);
+                    $audit->record($ingredient, 'changed', fn () => $ingredient->update(['purchase_price' => round((float) $cost, 2)]));
                 }
             }
 
-            $recipe->items()->delete();
-            foreach ($lines as $line) {
-                $recipe->items()->create([
-                    'ingredient_id' => $line['ingredient_id'],
-                    'quantity' => $line['quantity'],
-                    'unit' => $line['unit'],
-                    'waste_percent' => $line['waste_percent'] ?? 0,
-                ]);
-            }
+            $recipe = Recipe::firstOrNew(['product_id' => $item->id, 'created_by' => creatorId()]);
+            $save = function () use ($recipe, $validated, $lines) {
+                $recipe->fill([
+                    'is_active' => $validated['is_active'] ?? true,
+                    'notes' => $validated['notes'] ?? null,
+                    'creator_id' => $recipe->creator_id ?? Auth::id(),
+                ])->save();
+
+                $recipe->items()->delete();
+                foreach ($lines as $line) {
+                    $recipe->items()->create([
+                        'ingredient_id' => $line['ingredient_id'],
+                        'quantity' => $line['quantity'],
+                        'unit' => $line['unit'],
+                        'waste_percent' => $line['waste_percent'] ?? 0,
+                    ]);
+                }
+
+                return $recipe;
+            };
+            $recipe->exists ? $audit->record($recipe, 'changed', $save) : $audit->created($save);
         });
 
         return redirect()->route('product-service.recipes.index')->with('success', __('The recipe has been saved.'));

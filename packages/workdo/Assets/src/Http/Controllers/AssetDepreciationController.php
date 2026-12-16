@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -190,7 +191,7 @@ class AssetDepreciationController extends Controller
             $depreciation->last_calculated_date = $currentDate;
             $depreciation->creator_id = Auth::id();
             $depreciation->created_by = creatorId();
-            $depreciation->save();
+            app(AuditTrail::class)->created(fn () => tap($depreciation)->save());
 
             CreateAssetDepreciation::dispatch($request, $depreciation);
 
@@ -253,7 +254,7 @@ class AssetDepreciationController extends Controller
             }
             
             $assetDepreciation->last_calculated_date = $currentDate;
-            $assetDepreciation->save();
+            app(AuditTrail::class)->record($assetDepreciation, 'changed', fn () => $assetDepreciation->save());
 
             UpdateAssetDepreciation::dispatch($request, $assetDepreciation);
 
@@ -271,9 +272,10 @@ class AssetDepreciationController extends Controller
                 return back()->with('error', $message);
             }
 
-            DestroyAssetDepreciation::dispatch($assetDepreciation);
-
-            $assetDepreciation->delete();
+            app(AuditTrail::class)->record($assetDepreciation, 'deleted', function () use ($assetDepreciation) {
+                DestroyAssetDepreciation::dispatch($assetDepreciation);
+                $assetDepreciation->delete();
+            });
             return back()->with('success', __('The depreciation record has been deleted.'));
         }
         else{

@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -67,7 +68,7 @@ class StockAdjustmentService
 
             $unitCost = (float) $product->purchase_price;
 
-            return StockMovement::create([
+            return app(AuditTrail::class)->created(fn () => StockMovement::create([
                 'product_id' => $product->id,
                 'warehouse_id' => $warehouseId,
                 'quantity' => $change,
@@ -79,7 +80,7 @@ class StockAdjustmentService
                 'movement_date' => $date ?: now()->toDateString(),
                 'creator_id' => Auth::id(),
                 'created_by' => $product->created_by,
-            ]);
+            ]));
         });
     }
 }

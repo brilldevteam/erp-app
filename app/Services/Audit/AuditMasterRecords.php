@@ -4,6 +4,7 @@ namespace App\Services\Audit;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\BankAccount;
@@ -13,9 +14,18 @@ use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\ExpenseCategories;
 use Workdo\Account\Models\RevenueCategories;
 use Workdo\Account\Models\Vendor;
+use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Models\AssetDepreciation;
 use Workdo\BudgetPlanner\Models\Budget;
 use Workdo\BudgetPlanner\Models\BudgetPeriod;
 use Workdo\PettyCashManagement\Models\PettyCashCategory;
+use Workdo\Pos\Models\PosBillingCounter;
+use Workdo\ProductService\Models\ProductServiceCategory;
+use Workdo\ProductService\Models\ProductServiceItem;
+use Workdo\ProductService\Models\ProductServiceTax;
+use Workdo\ProductService\Models\ProductServiceUnit;
+use Workdo\ProductService\Models\Recipe;
+use Workdo\ProductService\Models\StockMovement;
 
 /**
  * The master records in the audit trail, in the same form as the documents in AuditDocuments. Two more lists are
@@ -77,6 +87,45 @@ class AuditMasterRecords
                 'number' => 'budget_name',
                 'fields' => ['budget_name', 'period_id', 'budget_type', 'total_budget_amount', 'status', 'approved_by'],
                 'lines' => ['allocations' => ['account_id', 'allocated_amount']],
+            ],
+            // Stock is not listed here: a change by hand is a stock_adjustment, every other change belongs to its document.
+            ProductServiceItem::class => [
+                'type' => 'product',
+                'number' => 'name',
+                'fields' => ['name', 'sku', 'type', 'category_id', 'unit', 'tax_ids', 'sale_price', 'purchase_price', 'description', 'long_description', 'is_active'],
+            ],
+            ProductServiceTax::class => ['type' => 'tax', 'number' => 'tax_name', 'fields' => ['tax_name', 'rate']],
+            ProductServiceUnit::class => ['type' => 'product_unit', 'number' => 'unit_name', 'fields' => ['unit_name']],
+            ProductServiceCategory::class => ['type' => 'product_category', 'number' => 'name', 'fields' => ['name', 'color']],
+            Recipe::class => [
+                'type' => 'recipe',
+                'fields' => ['product_id', 'yield_quantity', 'is_active', 'notes'],
+                'lines' => ['items' => ['ingredient_id', 'quantity', 'unit', 'waste_percent']],
+            ],
+            StockMovement::class => [
+                'type' => 'stock_adjustment',
+                'fields' => ['product_id', 'warehouse_id', 'quantity', 'unit_cost', 'total_cost', 'reason', 'notes', 'movement_date'],
+            ],
+            Warehouse::class => [
+                'type' => 'warehouse',
+                'number' => 'name',
+                'fields' => ['name', 'address', 'city', 'zip_code', 'phone', 'email', 'is_active'],
+            ],
+            Asset::class => [
+                'type' => 'asset',
+                'number' => 'name',
+                'fields' => ['name', 'category_id', 'serial_code', 'purchase_date', 'supported_date', 'quantity', 'unit_price', 'purchase_cost',
+                    'warranty_period', 'location_id', 'vendor_id', 'purchase_voucher_no', 'description'],
+            ],
+            // The accumulated amount and the book value are missing on purpose: they grow with every day.
+            AssetDepreciation::class => [
+                'type' => 'asset_depreciation',
+                'fields' => ['asset_id', 'depreciation_method', 'useful_life_years', 'salvage_value', 'depreciation_start_date', 'annual_depreciation', 'notes'],
+            ],
+            PosBillingCounter::class => [
+                'type' => 'billing_counter',
+                'number' => 'code',
+                'fields' => ['name', 'code', 'status', 'description', 'bank_account_id'],
             ],
             BankAccount::class => [
                 'type' => 'bank_account',

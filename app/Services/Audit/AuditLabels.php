@@ -34,6 +34,9 @@ class AuditLabels
         'bank_account_id' => self::BANK, 'from_account_id' => self::BANK, 'to_account_id' => self::BANK,
         'warehouse_id' => self::WAREHOUSE, 'from_warehouse' => self::WAREHOUSE, 'to_warehouse' => self::WAREHOUSE,
         'product_id' => ['product_service_items', 'name'],
+        'ingredient_id' => ['product_service_items', 'name'],
+        'tax_ids' => ['product_service_taxes', 'tax_name'],
+        'location_id' => ['asset_locations', 'name'],
         'asset_id' => ['assets', 'name'],
         'billing_counter_id' => ['pos_billing_counters', 'name'],
         'quotation_id' => ['sales_quotations', 'quotation_number'],
@@ -58,6 +61,8 @@ class AuditLabels
         'debit_note' => ['invoice_id' => self::PURCHASE_INVOICE, 'return_id' => ['purchase_returns', 'return_number']],
         'vendor_payment' => ['invoice_id' => self::PURCHASE_INVOICE],
         'account_type' => ['category_id' => ['account_categories', 'name']],
+        'product' => ['category_id' => ['product_service_categories', 'name'], 'unit' => ['product_service_units', 'unit_name']],
+        'asset' => ['category_id' => ['assets_categories', 'name'], 'vendor_id' => ['vendors', 'company_name']],
         'expense' => ['category_id' => ['expense_categories', 'category_name']],
         'revenue' => ['category_id' => ['revenue_categories', 'category_name']],
         'petty_cash_request' => ['category_id' => self::PETTY_CATEGORY],
@@ -77,9 +82,12 @@ class AuditLabels
                 }
             }
             foreach ($rows as $row) {
-                foreach (array_intersect_key($row, $sources) as $field => $id) {
-                    if (is_numeric($id) && $id > 0) {
-                        $ids[$field][(int) $id] = true;
+                foreach (array_intersect_key($row, $sources) as $field => $value) {
+                    // tax_ids is a JSON list of ids.
+                    foreach ($field === 'tax_ids' ? (array) json_decode((string) $value, true) : [$value] as $id) {
+                        if (is_numeric($id) && $id > 0) {
+                            $ids[$field][(int) $id] = true;
+                        }
                     }
                 }
             }

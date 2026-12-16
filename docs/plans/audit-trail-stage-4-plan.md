@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 and 2 are built (2026-12-16).
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16).
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal
@@ -46,7 +46,7 @@ Checked in the code on 2026-12-16. A new path found later is added here first.
 | Warehouse | `WarehouseController`, `ProductServiceItemController` (creates "Main Warehouse" by itself), `WarehouseDefinition` |
 | Stock by hand | `StockAdjustmentService`, `ProductServiceItemController` (opening stock; delete removes all stock), `ProductServiceDefinition`, `BomOpeningStock`, `ZohoManualPrerequisiteService` |
 | Employee | `EmployeeController`, `EmployeeTransferController`, `PromotionController`, `SetSalaryController`, `AllowanceController`, `DeductionController`, `LoanController`, `OvertimeController` |
-| Asset, billing counter | `AssetController`, `PosBillingCounterController` |
+| Asset, depreciation, billing counter | `AssetController`, `AssetDepreciationController` (found in part 3), `PosBillingCounterController` |
 
 Not recorded, because the posting already is: `current_balance` of accounts and bank accounts when a document moves it (a change by hand in the form is recorded), and stock moved by invoices, returns, transfers and POS.
 
@@ -99,7 +99,7 @@ Tests: a guessed record id, a batch id of another company, a user filter with an
 - Existing screens keep their behaviour and texts. Change only what the record needs.
 - Change and record in one transaction. Emails, files and redirects outside. Listeners that write our tables inside.
 - No silent `catch` around the audit record. Nothing changed means no record.
-- `DeletionGuard` stays the only way to delete accounts, account types and bank accounts; the record is written inside its transaction.
+- `DeletionGuard` stays the only way to delete accounts, account types, bank accounts, and since part 3 warehouses and items; the record is written inside its transaction.
 - A test fails when a listed field name looks like a password, key, secret or token.
 
 ## 8. To be confirmed by the client before live

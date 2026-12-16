@@ -2,6 +2,7 @@
 
 namespace Workdo\Pos\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -92,9 +93,13 @@ class PosBillingCounterController extends Controller
             $counter->description = $validated['description'] ?? null;
             $counter->creator_id  = Auth::id();
             $counter->created_by  = creatorId();
-            $counter->save();
+            app(AuditTrail::class)->created(function () use ($request, $counter) {
+                $counter->save();
+                // A listener saves the bank account on the counter.
+                CreatePosBillingCounter::dispatch($request, $counter);
 
-            CreatePosBillingCounter::dispatch($request, $counter);
+                return $counter;
+            });
 
             return back()->with('success', __('The pos Billing Counter has been created successfully.'));
         }
@@ -111,9 +116,10 @@ class PosBillingCounterController extends Controller
             $pos_billing_counter->code        = $validated['code'];
             $pos_billing_counter->status      = $validated['status'] ?? true;
             $pos_billing_counter->description = $validated['description'] ?? null;
-            $pos_billing_counter->save();
-
-            UpdatePosBillingCounter::dispatch($request, $pos_billing_counter);
+            app(AuditTrail::class)->record($pos_billing_counter, 'changed', function () use ($request, $pos_billing_counter) {
+                $pos_billing_counter->save();
+                UpdatePosBillingCounter::dispatch($request, $pos_billing_counter);
+            });
 
             return back()->with('success', __('The pos Billing Counter has been updated successfully.'));
         }
@@ -125,9 +131,10 @@ class PosBillingCounterController extends Controller
     {
         if (Auth::user()->can('delete-pos-billing-counters') && $pos_billing_counter->created_by == creatorId()) {
 
-            DestroyPosBillingCounter::dispatch($pos_billing_counter);
-
-            $pos_billing_counter->delete();
+            app(AuditTrail::class)->record($pos_billing_counter, 'deleted', function () use ($pos_billing_counter) {
+                DestroyPosBillingCounter::dispatch($pos_billing_counter);
+                $pos_billing_counter->delete();
+            });
 
             return back()->with('success', __('The pos Billing Counter has been deleted.'));
         }

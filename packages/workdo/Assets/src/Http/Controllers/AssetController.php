@@ -2,8 +2,10 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Models\AssetDepreciation;
 use Workdo\Assets\Http\Requests\StoreAssetRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetRequest;
 use Illuminate\Routing\Controller;
@@ -112,7 +114,7 @@ class AssetController extends Controller
 
             $asset->creator_id = Auth::id();
             $asset->created_by = creatorId();
-            $asset->save();
+            app(AuditTrail::class)->created(fn () => tap($asset)->save());
 
             CreateAsset::dispatch($request, $asset);
 
@@ -146,7 +148,7 @@ class AssetController extends Controller
             $asset->vendor_id = $validated['vendor_id'] ?? null;
             $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
 
-            $asset->save();
+            app(AuditTrail::class)->record($asset, 'changed', fn () => $asset->save());
 
             UpdateAsset::dispatch($request, $asset);
 
@@ -164,9 +166,15 @@ class AssetController extends Controller
                 return back()->with('error', $message);
             }
 
-            DestroyAsset::dispatch($asset);
+            app(AuditTrail::class)->record($asset, 'deleted', function () use ($asset) {
+                DestroyAsset::dispatch($asset);
 
-            $asset->delete();
+                // The database would delete these by itself, without a record.
+                foreach ([...AssetDepreciation::where('asset_id', $asset->id)->get(), ...$asset->disposals()->get()] as $part) {
+                    app(AuditTrail::class)->record($part, 'deleted', fn () => $part->delete());
+                }
+                $asset->delete();
+            });
 
             return redirect()->back()->with('success', __('The asset has been deleted.'));
         }

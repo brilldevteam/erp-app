@@ -2,22 +2,26 @@
 
 namespace Workdo\Account\Services;
 
+use App\Models\Warehouse;
 use App\Services\Audit\AuditTrail;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\ProductService\Models\ProductServiceItem;
+use Workdo\ProductService\Models\WarehouseStock;
 
 /**
  * Stops deletions that would take accounting history with them. The database deletes the linked rows by itself
  * (cascade), so without this check deleting an account also removes its journal lines, and deleting a bank account
- * also removes its payments, expenses and transfers.
+ * also removes its payments, expenses and transfers. A warehouse or an item takes its POS sales and stock transfers along.
  */
 class DeletionGuard
 {
     /** Deletes the record unless it is in use; returns the reason when it is refused, null when it is deleted. */
-    public function delete(ChartOfAccount|AccountType|BankAccount $record, ?callable $beforeDelete = null): ?string
+    public function delete(ChartOfAccount|AccountType|BankAccount|Warehouse|ProductServiceItem $record, ?callable $beforeDelete = null): ?string
     {
         return DB::transaction(function () use ($record, $beforeDelete) {
             // Holding the row makes a journal or payment that is being saved right now wait, so it cannot slip in after the check.
@@ -26,6 +30,8 @@ class DeletionGuard
             $problem = match (true) {
                 $locked instanceof ChartOfAccount => $this->accountProblem($locked),
                 $locked instanceof AccountType => $this->accountTypeProblem($locked),
+                $locked instanceof Warehouse => $this->warehouseProblem($locked),
+                $locked instanceof ProductServiceItem => $this->productProblem($locked),
                 default => $this->bankAccountProblem($locked),
             };
             if ($problem !== null) {
@@ -36,6 +42,7 @@ class DeletionGuard
                 if ($beforeDelete) {
                     $beforeDelete();
                 }
+                $this->recordLostStock($locked);
                 $locked->delete();
             });
 
@@ -88,6 +95,42 @@ class DeletionGuard
         ]);
 
         return $uses ? __('This bank account cannot be deleted because it is used in: :uses. Make it inactive instead.', ['uses' => $uses]) : null;
+    }
+
+    public function warehouseProblem(Warehouse $warehouse): ?string
+    {
+        $uses = $this->uses($warehouse->id, [
+            [__('POS sales'), ['pos' => ['warehouse_id']]],
+            [__('stock transfers'), ['transfers' => ['from_warehouse', 'to_warehouse']]],
+        ]);
+
+        return $uses ? __('This warehouse cannot be deleted because it is used in: :uses. Make it inactive instead.', ['uses' => $uses]) : null;
+    }
+
+    public function productProblem(ProductServiceItem $item): ?string
+    {
+        $uses = $this->uses($item->id, [
+            [__('POS sales'), ['pos_items' => ['product_id']]],
+            [__('stock transfers'), ['transfers' => ['product_id']]],
+            [__('recipes'), ['recipe_items' => ['ingredient_id']]],
+        ]);
+
+        return $uses ? __('This item cannot be deleted because it is used in: :uses.', ['uses' => $uses]) : null;
+    }
+
+    /** The stock on hand goes with its warehouse or item; the record keeps how much it was. */
+    private function recordLostStock(Model $record): void
+    {
+        $column = match (true) {
+            $record instanceof Warehouse => 'warehouse_id',
+            $record instanceof ProductServiceItem => 'product_id',
+            default => null,
+        };
+        $stocks = $column ? WarehouseStock::where($column, $record->id)->where('quantity', '!=', 0)->orderBy('id')->get(['product_id', 'warehouse_id', 'quantity']) : collect();
+        if ($stocks->isNotEmpty()) {
+            app(AuditTrail::class)->summary($column === 'warehouse_id' ? 'warehouse' : 'product', (int) $record->created_by, $record->id, $record->name,
+                'stock_deleted', ['stocks' => $stocks->toArray()]);
+        }
     }
 
     /** The login of a deleted customer or vendor still carries its invoices, bills and payments. */
