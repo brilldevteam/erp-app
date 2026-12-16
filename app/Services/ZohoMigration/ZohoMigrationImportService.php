@@ -2,6 +2,7 @@
 
 namespace App\Services\ZohoMigration;
 
+use App\Services\Audit\AuditTrail;
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +120,7 @@ class ZohoMigrationImportService
 
         $bankAccount = $this->resolveOrCreateMigrationBankAccount($row['bank_account'] ?? '', $row['account_number'] ?? null, $tenantId, $actorId);
 
-        Expense::create([
+        app(AuditTrail::class)->created(fn () => Expense::create([
             'expense_number' => $expenseNumber,
             'expense_date' => $expenseDate,
             'category_id' => $category->id,
@@ -132,7 +133,7 @@ class ZohoMigrationImportService
             'needs_bank_verification' => true,
             'creator_id' => $actorId,
             'created_by' => $tenantId,
-        ]);
+        ]));
 
         return 'imported';
     }
@@ -164,27 +165,31 @@ class ZohoMigrationImportService
 
         $bankAccount = $this->resolveOrCreateMigrationBankAccount($row['bank_account'] ?? '', $row['account_number'] ?? null, $tenantId, $actorId);
 
-        $payment = CustomerPayment::create([
-            'payment_number' => $paymentNumber,
-            'payment_date' => $paymentDate,
-            'customer_id' => $customer->id,
-            'bank_account_id' => $bankAccount->id,
-            'reference_number' => $this->nullableText($row['reference_number'] ?? null),
-            'payment_amount' => $amount,
-            'status' => in_array($row['status'] ?? null, ['pending', 'cleared', 'cancelled'], true) ? $row['status'] : 'pending',
-            'needs_bank_verification' => true,
-            'notes' => $this->nullableText($row['notes'] ?? null),
-            'creator_id' => $actorId,
-            'created_by' => $tenantId,
-        ]);
-
-        if ($this->nullableText($row['invoice_number'] ?? null) && ($invoice = $this->salesInvoice($row, $tenantId))) {
-            CustomerPaymentAllocation::create([
-                'payment_id' => $payment->id,
-                'invoice_id' => $invoice->id,
-                'allocated_amount' => $this->decimal($row['allocated_amount'] ?? $row['payment_amount'] ?? 0),
+        app(AuditTrail::class)->created(function () use ($row, $tenantId, $actorId, $paymentNumber, $paymentDate, $customer, $amount, $bankAccount) {
+            $payment = CustomerPayment::create([
+                'payment_number' => $paymentNumber,
+                'payment_date' => $paymentDate,
+                'customer_id' => $customer->id,
+                'bank_account_id' => $bankAccount->id,
+                'reference_number' => $this->nullableText($row['reference_number'] ?? null),
+                'payment_amount' => $amount,
+                'status' => in_array($row['status'] ?? null, ['pending', 'cleared', 'cancelled'], true) ? $row['status'] : 'pending',
+                'needs_bank_verification' => true,
+                'notes' => $this->nullableText($row['notes'] ?? null),
+                'creator_id' => $actorId,
+                'created_by' => $tenantId,
             ]);
-        }
+
+            if ($this->nullableText($row['invoice_number'] ?? null) && ($invoice = $this->salesInvoice($row, $tenantId))) {
+                CustomerPaymentAllocation::create([
+                    'payment_id' => $payment->id,
+                    'invoice_id' => $invoice->id,
+                    'allocated_amount' => $this->decimal($row['allocated_amount'] ?? $row['payment_amount'] ?? 0),
+                ]);
+            }
+
+            return $payment;
+        });
 
         return 'imported';
     }
@@ -216,27 +221,31 @@ class ZohoMigrationImportService
 
         $bankAccount = $this->resolveOrCreateMigrationBankAccount($row['bank_account'] ?? '', $row['account_number'] ?? null, $tenantId, $actorId);
 
-        $payment = VendorPayment::create([
-            'payment_number' => $paymentNumber,
-            'payment_date' => $paymentDate,
-            'vendor_id' => $vendor->id,
-            'bank_account_id' => $bankAccount->id,
-            'reference_number' => $this->nullableText($row['reference_number'] ?? null),
-            'payment_amount' => $amount,
-            'status' => in_array($row['status'] ?? null, ['pending', 'cleared', 'cancelled'], true) ? $row['status'] : 'pending',
-            'needs_bank_verification' => true,
-            'notes' => $this->nullableText($row['notes'] ?? null),
-            'creator_id' => $actorId,
-            'created_by' => $tenantId,
-        ]);
-
-        if ($this->nullableText($row['invoice_number'] ?? null) && ($invoice = $this->purchaseInvoice($row, $tenantId))) {
-            VendorPaymentAllocation::create([
-                'payment_id' => $payment->id,
-                'invoice_id' => $invoice->id,
-                'allocated_amount' => $this->decimal($row['allocated_amount'] ?? $row['payment_amount'] ?? 0),
+        app(AuditTrail::class)->created(function () use ($row, $tenantId, $actorId, $paymentNumber, $paymentDate, $vendor, $amount, $bankAccount) {
+            $payment = VendorPayment::create([
+                'payment_number' => $paymentNumber,
+                'payment_date' => $paymentDate,
+                'vendor_id' => $vendor->id,
+                'bank_account_id' => $bankAccount->id,
+                'reference_number' => $this->nullableText($row['reference_number'] ?? null),
+                'payment_amount' => $amount,
+                'status' => in_array($row['status'] ?? null, ['pending', 'cleared', 'cancelled'], true) ? $row['status'] : 'pending',
+                'needs_bank_verification' => true,
+                'notes' => $this->nullableText($row['notes'] ?? null),
+                'creator_id' => $actorId,
+                'created_by' => $tenantId,
             ]);
-        }
+
+            if ($this->nullableText($row['invoice_number'] ?? null) && ($invoice = $this->purchaseInvoice($row, $tenantId))) {
+                VendorPaymentAllocation::create([
+                    'payment_id' => $payment->id,
+                    'invoice_id' => $invoice->id,
+                    'allocated_amount' => $this->decimal($row['allocated_amount'] ?? $row['payment_amount'] ?? 0),
+                ]);
+            }
+
+            return $payment;
+        });
 
         return 'imported';
     }

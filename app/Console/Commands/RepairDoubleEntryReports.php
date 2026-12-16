@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoice;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -249,14 +250,16 @@ class RepairDoubleEntryReports extends Command
         (clone $revenueJournals)->select('journal_entries.id', 'revenues.revenue_date')
             ->chunkById(100, function ($rows) {
                 foreach ($rows as $row) {
-                    JournalEntry::where('id', $row->id)->update(['journal_date' => $row->revenue_date]);
+                    $journal = JournalEntry::findOrFail($row->id);
+                    app(AuditTrail::class)->record($journal, 'changed', fn () => $journal->update(['journal_date' => $row->revenue_date]));
                 }
             }, 'journal_entries.id', 'id');
 
         (clone $expenseJournals)->select('journal_entries.id', 'expenses.expense_date')
             ->chunkById(100, function ($rows) {
                 foreach ($rows as $row) {
-                    JournalEntry::where('id', $row->id)->update(['journal_date' => $row->expense_date]);
+                    $journal = JournalEntry::findOrFail($row->id);
+                    app(AuditTrail::class)->record($journal, 'changed', fn () => $journal->update(['journal_date' => $row->expense_date]));
                 }
             }, 'journal_entries.id', 'id');
     }

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\BulkImport;
 use App\Models\User;
 use App\Services\BulkImport\AllowsRepeatedIdentity;
+use App\Services\BulkImport\AuditedImport;
 use App\Services\BulkImport\BulkImportRegistry;
 use App\Services\BulkImport\EntityDefinition;
 use App\Services\BulkImport\SpreadsheetService;
@@ -12,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -22,9 +22,10 @@ class ProcessBulkImport implements ShouldQueue
 
     public int $timeout = 1200;
 
-    public function __construct(public int $importId) {}
+    /** $confirmedBy is the person who confirmed the import; without it the person who uploaded the file is used. */
+    public function __construct(public int $importId, public ?int $confirmedBy = null) {}
 
-    public function handle(BulkImportRegistry $registry, SpreadsheetService $spreadsheets): void
+    public function handle(BulkImportRegistry $registry, SpreadsheetService $spreadsheets, AuditedImport $audit): void
     {
         $import = BulkImport::findOrFail($this->importId);
         $definition = $registry->get($import->entity_type);
@@ -36,15 +37,15 @@ class ProcessBulkImport implements ShouldQueue
             'updated_rows' => 0,
             'skipped_rows' => 0,
         ];
-        Auth::setUser(User::findOrFail($import->creator_id));
+        Auth::setUser(User::findOrFail($this->confirmedBy ?? $import->creator_id));
 
         try {
             $import->update(['status' => 'importing', 'failure_message' => null]);
 
             if ($definition instanceof AllowsRepeatedIdentity) {
-                $this->processRepeatedIdentityRows($import, $definition, $rows, $counts, $errorRows);
+                $this->processRepeatedIdentityRows($import, $definition, $audit, $rows, $counts, $errorRows);
             } else {
-                $this->processSingleIdentityRows($import, $definition, $rows, $counts, $errorRows);
+                $this->processSingleIdentityRows($import, $definition, $audit, $rows, $counts, $errorRows);
             }
 
             if ($errorRows) {
@@ -65,6 +66,7 @@ class ProcessBulkImport implements ShouldQueue
     private function processSingleIdentityRows(
         BulkImport $import,
         EntityDefinition $definition,
+        AuditedImport $audit,
         array $rows,
         array &$counts,
         array &$errorRows
@@ -77,7 +79,9 @@ class ProcessBulkImport implements ShouldQueue
 
                 try {
                     $lockKey = $this->lockKey($import, $definition, $row);
-                    $result = Cache::lock($lockKey, 30)->block(10, fn () => DB::transaction(
+                    $result = Cache::lock($lockKey, 30)->block(10, fn () => $audit->run(
+                        $import,
+                        $definition->identity($row['data']),
                         fn () => $definition->import(
                             $row['data'],
                             $import->strategy,
@@ -102,6 +106,7 @@ class ProcessBulkImport implements ShouldQueue
     private function processRepeatedIdentityRows(
         BulkImport $import,
         EntityDefinition $definition,
+        AuditedImport $audit,
         array $rows,
         array &$counts,
         array &$errorRows
@@ -120,7 +125,7 @@ class ProcessBulkImport implements ShouldQueue
             foreach ($chunk as $group) {
                 try {
                     $lockKey = $this->lockKey($import, $definition, $group[0]);
-                    $results = Cache::lock($lockKey, 30)->block(10, fn () => DB::transaction(function () use ($definition, $group, $import): array {
+                    $results = Cache::lock($lockKey, 30)->block(10, fn () => $audit->run($import, $definition->identity($group[0]['data']), function () use ($definition, $group, $import): array {
                         $results = [];
 
                         foreach ($group as $row) {

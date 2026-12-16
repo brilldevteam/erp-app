@@ -16,6 +16,9 @@ trait AuditAssertions
 
     private int $lastJournalId;
 
+    /** Where the records must come from. */
+    private string $source = 'screen';
+
     private function signInAsCompany(): void
     {
         Mail::fake();
@@ -38,7 +41,7 @@ trait AuditAssertions
     {
         $logs = AuditLog::withRestricted()->where('id', '>', $this->lastId)->orderBy('id')->get();
         $this->assertSame([], $logs->where('company_id', '!=', self::COMPANY)->all());
-        $this->assertSame([], $logs->where('source', '!=', 'screen')->all());
+        $this->assertSame([], $logs->where('source', '!=', $this->source)->all());
 
         $created = $logs->where('document_type', 'journal_entry')->where('action', 'created')->pluck('document_id')->all();
         $this->assertSame(array_unique($created), $created);

@@ -142,7 +142,7 @@ class BulkImportController extends Controller
             ->update(['strategy' => $validated['strategy'], 'status' => 'queued']);
         abort_unless($queued === 1, 409, 'Import is not ready.');
 
-        Bus::dispatchSync(new ProcessBulkImport($bulkImport->id));
+        Bus::dispatchSync(new ProcessBulkImport($bulkImport->id, $request->user()->id));
 
         return response()->json($this->payload($bulkImport->fresh()), 202);
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Audit;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -77,6 +78,25 @@ class AuditTrail
 
             return $document;
         }, $attempts);
+    }
+
+    /**
+     * One record for a bulk run, when a record for each document would be too many. $values says what the run did.
+     * Call it inside the transaction of the run. $user is needed only when nobody is signed in, as in a queued job.
+     */
+    public function summary(string $type, int $companyId, int $id, ?string $number, string $action, array $values, ?User $user = null): void
+    {
+        if (!$companyId) {
+            throw new \LogicException('An audit record needs a company.');
+        }
+        $this->insert([
+            'company_id' => $companyId,
+            'document_type' => $type,
+            'document_id' => $id,
+            'document_number' => $number,
+            'action' => $action,
+            'new_values' => $values,
+        ], Auth::user() ?? $user);
     }
 
     /** Label everything recorded inside $work, for example 'import'. */
@@ -159,23 +179,29 @@ class AuditTrail
             throw new \LogicException('An audit record needs the company of the document.');
         }
         $definition = AuditDocuments::for($document);
-        $user = Auth::user();
-        $request = request();
 
-        AuditLog::create([
+        $this->insert([
             'company_id' => $snapshot['company'],
-            'user_id' => $user?->id,
-            'user_name' => $user?->name,
-            'impersonator_id' => $request->hasSession() ? $request->session()->get('impersonator_id') : null,
             'document_type' => $definition['type'],
             'document_id' => $document->getKey(),
             'document_number' => $snapshot['number'],
             'action' => $action,
             'old_values' => $old ?: null,
             'new_values' => $new ?: null,
+            'is_restricted' => $definition['restricted'],
+        ], Auth::user());
+    }
+
+    private function insert(array $record, ?User $user): void
+    {
+        $request = request();
+
+        AuditLog::create($record + [
+            'user_id' => $user?->id,
+            'user_name' => $user?->name,
+            'impersonator_id' => $request->hasSession() ? $request->session()->get('impersonator_id') : null,
             'source' => $this->source ?? $this->detectSource(),
             'batch_id' => $this->batchId,
-            'is_restricted' => $definition['restricted'],
         ]);
     }
 
