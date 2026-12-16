@@ -305,10 +305,21 @@ class BalanceSheetService
             }
 
             // 4. Update chart_of_accounts opening_balance
+            $changes = [];
             foreach($accounts as $account) {
                 ChartOfAccount::where('id', $account->id)
                     ->update(['opening_balance' => $account->current_balance]);
+                if (round((float) $account->opening_balance, 2) !== round((float) $account->current_balance, 2)) {
+                    $changes[] = ['account_id' => $account->id, 'old_opening_balance' => $account->opening_balance, 'opening_balance' => $account->current_balance];
+                }
             }
+
+            app(AuditTrail::class)->summary('year_end_close', creatorId(), (int) $financialYear, (string) $financialYear, 'closed', [
+                'financial_year' => $financialYear,
+                'closing_date' => $closingDate,
+                'opening_balance_date' => $nextYearStartDate,
+                'accounts' => $changes,
+            ]);
         });
     }
 

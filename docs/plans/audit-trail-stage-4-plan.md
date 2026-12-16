@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Part 1 is built (2026-12-16).
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 and 2 are built (2026-12-16).
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal
@@ -48,7 +48,7 @@ Checked in the code on 2026-12-16. A new path found later is added here first.
 | Employee | `EmployeeController`, `EmployeeTransferController`, `PromotionController`, `SetSalaryController`, `AllowanceController`, `DeductionController`, `LoanController`, `OvertimeController` |
 | Asset, billing counter | `AssetController`, `PosBillingCounterController` |
 
-Not recorded, because the posting already is: `current_balance` of accounts and bank accounts, and stock moved by invoices, returns, transfers and POS.
+Not recorded, because the posting already is: `current_balance` of accounts and bank accounts when a document moves it (a change by hand in the form is recorded), and stock moved by invoices, returns, transfers and POS.
 
 Company setup writes about 60 accounts and several roles at once: one `company_setup` summary record. Work without a signed-in user (registration, commands, queue) takes the company from the record and the actor from the job or command; if there is none, the user is empty and the source is `system`.
 

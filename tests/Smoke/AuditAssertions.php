@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\SalesInvoice;
 use App\Models\User;
 use App\Services\Audit\AuditDocuments;
+use App\Services\Audit\AuditMasterRecords;
 use App\Services\AuthSessionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -72,8 +73,9 @@ trait AuditAssertions
     {
         static $queries = null;
         if ($queries === null) {
-            $tables = ['bank_accounts', 'bank_transactions', 'chart_of_accounts', 'warehouse_stocks'];
-            $definitions = (new \ReflectionMethod(AuditDocuments::class, 'definitions'))->invoke(null, new SalesInvoice());
+            $tables = ['bank_accounts', 'bank_transactions', 'chart_of_accounts', 'warehouse_stocks', 'opening_balances', 'settings'];
+            $definitions = (new \ReflectionMethod(AuditDocuments::class, 'definitions'))->invoke(null, new SalesInvoice())
+                + AuditMasterRecords::definitions(new User());
             foreach ($definitions as $class => $definition) {
                 $tables[] = (new $class())->getTable();
                 foreach (array_keys($definition['lines'] ?? []) as $relation) {
@@ -81,7 +83,8 @@ trait AuditAssertions
                 }
             }
             foreach (array_unique($tables) as $table) {
-                $columns = Schema::getColumnListing($table);
+                // Opening a page moves the "last seen" columns of a user.
+                $columns = array_diff(Schema::getColumnListing($table), $table === 'users' ? ['active_status', 'last_seen_at', 'remember_token', 'updated_at'] : []);
                 $values = implode(', ', array_map(fn ($column) => "COALESCE(`{$column}`, '~')", $columns));
                 $queries[$table] = "SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', {$values}))), 0)) AS sum FROM `{$table}`"
                     .(in_array('created_by', $columns, true) ? ' WHERE created_by = '.self::COMPANY : '');

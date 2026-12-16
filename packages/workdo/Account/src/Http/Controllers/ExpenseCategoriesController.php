@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\ExpenseCategories;
 use Workdo\Account\Http\Requests\StoreExpenseCategoriesRequest;
 use Workdo\Account\Http\Requests\UpdateExpenseCategoriesRequest;
@@ -60,7 +61,7 @@ class ExpenseCategoriesController extends Controller
             $expensecategories->is_active = $validated['is_active'];
             $expensecategories->creator_id = Auth::id();
             $expensecategories->created_by = creatorId();
-            $expensecategories->save();
+            app(AuditTrail::class)->created(fn () => tap($expensecategories)->save());
 
             CreateExpenseCategories::dispatch($request, $expensecategories);
 
@@ -82,7 +83,7 @@ class ExpenseCategoriesController extends Controller
             $expensecategories->description = $validated['description']; 
             $expensecategories->gl_account_id = $validated['gl_account_id'];
             $expensecategories->is_active = $validated['is_active'];
-            $expensecategories->save();
+            app(AuditTrail::class)->record($expensecategories, 'changed', fn () => $expensecategories->save());
 
             UpdateExpenseCategories::dispatch($request, $expensecategories);
 
@@ -99,9 +100,10 @@ class ExpenseCategoriesController extends Controller
 
         if(Auth::user()->can('delete-expense-categories')){
 
-            DestroyExpenseCategories::dispatch($expensecategories);
-
-            $expensecategories->delete();
+            app(AuditTrail::class)->record($expensecategories, 'deleted', function () use ($expensecategories) {
+                DestroyExpenseCategories::dispatch($expensecategories);
+                $expensecategories->delete();
+            });
 
             return redirect()->route('account.expense-categories.index')->with('success', __('The expense categories has been deleted.'));
         }

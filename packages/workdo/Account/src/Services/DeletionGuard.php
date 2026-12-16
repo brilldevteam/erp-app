@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Workdo\Account\Models\AccountType;
@@ -31,10 +32,12 @@ class DeletionGuard
                 return $problem;
             }
 
-            if ($beforeDelete) {
-                $beforeDelete();
-            }
-            $locked->delete();
+            app(AuditTrail::class)->record($locked, 'deleted', function () use ($locked, $beforeDelete) {
+                if ($beforeDelete) {
+                    $beforeDelete();
+                }
+                $locked->delete();
+            });
 
             return null;
         });

@@ -99,6 +99,7 @@ class AuditTrail
             'document_number' => $number,
             'action' => $action,
             'new_values' => $values,
+            'labels' => $this->labels->find($type, $companyId, $values) ?: null,
         ], Auth::user() ?? $user);
     }
 

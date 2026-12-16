@@ -2,6 +2,7 @@
 
 namespace Workdo\BudgetPlanner\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\BudgetPlanner\Models\BudgetPeriod;
 use Workdo\BudgetPlanner\Http\Requests\StoreBudgetPeriodRequest;
 use Workdo\BudgetPlanner\Http\Requests\UpdateBudgetPeriodRequest;
@@ -79,7 +80,7 @@ class BudgetPeriodController extends Controller
             $budgetperiod->status = 'draft'; // Default status for new periods
             $budgetperiod->creator_id = Auth::id();
             $budgetperiod->created_by = creatorId();
-            $budgetperiod->save();
+            app(AuditTrail::class)->created(fn () => tap($budgetperiod)->save());
 
             CreateBudgetPeriod::dispatch($request, $budgetperiod);
 
@@ -102,7 +103,7 @@ class BudgetPeriodController extends Controller
             $budget_period->end_date = $validated['end_date'];
             $budget_period->status = $validated['status'];
 
-            $budget_period->save();
+            app(AuditTrail::class)->record($budget_period, 'changed', fn () => $budget_period->save());
 
             UpdateBudgetPeriod::dispatch($request, $budget_period);
 
@@ -121,10 +122,10 @@ class BudgetPeriodController extends Controller
                 return back()->with('error', __('Only draft budget periods can be approved.'));
             }
 
-            $budget_period->update([
+            app(AuditTrail::class)->record($budget_period, 'approved', fn () => $budget_period->update([
                 'status' => 'approved',
                 'approved_by' => Auth::id()
-            ]);
+            ]));
 
             ApproveBudgetPeriod::dispatch($budget_period);
 
@@ -143,7 +144,7 @@ class BudgetPeriodController extends Controller
                 return back()->with('error', __('Only approved budget periods can be active.'));
             }
 
-            $budget_period->update(['status' => 'active']);
+            app(AuditTrail::class)->record($budget_period, 'activated', fn () => $budget_period->update(['status' => 'active']));
 
             ActiveBudgetPeriod::dispatch($budget_period);
 
@@ -161,11 +162,15 @@ class BudgetPeriodController extends Controller
                 return back()->with('error', __('Only active budget periods can be closed.'));
             }
 
-            // Close the period
-            $budget_period->update(['status' => 'closed']);
+            app(AuditTrail::class)->record($budget_period, 'closed', function () use ($budget_period) {
+                // Close the period
+                $budget_period->update(['status' => 'closed']);
 
-            // Close all budgets in this period
-            $budget_period->budgets()->update(['status' => 'closed']);
+                // Close all budgets in this period
+                foreach ($budget_period->budgets()->get() as $budget) {
+                    app(AuditTrail::class)->record($budget, 'closed', fn () => $budget->update(['status' => 'closed']));
+                }
+            });
 
             CloseBudgetPeriod::dispatch($budget_period);
 
@@ -180,9 +185,15 @@ class BudgetPeriodController extends Controller
     {
         if(Auth::user()->can('delete-budget-periods')){
 
-            DestroyBudgetPeriod::dispatch($budget_period);
+            app(AuditTrail::class)->record($budget_period, 'deleted', function () use ($budget_period) {
+                DestroyBudgetPeriod::dispatch($budget_period);
 
-            $budget_period->delete();
+                // The database would delete the budgets of the period by itself, without a record.
+                foreach ($budget_period->budgets()->get() as $budget) {
+                    app(AuditTrail::class)->record($budget, 'deleted', fn () => $budget->delete());
+                }
+                $budget_period->delete();
+            });
 
             return back()->with('success', __('The budget period has been deleted.'));
         }

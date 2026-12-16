@@ -2,6 +2,7 @@
 
 namespace Workdo\BudgetPlanner\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\BudgetPlanner\Models\Budget;
 use Workdo\BudgetPlanner\Models\BudgetPeriod;
 use Workdo\BudgetPlanner\Http\Requests\StoreBudgetRequest;
@@ -70,7 +71,7 @@ class BudgetController extends Controller
             $budget->status = 'draft';
             $budget->creator_id = Auth::id();
             $budget->created_by = creatorId();
-            $budget->save();
+            app(AuditTrail::class)->created(fn () => tap($budget)->save());
 
             CreateBudget::dispatch($request, $budget);
 
@@ -93,7 +94,7 @@ class BudgetController extends Controller
             $budget->budget_name = $validated['budget_name'];
             $budget->period_id = $validated['period_id'];
             $budget->budget_type = $validated['budget_type'];
-            $budget->save();
+            app(AuditTrail::class)->record($budget, 'changed', fn () => $budget->save());
 
             UpdateBudget::dispatch($request, $budget);
 
@@ -112,10 +113,10 @@ class BudgetController extends Controller
                 return back()->with('error', __('Only draft budgets can be approved.'));
             }
 
-            $budget->update([
+            app(AuditTrail::class)->record($budget, 'approved', fn () => $budget->update([
                 'status' => 'approved',
                 'approved_by' => Auth::id()
-            ]);
+            ]));
 
             ApproveBudget::dispatch($budget);
 
@@ -134,7 +135,7 @@ class BudgetController extends Controller
                 return back()->with('error', __('Only approved budgets can be active.'));
             }
 
-            $budget->update(['status' => 'active']);
+            app(AuditTrail::class)->record($budget, 'activated', fn () => $budget->update(['status' => 'active']));
 
             // Spending is otherwise only refreshed when a new journal posts, so a budget activated
             // part-way through its period would show 0 spent until then.
@@ -158,7 +159,7 @@ class BudgetController extends Controller
                 return back()->with('error', __('Only active budgets can be closed.'));
             }
 
-            $budget->update(['status' => 'closed']);
+            app(AuditTrail::class)->record($budget, 'closed', fn () => $budget->update(['status' => 'closed']));
 
             CloseBudget::dispatch($budget);
 
@@ -176,9 +177,10 @@ class BudgetController extends Controller
                 return back()->with('error', __('Only draft budgets can be deleted.'));
             }
 
-            DestroyBudget::dispatch($budget);
-
-            $budget->delete();
+            app(AuditTrail::class)->record($budget, 'deleted', function () use ($budget) {
+                DestroyBudget::dispatch($budget);
+                $budget->delete();
+            });
 
             return redirect()->back()->with('success', __('The budget has been deleted.'));
         }

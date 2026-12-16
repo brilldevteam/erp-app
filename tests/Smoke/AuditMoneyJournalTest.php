@@ -212,8 +212,17 @@ class AuditMoneyJournalTest extends TestCase
     {
         app(BalanceSheetService::class)->performYearEndClose('2098', '2098-12-31');
 
-        $log = AuditLog::where('id', '>', $this->lastId)->sole();
+        [$log, $close] = AuditLog::where('id', '>', $this->lastId)->orderBy('id')->get()->all();
         $this->assertSame(['journal_entry', 'created', 'year_end_close'], [$log->document_type, $log->action, $log->new_values['reference_type']]);
+
+        // One record says which opening balances the close has changed.
+        $this->assertSame(['year_end_close', 'closed', '2098'], [$close->document_type, $close->action, $close->document_number]);
+        $this->assertNotEmpty($close->new_values['accounts']);
+        foreach ($close->new_values['accounts'] as $line) {
+            $this->assertEquals(DB::table('chart_of_accounts')->where('id', $line['account_id'])->value('opening_balance'), round((float) $line['opening_balance'], 2));
+            $this->assertArrayHasKey($line['account_id'], $close->labels['account_id']);
+        }
+        $this->assertSame(2, AuditLog::where('id', '>', $this->lastId)->count());
     }
 
     private function category(): PettyCashCategory

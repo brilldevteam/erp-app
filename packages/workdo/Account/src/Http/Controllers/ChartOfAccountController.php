@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Http\Requests\StoreChartOfAccountRequest;
 use Workdo\Account\Http\Requests\UpdateChartOfAccountRequest;
@@ -82,7 +83,7 @@ class ChartOfAccountController extends Controller
             $chartofaccount->account_type_id = $validated['account_type_id'];
             $chartofaccount->creator_id = Auth::id();
             $chartofaccount->created_by = creatorId();
-            $chartofaccount->save();
+            app(AuditTrail::class)->created(fn () => tap($chartofaccount)->save());
 
             // Dispatch event for packages to handle their fields
             CreateChartOfAccount::dispatch($request, $chartofaccount);
@@ -123,7 +124,7 @@ class ChartOfAccountController extends Controller
             $chartofaccount->is_active = $validated['is_active'];
             $chartofaccount->description = $validated['description'];
             $chartofaccount->account_type_id = $validated['account_type_id'];
-            $chartofaccount->save();
+            app(AuditTrail::class)->record($chartofaccount, 'changed', fn () => $chartofaccount->save());
 
             // Dispatch event for packages to handle their fields
             UpdateChartOfAccount::dispatch($request, $chartofaccount);

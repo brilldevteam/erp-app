@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Http\Requests\StoreAccountTypeRequest;
 use Workdo\Account\Http\Requests\UpdateAccountTypeRequest;
@@ -56,7 +57,7 @@ class AccountTypeController extends Controller
             $accounttype->is_active = $validated['is_active'];
             $accounttype->creator_id = Auth::id();
             $accounttype->created_by = creatorId();
-            $accounttype->save();
+            app(AuditTrail::class)->created(fn () => tap($accounttype)->save());
 
             // Dispatch event for packages to handle their fields
             CreateAccountType::dispatch($request, $accounttype);
@@ -79,7 +80,7 @@ class AccountTypeController extends Controller
             $accounttype->normal_balance = $validated['normal_balance'] === '1' ? 'credit' : 'debit';
             $accounttype->description = $validated['description'];
             $accounttype->is_active = $validated['is_active'];
-            $accounttype->save();
+            app(AuditTrail::class)->record($accounttype, 'changed', fn () => $accounttype->save());
 
             // Dispatch event for packages to handle their fields
             UpdateAccountType::dispatch($request, $accounttype);

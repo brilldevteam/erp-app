@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\PettyCashManagement\Models\PettyCashCategory;
 use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
@@ -59,7 +60,7 @@ class PettyCashCategoryController extends Controller
 
             $pettycashcategory->creator_id = Auth::id();
             $pettycashcategory->created_by = creatorId();
-            $pettycashcategory->save();
+            app(AuditTrail::class)->created(fn () => tap($pettycashcategory)->save());
 
             CreatePettyCashCategory::dispatch($request, $pettycashcategory);
 
@@ -80,7 +81,7 @@ class PettyCashCategoryController extends Controller
 
             $pettycashcategory->name = $validated['name'];
             $pettycashcategory->account_id = $validated['account_id'] ?? null;
-            $pettycashcategory->save();
+            app(AuditTrail::class)->record($pettycashcategory, 'changed', fn () => $pettycashcategory->save());
 
             UpdatePettyCashCategory::dispatch($request, $pettycashcategory);
 
@@ -102,9 +103,10 @@ class PettyCashCategoryController extends Controller
                 return redirect()->back()->with('error', __('This category is used by petty cash requests or reimbursements and cannot be deleted.'));
             }
 
-            DestroyPettyCashCategory::dispatch($pettycashcategory);
-            
-            $pettycashcategory->delete();
+            app(AuditTrail::class)->record($pettycashcategory, 'deleted', function () use ($pettycashcategory) {
+                DestroyPettyCashCategory::dispatch($pettycashcategory);
+                $pettycashcategory->delete();
+            });
 
             return redirect()->back()->with('success', __('The category has been deleted.'));
         }
