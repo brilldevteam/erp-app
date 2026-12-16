@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -133,6 +134,7 @@ class JournalEntryController extends Controller
                 ]);
 
                 $journalEntry->items()->createMany($items->toArray());
+                app(AuditTrail::class)->created(fn () => $journalEntry);
                 $documents->store($journalEntry, $request->file('attachments', []), $paths);
             });
         } catch (\Throwable $exception) {
@@ -176,7 +178,9 @@ class JournalEntryController extends Controller
         }
 
         $paths = $journalEntry->attachments()->withTrashed()->pluck('file_path')->all();
-        $journalEntry->delete();
+        if (app(AuditTrail::class)->record($journalEntry, 'deleted', fn () => $journalEntry->delete(), status: 'draft') === false) {
+            return back()->with('error', __('Posted journals cannot be deleted. Use Reverse to cancel one.'));
+        }
         (new \Workdo\Account\Services\JournalAttachmentService())->cleanup($paths);
 
         return redirect()->route('account.journal-entries.index')->with('success', __('Journal entry deleted successfully.'));
@@ -235,7 +239,9 @@ class JournalEntryController extends Controller
                     ]);
                 }
 
-                $original->update(['status' => 'reversed']);
+                app(AuditTrail::class)->created(fn () => $reversal);
+
+                app(AuditTrail::class)->record($original, 'reversed', fn () => $original->update(['status' => 'reversed']));
             });
         } catch (\RuntimeException $exception) {
             return back()->with('error', $exception->getMessage());

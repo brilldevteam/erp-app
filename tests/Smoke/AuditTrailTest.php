@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
-use Workdo\Account\Models\BankTransfer;
 use Workdo\Hrm\Models\PayrollEntry;
 
 /** The audit helper: one record for each change, saved together with the change or not at all. */
@@ -209,7 +208,7 @@ class AuditTrailTest extends TestCase
         $log = $this->logs()->sole();
 
         foreach ([fn () => $log->update(['action' => 'other']), fn () => $log->delete(),
-            fn () => $this->audit->record(new BankTransfer, 'changed', fn () => null)] as $forbidden) {
+            fn () => $this->audit->record(new User, 'changed', fn () => null)] as $forbidden) {
             try {
                 $forbidden();
                 $this->fail('This must be refused');

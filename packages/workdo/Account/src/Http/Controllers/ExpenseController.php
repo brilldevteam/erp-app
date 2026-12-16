@@ -2,10 +2,10 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Account\Events\ApproveExpense;
 use Workdo\Account\Events\CreateExpense;
@@ -154,7 +154,7 @@ class ExpenseController extends Controller
             $expense->status = 'draft';
             $expense->creator_id = Auth::id();
             $expense->created_by = creatorId();
-            $expense->save();
+            app(AuditTrail::class)->created(fn () => tap($expense)->save());
 
             CreateExpense::dispatch($request, $expense);
 
@@ -185,7 +185,9 @@ class ExpenseController extends Controller
             $expense->base_amount = $currency['base_amount'];
             $expense->description = $validated['description'];
             $expense->reference_number = $validated['reference_number'];
-            $expense->save();
+            if (app(AuditTrail::class)->record($expense, 'changed', fn () => $expense->save(), status: 'draft') === false) {
+                return redirect()->route('account.expenses.index')->with('error', __('Cannot update posted expense.'));
+            }
 
             UpdateExpense::dispatch($request, $expense);
 
@@ -204,9 +206,14 @@ class ExpenseController extends Controller
                 return back()->with('error', __('Cannot delete posted expense.'));
             }
 
-            DestroyExpense::dispatch($expense);
+            $deleted = app(AuditTrail::class)->record($expense, 'deleted', function () use ($expense) {
+                DestroyExpense::dispatch($expense);
 
-            $expense->delete();
+                return $expense->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Cannot delete posted expense.'));
+            }
 
             return back()->with('success', __('Expense deleted successfully.'));
         }
@@ -219,12 +226,18 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('approve-expenses') && $expense->created_by == creatorId()){
 
-            ApproveExpense::dispatch($expense);
+            // Only a draft: approving a posted one again would let it be posted, and paid from the bank, a second time.
+            $approved = app(AuditTrail::class)->record($expense, 'approved', function () use ($expense) {
+                ApproveExpense::dispatch($expense);
 
-            $expense->update([
-                'status' => 'approved',
-                'approved_by' => Auth::id(),
-            ]);
+                return $expense->update([
+                    'status' => 'approved',
+                    'approved_by' => Auth::id(),
+                ]);
+            }, status: 'draft');
+            if ($approved === false) {
+                return back()->with('error', __('Only draft expenses can be approved.'));
+            }
 
             return back()->with('success', __('Expense approved successfully.'));
         }
@@ -238,7 +251,7 @@ class ExpenseController extends Controller
         if(Auth::user()->can('post-expenses') && $expense->created_by == creatorId()){
             try {
                 // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
-                $posted = DB::transaction(function () use ($expense) {
+                $posted = app(AuditTrail::class)->record($expense, 'posted', function () use ($expense) {
                     $locked = Expense::whereKey($expense->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status === 'posted') {
                         return false;
@@ -252,7 +265,7 @@ class ExpenseController extends Controller
                     ]);
 
                     return true;
-                }, 3);
+                }, attempts: 3);
 
                 if (!$posted) {
                     return back()->with('error', __('This expense is already posted.'));

@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Collection;
 use Workdo\PettyCashManagement\Models\PettyCash;
 use Workdo\PettyCashManagement\Models\PettyCashCategory;
@@ -122,7 +123,7 @@ class PettyCashLedger
                 $amount = (float) $expense->amount;
                 $fund->closing_balance += $amount;
                 $fund->total_expense = max(0, (float) $fund->total_expense - $amount);
-                $fund->save();
+                app(AuditTrail::class)->record($fund, 'spending_returned', fn () => $fund->save());
 
                 // Funds opened later started from this fund's old closing balance: carry the money forward,
                 // so the current fund (the one spending comes from) gets it back too.
@@ -135,11 +136,11 @@ class PettyCashLedger
                         $later->opening_balance += $amount;
                         $later->total_balance   += $amount;
                         $later->closing_balance += $amount;
-                        $later->save();
+                        app(AuditTrail::class)->record($later, 'spending_returned', fn () => $later->save());
                     });
             }
 
-            $expense->delete();
+            app(AuditTrail::class)->record($expense, 'deleted', fn () => $expense->delete());
         }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Workdo\DoubleEntry\Services;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\DoubleEntry\Models\BalanceSheet;
 use Workdo\DoubleEntry\Models\BalanceSheetItem;
 use Workdo\Account\Models\ChartOfAccount;
@@ -398,6 +399,7 @@ class BalanceSheetService
 
             // Update account balances after creating closing entries
             $this->updateClosingAccountBalances($journalEntry);
+            app(AuditTrail::class)->created(fn () => $journalEntry);
         }
     }
 

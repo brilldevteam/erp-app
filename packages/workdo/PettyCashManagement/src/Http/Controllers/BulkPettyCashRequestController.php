@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -102,7 +103,8 @@ class BulkPettyCashRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($validated, $pettycashrequest) {
+            $action = ['approve' => 'approved', 'reject' => 'rejected', 'return' => 'returned'][$validated['action']];
+            app(AuditTrail::class)->record($pettycashrequest, $action, function () use ($validated, $pettycashrequest) {
                 // Lock the request so a double click or retry cannot decide it twice.
                 $locked = PettyCashRequest::whereKey($pettycashrequest->id)->lockForUpdate()->first();
                 if (!$locked || (string) $locked->status !== PettyCashRequest::PENDING) {
@@ -202,7 +204,7 @@ class BulkPettyCashRequestController extends Controller
 
         $fund->closing_balance = $fund->closing_balance - $total;
         $fund->total_expense += $total;
-        $fund->save();
+        app(AuditTrail::class)->record($fund, 'spending_added', fn () => $fund->save());
 
         foreach ($lines as $line) {
             $line->transaction_number = $pettycashrequest->request_number.'-'.str_pad((string) $line->line_no, 2, '0', STR_PAD_LEFT);
@@ -221,7 +223,7 @@ class BulkPettyCashRequestController extends Controller
             $expense->approved_by = Auth::id();
             $expense->creator_id = Auth::id();
             $expense->created_by = creatorId();
-            $expense->save();
+            app(AuditTrail::class)->created(fn () => tap($expense)->save());
 
             CreatePettyCashExpense::dispatch($expense);
         }
@@ -235,7 +237,7 @@ class BulkPettyCashRequestController extends Controller
         $removedPaths = [];
 
         try {
-            DB::transaction(function () use ($validated, $request, $pettycashrequest, $creating, $service, &$paths, &$removedPaths) {
+            $work = function () use ($validated, $request, $pettycashrequest, $creating, $service, &$paths, &$removedPaths) {
                 if (!$creating) {
                     $locked = PettyCashRequest::whereKey($pettycashrequest->id)->lockForUpdate()->first();
                     if (!$locked || !in_array((string) $locked->status, [PettyCashRequest::DRAFT, PettyCashRequest::RETURNED], true)) {
@@ -307,7 +309,12 @@ class BulkPettyCashRequestController extends Controller
                         $service->store(PettyCashAttachment::LINE, $line, $files, $paths);
                     }
                 }
-            });
+
+                return $pettycashrequest;
+            };
+            $creating
+                ? app(AuditTrail::class)->created($work)
+                : app(AuditTrail::class)->record($pettycashrequest, !empty($validated['submit']) ? 'submitted' : 'changed', $work);
         } catch (\Throwable $e) {
             $service->cleanup($paths);
             throw $e;

@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Http\Requests\StoreReimbursementRequest;
 use Workdo\PettyCashManagement\Http\Requests\UpdateReimbursementRequest;
@@ -11,7 +12,6 @@ use Workdo\PettyCashManagement\Events\UpdateStatusReimbursement;
 use Workdo\PettyCashManagement\Events\DestroyReimbursement;
 use Workdo\PettyCashManagement\Events\CreatePettyCashExpense;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Workdo\PettyCashManagement\Services\PettyCashLedger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -106,7 +106,7 @@ class ReimbursementController extends Controller
             }
             $reimbursement->creator_id   = Auth::id();
             $reimbursement->created_by   = creatorId();
-            $reimbursement->save();
+            app(AuditTrail::class)->created(fn () => tap($reimbursement)->save());
 
             CreateReimbursement::dispatch($request, $reimbursement);
 
@@ -149,7 +149,9 @@ class ReimbursementController extends Controller
                     return redirect()->back()->with('error', $uplaod['msg']);
                 }
             }
-            $reimbursement->save();
+            if (app(AuditTrail::class)->record($reimbursement, 'changed', fn () => $reimbursement->save(), status: '0') === false) {
+                return redirect()->back()->with('error', __('Only pending reimbursements can be edited.'));
+            }
 
             UpdateReimbursement::dispatch($request, $reimbursement);
 
@@ -173,14 +175,17 @@ class ReimbursementController extends Controller
             if ($message = PettyCashLedger::cannotReverseMessage(PettyCashExpense::where('reimbursement_id', $reimbursement->id)->get())) {
                 return redirect()->back()->with('error', $message);
             }
-            DB::transaction(function () use ($reimbursement) {
+            $deleted = app(AuditTrail::class)->record($reimbursement, 'deleted', function () use ($reimbursement) {
                 DestroyReimbursement::dispatch($reimbursement);
 
                 // Approved spending is undone: journal removed and the amount returned to the fund.
                 PettyCashLedger::reverse(PettyCashExpense::with('pettyCash')->where('reimbursement_id', $reimbursement->id)->get());
 
-                $reimbursement->delete();
-            });
+                return $reimbursement->delete();
+            }, status: (string) $reimbursement->status);
+            if ($deleted === false) {
+                return redirect()->back()->with('error', __('This reimbursement has already been decided.'));
+            }
 
             return redirect()->back()->with('success', __('The reimbursement has been deleted.'));
         }
@@ -232,7 +237,7 @@ class ReimbursementController extends Controller
 
             try {
                 // The fund, the expense and its journal are saved together or not at all.
-                DB::transaction(function () use ($validated, $reimbursement) {
+                app(AuditTrail::class)->record($reimbursement, $validated['status'] == '1' ? 'approved' : 'rejected', function () use ($validated, $reimbursement) {
                     // Lock the reimbursement so a double click or retry cannot approve it twice.
                     $locked = PettyCashReimbursement::whereKey($reimbursement->id)->lockForUpdate()->first();
                     if (!$locked || (int) $locked->status !== 0) {
@@ -262,7 +267,7 @@ class ReimbursementController extends Controller
 
                         $pattyCash->closing_balance = $pattyCash->closing_balance - $validated['approved_amount'];
                         $pattyCash->total_expense  += $validated['approved_amount'];
-                        $pattyCash->save();
+                        app(AuditTrail::class)->record($pattyCash, 'spending_added', fn () => $pattyCash->save());
 
                         $expense                   = new PettyCashExpense();
                         $expense->reimbursement_id = $reimbursement->id;
@@ -275,7 +280,7 @@ class ReimbursementController extends Controller
                         $expense->approved_by      = Auth::id();
                         $expense->creator_id       = Auth::id();
                         $expense->created_by       = creatorId();
-                        $expense->save();
+                        app(AuditTrail::class)->created(fn () => tap($expense)->save());
 
                         CreatePettyCashExpense::dispatch($expense);
                     } else {

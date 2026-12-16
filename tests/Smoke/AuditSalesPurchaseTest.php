@@ -8,12 +8,9 @@ use App\Models\PurchaseReturn;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceReturn;
 use App\Models\SalesProposal;
-use App\Models\User;
-use App\Services\AuthSessionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\CreditNoteApplication;
@@ -34,11 +31,10 @@ use Workdo\Retainer\Models\SalesRetainerPayment;
 /** Every sales and purchase action, sent through its real route, leaves the right audit record. */
 class AuditSalesPurchaseTest extends TestCase
 {
+    use AuditAssertions;
     use DatabaseTransactions;
 
     private const COMPANY = 4;
-
-    private int $lastId;
 
     private int $customer;
 
@@ -51,45 +47,13 @@ class AuditSalesPurchaseTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Mail::fake();
-        $user = User::findOrFail(self::COMPANY);
-        $this->actingAs($user)->withSession([AuthSessionService::SESSION_KEY => max(1, (int) ($user->security_version ?? 1))])->from('/dashboard');
+        $this->signInAsCompany();
 
         $this->customer = DB::table('sales_invoices')->where('created_by', self::COMPANY)->orderBy('id')->value('customer_id');
         $this->vendor = DB::table('purchase_invoices')->where('created_by', self::COMPANY)->orderBy('id')->value('vendor_id');
         $this->bank = DB::table('bank_accounts')->where('created_by', self::COMPANY)->whereNotNull('gl_account_id')->whereNull('currency_code')->value('id');
         $this->stock = DB::table('warehouse_stocks')->join('warehouses', 'warehouses.id', '=', 'warehouse_stocks.warehouse_id')
             ->where('warehouses.created_by', self::COMPANY)->where('quantity', '>', 5)->first(['product_id', 'warehouse_id']);
-        $this->mark();
-    }
-
-    private function mark(): void
-    {
-        $this->lastId = (int) DB::table('audit_logs')->max('id');
-    }
-
-    /** The records since the last call, as "document action". */
-    private function recorded(): array
-    {
-        $logs = AuditLog::where('id', '>', $this->lastId)->orderBy('id')->get();
-        $this->assertSame([], $logs->where('company_id', '!=', self::COMPANY)->all());
-        $this->assertSame([], $logs->where('source', '!=', 'screen')->all());
-        $this->mark();
-
-        return $logs->map(fn ($log) => $log->document_type.' '.$log->action)->sort()->values()->all();
-    }
-
-    private function last(string $type): AuditLog
-    {
-        return AuditLog::where('document_type', $type)->orderByDesc('id')->firstOrFail();
-    }
-
-    private function make(string $class, array $values): Model
-    {
-        $model = (new $class)->forceFill($values + ['creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
-        $model->save();
-
-        return $model;
     }
 
     private function totals(string $status): array
@@ -137,21 +101,6 @@ class AuditSalesPurchaseTest extends TestCase
         return $party + ['invoice_date' => now()->toDateString(), 'due_date' => now()->addDays(5)->toDateString(), 'currency_code' => $currency, 'exchange_rate' => 1,
             'warehouse_id' => $this->stock->warehouse_id, 'notes' => 'Audit request',
             'items' => [['product_id' => $this->stock->product_id, 'quantity' => 1, 'unit_price' => 40, 'tax_percentage' => 0]]];
-    }
-
-    private function ok($response)
-    {
-        $response->assertSessionHasNoErrors();
-        $response->assertSessionHas('success');
-        $this->forgetMessages();
-
-        return $response;
-    }
-
-    /** The messages of one request must not be taken for those of the next. */
-    private function forgetMessages(): void
-    {
-        session()->forget(['success', 'error', 'errors']);
     }
 
     public function test_sales_invoice_actions(): void

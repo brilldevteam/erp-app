@@ -2,9 +2,9 @@
 
 namespace Workdo\DoubleEntry\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Services\JournalAttachmentService;
@@ -43,7 +43,7 @@ class ManualJournalEntryController extends Controller
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($validated) {
+        app(AuditTrail::class)->created(function () use ($validated) {
             $entry = JournalEntry::create($this->header($validated) + [
                 'entry_type' => 'manual',
                 'reference_id' => null,
@@ -53,6 +53,8 @@ class ManualJournalEntryController extends Controller
             ]);
 
             $entry->items()->createMany($this->lines($validated));
+
+            return $entry;
         });
 
         return $this->backToJournals()->with('success', __('Journal entry created successfully'));
@@ -91,7 +93,7 @@ class ManualJournalEntryController extends Controller
 
         $validated = $request->validated();
 
-        $updated = DB::transaction(function () use ($validated, $id) {
+        $updated = app(AuditTrail::class)->record($this->manualJournals()->findOrFail($id), 'changed', function () use ($validated, $id) {
             $entry = $this->manualJournals()->lockForUpdate()->findOrFail($id);
 
             if (!$entry->isDraft()) {
@@ -123,10 +125,14 @@ class ManualJournalEntryController extends Controller
         }
 
         $paths = $entry->attachments()->withTrashed()->pluck('file_path')->all();
-        DB::transaction(function () use ($entry) {
+        $deleted = app(AuditTrail::class)->record($entry, 'deleted', function () use ($entry) {
             $entry->items()->delete();
-            $entry->delete();
-        });
+
+            return $entry->delete();
+        }, status: 'draft');
+        if ($deleted === false) {
+            return back()->with('error', __('Only draft entries can be deleted.'));
+        }
         (new JournalAttachmentService())->cleanup($paths);
 
         return $this->backToJournals()->with('success', __('Journal entry deleted successfully'));
@@ -139,7 +145,7 @@ class ManualJournalEntryController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
-        $error = DB::transaction(function () use ($id) {
+        $error = app(AuditTrail::class)->record($this->manualJournals()->findOrFail($id), 'posted', function () use ($id) {
             $entry = $this->manualJournals()->with('items')->lockForUpdate()->findOrFail($id);
 
             if (!$entry->isDraft()) {

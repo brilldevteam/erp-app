@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Services;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
 use Workdo\Account\Models\ChartOfAccount;
@@ -540,13 +541,14 @@ class JournalService
             ]);
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -687,13 +689,14 @@ class JournalService
             ]);
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -901,14 +904,16 @@ class JournalService
                                   ->first();
 
         if ($journalEntry) {
-            // Reverse account balances before deleting
-            $this->reverseAccountBalances($journalEntry);
+            app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
+                // Reverse account balances before deleting
+                $this->reverseAccountBalances($journalEntry);
 
-            // Delete journal entry items first
-            JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
+                // Delete journal entry items first
+                JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
 
-            // Delete journal entry
-            $journalEntry->delete();
+                // Delete journal entry
+                $journalEntry->delete();
+            });
         }
     }
 
@@ -925,6 +930,11 @@ class JournalService
             $account->increment('current_balance', $account->normal_balance === 'debit'
                 ? $debitAmount - $creditAmount
                 : $creditAmount - $debitAmount);
+        }
+
+        // Every automatic journal comes through here with all its lines. A manual journal being posted records itself.
+        if ($journalEntry->wasRecentlyCreated) {
+            app(AuditTrail::class)->created(fn () => $journalEntry);
         }
     }
 
@@ -1007,9 +1017,9 @@ class JournalService
                 ]);
             }
 
-            $this->updateAccountBalances($reversal);
-            $journal->update(['status' => 'reversed']);
             $reversal->update(['status' => 'reversed']);
+            $this->updateAccountBalances($reversal);
+            app(AuditTrail::class)->record($journal, 'reversed', fn () => $journal->update(['status' => 'reversed']));
             $reversalIds[] = $reversal->id;
         }
 
@@ -1284,13 +1294,14 @@ class JournalService
         ]);
 
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
     public function createCommissionPaymentJournal($commissionPayment)
@@ -1343,13 +1354,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -1490,13 +1502,14 @@ class JournalService
             ]);
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -1577,13 +1590,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -1907,13 +1921,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -1970,13 +1985,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2035,12 +2051,13 @@ class JournalService
             'created_by' => $booking->created_by
         ]);
 
+        $this->updateAccountBalances($journalEntry);
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
-        $this->updateAccountBalances($journalEntry);
+
         return $journalEntry;
     }
 
@@ -2088,13 +2105,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2142,13 +2160,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2195,13 +2214,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2249,13 +2269,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2303,13 +2324,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2431,13 +2453,14 @@ class JournalService
             }
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2503,13 +2526,14 @@ class JournalService
             ]);
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2557,13 +2581,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2612,13 +2637,14 @@ class JournalService
             'created_by' => $booking->created_by
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2678,13 +2704,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2732,13 +2759,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2786,13 +2814,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2841,13 +2870,14 @@ class JournalService
             'created_by' => $booking->created_by
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2896,13 +2926,14 @@ class JournalService
             'created_by' => $booking->created_by
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -2949,13 +2980,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -3003,13 +3035,14 @@ class JournalService
             'created_by' => $laundryRequest->created_by
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -3057,13 +3090,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -3143,13 +3177,14 @@ class JournalService
             ]);
         }
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -3196,13 +3231,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 
@@ -3282,9 +3318,11 @@ class JournalService
             ->get();
 
         foreach ($journalEntries as $journalEntry) {
-            $this->reverseAccountBalances($journalEntry);
-            JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
-            $journalEntry->delete();
+            app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
+                $this->reverseAccountBalances($journalEntry);
+                JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
+                $journalEntry->delete();
+            });
         }
     }
 
@@ -3340,13 +3378,14 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        $this->updateAccountBalances($journalEntry);
+
         try {
             UpdateBudgetSpending::dispatch($journalEntry);
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->updateAccountBalances($journalEntry);
         return $journalEntry;
     }
 }

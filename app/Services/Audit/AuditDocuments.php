@@ -7,11 +7,20 @@ use App\Models\PurchaseReturn;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceReturn;
 use Illuminate\Database\Eloquent\Model;
+use Workdo\Account\Models\BankReconciliation;
+use Workdo\Account\Models\BankTransfer;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\CustomerPayment;
 use Workdo\Account\Models\DebitNote;
+use Workdo\Account\Models\Expense;
+use Workdo\Account\Models\JournalEntry;
+use Workdo\Account\Models\Revenue;
 use Workdo\Account\Models\VendorPayment;
 use Workdo\Hrm\Models\PayrollEntry;
+use Workdo\PettyCashManagement\Models\PettyCash;
+use Workdo\PettyCashManagement\Models\PettyCashExpense;
+use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
+use Workdo\PettyCashManagement\Models\PettyCashRequest;
 use Workdo\Retainer\Models\SalesRetainer;
 use Workdo\Retainer\Models\SalesRetainerPayment;
 
@@ -40,7 +49,10 @@ class AuditDocuments
 
     private const ALLOCATION_LINES = ['invoice_id', 'allocated_amount', 'carrying_base_amount', 'settlement_base_amount', 'exchange_difference'];
 
-    private static function definitions(): array
+    private const ENTRY_FIELDS = ['category_id', 'bank_account_id', 'chart_of_account_id', 'reference_number', 'amount', 'currency_code', 'exchange_rate',
+        'base_amount', 'status', 'description', 'approved_by'];
+
+    private static function definitions(Model $document): array
     {
         return [
             SalesInvoice::class => [
@@ -110,6 +122,60 @@ class AuditDocuments
                 'fields' => ['payment_number', 'payment_date', 'customer_id', 'bank_account_id', 'reference_number', 'payment_amount', 'status', 'notes'],
                 'lines' => ['allocations' => ['retainer_id', 'allocated_amount']],
             ],
+            Expense::class => [
+                'type' => 'expense',
+                'number' => 'expense_number',
+                'fields' => ['expense_number', 'expense_date', 'needs_bank_verification', ...self::ENTRY_FIELDS],
+            ],
+            Revenue::class => [
+                'type' => 'revenue',
+                'number' => 'revenue_number',
+                'fields' => ['revenue_number', 'revenue_date', ...self::ENTRY_FIELDS],
+            ],
+            BankTransfer::class => [
+                'type' => 'bank_transfer',
+                'number' => 'transfer_number',
+                'fields' => ['transfer_number', 'transfer_date', 'from_account_id', 'to_account_id', 'transfer_amount', 'transfer_charges', 'reference_number',
+                    'description', 'status', 'journal_entry_id', 'currency_code', 'exchange_rate', 'base_amount'],
+            ],
+            // The ticked lines are not copied here: they stay in bank_reconciliation_lines, also after an undo.
+            BankReconciliation::class => [
+                'type' => 'bank_reconciliation',
+                'fields' => ['gl_account_id', 'start_date', 'statement_date', 'statement_balance', 'book_balance', 'outstanding_deposits',
+                    'outstanding_withdrawals', 'difference', 'difference_reason', 'notes', 'status', 'undone_at', 'undone_by'],
+            ],
+            JournalEntry::class => [
+                'type' => 'journal_entry',
+                'number' => 'journal_number',
+                'fields' => ['journal_number', 'journal_date', 'entry_type', 'reference_type', 'reference_id', 'description', 'total_debit', 'total_credit',
+                    'status', 'currency_code', 'base_currency_code', 'exchange_rate', 'foreign_amount', 'base_amount'],
+                'lines' => ['items' => ['account_id', 'contact_id', 'description', 'debit_amount', 'credit_amount']],
+                // The journal of a paid salary shows one person's pay.
+                'restricted' => $document instanceof JournalEntry && $document->reference_type === 'payroll',
+            ],
+            PettyCash::class => [
+                'type' => 'petty_cash_fund',
+                'number' => 'pettycash_number',
+                'fields' => ['pettycash_number', 'date', 'opening_balance', 'added_amount', 'total_balance', 'total_expense', 'closing_balance', 'status',
+                    'remarks', 'bank_account_id'],
+            ],
+            PettyCashRequest::class => [
+                'type' => 'petty_cash_request',
+                'number' => 'request_number',
+                'fields' => ['request_number', 'request_date', 'user_id', 'categorie_id', 'requested_amount', 'status', 'is_bulk', 'remarks', 'approved_at',
+                    'approved_by', 'approved_amount', 'rejection_reason', 'return_reason'],
+                'lines' => ['lines' => ['line_no', 'date', 'category_id', 'amount', 'description', 'transaction_number']],
+            ],
+            PettyCashExpense::class => [
+                'type' => 'petty_cash_expense',
+                'fields' => ['pettycash_id', 'request_id', 'request_line_id', 'reimbursement_id', 'type', 'amount', 'remarks', 'status', 'approved_at', 'approved_by'],
+            ],
+            PettyCashReimbursement::class => [
+                'type' => 'petty_cash_reimbursement',
+                'number' => 'reimbursement_number',
+                'fields' => ['reimbursement_number', 'request_date', 'user_id', 'category_id', 'amount', 'status', 'description', 'receipt_path', 'approved_date',
+                    'approved_by', 'approved_amount', 'rejection_reason'],
+            ],
             PayrollEntry::class => [
                 'type' => 'payroll_entry',
                 'fields' => ['payroll_id', 'employee_id', 'basic_salary', 'total_allowances', 'total_deductions', 'total_loans', 'gross_pay', 'net_pay', 'status'],
@@ -120,7 +186,7 @@ class AuditDocuments
 
     public static function for(Model $document): array
     {
-        $definition = self::definitions()[$document::class]
+        $definition = self::definitions($document)[$document::class]
             ?? throw new \LogicException($document::class.' is not listed in AuditDocuments.');
 
         return $definition + ['number' => null, 'lines' => [], 'restricted' => false];

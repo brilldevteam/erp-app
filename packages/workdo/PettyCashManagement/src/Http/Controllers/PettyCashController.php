@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\PettyCashManagement\Models\PettyCash;
 use Workdo\PettyCashManagement\Http\Requests\StorePettyCashRequest;
 use Workdo\PettyCashManagement\Http\Requests\UpdatePettyCashRequest;
@@ -14,7 +15,6 @@ use Inertia\Inertia;
 use Workdo\PettyCashManagement\Events\ApprovePettyCash;
 use Workdo\PettyCashManagement\Models\PettyCashAttachment;
 use Workdo\PettyCashManagement\Services\PettyCashAttachmentService;
-use Illuminate\Support\Facades\DB;
 
 class PettyCashController extends Controller
 {
@@ -89,7 +89,7 @@ class PettyCashController extends Controller
             $paths = [];
             try {
                 // The fund and its supporting documents are saved together or not at all.
-                DB::transaction(function () use ($pettycash, $validated, $openingBalance, $addedAmount, $totalBalance, $closingBalance, $request, &$paths) {
+                app(AuditTrail::class)->created(function () use ($pettycash, $validated, $openingBalance, $addedAmount, $totalBalance, $closingBalance, $request, &$paths) {
                     $pettycash->date            = $validated['date'];
                     $pettycash->opening_balance = $openingBalance;
                     $pettycash->added_amount    = $addedAmount;
@@ -104,6 +104,8 @@ class PettyCashController extends Controller
                     $pettycash->save();
 
                     app(PettyCashAttachmentService::class)->store(PettyCashAttachment::FUND, $pettycash, $request->file('attachments', []), $paths);
+
+                    return $pettycash;
                 });
             } catch (\Throwable $e) {
                 app(PettyCashAttachmentService::class)->cleanup($paths);
@@ -155,7 +157,9 @@ class PettyCashController extends Controller
             if (array_key_exists('bank_account_id', $validated)) {
                 $pettycash->bank_account_id = $validated['bank_account_id'];
             }
-            $pettycash->save();
+            if (app(AuditTrail::class)->record($pettycash, 'changed', fn () => $pettycash->save(), status: '0') === false) {
+                return redirect()->back()->with('error', __('Only draft petty cash funds can be edited.'));
+            }
 
             UpdatePettyCash::dispatch($request, $pettycash);
 
@@ -177,9 +181,14 @@ class PettyCashController extends Controller
                 return redirect()->back()->with('error', __('This petty cash fund has spending recorded against it and cannot be deleted.'));
             }
 
-            DestroyPettyCash::dispatch($pettycash);
+            $deleted = app(AuditTrail::class)->record($pettycash, 'deleted', function () use ($pettycash) {
+                DestroyPettyCash::dispatch($pettycash);
 
-            $pettycash->delete();
+                return $pettycash->delete();
+            }, status: '0');
+            if ($deleted === false) {
+                return redirect()->back()->with('error', __('Only draft petty cash funds can be deleted.'));
+            }
 
             app(PettyCashAttachmentService::class)->removeAll(PettyCashAttachment::FUND, $pettycash);
 
@@ -200,7 +209,7 @@ class PettyCashController extends Controller
             try {
                 // Bank debit, journal and status change are saved together or not at all.
                 // The row lock stops a double click or a retry from approving (and debiting the bank) twice.
-                DB::transaction(function () use ($pettycash) {
+                app(AuditTrail::class)->record($pettycash, 'approved', function () use ($pettycash) {
                     $fund = PettyCash::whereKey($pettycash->id)->lockForUpdate()->first();
 
                     if (!$fund || (int) $fund->status !== 0) {

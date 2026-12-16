@@ -2,10 +2,10 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Account\Events\ApproveRevenue;
 use Workdo\Account\Events\CreateRevenue;
@@ -154,7 +154,7 @@ class RevenueController extends Controller
             $revenue->status = 'draft';
             $revenue->creator_id = Auth::id();
             $revenue->created_by = creatorId();
-            $revenue->save();
+            app(AuditTrail::class)->created(fn () => tap($revenue)->save());
 
             CreateRevenue::dispatch($request, $revenue);
 
@@ -185,7 +185,9 @@ class RevenueController extends Controller
             $revenue->base_amount = $currency['base_amount'];
             $revenue->description = $validated['description'];
             $revenue->reference_number = $validated['reference_number'];
-            $revenue->save();
+            if (app(AuditTrail::class)->record($revenue, 'changed', fn () => $revenue->save(), status: 'draft') === false) {
+                return redirect()->route('account.revenues.index')->with('error', __('Cannot update posted revenue.'));
+            }
 
             UpdateRevenue::dispatch($request, $revenue);
 
@@ -204,9 +206,14 @@ class RevenueController extends Controller
                 return back()->with('error', __('Cannot delete posted revenue.'));
             }
 
-            DestroyRevenue::dispatch($revenue);
+            $deleted = app(AuditTrail::class)->record($revenue, 'deleted', function () use ($revenue) {
+                DestroyRevenue::dispatch($revenue);
 
-            $revenue->delete();
+                return $revenue->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Cannot delete posted revenue.'));
+            }
 
             return back()->with('success', __('The revenue has been deleted.'));
         }
@@ -219,12 +226,18 @@ class RevenueController extends Controller
     {
         if(Auth::user()->can('approve-revenues') && $revenue->created_by == creatorId()){
 
-            ApproveRevenue::dispatch($revenue);
+            // Only a draft: approving a posted one again would let it be posted, and paid from the bank, a second time.
+            $approved = app(AuditTrail::class)->record($revenue, 'approved', function () use ($revenue) {
+                ApproveRevenue::dispatch($revenue);
 
-            $revenue->update([
-                'status' => 'approved',
-                'approved_by' => Auth::id(),
-            ]);
+                return $revenue->update([
+                    'status' => 'approved',
+                    'approved_by' => Auth::id(),
+                ]);
+            }, status: 'draft');
+            if ($approved === false) {
+                return back()->with('error', __('Only draft revenues can be approved.'));
+            }
 
             return back()->with('success', __('Revenue approved successfully.'));
         }
@@ -238,7 +251,7 @@ class RevenueController extends Controller
         if(Auth::user()->can('post-revenues') && $revenue->created_by == creatorId()){
             try {
                 // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
-                $posted = DB::transaction(function () use ($revenue) {
+                $posted = app(AuditTrail::class)->record($revenue, 'posted', function () use ($revenue) {
                     $locked = Revenue::whereKey($revenue->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status === 'posted') {
                         return false;
@@ -252,7 +265,7 @@ class RevenueController extends Controller
                     ]);
 
                     return true;
-                }, 3);
+                }, attempts: 3);
 
                 if (!$posted) {
                     return back()->with('error', __('This revenue is already posted.'));

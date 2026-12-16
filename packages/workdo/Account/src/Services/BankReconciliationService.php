@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +120,7 @@ class BankReconciliationService
         $accountId = (int) $data['gl_account_id'];
         $this->assertAccount($accountId);
 
-        return DB::transaction(function () use ($data, $accountId) {
+        return app(AuditTrail::class)->created(function () use ($data, $accountId) {
             // One at a time per account: a second click or a second person waits, then fails the date check below.
             DB::table('chart_of_accounts')->where('id', $accountId)->lockForUpdate()->first();
 
@@ -182,8 +183,10 @@ class BankReconciliationService
             if (!$latest || $latest->id !== $reconciliation->id) {
                 throw ValidationException::withMessages(['reconciliation' => __('Only the newest completed reconciliation of an account can be undone.')]);
             }
-            $latest->lines()->update(['active_item_id' => null]);
-            $latest->update(['status' => 'undone', 'undone_at' => now(), 'undone_by' => Auth::id()]);
+            app(AuditTrail::class)->record($latest, 'undone', function () use ($latest) {
+                $latest->lines()->update(['active_item_id' => null]);
+                $latest->update(['status' => 'undone', 'undone_at' => now(), 'undone_by' => Auth::id()]);
+            });
         });
     }
 
