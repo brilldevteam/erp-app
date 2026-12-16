@@ -284,13 +284,28 @@ class DebitNoteController extends Controller
                 return back()->with('error', __('Only draft debit notes can be approved.'));
             }
             try {
-                // Create journal entries
-                $this->journalService->createDebitNoteJournal($debitNote);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
+                $approved = DB::transaction(function () use ($debitNote) {
+                    $locked = DebitNote::whereKey($debitNote->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'draft') {
+                        return false;
+                    }
 
-                $debitNote->update([
-                    'status' => 'approved',
-                    'approved_by' => Auth::id()
-                ]);
+                    // Create journal entries
+                    $this->journalService->createDebitNoteJournal($locked);
+
+                    $locked->update([
+                        'status' => 'approved',
+                        'approved_by' => Auth::id()
+                    ]);
+
+                    return true;
+                }, 3);
+
+                if (!$approved) {
+                    return back()->with('error', __('Only draft debit notes can be approved.'));
+                }
+                $debitNote->refresh();
                 ApproveDebitNote::dispatch($debitNote);
 
                 if(company_setting('Debit Note Approval') == 'on') {

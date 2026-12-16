@@ -262,12 +262,25 @@ class PurchaseReturnController extends Controller
             }
 
             try {
-                ApprovePurchaseReturn::dispatch($return);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot approve it twice.
+                $approved = DB::transaction(function () use ($return) {
+                    $locked = PurchaseReturn::whereKey($return->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'draft') {
+                        return false;
+                    }
+
+                    ApprovePurchaseReturn::dispatch($locked);
+                    $locked->update(['status' => 'approved']);
+
+                    return true;
+                }, 3);
             } catch (\Throwable $th) {
                 return back()->with('error', $th->getMessage());
             }
 
-            $return->update(['status' => 'approved']);
+            if (!$approved) {
+                return redirect()->back()->with('error', __('Only draft returns can be approved.'));
+            }
 
             return redirect()->back()->with('success', __('The purchase return has been approved successfully. Debit note has been created automatically.'));
         }

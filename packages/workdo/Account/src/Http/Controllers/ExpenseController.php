@@ -5,6 +5,7 @@ namespace Workdo\Account\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Account\Events\ApproveExpense;
 use Workdo\Account\Events\CreateExpense;
@@ -236,14 +237,29 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('post-expenses') && $expense->created_by == creatorId()){
             try {
-                $this->journalService->createExpenseEntryJournal($expense);
-                $this->bankTransactionsService->createExpensePayment($expense);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
+                $posted = DB::transaction(function () use ($expense) {
+                    $locked = Expense::whereKey($expense->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status === 'posted') {
+                        return false;
+                    }
+
+                    $this->journalService->createExpenseEntryJournal($locked);
+                    $this->bankTransactionsService->createExpensePayment($locked);
+
+                    $locked->update([
+                        'status' => 'posted',
+                    ]);
+
+                    return true;
+                }, 3);
+
+                if (!$posted) {
+                    return back()->with('error', __('This expense is already posted.'));
+                }
+                $expense->refresh();
 
                 PostExpense::dispatch($expense);
-
-                $expense->update([
-                    'status' => 'posted',
-                ]);
 
                 return back()->with('success', __('Expense posted successfully.'));
             } catch (\Exception $e) {

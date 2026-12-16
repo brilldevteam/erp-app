@@ -14,6 +14,7 @@ use Workdo\Account\Events\DestroyBankTransfer;
 use Workdo\Account\Events\ProcessBankTransfer;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class BankTransferController extends Controller
@@ -171,31 +172,44 @@ class BankTransferController extends Controller
             }
 
             try {
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot process it twice.
+                $processed = DB::transaction(function () use ($banktransfer) {
+                    $locked = BankTransfer::whereKey($banktransfer->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'pending') {
+                        return false;
+                    }
 
-                // Create dual bank transactions
-                $bankTransactionsService = new BankTransactionsService();
-                $bankTransactionsService->createTransferBankTransactions($banktransfer);
+                    // Create dual bank transactions
+                    $bankTransactionsService = new BankTransactionsService();
+                    $bankTransactionsService->createTransferBankTransactions($locked);
 
-                // Create journal entries
-                $journalService = new JournalService();
-                $journalEntry = $journalService->createBankTransferJournal($banktransfer);
+                    // Create journal entries
+                    $journalService = new JournalService();
+                    $journalEntry = $journalService->createBankTransferJournal($locked);
 
-                // Update bank account balances
-                $bankTransactionsService->updateBankBalance($banktransfer->from_account_id, -$banktransfer->total_debit);
-                $bankTransactionsService->updateBankBalance($banktransfer->to_account_id, $banktransfer->transfer_amount);
+                    // Update bank account balances
+                    $bankTransactionsService->updateBankBalance($locked->from_account_id, -$locked->total_debit);
+                    $bankTransactionsService->updateBankBalance($locked->to_account_id, $locked->transfer_amount);
 
-                // Update status to completed
-                $banktransfer->status = 'completed';
-                $banktransfer->journal_entry_id = $journalEntry->id;
-                $banktransfer->save();
+                    // Update status to completed
+                    $locked->status = 'completed';
+                    $locked->journal_entry_id = $journalEntry->id;
+                    $locked->save();
+
+                    return true;
+                }, 3);
+
+                if (!$processed) {
+                    return back()->with('error', __('Transfer is not in pending status'));
+                }
+                $banktransfer->refresh();
 
                 ProcessBankTransfer::dispatch($banktransfer);
 
                 return back()->with('success', __('Bank transfer processed successfully'));
             } catch (\Exception $e) {
-                // Update status to failed
-                $banktransfer->status = 'failed';
-                $banktransfer->save();
+                // Update status to failed, unless another request has already completed it
+                BankTransfer::whereKey($banktransfer->id)->where('status', 'pending')->update(['status' => 'failed']);
 
                 return back()->with('error', __('Error processing transfer: ') . $e->getMessage());
             }

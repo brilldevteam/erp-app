@@ -758,11 +758,8 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        try {
-            UpdateBudgetSpending::dispatch($journalEntry);
-        } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        // A failure here is passed on, so the caller saves nothing.
+        UpdateBudgetSpending::dispatch($journalEntry);
 
         $this->updateAccountBalances($journalEntry);
         return $journalEntry;
@@ -829,11 +826,8 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        try {
-            UpdateBudgetSpending::dispatch($journalEntry);
-        } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        // A failure here is passed on, so the caller saves nothing.
+        UpdateBudgetSpending::dispatch($journalEntry);
 
         $this->updateAccountBalances($journalEntry);
         return $journalEntry;
@@ -927,13 +921,10 @@ class JournalService
             $debitAmount = $item->debit_amount;
             $creditAmount = $item->credit_amount;
 
-            if ($account->normal_balance === 'debit') {
-                $account->current_balance += ($debitAmount - $creditAmount);
-            } else {
-                $account->current_balance += ($creditAmount - $debitAmount);
-            }
-
-            $account->save();
+            // Added in the database, so two postings at the same moment do not overwrite each other's balance.
+            $account->increment('current_balance', $account->normal_balance === 'debit'
+                ? $debitAmount - $creditAmount
+                : $creditAmount - $debitAmount);
         }
     }
 
@@ -1417,11 +1408,8 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        try {
-            UpdateBudgetSpending::dispatch($journalEntry);
-        } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        // A failure here is passed on, so the caller saves nothing.
+        UpdateBudgetSpending::dispatch($journalEntry);
 
         $this->updateAccountBalances($journalEntry);
         return $journalEntry;
@@ -1807,67 +1795,63 @@ class JournalService
      */
     public function createCreditNoteCOGSJournal($creditNote)
     {
-        try {
-            $creditNote->load('items.product');
-            $totalCost = 0;
+        $creditNote->load('items.product');
+        $totalCost = 0;
 
-            foreach ($creditNote->items as $item) {
-                if (!$item->product) {
-                    continue;
-                }
-                $costPrice = $item->product->purchase_price ?? 0;
-                $totalCost += $item->quantity * $costPrice;
+        foreach ($creditNote->items as $item) {
+            if (!$item->product) {
+                continue;
             }
+            $costPrice = $item->product->purchase_price ?? 0;
+            $totalCost += $item->quantity * $costPrice;
+        }
 
-            if ($totalCost <= 0.01) {
-                return null;
-            }
-
-            $this->validateAccounts(['5100', '1200']);
-
-            $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
-            $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
-
-            $this->validateBalance($totalCost, $totalCost);
-
-            $journalEntry = JournalEntry::create([
-                'journal_date' => $creditNote->credit_note_date ?? now(),
-                'entry_type' => 'automatic',
-                'reference_type' => 'credit_note_cogs',
-                'reference_id' => $creditNote->id,
-                'description' => 'COGS Reversal for Credit Note #' . $creditNote->credit_note_number,
-                'total_debit' => $totalCost,
-                'total_credit' => $totalCost,
-                'status' => 'posted',
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $inventoryAccount->id,
-                'description' => 'Inventory returned',
-                'debit_amount' => $totalCost,
-                'credit_amount' => 0,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            JournalEntryItem::create([
-                'journal_entry_id' => $journalEntry->id,
-                'account_id' => $cogsAccount->id,
-                'description' => 'COGS reversal',
-                'debit_amount' => 0,
-                'credit_amount' => $totalCost,
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId()
-            ]);
-
-            $this->updateAccountBalances($journalEntry);
-            return $journalEntry;
-        } catch (\Exception $e) {
+        if ($totalCost <= 0.01) {
             return null;
         }
+
+        $this->validateAccounts(['5100', '1200']);
+
+        $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
+        $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
+
+        $this->validateBalance($totalCost, $totalCost);
+
+        $journalEntry = JournalEntry::create([
+            'journal_date' => $creditNote->credit_note_date ?? now(),
+            'entry_type' => 'automatic',
+            'reference_type' => 'credit_note_cogs',
+            'reference_id' => $creditNote->id,
+            'description' => 'COGS Reversal for Credit Note #' . $creditNote->credit_note_number,
+            'total_debit' => $totalCost,
+            'total_credit' => $totalCost,
+            'status' => 'posted',
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $inventoryAccount->id,
+            'description' => 'Inventory returned',
+            'debit_amount' => $totalCost,
+            'credit_amount' => 0,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        JournalEntryItem::create([
+            'journal_entry_id' => $journalEntry->id,
+            'account_id' => $cogsAccount->id,
+            'description' => 'COGS reversal',
+            'debit_amount' => 0,
+            'credit_amount' => $totalCost,
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+
+        $this->updateAccountBalances($journalEntry);
+        return $journalEntry;
     }
 
     /**

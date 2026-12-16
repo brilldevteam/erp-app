@@ -250,12 +250,25 @@ class SalesReturnController extends Controller
             }
 
             try {
-                ApproveSalesReturn::dispatch($salesReturn);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot approve it twice.
+                $approved = DB::transaction(function () use ($salesReturn) {
+                    $locked = SalesInvoiceReturn::whereKey($salesReturn->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'draft') {
+                        return false;
+                    }
+
+                    ApproveSalesReturn::dispatch($locked);
+                    $locked->update(['status' => 'approved']);
+
+                    return true;
+                }, 3);
             } catch (\Throwable $th) {
                 return back()->with('error', $th->getMessage());
             }
 
-            $salesReturn->update(['status' => 'approved']);
+            if (!$approved) {
+                return redirect()->back()->with('error', __('Only draft returns can be approved.'));
+            }
 
             return redirect()->route('sales-returns.index')->with('success', __('The sales return has been approved successfully. Credit note has been created automatically.'));
         }

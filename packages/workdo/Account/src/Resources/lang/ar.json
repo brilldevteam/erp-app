@@ -692,5 +692,7 @@
     "Total Paid Out": "إجمالي المدفوعات",
     "Total received": "إجمالي المستلمين",
     "Vendor Account": "حساب البائع",
-    "Your payments over the last 6 months": "مدفوعاتك خلال الستة أشهر الماضية"
+    "Your payments over the last 6 months": "مدفوعاتك خلال الستة أشهر الماضية",
+    "This expense is already posted.": "تم ترحيل هذا المصروف بالفعل.",
+    "This revenue is already posted.": "تم ترحيل هذا الإيراد بالفعل."
 }

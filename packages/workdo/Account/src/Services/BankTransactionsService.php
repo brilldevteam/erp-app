@@ -169,7 +169,8 @@ class BankTransactionsService
     }
 
     public function updateBankBalance($bankAccountId, $amount) {
-        $bankAccount = BankAccount::find($bankAccountId);
+        // Locked, so two postings at the same moment do not overwrite each other's balance.
+        $bankAccount = BankAccount::whereKey($bankAccountId)->lockForUpdate()->first();
         $bankAccount->current_balance += $amount;
         $bankAccount->save();
 

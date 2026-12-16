@@ -128,8 +128,10 @@ class RepairDoubleEntryReports extends Command
                     }
 
                     try {
-                        $journalService->createRevenueEntryJournal($revenue);
-                        $bankTransactionsService->createRevenuePayment($revenue);
+                        DB::transaction(function () use ($journalService, $bankTransactionsService, $revenue) {
+                            $journalService->createRevenueEntryJournal($revenue);
+                            $bankTransactionsService->createRevenuePayment($revenue);
+                        });
                         $summary['revenue_journals']++;
                     } catch (\Throwable $exception) {
                         $summary['errors']++;
@@ -156,8 +158,10 @@ class RepairDoubleEntryReports extends Command
                     }
 
                     try {
-                        $journalService->createExpenseEntryJournal($expense);
-                        $bankTransactionsService->createExpensePayment($expense);
+                        DB::transaction(function () use ($journalService, $bankTransactionsService, $expense) {
+                            $journalService->createExpenseEntryJournal($expense);
+                            $bankTransactionsService->createExpensePayment($expense);
+                        });
                         $summary['expense_journals']++;
                     } catch (\Throwable $exception) {
                         $summary['errors']++;

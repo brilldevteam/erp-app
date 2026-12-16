@@ -7,6 +7,7 @@ use Workdo\Hrm\Http\Requests\StorePayrollRequest;
 use Workdo\Hrm\Http\Requests\UpdatePayrollRequest;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Workdo\Hrm\Models\Employee;
@@ -336,17 +337,32 @@ class PayrollController extends Controller
     {
         if (Auth::user()->can('pay-payslip')) {
             try {
-                PaySalary::dispatch($request, $payrollEntry);
+                // Everything is saved or nothing is. The payroll is locked first, so salaries of one payroll are
+                // paid one after the other and a second click cannot pay the same salary twice.
+                $paid = DB::transaction(function () use ($request, $payrollEntry) {
+                    $payroll = Payroll::whereKey($payrollEntry->payroll_id)->lockForUpdate()->first();
+                    $locked = PayrollEntry::whereKey($payrollEntry->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status === 'paid') {
+                        return false;
+                    }
+
+                    PaySalary::dispatch($request, $locked);
+                    $locked->update(['status' => 'paid']);
+
+                    // Check if all payroll entries are paid and update payroll status
+                    $unpaidEntries = $payroll->payrollEntries()->where('status', '!=', 'paid')->count();
+                    if ($unpaidEntries === 0) {
+                        $payroll->update(['is_payroll_paid' => 'paid']);
+                    }
+
+                    return true;
+                }, 3);
             } catch (\Throwable $th) {
                 return redirect()->back()->with('error', $th->getMessage());
             }
-            $payrollEntry->update(['status' => 'paid']);
 
-            // Check if all payroll entries are paid and update payroll status
-            $payroll = $payrollEntry->payroll;
-            $unpaidEntries = $payroll->payrollEntries()->where('status', '!=', 'paid')->count();
-            if ($unpaidEntries === 0) {
-                $payroll->update(['is_payroll_paid' => 'paid']);
+            if (!$paid) {
+                return redirect()->back()->with('error', __('This salary is already paid.'));
             }
 
             return redirect()->back()->with('success', __('The salary has been paid successfully.'));
