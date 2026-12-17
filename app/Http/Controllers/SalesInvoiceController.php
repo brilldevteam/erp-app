@@ -31,6 +31,7 @@ use App\Services\InvoiceReversionService;
 use App\Support\SalesItemTypes;
 use App\Services\DocumentTemplates\DocumentTemplateService;
 use Workdo\Quotation\Events\ConvertSalesQuotation;
+use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Account\Models\ChartOfAccount;
 
 class SalesInvoiceController extends Controller
@@ -409,6 +410,10 @@ class SalesInvoiceController extends Controller
             // Dispatch event before deletion
             $deleted = app(AuditTrail::class)->record($salesInvoice, 'deleted', function () use ($salesInvoice) {
                 DestroySalesInvoice::dispatch($salesInvoice);
+                // The database would delete the quotation of the invoice too. It can be converted again instead.
+                foreach (SalesQuotation::where('invoice_id', $salesInvoice->id)->get() as $quotation) {
+                    app(AuditTrail::class)->record($quotation, 'conversion_undone', fn () => $quotation->update(['converted_to_invoice' => false, 'invoice_id' => null]));
+                }
 
                 return $salesInvoice->delete();
             }, status: 'draft');

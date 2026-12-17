@@ -33,6 +33,7 @@ use Workdo\ProductService\Models\ProductServiceTax;
 use Workdo\ProductService\Models\ProductServiceUnit;
 use Workdo\ProductService\Models\Recipe;
 use Workdo\ProductService\Models\StockMovement;
+use Workdo\Quotation\Models\QuotationSalesperson;
 
 /**
  * The master records in the audit trail, in the same form as the documents in AuditDocuments. More is possible here:
@@ -65,6 +66,7 @@ class AuditMasterRecords
                 'fields' => ['vendor_code', ...self::PARTY_FIELDS],
                 'lines' => self::PARTY_LOGIN,
             ],
+            QuotationSalesperson::class => ['type' => 'salesperson', 'number' => 'name', 'fields' => ['name', 'email', 'is_active']],
             ChartOfAccount::class => [
                 'type' => 'account',
                 'number' => 'account_code',

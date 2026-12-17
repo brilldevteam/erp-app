@@ -74,6 +74,7 @@ class AuditImportTest extends TestCase
         return [
             'sales-invoices' => ['sales_invoice', ['invoice_number' => 'AUD-SI', 'invoice_date' => '2026-12-01', 'unit_price' => 50, 'status' => 'draft'] + $customer + $item, 'unit_price', 70],
             'purchase-invoices' => ['purchase_invoice', ['invoice_number' => 'AUD-PI', 'invoice_date' => '2026-12-01', 'unit_price' => 50, 'status' => 'draft'] + $vendor + $item, 'unit_price', 70],
+            'quotations' => ['quotation', ['quotation_number' => 'AUD-QT', 'quotation_date' => '2026-12-01', 'due_date' => '2026-12-31', 'unit_price' => 50, 'status' => 'draft'] + $customer + $item, 'unit_price', 70],
             'credit-notes' => ['credit_note', ['credit_note_number' => 'AUD-CN', 'credit_note_date' => '2026-12-01', 'reason' => 'Test', 'unit_price' => 50] + $customer + $item, 'unit_price', 70],
             'debit-notes' => ['debit_note', ['vendor_credit_number' => 'AUD-DN', 'vendor_credit_date' => '2026-12-01', 'reason' => 'Test', 'unit_price' => 50] + $vendor + $item, 'unit_price', 70],
             'customer-payments' => ['customer_payment', ['payment_number' => 'AUD-CP', 'payment_date' => '2026-12-01', 'payment_amount' => 50, 'status' => 'pending'] + $customer + $bank, 'payment_amount', 70],
@@ -110,7 +111,7 @@ class AuditImportTest extends TestCase
             $this->assertSame([], $this->recorded(true), $entity);
             $batches[] = $created->batch_id;
         }
-        $this->assertCount(11, $batches);
+        $this->assertCount(12, $batches);
     }
 
     public function test_each_imported_master_record_has_one_record_for_new_and_for_changed(): void

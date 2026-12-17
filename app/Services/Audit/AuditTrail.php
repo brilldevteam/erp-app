@@ -146,7 +146,8 @@ class AuditTrail
         $definition = AuditDocuments::for($document);
         $current = $document->newQueryWithoutScopes()->whereKey($document->getKey())
             ->when($lock, fn ($query) => $query->lockForUpdate())->first();
-        if (!$current) {
+        // A document with soft deletes stays in its table, but for the people it is gone.
+        if (!$current || (method_exists($current, 'trashed') && $current->trashed())) {
             return null;
         }
 

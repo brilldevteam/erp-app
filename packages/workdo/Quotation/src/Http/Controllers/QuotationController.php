@@ -2,6 +2,7 @@
 
 namespace Workdo\Quotation\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Quotation\Models\SalesQuotationItem;
@@ -167,7 +168,7 @@ class QuotationController extends Controller
             $totals = $this->calculateTotals($request->items);
             $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
-            $quotation = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $totals, $currency) {
+            $quotation = app(AuditTrail::class)->created(function () use ($request, $totals, $currency) {
             $quotation                  = new SalesQuotation();
             $quotation->type            = $request->type;
             $quotation->quotation_date  = $request->invoice_date;
@@ -277,14 +278,17 @@ class QuotationController extends Controller
             $totals = $this->calculateTotals($request->items);
             $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
-            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $quotation, $totals, $currency) {
+            $saved = app(AuditTrail::class)->record($quotation, 'changed', function () use ($request, $quotation, $totals, $currency) {
             $this->fillQuotation($quotation, $request, $totals, $currency);
             $quotation->save();
 
             $quotation->items()->delete();
             $this->createQuotationItems($quotation->id, $request->items);
 
-            });
+            }, status: 'draft');
+            if ($saved === false) {
+                return redirect()->route('quotations.index')->with('error', __('Cannot update sent quotation.'));
+            }
 
             UpdateQuotation::dispatch($request, $quotation);
 
@@ -307,7 +311,7 @@ class QuotationController extends Controller
         $totals = $this->calculateTotals($request->items);
         $currency = app(\Workdo\Account\Services\CurrencyConversionService::class)->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
-        $revision = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $quotation, $totals, $currency) {
+        $revision = app(AuditTrail::class)->created(function () use ($request, $quotation, $totals, $currency) {
             $revision = new SalesQuotation();
             $revision->type                = $quotation->type;
             $revision->parent_quotation_id = $quotation->id;
@@ -363,9 +367,18 @@ class QuotationController extends Controller
                 return back()->with('error', __('Only draft quotations can be deleted.'));
             }
 
-            DestroyQuotation::dispatch($quotation);
+            $deleted = app(AuditTrail::class)->record($quotation, 'deleted', function () use ($quotation) {
+                // The quotation is locked now: an invoice could have been made from it a moment ago.
+                if ($quotation->refresh()->converted_to_invoice) {
+                    return false;
+                }
+                DestroyQuotation::dispatch($quotation);
 
-            $quotation->delete();
+                return $quotation->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Only draft quotations can be deleted.'));
+            }
 
             return redirect()->route('quotations.index')->with('success', __('The quotation has been deleted.'));
         } else {
@@ -472,9 +485,14 @@ class QuotationController extends Controller
             if ($quotation->status !== 'draft') {
                 return back()->with('error', __('Only draft quotations can be sent.'));
             }
-            SentSalesQuotation::dispatch($quotation);
+            $saved = app(AuditTrail::class)->record($quotation, 'sent', function () use ($quotation) {
+                SentSalesQuotation::dispatch($quotation);
 
-            $quotation->update(['status' => 'sent']);
+                return $quotation->update(['status' => 'sent']);
+            }, status: 'draft');
+            if ($saved === false) {
+                return back()->with('error', __('Only draft quotations can be sent.'));
+            }
 
             return back()->with('success', __('The quotation has been sent successfully.'));
         } else {
@@ -488,9 +506,14 @@ class QuotationController extends Controller
             if ($quotation->status !== 'sent') {
                 return back()->with('error', __('Only sent quotations can be approved.'));
             }
-            AcceptSalesQuotation::dispatch($quotation);
+            $saved = app(AuditTrail::class)->record($quotation, 'accepted', function () use ($quotation) {
+                AcceptSalesQuotation::dispatch($quotation);
 
-            $quotation->update(['status' => 'accepted']);
+                return $quotation->update(['status' => 'accepted']);
+            }, status: 'sent');
+            if ($saved === false) {
+                return back()->with('error', __('Only sent quotations can be approved.'));
+            }
 
             return back()->with('success', __('The quotation has been approved successfully.'));
         } else {
@@ -504,9 +527,14 @@ class QuotationController extends Controller
             if ($quotation->status !== 'sent') {
                 return back()->with('error', __('Only sent quotations can be rejected.'));
             }
-            RejectSalesQuotation::dispatch($quotation);
+            $saved = app(AuditTrail::class)->record($quotation, 'rejected', function () use ($quotation) {
+                RejectSalesQuotation::dispatch($quotation);
 
-            $quotation->update(['status' => 'rejected']);
+                return $quotation->update(['status' => 'rejected']);
+            }, status: 'sent');
+            if ($saved === false) {
+                return back()->with('error', __('Only sent quotations can be rejected.'));
+            }
 
             return back()->with('success', __('The quotation has been rejected successfully.'));
         } else {
@@ -558,29 +586,34 @@ class QuotationController extends Controller
             }
 
             // Create duplicate
-            $duplicate = $quotation->replicate();
-            $duplicate->status = 'draft';
-            $duplicate->converted_to_invoice = false;
-            $duplicate->invoice_id = null;
-            $duplicate->quotation_number = null; // Will be auto-generated
-            $duplicate->parent_quotation_id = null;
-            $duplicate->revision_number = 1;
-            $duplicate->creator_id = Auth::id();
-            $duplicate->save();
+            app(AuditTrail::class)->created(function () use ($quotation) {
+                $duplicate = $quotation->replicate();
+                $duplicate->status = 'draft';
+                $duplicate->converted_to_invoice = false;
+                $duplicate->invoice_id = null;
+                $duplicate->quotation_number = null; // Will be auto-generated
+                $duplicate->parent_quotation_id = null;
+                $duplicate->revision_number = 1;
+                $duplicate->creator_id = Auth::id();
+                $duplicate->save();
 
-            // Copy items
-            foreach ($quotation->items as $item) {
-                $newItem = $item->replicate();
-                $newItem->quotation_id = $duplicate->id;
-                $newItem->save();
+                // Copy items
+                foreach ($quotation->items as $item) {
+                    $newItem = $item->replicate();
+                    $newItem->quotation_id = $duplicate->id;
+                    $newItem->save();
 
-                // Copy taxes
-                foreach ($item->taxes as $tax) {
-                    $newTax = $tax->replicate();
-                    $newTax->item_id = $newItem->id;
-                    $newTax->save();
+                    // Copy taxes
+                    foreach ($item->taxes as $tax) {
+                        $newTax = $tax->replicate();
+                        $newTax->item_id = $newItem->id;
+                        $newTax->save();
+                    }
                 }
-            }
+
+                return $duplicate;
+            });
+
             return back()->with('success', __('Quotation duplicated successfully.'));
         } else {
             return back()->with('error', __('Permission denied'));

@@ -40,6 +40,7 @@ class AuditLabels
         'asset_id' => ['assets', 'name'],
         'billing_counter_id' => ['pos_billing_counters', 'name'],
         'quotation_id' => ['sales_quotations', 'quotation_number'],
+        'parent_quotation_id' => ['sales_quotations', 'quotation_number'],
         'invoice_id' => ['sales_invoices', 'invoice_number'],
         'original_invoice_id' => ['sales_invoices', 'invoice_number'],
         'return_id' => ['sales_invoice_returns', 'return_number'],

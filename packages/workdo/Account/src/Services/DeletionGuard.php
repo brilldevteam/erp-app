@@ -177,6 +177,7 @@ class DeletionGuard
                 'credit_notes' => ['customer_id'], 'debit_notes' => ['vendor_id']]],
             [__('payments'), ['customer_payments' => ['customer_id'], 'vendor_payments' => ['vendor_id'], 'sales_retainer_payments' => ['customer_id']]],
             [__('retainers'), ['sales_retainers' => ['customer_id']]],
+            [__('quotations or purchase orders'), ['sales_quotations' => ['customer_id'], 'purchase_orders' => ['vendor_id']]],
             [__('payrolls'), ['payroll_entries' => ['employee_id']]],
             [__('journal entries'), ['journal_entry_items' => ['contact_id']]],
         ]);

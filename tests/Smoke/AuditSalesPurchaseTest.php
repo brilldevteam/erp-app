@@ -306,7 +306,7 @@ class AuditSalesPurchaseTest extends TestCase
 
         app(PurchaseOrderToInvoiceService::class)->convert($order, [$item->id => 2], self::COMPANY);
 
-        $log = AuditLog::where('id', '>', $this->lastId)->sole();
+        $log = AuditLog::where('id', '>', $this->lastId)->where('document_type', 'purchase_invoice')->sole();
         $this->assertSame(['purchase_invoice', 'created', '100.00'], [$log->document_type, $log->action, $log->new_values['total_amount']]);
         $this->assertCount(1, $log->new_values['items']);
     }

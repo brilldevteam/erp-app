@@ -2,6 +2,7 @@
 
 namespace Workdo\PurchaseOrder\Models;
 
+use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ class PurchaseOrder extends Model
     public function approvals() { return $this->hasMany(PurchaseOrderApproval::class); }
     public function histories() { return $this->hasMany(PurchaseOrderStatusHistory::class)->latest(); }
     public function attachments() { return $this->hasMany(PurchaseOrderAttachment::class); }
+    public function bills() { return $this->belongsToMany(PurchaseInvoice::class, 'purchase_order_invoice_links'); }
     public function invoiceLinks() { return $this->hasMany(PurchaseOrderInvoiceLink::class); }
 
     public function isEditable(): bool { return $this->order_status === 'draft'; }

@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), parts 4 and 5 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), parts 4 to 6 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal
@@ -47,6 +47,9 @@ Checked in the code on 2026-12-16. A new path found later is added here first.
 | Stock by hand | `StockAdjustmentService`, `ProductServiceItemController` (opening stock; delete removes all stock), `ProductServiceDefinition`, `BomOpeningStock`, `ZohoManualPrerequisiteService` |
 | Employee | `EmployeeController`, `EmployeeTransferController`, `PromotionController`, `SetSalaryController`, `AllowanceController`, `DeductionController`, `LoanController`, `OvertimeController` |
 | Asset, depreciation, billing counter | `AssetController`, `AssetDepreciationController` (found in part 3), `PosBillingCounterController` |
+| Quotation | `QuotationController`, `SalesInvoiceService` (converted), `SalesInvoiceController` (invoice deleted), `QuotationDefinition`, Zoho |
+| Purchase order | `PurchaseOrderController`, `PurchaseOrderService`, `PurchaseOrderWorkflowService`, `PurchaseOrderToInvoiceService`, `RemovePurchaseInvoiceAllocations` |
+| Salesperson | `QuotationSalespersonController` |
 
 Not recorded, because the posting already is: `current_balance` of accounts and bank accounts when a document moves it (a change by hand in the form is recorded), and stock moved by invoices, returns, transfers and POS.
 

@@ -71,10 +71,10 @@ class SalesInvoiceService
             $this->createItems($invoice->id, $items, $creatorId);
 
             if ($quotation) {
-                $quotation->update([
+                app(AuditTrail::class)->record($quotation, 'converted_to_invoice', fn () => $quotation->update([
                     'converted_to_invoice' => true,
                     'invoice_id' => $invoice->id,
-                ]);
+                ]));
             }
 
             return $invoice->load([

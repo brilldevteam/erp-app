@@ -31,6 +31,7 @@ use Workdo\ProductService\Models\ProductServiceCategory;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceTax;
 use Workdo\ProductService\Models\ProductServiceUnit;
+use Workdo\Quotation\Models\SalesQuotation;
 
 /**
  * Imports one document of an Excel file, with all its rows, or one master record, and writes one audit record for it in
@@ -50,6 +51,7 @@ class AuditedImport
         'petty-cashes' => PettyCash::class,
         'credit-notes' => CreditNote::class,
         'debit-notes' => DebitNote::class,
+        'quotations' => SalesQuotation::class,
     ];
 
     /** Their definitions are a MasterRecordDefinition. */

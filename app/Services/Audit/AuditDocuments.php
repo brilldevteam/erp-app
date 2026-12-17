@@ -27,6 +27,8 @@ use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
 use Workdo\Pos\Models\Pos;
 use Workdo\Pos\Models\PosReturn;
+use Workdo\PurchaseOrder\Models\PurchaseOrder;
+use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Retainer\Models\SalesRetainer;
 use Workdo\Retainer\Models\SalesRetainerPayment;
 
@@ -69,6 +71,29 @@ class AuditDocuments
                     'total_amount', 'base_amount', 'paid_amount', 'balance_amount', 'payment_terms', 'subject', 'notes'],
                 'lines' => ['items' => ['product_id', 'item_name', 'description', 'quantity', 'unit_price', 'discount_type', 'discount_value',
                     'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
+            ],
+            SalesQuotation::class => [
+                'type' => 'quotation',
+                'number' => 'quotation_number',
+                'fields' => ['quotation_number', 'revision_number', 'parent_quotation_id', 'quotation_date', 'due_date', 'customer_id', 'salesperson_id',
+                    'warehouse_id', 'type', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount',
+                    'base_amount', 'converted_to_invoice', 'invoice_id', 'payment_terms', 'subject', 'notes', 'terms'],
+                'lines' => ['items' => ['product_id', 'item_name', 'description', 'quantity', 'unit_price', 'discount_type', 'discount_value',
+                    'discount_percentage', 'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
+            ],
+            PurchaseOrder::class => [
+                'type' => 'purchase_order',
+                'number' => 'purchase_order_number',
+                'fields' => ['purchase_order_number', 'vendor_id', 'warehouse_id', 'vendor_reference', 'vendor_quotation_number', 'order_date',
+                    'expected_delivery_date', 'order_status', 'billing_status', 'currency_code', 'exchange_rate', 'subtotal', 'line_discount_amount',
+                    'document_discount_type', 'document_discount_value', 'document_discount_amount', 'tax_amount', 'shipping_amount',
+                    'adjustment_amount', 'total_amount', 'base_amount', 'billing_address', 'delivery_address', 'notes', 'terms'],
+                'lines' => [
+                    'items' => ['product_id', 'item_name', 'description', 'unit', 'quantity', 'unit_price', 'discount_type', 'discount_value',
+                        'discount_amount', 'subtotal', 'tax_amount', 'total_amount'],
+                    'approvals' => ['status', 'comment'],
+                ],
+                'sets' => ['attachments' => 'name', 'bills' => 'invoice_number'],
             ],
             PurchaseInvoice::class => [
                 'type' => 'purchase_invoice',

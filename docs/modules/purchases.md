@@ -11,6 +11,8 @@
 
 - `packages/workdo/PurchaseOrder/src/`. Flow: draft -> submit -> approve -> issue -> convert to bill -> close. LPO PDF.
 - Quantity decimals allowed (`StorePurchaseOrderRequest` used for update too); form keeps decimals on blur.
+- Every change goes through `AuditTrail` in the order services; pass uploaded files as `$attach`, so they belong to the same change. A deleted order is only soft-deleted.
+- Known: closing early is always refused (the controller checks `close-purchase-orders-early`, the permission is `close-early-purchase-orders`).
 
 ## Returns and vendor credits
 
