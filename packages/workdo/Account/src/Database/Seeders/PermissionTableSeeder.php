@@ -94,6 +94,11 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'reconcile-bank-transactions', 'module' => 'bank-transaction', 'label' => 'Reconcile Bank Transaction'],
             ['name' => 'undo-bank-reconciliation', 'module' => 'bank-transaction', 'label' => 'Undo Bank Reconciliation'],
 
+            // Period Closing
+            ['name' => 'view-accounting-periods', 'module' => 'accounting-period', 'label' => 'View Period Closing'],
+            ['name' => 'close-accounting-periods', 'module' => 'accounting-period', 'label' => 'Close Months'],
+            ['name' => 'reopen-accounting-periods', 'module' => 'accounting-period', 'label' => 'Open Closed Months Again'],
+
             // DebitNote management (displayed to users as "Vendor Credit")
             ['name' => 'manage-debit-notes', 'module' => 'debit-notes', 'label' => 'Manage Vendor Credits'],
             ['name' => 'manage-any-debit-notes', 'module' => 'debit-notes', 'label' => 'Manage All Vendor Credits'],

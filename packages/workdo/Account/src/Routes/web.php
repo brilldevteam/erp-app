@@ -14,6 +14,7 @@ use Workdo\Account\Http\Controllers\SystemSetupController;
 use Workdo\Account\Http\Controllers\VendorController;
 use Workdo\Account\Http\Controllers\CustomerController;
 use Workdo\Account\Http\Controllers\VendorPaymentController;
+use Workdo\Account\Http\Controllers\AccountingPeriodController;
 use Workdo\Account\Http\Controllers\BankReconciliationController;
 use Workdo\Account\Http\Controllers\BankTransactionController;
 use Workdo\Account\Http\Controllers\BankTransferController;
@@ -96,6 +97,13 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/', [BankReconciliationController::class, 'store'])->name('store');
         Route::get('/{id}', [BankReconciliationController::class, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/undo', [BankReconciliationController::class, 'undo'])->whereNumber('id')->name('undo');
+    });
+
+    Route::prefix('account/accounting-periods')->name('account.accounting-periods.')->group(function () {
+        Route::get('/', [AccountingPeriodController::class, 'index'])->name('index');
+        Route::get('/{month}/check', [AccountingPeriodController::class, 'check'])->name('check');
+        Route::post('/close', [AccountingPeriodController::class, 'close'])->name('close');
+        Route::post('/reopen', [AccountingPeriodController::class, 'reopen'])->name('reopen');
     });
 
     Route::prefix('account/bank-transfers')->name('account.bank-transfers.')->group(function () {

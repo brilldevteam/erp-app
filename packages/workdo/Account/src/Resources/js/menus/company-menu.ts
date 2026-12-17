@@ -114,6 +114,12 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                 order: 105,
             },
             {
+                title: t('Period Closing'),
+                href: route('account.accounting-periods.index'),
+                permission: 'view-accounting-periods',
+                order: 110,
+            },
+            {
                 title: t('System Setup'),
                 href: route('account.account-types.index'),
                 permission: 'manage-account-types',

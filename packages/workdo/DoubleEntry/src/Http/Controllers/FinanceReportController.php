@@ -24,9 +24,13 @@ class FinanceReportController extends Controller
             'reports' => FinanceReportRegistry::catalogue(),
             'sections' => $sections,
             // Reports with a page of their own.
-            'pages' => Auth::user()->can('view-audit-trail')
-                ? [['title' => __('Audit Trail'), 'section_label' => $sections['controls'], 'url' => route('double-entry.audit-trail.index')]]
-                : [],
+            'pages' => array_map(
+                fn ($page) => ['title' => $page[0], 'section_label' => $sections['controls'], 'url' => route($page[2])],
+                array_values(array_filter([
+                    [__('Audit Trail'), 'view-audit-trail', 'double-entry.audit-trail.index'],
+                    [__('Period Closing'), 'view-accounting-periods', 'account.accounting-periods.index'],
+                ], fn ($page) => Auth::user()->can($page[1])))
+            ),
         ]);
     }
 
