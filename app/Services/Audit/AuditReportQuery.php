@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 
 /**
- * The only way to read the audit trail: list, one record, history, batch, names, filter lists and exports all start
+ * The only way to read the audit trail: list, one record, names, filter lists and exports all start
  * from base(), which limits to the company of the user and hides salary records without the payroll permission.
  */
 class AuditReportQuery
@@ -42,7 +42,16 @@ class AuditReportQuery
         return $this->user->can('view-any-payrolls');
     }
 
-    /** $filters: from, to (dates), user_id, type, action, number (any part of it), source. */
+    public function companyId(): int
+    {
+        return $this->companyId;
+    }
+
+    /**
+     * $filters: from, to (dates, in the timezone of the filter "timezone" or of the application), user_id, type, action,
+     * number (any part of it), source; type with document_id: the history of one document, also of a deleted one;
+     * batch_id: everything of one request or import.
+     */
     public function page(array $filters, int $page = 1): LengthAwarePaginator
     {
         return $this->filtered($filters)->paginate(self::PER_PAGE, self::LIST_COLUMNS, 'page', $page);
@@ -54,25 +63,12 @@ class AuditReportQuery
         return $this->base()->whereKey($id)->first();
     }
 
-    /** All records of one document, also of a deleted one. */
-    public function history(string $type, int $documentId, int $page = 1): LengthAwarePaginator
+    /** The newest records with their values, read in blocks, at most $limit. */
+    public function export(array $filters, int $limit = self::EXPORT_LIMIT): LazyCollection
     {
-        return $this->sorted($this->base()->where('document_type', $type)->where('document_id', $documentId))
-            ->paginate(self::PER_PAGE, ['*'], 'page', $page);
-    }
-
-    /** All records of one request or import. */
-    public function batch(string $batchId, int $page = 1): LengthAwarePaginator
-    {
-        return $this->sorted($this->base()->where('batch_id', $batchId))->paginate(self::PER_PAGE, self::LIST_COLUMNS, 'page', $page);
-    }
-
-    /** The newest records with their values, read in blocks, at most EXPORT_LIMIT. */
-    public function export(array $filters): LazyCollection
-    {
-        return LazyCollection::make(function () use ($filters) {
+        return LazyCollection::make(function () use ($filters, $limit) {
             // Ids first: sorting the rows with their values is slow, and a record written meanwhile cannot move the blocks.
-            $ids = $this->filtered($filters)->limit(self::EXPORT_LIMIT)->pluck('id');
+            $ids = $this->filtered($filters)->limit($limit)->pluck('id');
             foreach ($ids->chunk(self::EXPORT_BLOCK) as $block) {
                 foreach ($this->sorted($this->base()->whereKey($block->all()))->get() as $row) {
                     yield $row;
@@ -81,9 +77,9 @@ class AuditReportQuery
         });
     }
 
-    public function exceedsExportLimit(array $filters): bool
+    public function exceedsExportLimit(array $filters, int $limit = self::EXPORT_LIMIT): bool
     {
-        return $this->filtered($filters)->offset(self::EXPORT_LIMIT)->limit(1)->get(['id'])->isNotEmpty();
+        return $this->filtered($filters)->offset($limit)->limit(1)->get(['id'])->isNotEmpty();
     }
 
     /** The stored names of a record. A record from before names were stored gets the names of today. */
@@ -107,6 +103,14 @@ class AuditReportQuery
         return $this->base()->distinct()->orderBy('document_type')->pluck('document_type');
     }
 
+    /** Who was logged in as the user: impersonator id => name. */
+    public function actingUsers(iterable $logs): array
+    {
+        $ids = collect($logs)->pluck('impersonator_id')->filter()->unique();
+
+        return $ids->isEmpty() ? [] : User::whereKey($ids->all())->pluck('name', 'id')->all();
+    }
+
     private function base(): Builder
     {
         return ($this->seesSalaries() ? AuditLog::withRestricted() : AuditLog::query())->where('company_id', $this->companyId);
@@ -116,13 +120,17 @@ class AuditReportQuery
     {
         $filters = array_filter($filters, fn ($value) => $value !== null && $value !== '');
         $query = $this->base();
-        foreach (['user_id' => 'user_id', 'type' => 'document_type', 'action' => 'action', 'source' => 'source'] as $filter => $column) {
+        foreach (['user_id' => 'user_id', 'type' => 'document_type', 'action' => 'action', 'source' => 'source',
+            'document_id' => 'document_id', 'batch_id' => 'batch_id'] as $filter => $column) {
             $query->when(isset($filters[$filter]), fn ($rows) => $rows->where($column, $filters[$filter]));
         }
 
+        // Midnight is that of the user; the records carry the time of the application.
+        $midnight = fn (string $date, int $days = 0) => Carbon::parse($date, $filters['timezone'] ?? null)->startOfDay()->addDays($days)->setTimezone(config('app.timezone'));
+
         return $this->sorted($query
-            ->when(isset($filters['from']), fn ($rows) => $rows->where('created_at', '>=', Carbon::parse($filters['from'])->startOfDay()))
-            ->when(isset($filters['to']), fn ($rows) => $rows->where('created_at', '<', Carbon::parse($filters['to'])->addDay()->startOfDay()))
+            ->when(isset($filters['from']), fn ($rows) => $rows->where('created_at', '>=', $midnight($filters['from'])))
+            ->when(isset($filters['to']), fn ($rows) => $rows->where('created_at', '<', $midnight($filters['to'], 1)))
             ->when(isset($filters['number']), fn ($rows) => $rows->where('document_number', 'like', '%'.addcslashes($filters['number'], '%_\\').'%')));
     }
 

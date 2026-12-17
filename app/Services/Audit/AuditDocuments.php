@@ -260,4 +260,27 @@ class AuditDocuments
 
         return $definition + ['number' => null, 'person' => null, 'lines' => [], 'sets' => [], 'masked' => [], 'hidden' => [], 'company' => 'created_by', 'restricted' => false];
     }
+
+    /** The stored fields of a record type in the order of its form. */
+    public static function fieldNames(string $type): array
+    {
+        $definition = self::ofType($type);
+
+        return array_merge($definition['fields'] ?? [], $definition['masked'] ?? [], $definition['hidden'] ?? [],
+            array_keys($definition['lines'] ?? []), array_keys($definition['sets'] ?? []));
+    }
+
+    /** The stored columns of its lines, in order. */
+    public static function lineNames(string $type): array
+    {
+        return array_values(array_unique(array_merge([], ...array_values(self::ofType($type)['lines'] ?? []))));
+    }
+
+    private static function ofType(string $type): array
+    {
+        static $definitions = null;
+        $definitions ??= array_column(self::definitions(new SalesInvoice()) + AuditMasterRecords::definitions(new SalesInvoice()), null, 'type');
+
+        return $definitions[$type] ?? [];
+    }
 }

@@ -101,9 +101,9 @@ class AuditTrail
 
     /**
      * One record for a bulk run, when a record for each document would be too many. $values says what the run did.
-     * Call it inside the transaction of the run. $user is needed only when nobody is signed in, as in a queued job.
+     * Call it inside the transaction of the run. Set $restricted when it tells something about salaries. $user is needed only when nobody is signed in, as in a queued job.
      */
-    public function summary(string $type, int $companyId, int $id, ?string $number, string $action, array $values, ?User $user = null): void
+    public function summary(string $type, int $companyId, int $id, ?string $number, string $action, array $values, ?User $user = null, bool $restricted = false): void
     {
         if (!$companyId) {
             throw new \LogicException('An audit record needs a company.');
@@ -116,6 +116,7 @@ class AuditTrail
             'action' => $action,
             'new_values' => $values,
             'labels' => $this->labels->find($type, $companyId, $values) ?: null,
+            'is_restricted' => $restricted,
         ], Auth::user() ?? $user);
     }
 

@@ -18,7 +18,16 @@ class FinanceReportController extends Controller
     {
         $this->authorizeReports();
 
-        return response()->json(['reports' => FinanceReportRegistry::catalogue(), 'sections' => FinanceReportRegistry::sections()]);
+        $sections = FinanceReportRegistry::sections();
+
+        return response()->json([
+            'reports' => FinanceReportRegistry::catalogue(),
+            'sections' => $sections,
+            // Reports with a page of their own.
+            'pages' => Auth::user()->can('view-audit-trail')
+                ? [['title' => __('Audit Trail'), 'section_label' => $sections['controls'], 'url' => route('double-entry.audit-trail.index')]]
+                : [],
+        ]);
     }
 
     public function show(Request $request, string $report)

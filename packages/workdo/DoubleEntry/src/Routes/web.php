@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Workdo\DoubleEntry\Http\Controllers\AuditTrailController;
 use Workdo\DoubleEntry\Http\Controllers\BalanceSheetController;
 use Workdo\DoubleEntry\Http\Controllers\LedgerSummaryController;
 use Workdo\DoubleEntry\Http\Controllers\ProfitLossController;
@@ -77,6 +78,15 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/finance/{report}', [FinanceReportController::class, 'show'])->where('report', '[a-z0-9-]+')->name('finance.show');
         Route::get('/finance/{report}/print', [FinanceReportController::class, 'print'])->where('report', '[a-z0-9-]+')->name('finance.print');
         Route::get('/finance/{report}/excel', [FinanceReportController::class, 'excel'])->where('report', '[a-z0-9-]+')->name('finance.excel');
+    });
+
+    // Read only: there is no route that changes or deletes an audit record.
+    Route::prefix('double-entry/audit-trail')->name('double-entry.audit-trail.')->group(function () {
+        Route::get('/', [AuditTrailController::class, 'index'])->name('index');
+        Route::get('/list', [AuditTrailController::class, 'list'])->name('list');
+        Route::get('/print', [AuditTrailController::class, 'print'])->name('print');
+        Route::get('/excel', [AuditTrailController::class, 'excel'])->name('excel');
+        Route::get('/{id}', [AuditTrailController::class, 'show'])->whereNumber('id')->name('show');
     });
 
     Route::prefix('double-entry/ledger-summary/manual-journal-entries')->name('double-entry.manual-journal-entries.')->group(function () {

@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), parts 4 to 6 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), parts 4 to 7 on 2026-12-17. Part 7: the PDF takes at most 1,000 records, because the browser draws it; Excel takes 5,000. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal

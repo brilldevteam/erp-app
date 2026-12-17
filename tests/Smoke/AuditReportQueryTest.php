@@ -189,8 +189,8 @@ class AuditReportQueryTest extends TestCase
 
         $this->assertNull($query->find($foreign->id));
         $this->assertSame($own->id, $query->find($own->id)->id);
-        $this->assertSame([$own->id], $this->ids($query->batch($foreign->batch_id)));
-        $this->assertSame([], $this->ids($query->history('foreign_type', 900001)));
+        $this->assertSame([$own->id], $this->ids($query->page(['batch_id' => $foreign->batch_id])));
+        $this->assertSame([], $this->ids($query->page(['type' => 'foreign_type', 'document_id' => 900001])));
         $this->assertSame([], $this->ids($query->page(['user_id' => self::OTHER])));
         $this->assertSame([$own->id], $this->ids($query->page(['number' => 'QUERY-1'])));
         $this->assertSame([$own->id], $this->ids($query->export(['number' => 'QUERY-1'])));
@@ -210,8 +210,8 @@ class AuditReportQueryTest extends TestCase
         $this->assertNull($query->find($salary->id));
         $this->assertSame([], $this->ids($query->page(['number' => 'QUERY-1'])));
         $this->assertSame([], $this->ids($query->export(['number' => 'QUERY-1'])));
-        $this->assertSame([], $this->ids($query->history('payroll_entry', 900001)));
-        $this->assertSame([], $this->ids($query->batch($salary->batch_id)));
+        $this->assertSame([], $this->ids($query->page(['type' => 'payroll_entry', 'document_id' => 900001])));
+        $this->assertSame([], $this->ids($query->page(['batch_id' => $salary->batch_id])));
         $this->assertNotContains('payroll_entry', $query->types()->all());
         $this->assertNotContains('Payroll clerk', $query->users()->all());
 
@@ -226,7 +226,7 @@ class AuditReportQueryTest extends TestCase
         $later = $this->log(['document_id' => 900002, 'source' => 'import', 'created_at' => '2031-01-11 00:00:00']);
         $query = new AuditReportQuery(Auth::user());
 
-        $this->assertSame([$second->id, $first->id], $this->ids($query->history('sales_invoice', 900001)));
+        $this->assertSame([$second->id, $first->id], $this->ids($query->page(['type' => 'sales_invoice', 'document_id' => 900001])));
         $this->assertSame([$later->id, $second->id, $first->id], $this->ids($query->page(['from' => '2031-01-10', 'to' => '2031-01-11'])));
         $this->assertSame([$second->id, $first->id], $this->ids($query->page(['from' => '2031-01-10', 'to' => '2031-01-10'])));
         $this->assertSame([$second->id], $this->ids($query->page(['number' => '_%'])));

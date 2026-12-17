@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
+import { router } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +20,13 @@ interface CatalogueItem {
     filters: 'period' | 'as_of' | 'none';
 }
 
+/** A report with a page of its own. */
+interface ReportPage {
+    title: string;
+    section_label: string;
+    url: string;
+}
+
 interface FinanceReportsProps {
     financialYear?: {
         year_start_date: string;
@@ -31,6 +39,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     const { t } = useTranslation();
     const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
+    const [pages, setPages] = useState<ReportPage[]>([]);
     const [reportKey, setReportKey] = useState('');
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
     const [toDate, setToDate] = useState(financialYear?.year_end_date || '');
@@ -44,6 +53,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
         axios.get(route('double-entry.reports.finance.catalogue')).then((response) => {
             const reports: CatalogueItem[] = response.data.reports || [];
             setCatalogue(reports);
+            setPages(response.data.pages || []);
             if (reports.length) setReportKey(reports[0].key);
         });
     }, []);
@@ -117,7 +127,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                 <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-wrap">
                     <div className="w-full sm:w-80">
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Report')}</label>
-                        <Select value={reportKey} onValueChange={setReportKey}>
+                        <Select value={reportKey} onValueChange={(value) => pages.some((page) => page.url === value) ? router.visit(value) : setReportKey(value)}>
                             <SelectTrigger>
                                 <SelectValue placeholder={t('Select report')} />
                             </SelectTrigger>
@@ -127,6 +137,9 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                                         <SelectLabel>{section.label}</SelectLabel>
                                         {section.reports.map((report) => (
                                             <SelectItem key={report.key} value={report.key}>{report.title}</SelectItem>
+                                        ))}
+                                        {pages.filter((page) => page.section_label === section.label).map((page) => (
+                                            <SelectItem key={page.url} value={page.url}>{page.title}</SelectItem>
                                         ))}
                                     </SelectGroup>
                                 ))}

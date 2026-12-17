@@ -3,6 +3,7 @@
 namespace Workdo\DoubleEntry\Services;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -10,10 +11,12 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class AccountingReportExcelExportService
 {
-    public function create(string $title, array $metadata, array $headers, array $rows, array $numericColumns = []): string
+    /** With $textOnly every cell is written as text, so a value that starts with = is never read as a formula. */
+    public function create(string $title, array $metadata, array $headers, array $rows, array $numericColumns = [], bool $textOnly = false): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setRightToLeft($textOnly && app()->getLocale() === 'ar');
         $sheet->setTitle(substr(preg_replace('/[\\\\\/?*\[\]:]/', '', $title), 0, 31) ?: 'Report');
         $lastColumn = Coordinate::stringFromColumnIndex(max(1, count($headers)));
 
@@ -25,7 +28,9 @@ class AccountingReportExcelExportService
         $rowNumber = 2;
         foreach ($metadata as $label => $value) {
             $sheet->setCellValue("A{$rowNumber}", $label);
-            $sheet->setCellValue("B{$rowNumber}", $value);
+            $textOnly
+                ? $sheet->setCellValueExplicit("B{$rowNumber}", (string) $value, DataType::TYPE_STRING)
+                : $sheet->setCellValue("B{$rowNumber}", $value);
             $sheet->getStyle("A{$rowNumber}")->getFont()->setBold(true);
             $rowNumber++;
         }
@@ -37,6 +42,12 @@ class AccountingReportExcelExportService
 
         foreach ($rows as $row) {
             $rowNumber++;
+            if ($textOnly) {
+                foreach (array_values($row) as $index => $value) {
+                    $sheet->setCellValueExplicit([$index + 1, $rowNumber], (string) $value, DataType::TYPE_STRING);
+                }
+                continue;
+            }
             $sheet->fromArray(array_values($row), null, "A{$rowNumber}");
         }
 

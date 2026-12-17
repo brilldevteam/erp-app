@@ -9,6 +9,7 @@ export const doubleentryCompanyMenu = (t: (key: string) => string) => [
         title: t('Reports'),
         icon: BookOpen,
         permission: 'manage-double-entry',
+        anyPermission: ['view-audit-trail'],
         // Other modules add their reports here with parent: 'reports' (Accounting, HRM).
         name: 'reports',
         order: 39,
@@ -42,6 +43,12 @@ export const doubleentryCompanyMenu = (t: (key: string) => string) => [
                 href: route('double-entry.reports.index'),
                 permission: 'manage-double-entry-reports',
                 order: 50
+            },
+            {
+                title: t('Audit Trail'),
+                href: route('double-entry.audit-trail.index'),
+                permission: 'view-audit-trail',
+                order: 60
             }
         ],
     },

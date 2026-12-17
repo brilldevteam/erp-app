@@ -78,6 +78,12 @@ class AuditLabels
         'petty_cash_reimbursement' => ['category_id' => self::PETTY_CATEGORY],
     ];
 
+    /** Does the column hold the id of another record? */
+    public function pointsToRecord(string $type, string $field): bool
+    {
+        return isset(((self::BY_TYPE[$type] ?? []) + self::FIELDS)[$field]);
+    }
+
     /** $values: the old and the new values of a record; lines are lists of rows inside them. */
     public function find(string $type, int $companyId, array ...$values): array
     {
