@@ -33,7 +33,9 @@ interface CreditNote {
             name: string;
             sku?: string;
             description?: string;
-        };
+        } | null;
+        item_name?: string | null;
+        description?: string | null;
         quantity: number;
         unit_price: number;
         discount_percentage: number;
@@ -46,6 +48,7 @@ interface CreditNote {
             tax_rate: number;
         }>;
     }>;
+    invoice?: { id: number; invoice_number: string } | null;
     sales_return?: {
         return_number: string;
     };
@@ -129,6 +132,14 @@ function View() {
                                         <span className="text-muted-foreground">{t('Reason')}</span>
                                         <span>{creditNote.reason}</span>
                                     </div>
+                                    {creditNote.invoice && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Invoice')}</span>
+                                            {auth.user?.permissions?.includes('view-sales-invoices')
+                                                ? <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-300" onClick={() => router.get(route('sales-invoices.show', creditNote.invoice!.id))}>{creditNote.invoice.invoice_number}</button>
+                                                : <span>{creditNote.invoice.invoice_number}</span>}
+                                        </div>
+                                    )}
                                     {creditNote.sales_return && (
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">{t('Sales Return')}</span>
@@ -191,12 +202,12 @@ function View() {
                                     {creditNote.items?.map((item, index) => (
                                         <tr key={index}>
                                             <td className="px-4 py-4">
-                                                <div className="font-medium">{item.product?.name}</div>
+                                                <div className="font-medium">{item.item_name || item.product?.name}</div>
                                                 {item.product?.sku && (
                                                     <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
                                                 )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
+                                                {(item.description || item.product?.description) && (
+                                                    <div className="text-sm text-muted-foreground mt-1">{item.description || item.product?.description}</div>
                                                 )}
                                             </td>
                                             <td className="px-4 py-4 text-right">{item.quantity}</td>

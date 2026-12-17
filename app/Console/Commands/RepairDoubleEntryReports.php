@@ -174,8 +174,10 @@ class RepairDoubleEntryReports extends Command
 
     private function repairCustomerPayments(JournalService $journalService, BankTransactionsService $bankTransactionsService, bool $dryRun, array &$summary): void
     {
+        // A payment of 0 only applies a credit note: no money moved, so it has no journal.
         CustomerPayment::where('created_by', creatorId())
             ->where('status', 'cleared')
+            ->where('payment_amount', '>', 0)
             ->chunkById(100, function ($payments) use ($journalService, $bankTransactionsService, $dryRun, &$summary) {
                 foreach ($payments as $payment) {
                     if ($this->hasJournal('customer_payment', $payment->id)) {

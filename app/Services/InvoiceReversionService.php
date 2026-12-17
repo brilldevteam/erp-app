@@ -71,7 +71,8 @@ class InvoiceReversionService
         }
     }
 
-    private function restoreSalesStock(SalesInvoice $invoice): void
+    /** Also used when an invoice is cancelled with a credit note. */
+    public function restoreSalesStock(SalesInvoice $invoice): void
     {
         if ($invoice->type !== 'product') {
             return;

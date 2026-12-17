@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Http\Requests\StoreSalesInvoiceRequest;
 use App\Http\Requests\UpdateSalesInvoiceRequest;
 use App\Http\Requests\RevertInvoiceToDraftRequest;
+use App\Http\Requests\CancelInvoiceRequest;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceTax;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -28,11 +29,13 @@ use App\Models\EmailTemplate;
 use App\Models\DocumentTemplate;
 use App\Services\SalesInvoiceService;
 use App\Services\InvoiceReversionService;
+use App\Services\InvoiceCancellationService;
 use App\Support\SalesItemTypes;
 use App\Services\DocumentTemplates\DocumentTemplateService;
 use Workdo\Quotation\Events\ConvertSalesQuotation;
 use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Services\PeriodLock;
 
 class SalesInvoiceController extends Controller
 {
@@ -289,8 +292,13 @@ class SalesInvoiceController extends Controller
 
             $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
 
+            $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
+
             return Inertia::render('Sales/View', [
                 'invoice' => $salesInvoice,
+                'closedThrough' => $closedThrough,
+                // An invoice of a closed month is cancelled with a credit note; it cannot go back to draft.
+                'monthClosed' => $closedThrough !== null && $salesInvoice->invoice_date->toDateString() <= $closedThrough,
                 'customers' => Auth::user()->can('create-customer-payments') ? $this->invoiceCustomers() : [],
                 'bankAccounts' => Auth::user()->can('create-customer-payments')
                     ? \Workdo\Account\Models\BankAccount::where('created_by', creatorId())
@@ -516,6 +524,24 @@ class SalesInvoiceController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function cancel(CancelInvoiceRequest $request, SalesInvoice $salesInvoice, InvoiceCancellationService $service)
+    {
+        if (!Auth::user()->can('revert-sales-invoices-to-draft') || $salesInvoice->created_by != creatorId() || !$this->checkInvoiceAccess($salesInvoice)) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        try {
+            $note = $service->sales($salesInvoice, $request->validated('reason'), $request->validated('date'));
+        } catch (\Throwable $th) {
+            report($th);
+
+            return back()->with('error', $th instanceof \Illuminate\Database\QueryException ? __('The invoice could not be cancelled.') : $th->getMessage());
+        }
+
+        return redirect()->route('sales-invoices.show', $salesInvoice)
+            ->with('success', __('The invoice was cancelled with credit note :number.', ['number' => $note->credit_note_number]));
     }
 
     public function revertToDraft(RevertInvoiceToDraftRequest $request, SalesInvoice $salesInvoice, InvoiceReversionService $service)

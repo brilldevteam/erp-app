@@ -136,6 +136,7 @@ class SalesReturnController extends Controller
             ->where('created_by', creatorId())
             ->where('type', 'product')
             ->where('status', '!=', 'draft')
+            ->whereDoesntHave('cancellation')
             ->when(Auth::user()->type == 'client', function($q) {
                 $q->where('customer_id', Auth::id());
             })
@@ -189,7 +190,11 @@ class SalesReturnController extends Controller
         $return->status = 'draft';
         $return->creator_id = Auth::id();
         $return->created_by = creatorId();
-        app(AuditTrail::class)->created(function () use ($return, $request) {
+        app(AuditTrail::class)->created(function () use ($return, $request, $sourceInvoice) {
+            // Locked, so an invoice being cancelled at the same moment does not get a return as well.
+            if (SalesInvoice::whereKey($sourceInvoice->id)->lockForUpdate()->firstOrFail()->cancellation()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['original_invoice_id' => __('This invoice is already cancelled.')]);
+            }
             $return->save();
 
             // Create return items

@@ -959,11 +959,8 @@ class JournalService
         }
     }
 
-    /**
-     * Reverse every active accounting entry created by an invoice while retaining
-     * both sides of the audit trail. Reposting can then create a fresh journal set.
-     */
-    public function reverseInvoiceJournals(string $documentType, int $documentId, string $documentNumber, string $reason): array
+    /** The posted journals of a document, locked in the order of their ids. */
+    public function postedInvoiceJournals(string $documentType, int $documentId): \Illuminate\Database\Eloquent\Collection
     {
         $referenceTypes = match ($documentType) {
             'sales_invoice' => ['sales_invoice', 'service_invoice', 'sales_invoice_cogs'],
@@ -972,14 +969,24 @@ class JournalService
             default => throw new \InvalidArgumentException('Unsupported invoice type.'),
         };
 
-        $journals = JournalEntry::query()
+        return JournalEntry::query()
             ->where('created_by', creatorId())
             ->where('reference_id', $documentId)
             ->whereIn('reference_type', $referenceTypes)
             ->where('status', 'posted')
             ->with('items')
+            ->orderBy('id')
             ->lockForUpdate()
             ->get();
+    }
+
+    /**
+     * Reverse every active accounting entry created by an invoice while retaining
+     * both sides of the audit trail. Reposting can then create a fresh journal set.
+     */
+    public function reverseInvoiceJournals(string $documentType, int $documentId, string $documentNumber, string $reason): array
+    {
+        $journals = $this->postedInvoiceJournals($documentType, $documentId);
 
         if ($journals->isEmpty()) {
             throw new \RuntimeException(__('The posted accounting entry could not be found. Repair the invoice journal before reverting it.'));

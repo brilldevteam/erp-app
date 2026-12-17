@@ -19,6 +19,7 @@ import { Dialog } from '@/components/ui/dialog';
 import CreateCustomerPayment from '../../../../packages/workdo/Account/src/Resources/js/Pages/CustomerPayments/Create';
 import DualCurrencyAmount from '@/components/dual-currency-amount';
 import RevertInvoiceDialog from '@/components/revert-invoice-dialog';
+import CancelInvoiceDialog from '@/components/cancel-invoice-dialog';
 import InvoiceStatusHistory from '@/components/invoice-status-history';
 
 interface ViewProps {
@@ -31,7 +32,8 @@ interface ViewProps {
 
 export default function View() {
     const { t } = useTranslation();
-    const { invoice, customers, bankAccounts, auth } = usePage<ViewProps>().props;
+    const { invoice, customers, bankAccounts, auth, closedThrough, monthClosed } = usePage<ViewProps>().props;
+    const cancellation = (invoice as any).status_history?.find((item: any) => item.action === 'cancelled')?.metadata;
     const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
 
     useFlashMessages();
@@ -77,8 +79,8 @@ export default function View() {
                                 <p className="text-lg text-muted-foreground">#{invoice.invoice_number}</p>
                             </div>
                             <div className="flex items-center gap-4">
-                                <span className={getStatusBadgeClasses(invoice.status)}>
-                                    {t(invoice.status.toUpperCase())}
+                                <span className={getStatusBadgeClasses(cancellation ? 'cancelled' : invoice.status)}>
+                                    {t(cancellation ? 'CANCELLED' : invoice.status.toUpperCase())}
                                 </span>
                                 <div className="text-right">
                                     <DualCurrencyAmount className="text-2xl font-bold" amount={invoice.total_amount} currencyCode={invoice.currency_code} baseAmount={invoice.base_amount} baseCurrencyCode={invoice.base_currency_code} />
@@ -155,6 +157,14 @@ export default function View() {
                                             <span>{invoice.payment_terms}</span>
                                         </div>
                                     )}
+                                    {cancellation && (
+                                        <div className="flex justify-between gap-4">
+                                            <span className="text-muted-foreground">{t('Cancelled with Credit Note')}</span>
+                                            {auth.user?.permissions?.includes('view-credit-notes')
+                                                ? <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-300" onClick={() => router.get(route('account.credit-notes.show', cancellation.credit_note_id))}>{cancellation.credit_note_number}</button>
+                                                : <span>{cancellation.credit_note_number}</span>}
+                                        </div>
+                                    )}
                                     {invoice.revenue_account && (
                                         <div className="flex justify-between gap-4">
                                             <span className="text-muted-foreground">{t('Revenue Category')}</span>
@@ -218,7 +228,9 @@ export default function View() {
                                                 </TooltipProvider>
                                             )}
                                             {invoice.status === 'posted' && auth.user?.permissions?.includes('revert-sales-invoices-to-draft') && (
-                                                <RevertInvoiceDialog routeName="sales-invoices.revert-to-draft" invoiceId={invoice.id} />
+                                                monthClosed
+                                                    ? <CancelInvoiceDialog routeName="sales-invoices.cancel" invoiceId={invoice.id} closedThrough={closedThrough} />
+                                                    : <RevertInvoiceDialog routeName="sales-invoices.revert-to-draft" invoiceId={invoice.id} />
                                             )}
                                         </div>
                                         <div className="text-right sm:text-right">

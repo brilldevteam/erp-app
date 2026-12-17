@@ -120,7 +120,7 @@ class AuditDocuments
                 'type' => 'credit_note',
                 'number' => 'credit_note_number',
                 'fields' => ['credit_note_number', 'credit_note_date', 'customer_id', ...self::NOTE_FIELDS],
-                'lines' => ['items' => self::NOTE_LINES],
+                'lines' => ['items' => ['item_name', ...self::NOTE_LINES]],
             ],
             DebitNote::class => [
                 'type' => 'debit_note',

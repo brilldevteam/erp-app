@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SalesInvoice extends Model
@@ -113,6 +114,14 @@ class SalesInvoice extends Model
         return $this->hasMany(InvoiceStatusHistory::class, 'document_id')
             ->where('document_type', 'sales_invoice')
             ->latest();
+    }
+
+    /** Set when the invoice was cancelled with a credit note for its full amount. */
+    public function cancellation(): HasOne
+    {
+        return $this->hasOne(InvoiceStatusHistory::class, 'document_id')
+            ->where('document_type', 'sales_invoice')
+            ->where('action', 'cancelled');
     }
 
     public function isOverdue(): bool
