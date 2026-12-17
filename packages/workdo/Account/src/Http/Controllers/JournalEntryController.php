@@ -11,6 +11,8 @@ use Workdo\Account\Http\Requests\StoreJournalEntryRequest;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
+use Workdo\Account\Services\JournalReversal;
+use Workdo\Account\Services\PeriodLock;
 
 class JournalEntryController extends Controller
 {
@@ -26,7 +28,7 @@ class JournalEntryController extends Controller
             ->where('entry_type', 'manual');
 
         $query = $scope()
-            ->with(['items.account'])
+            ->with(['items.account', 'reversal:id,journal_number,reversal_of_id', 'reversalOf:id,journal_number'])
             ->when(request('search'), function ($q) {
                 $search = request('search');
                 $q->where(function ($query) use ($search) {
@@ -55,9 +57,15 @@ class JournalEntryController extends Controller
 
         $journalEntries = $query->paginate(request('per_page', 10))->withQueryString();
         JournalEntryItem::attachContactNames($journalEntries->getCollection()->flatMap->items, creatorId());
+        $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
+        $journalEntries->getCollection()->each(fn (JournalEntry $entry) => $entry
+            ->setAttribute('can_reverse', $entry->status === 'posted' && !$entry->reversal && !$entry->reversal_of_id && !JournalReversal::belongsToZohoDocument($entry))
+            ->setAttribute('month_closed', $closedThrough !== null && $entry->journal_date->toDateString() <= $closedThrough)
+            ->setAttribute('day', $entry->journal_date->toDateString()));
 
         return Inertia::render('Account/JournalEntries/Index', [
             'journalEntries' => $journalEntries,
+            'closedThrough' => $closedThrough,
             'summary' => [
                 'total' => $scope()->count(),
                 'draft' => $scope()->where('status', 'draft')->count(),
@@ -156,7 +164,7 @@ class JournalEntryController extends Controller
         }
 
         return Inertia::render('Account/JournalEntries/View', [
-            'journalEntry' => tap($journalEntry->load(['items.account', 'attachments.uploader:id,name']), fn ($entry) => JournalEntryItem::attachContactNames($entry->items, creatorId())),
+            'journalEntry' => tap($journalEntry->load(['items.account', 'attachments.uploader:id,name', 'reversal:id,journal_number,journal_date,reversal_of_id', 'reversalOf:id,journal_number,journal_date']), fn ($entry) => JournalEntryItem::attachContactNames($entry->items, creatorId())),
             'canAttach' => Auth::user()->can('create-journal-entries'),
             'canRemoveAttachment' => Auth::user()->can('delete-journal-entries'),
         ]);
@@ -187,8 +195,8 @@ class JournalEntryController extends Controller
     }
 
     /**
-     * Cancel a posted manual journal without deleting it: an opposite journal is recorded and both are marked
-     * reversed, so neither counts in the reports while both stay on record with the reason.
+     * Cancel a posted manual journal without deleting it. In an open month both journals get the status reversed, so
+     * neither counts. A journal of a closed month stays as it is, and the opposite journal is posted in an open month.
      */
     public function reverse(\Illuminate\Http\Request $request, JournalEntry $journalEntry)
     {
@@ -200,48 +208,27 @@ class JournalEntryController extends Controller
             return redirect()->route('account.journal-entries.index')->with('error', __('Permission denied'));
         }
 
-        $validated = $request->validate(['reason' => 'required|string|max:500']);
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+            'date' => 'nullable|date_format:Y-m-d',
+        ]);
+        if (JournalReversal::belongsToZohoDocument($journalEntry)) {
+            return back()->with('error', __('This journal belongs to a document imported from Zoho, and reversing it would leave the document as it is. Use a credit note, a debit note or a new journal instead.'));
+        }
 
         try {
             DB::transaction(function () use ($journalEntry, $validated) {
-                $original = JournalEntry::whereKey($journalEntry->id)->lockForUpdate()->with('items')->first();
-                if (!$original || $original->status !== 'posted') {
-                    throw new \RuntimeException(__('Only posted journals can be reversed.'));
-                }
-
-                $reversal = JournalEntry::create([
-                    'journal_date' => now()->toDateString(),
-                    'entry_type' => 'manual',
+                $reversal = app(JournalReversal::class)->reverse($journalEntry, [
                     'reference_type' => 'Manual Journal Reversal',
-                    'reference_id' => $original->id,
-                    'description' => "Reversal of {$original->journal_number}: {$validated['reason']}",
-                    'total_debit' => $original->total_credit,
-                    'total_credit' => $original->total_debit,
-                    'currency_code' => $original->currency_code,
-                    'exchange_rate' => $original->exchange_rate,
-                    'foreign_amount' => $original->foreign_amount,
-                    'base_amount' => $original->base_amount,
-                    'status' => 'reversed',
-                    'creator_id' => Auth::id(),
-                    'created_by' => creatorId(),
-                ]);
-
-                foreach ($original->items as $item) {
-                    JournalEntryItem::create([
-                        'journal_entry_id' => $reversal->id,
-                        'account_id' => $item->account_id,
-                        'contact_id' => $item->contact_id,
-                        'description' => 'Reversal: ' . $item->description,
-                        'debit_amount' => $item->credit_amount,
-                        'credit_amount' => $item->debit_amount,
-                        'creator_id' => Auth::id(),
-                        'created_by' => creatorId(),
-                    ]);
-                }
-
+                    'reference_id' => $journalEntry->id,
+                    'description' => "Reversal of {$journalEntry->journal_number}: {$validated['reason']}",
+                ], keepClosed: true, date: $validated['date'] ?? null);
                 app(AuditTrail::class)->created(fn () => $reversal);
 
-                app(AuditTrail::class)->record($original, 'reversed', fn () => $original->update(['status' => 'reversed']));
+                if ($reversal->status === 'reversed') {
+                    $original = JournalEntry::findOrFail($journalEntry->id);
+                    app(AuditTrail::class)->record($original, 'reversed', fn () => $original->update(['status' => 'reversed']));
+                }
             });
         } catch (\RuntimeException $exception) {
             return back()->with('error', $exception->getMessage());

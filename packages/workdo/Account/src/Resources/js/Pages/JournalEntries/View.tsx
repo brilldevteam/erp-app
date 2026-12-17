@@ -63,6 +63,13 @@ export default function View() {
                                 </span>
                             </div>
                         </div>
+                        {[['Reversed by', journalEntry.reversal], ['Reversal of', journalEntry.reversal_of]].map(([text, other]: any) => other && (
+                            <div key={text} className="mt-4 text-sm">
+                                <span className="text-muted-foreground">{t(text)} </span>
+                                <Link className="font-medium text-primary hover:underline" href={route('account.journal-entries.show', other.id)}>{other.journal_number}</Link>
+                                <span className="text-muted-foreground"> ({formatDate(other.journal_date)})</span>
+                            </div>
+                        ))}
                         <div className="mt-4 border-t pt-4">
                             <div className="text-sm text-muted-foreground">{t('Description')}</div>
                             <div>{journalEntry.description}</div>

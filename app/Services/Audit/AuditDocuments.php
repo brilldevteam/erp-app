@@ -184,7 +184,7 @@ class AuditDocuments
             JournalEntry::class => [
                 'type' => 'journal_entry',
                 'number' => 'journal_number',
-                'fields' => ['journal_number', 'journal_date', 'entry_type', 'reference_type', 'reference_id', 'description', 'total_debit', 'total_credit',
+                'fields' => ['journal_number', 'journal_date', 'entry_type', 'reference_type', 'reference_id', 'reversal_of_id', 'description', 'total_debit', 'total_credit',
                     'status', 'currency_code', 'base_currency_code', 'exchange_rate', 'foreign_amount', 'base_amount'],
                 'lines' => ['items' => ['account_id', 'contact_id', 'description', 'debit_amount', 'credit_amount']],
                 // The journal of a paid salary shows one person's pay.

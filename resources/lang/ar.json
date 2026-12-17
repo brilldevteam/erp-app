@@ -2765,5 +2765,17 @@
     "Unfinished": "غير مكتمل",
     "View Period Closing": "عرض إغلاق الفترات",
     "Close Months": "إغلاق الأشهر",
-    "Open Closed Months Again": "إعادة فتح الأشهر المغلقة"
+    "Open Closed Months Again": "إعادة فتح الأشهر المغلقة",
+    "Reversed by": "عُكس بواسطة",
+    "Reversal of": "عكس القيد",
+    "Reversed by {{number}}": "عُكس بالقيد {{number}}",
+    "Reversal of {{number}}": "عكس القيد {{number}}",
+    "Date of the opposite journal": "تاريخ القيد العكسي",
+    "The month of this journal is closed, so the journal stays as it is. The opposite journal is posted in an open month.": "شهر هذا القيد مغلق، لذلك يبقى القيد كما هو. يُرحّل القيد العكسي في شهر مفتوح.",
+    "This journal is a reversal itself. Record a new journal instead.": "هذا القيد هو نفسه قيد عكسي. سجّل قيداً جديداً بدلاً من ذلك.",
+    "This journal is already reversed by :number.": "تم عكس هذا القيد بالفعل بالقيد :number.",
+    "Choose a date from the date of the journal up to today.": "اختر تاريخاً من تاريخ القيد حتى اليوم.",
+    "Today": "اليوم",
+    "Reversed": "معكوس",
+    "This journal belongs to a document imported from Zoho, and reversing it would leave the document as it is. Use a credit note, a debit note or a new journal instead.": "هذا القيد يخص مستنداً مستورداً من Zoho، وعكسه يترك المستند كما هو. استخدم إشعاراً دائناً أو إشعاراً مديناً أو قيداً جديداً بدلاً من ذلك."
 }

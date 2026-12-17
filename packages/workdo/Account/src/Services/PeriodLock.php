@@ -45,6 +45,14 @@ class PeriodLock
             : __(':month is closed. Choose a date in an open month, or ask the owner to open it again.', ['month' => $month]));
     }
 
+    /** Whether $date is in a closed month. The answer holds until the transaction ends. */
+    public function isClosed(int $companyId, mixed $date): bool
+    {
+        $closedThrough = $this->lockedForPosting($companyId);
+
+        return $closedThrough !== null && CarbonImmutable::parse($date)->toDateString() <= $closedThrough;
+    }
+
     /** Before a journal is saved or deleted. Only a posted journal counts in the books: drafts and reversed ones pass. */
     public function checkJournal(JournalEntry $journal, bool $deleting = false): void
     {

@@ -50,13 +50,13 @@ Still allowed: drafts with an old date (they count only when posted, and posting
 
 Message to the user, for example: "October 2026 is closed. Choose a date in an open month, or ask the owner to open it again."
 
-**Paid salaries, in every month, open or closed:** a paid payslip cannot be deleted, and neither can a payroll that has one. This is the rule posted expenses already have. The payslip is read again and locked inside the transaction, so it cannot be paid and deleted at the same moment. Message: "This payroll has paid salaries and cannot be deleted." Undoing a paid salary belongs to stage 6.
+**Paid salaries, in every month, open or closed:** a paid payslip cannot be deleted, and neither can a payroll that has one. This is the rule posted expenses already have. The payslip is read again and locked inside the transaction, so it cannot be paid and deleted at the same moment. Message: "This payroll has paid salaries and cannot be deleted." Undoing a paid salary gets its own plan after stage 6.
 
 A late bill: the user enters today's date as the bill date and the supplier's date in the description or reference. The ERP does not change a date by itself.
 
 ## 4. How it is built
 
-**Table** `accounting_period_locks`: `company_id` (unique), `closed_from` and `closed_through` (dates, empty when nothing is closed), timestamps. The migration adds a row for every company with journals. A company without a row gets one at its first posting or closing.
+**Table** `accounting_period_locks`: `company_id` (unique), `closed_from` and `closed_through` (dates, empty when nothing is closed), timestamps. The migration adds a row for every company. A company without a row gets one at its first posting or closing.
 
 **`PeriodLock` service** in `packages/workdo/Account/src/Services`:
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
+import { DatePicker } from '@/components/ui/date-picker';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -34,7 +35,7 @@ function Pill({ value, t }: { value: string; t: (key: string) => string }) {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { journalEntries, summary, auth }: any = usePage().props;
+    const { journalEntries, summary, auth, closedThrough }: any = usePage().props;
     const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
     const [search, setSearch] = useState(filters.search || '');
     const [isSearching, setIsSearching] = useState(false);
@@ -47,14 +48,19 @@ export default function Index() {
     const [reverseEntry, setReverseEntry] = useState<JournalEntry | null>(null);
     const [reverseReason, setReverseReason] = useState('');
     const [reversing, setReversing] = useState(false);
+    const [reverseDate, setReverseDate] = useState('');
+    const closeReverse = () => { setReverseEntry(null); setReverseReason(''); setReverseDate(''); };
     const confirmReverse = () => {
         if (!reverseEntry || !reverseReason.trim()) return;
         setReversing(true);
-        router.post(route('account.journal-entries.reverse', reverseEntry.id), { reason: reverseReason.trim() }, {
+        router.post(route('account.journal-entries.reverse', reverseEntry.id), { reason: reverseReason.trim(), date: reverseEntry.month_closed && reverseDate ? reverseDate : undefined }, {
             preserveScroll: true,
-            onFinish: () => { setReversing(false); setReverseEntry(null); setReverseReason(''); },
+            onFinish: () => { setReversing(false); closeReverse(); },
         });
     };
+
+    // The first day after the closed months.
+    const openFrom = closedThrough ? new Date(...(closedThrough.split('-').map(Number).map((part: number, i: number) => (i === 1 ? part - 1 : i === 2 ? part + 1 : part)) as [number, number, number])) : undefined;
 
     const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
     const rows = (journalEntries?.data || []) as JournalEntry[];
@@ -121,10 +127,10 @@ export default function Index() {
                             <p className="flex min-w-0 items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="min-w-0 break-words">{contacts || t('No contact')}</span></p>
                             <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Debit')}</span><strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(entry.total_debit)}</strong></div>
                             <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Credit')}</span><strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(entry.total_credit)}</strong></div>
-                            <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} /></div>
+                            <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} />{entry.status === 'posted' && entry.reversal && <p className="mt-1 text-xs text-muted-foreground">{t('Reversed by {{number}}', { number: entry.reversal.journal_number })}</p>}{entry.status === 'posted' && entry.reversal_of && <p className="mt-1 text-xs text-muted-foreground">{t('Reversal of {{number}}', { number: entry.reversal_of.journal_number })}</p>}</div>
                             <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
                                 {can('view-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View journal entry')} onClick={() => openEntry(entry)}><Eye className="h-4 w-4" /></Button>}
-                                {entry.status === 'posted' && can('reverse-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Reverse')} aria-label={t('Reverse journal entry')} onClick={() => setReverseEntry(entry)}><RotateCcw className="h-4 w-4 text-amber-600" /></Button>}
+                                {entry.can_reverse && can('reverse-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Reverse')} aria-label={t('Reverse journal entry')} onClick={() => setReverseEntry(entry)}><RotateCcw className="h-4 w-4 text-amber-600" /></Button>}
                                 {entry.status === 'draft' && can('delete-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40" title={t('Delete')} aria-label={t('Delete journal entry')} onClick={() => openDeleteDialog(entry.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
                             </div>
                         </div>;
@@ -135,17 +141,23 @@ export default function Index() {
             </Card>
         </div>
 
-        <Dialog open={!!reverseEntry} onOpenChange={open => { if (!open) { setReverseEntry(null); setReverseReason(''); } }}>
+        <Dialog open={!!reverseEntry} onOpenChange={open => { if (!open) closeReverse(); }}>
             <DialogContent className="max-w-md">
                 <DialogHeader><DialogTitle>{t('Reverse Journal Entry')}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">{t('An opposite journal is recorded and both are marked reversed, so neither counts in the reports. Both stay on record.')}</p>
+                    <p className="text-sm text-muted-foreground">{reverseEntry?.month_closed
+                        ? t('The month of this journal is closed, so the journal stays as it is. The opposite journal is posted in an open month.')
+                        : t('An opposite journal is recorded and both are marked reversed, so neither counts in the reports. Both stay on record.')}</p>
                     <p className="text-sm font-medium">{reverseEntry?.journal_number}</p>
+                    {reverseEntry?.month_closed && <div className="space-y-1.5">
+                        <label htmlFor="reverse-date" className="text-sm font-medium">{t('Date of the opposite journal')}</label>
+                        <DatePicker id="reverse-date" value={reverseDate} onChange={setReverseDate} placeholder={t('Today')} minDate={openFrom} maxDate={new Date()} />
+                    </div>}
                     <label htmlFor="reverse-reason" className="text-sm font-medium">{t('Reason')} <span className="text-rose-500">*</span></label>
                     <Textarea id="reverse-reason" value={reverseReason} onChange={e => setReverseReason(e.target.value)} maxLength={500} placeholder={t('Why is this journal being reversed?')} />
                 </div>
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => { setReverseEntry(null); setReverseReason(''); }}>{t('Cancel')}</Button>
+                    <Button variant="outline" onClick={closeReverse}>{t('Cancel')}</Button>
                     <Button onClick={confirmReverse} disabled={reversing || !reverseReason.trim()}>{reversing ? t('Reversing...') : t('Reverse')}</Button>
                 </DialogFooter>
             </DialogContent>

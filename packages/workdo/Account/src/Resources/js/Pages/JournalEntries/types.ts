@@ -26,6 +26,11 @@ export interface JournalEntry {
     total_credit: number;
     status: 'draft' | 'posted' | 'reversed';
     items: JournalEntryItem[];
+    can_reverse?: boolean;
+    month_closed?: boolean;
+    day?: string;
+    reversal?: { id: number; journal_number: string; journal_date?: string } | null;
+    reversal_of?: { id: number; journal_number: string; journal_date?: string } | null;
     attachments?: { id: number; file_name: string; file_type: string; file_size: number; created_at: string; uploader?: { name: string } }[];
 }
 

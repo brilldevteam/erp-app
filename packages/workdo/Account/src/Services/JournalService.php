@@ -987,38 +987,11 @@ class JournalService
 
         $reversalIds = [];
         foreach ($journals as $journal) {
-            $reversal = JournalEntry::create([
-                'journal_date' => now()->toDateString(),
-                'entry_type' => 'automatic',
+            $reversal = app(JournalReversal::class)->reverse($journal, [
                 'reference_type' => $journal->reference_type.'_reversal',
                 'reference_id' => $documentId,
                 'description' => "Reversal of {$journal->journal_number} for {$documentNumber}: {$reason}",
-                'total_debit' => $journal->total_credit,
-                'total_credit' => $journal->total_debit,
-                'currency_code' => $journal->currency_code,
-                'base_currency_code' => $journal->base_currency_code,
-                'exchange_rate' => $journal->exchange_rate,
-                'foreign_amount' => $journal->foreign_amount,
-                'base_amount' => $journal->base_amount,
-                'status' => 'posted',
-                'creator_id' => Auth::id(),
-                'created_by' => creatorId(),
             ]);
-
-            foreach ($journal->items as $item) {
-                JournalEntryItem::create([
-                    'journal_entry_id' => $reversal->id,
-                    'account_id' => $item->account_id,
-                    'contact_id' => $item->contact_id,
-                    'description' => 'Reversal: '.$item->description,
-                    'debit_amount' => $item->credit_amount,
-                    'credit_amount' => $item->debit_amount,
-                    'creator_id' => Auth::id(),
-                    'created_by' => creatorId(),
-                ]);
-            }
-
-            $reversal->update(['status' => 'reversed']);
             $this->updateAccountBalances($reversal);
             app(AuditTrail::class)->record($journal, 'reversed', fn () => $journal->update(['status' => 'reversed']));
             $reversalIds[] = $reversal->id;

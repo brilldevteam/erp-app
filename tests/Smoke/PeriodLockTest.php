@@ -175,12 +175,8 @@ class PeriodLockTest extends TestCase
 
     public function test_the_user_sees_why_and_nothing_is_saved(): void
     {
-        $journal = $this->journal($this->closedDay);
         $this->closeLastMonth();
         $month = now()->parse($this->closedDay)->translatedFormat('F Y');
-
-        $this->post(route('account.journal-entries.reverse', $journal->id), ['reason' => 'Test'])->assertSessionHas('error', fn ($text) => str_contains($text, $month.' is closed'));
-        $this->assertSame('posted', $journal->fresh()->status);
 
         $count = DB::table('journal_entries')->count();
         $this->post(route('account.journal-entries.store'), ['journal_date' => $this->closedDay, 'reference_type' => '', 'description' => 'Test',

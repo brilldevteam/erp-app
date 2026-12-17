@@ -49,6 +49,7 @@ class AuditLabels
         'retainer_id' => ['sales_retainers', 'retainer_number'],
         'original_pos_id' => ['pos', 'sale_number'],
         'journal_entry_id' => ['journal_entries', 'journal_number'],
+        'reversal_of_id' => ['journal_entries', 'journal_number'],
         'payroll_id' => ['payrolls', 'title'],
         'pettycash_id' => ['petty_cashes', 'pettycash_number'],
         'request_id' => ['petty_cash_requests', 'request_number'],

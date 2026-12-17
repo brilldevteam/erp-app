@@ -4,6 +4,7 @@ namespace Workdo\Account\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\User;
 
@@ -15,6 +16,7 @@ class JournalEntry extends Model
         'entry_type',
         'reference_type',
         'reference_id',
+        'reversal_of_id',
         'description',
         'total_debit',
         'total_credit',
@@ -45,6 +47,18 @@ class JournalEntry extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(JournalEntryAttachment::class);
+    }
+
+    /** The journal that reverses this one. */
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(self::class, 'reversal_of_id');
+    }
+
+    /** The journal this one reverses. */
+    public function reversalOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reversal_of_id');
     }
 
     public function isBalanced(): bool
