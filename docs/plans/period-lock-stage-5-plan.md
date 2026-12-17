@@ -1,6 +1,6 @@
 # Period lock (Shakir step 3, stage 5)
 
-Status: version 2, 2026-12-17, changed after the review by Codex (section 10). Waiting for the user's go. Nothing is built.
+Status: version 2, changed after the review by Codex (section 10). All four parts are built and committed locally on `shakir-finance-phase1`, 2026-12-17. Not deployed; goes live together with stage 6.
 
 ## 1. Goal
 
@@ -43,7 +43,7 @@ In a closed month these are refused, for everyone including the owner:
 | Delete a posted journal with its document | The journal date is closed |
 | Change an opening balance, or create an account with one | Any month is closed |
 | Change the normal balance, type or code of an account | The account has posted lines in a closed month |
-| Change the category, code or normal balance of an account type | An account of that type has posted lines in a closed month |
+| Change the category or code of an account type (the reports do not use its normal balance) | An account of that type has posted lines in a closed month |
 | Excel import, Zoho tool, repair command | The same rules; the row or run is refused with the reason |
 
 Still allowed: drafts with an old date (they count only when posted, and posting is refused), payments today for an old invoice, bank reconciliation, reports, and changes to names and addresses. A refused action changes nothing at all: its stock, bank, petty cash and document changes are in the same transaction as the journal and are undone with it.
@@ -56,7 +56,7 @@ A late bill: the user enters today's date as the bill date and the supplier's da
 
 ## 4. How it is built
 
-**Table** `accounting_period_locks`: `company_id` (unique), `closed_from` and `closed_through` (dates, empty when nothing is closed), timestamps. The migration adds a row for every company. A company without a row gets one at its first posting or closing.
+**Table** `accounting_period_locks`: `company_id` (unique), `closed_from` and `closed_through` (dates, empty when nothing is closed), timestamps. The migration adds a row for every company with journals. A company without a row gets one at its first posting or closing.
 
 **`PeriodLock` service** in `packages/workdo/Account/src/Services`:
 
@@ -90,7 +90,7 @@ Accounting > Period Closing.
 - Before closing, the screen shows what is unfinished in that period. These are warnings and the user confirms them: draft invoices, bills, expenses, revenues, payments and journals; bank accounts that have been reconciled before but not up to the end of the month. The confirmed warnings are stored in the audit record.
 - A posted journal in the period that does not balance blocks the closing. The screen names the journals.
 - "Open again" on the last closed month, with a reason of at least a few words.
-- Log: who, when, which month, closed or opened, reason. It is stored in the audit trail as type `accounting_period`, and the screen links to the Audit Trail with that filter. No second log table. "Close all up to" writes one record for each month. The record is written in the same transaction as the lock.
+- Log: who, when, which month, closed or opened, reason. It is stored in the audit trail as type `accounting_period`, and shown on the screen itself from there. No second log table. "Close all up to" writes one record for each month. The record is written in the same transaction as the lock.
 - English and Arabic.
 
 Permissions, given by migration to the company owner only: `view-accounting-periods`, `close-accounting-periods`, `reopen-accounting-periods`. The owner can give them to others under Roles. Closing and opening are separate, so an accountant can close without being able to open. The server checks each right, and the list, warnings and log show only the user's own company.
