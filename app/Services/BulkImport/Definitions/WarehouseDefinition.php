@@ -4,9 +4,9 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Models\Warehouse;
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 
-class WarehouseDefinition implements EntityDefinition
+class WarehouseDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -33,18 +33,21 @@ class WarehouseDefinition implements EntityDefinition
         return array_values(array_unique($errors));
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?Warehouse
     {
         return Warehouse::where('created_by', $tenantId)
             ->whereRaw('LOWER(name) = ?', [$this->identity($row)])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $warehouse = Warehouse::where('created_by', $tenantId)
-            ->whereRaw('LOWER(name) = ?', [$this->identity($row)])
-            ->first();
+        $warehouse = $this->existingRecord($row, $tenantId);
 
         if ($warehouse && $strategy === 'skip') return 'skipped';
 

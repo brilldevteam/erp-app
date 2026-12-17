@@ -285,7 +285,7 @@ class ZohoMigrationImportService
         $isClearing = in_array(strtolower($accountName), self::CLEARING_ACCOUNT_NAMES, true);
         $glCode = $this->nullableText($glCode);
 
-        $created = BankAccount::create([
+        $created = app(AuditTrail::class)->created(fn () => BankAccount::create([
             'account_name' => $accountName,
             'account_number' => null,
             'zoho_gl_code' => $glCode,
@@ -296,7 +296,7 @@ class ZohoMigrationImportService
             'is_active' => true,
             'creator_id' => $actorId,
             'created_by' => $tenantId,
-        ]);
+        ]));
 
         return $this->bankAccountCache[$cacheKey] = $created;
     }

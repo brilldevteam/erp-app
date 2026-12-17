@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Audit\AuditTrail;
+use App\Services\Audit\CompanySetupAudit;
 use App\Models\User;
 use App\Models\LoginHistory;
 use App\Models\Plan;
@@ -238,7 +239,7 @@ class UserController extends Controller
                 if(Auth::user()->type == 'superadmin')
                 {
                     User::CompanySetting($user->id);
-                    User::MakeRole($user->id);
+                    app(CompanySetupAudit::class)->run($user->id, fn () => User::MakeRole($user->id));
                     $role = Role::findByName('company');
                 }
 

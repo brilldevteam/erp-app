@@ -313,6 +313,7 @@ if (!function_exists('assignPlan')) {
                     $modules,
                     $client_role?->id,
                     $staff_role?->id,
+                    Auth::id(),
                 )->afterCommit();
             }
             // User count management logic

@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), part 4 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), parts 4 and 5 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal
@@ -42,7 +42,7 @@ Checked in the code on 2026-12-16. A new path found later is added here first.
 | Revenue, expense, petty cash category | Their controllers and Excel definitions, `ImportPettyCashLedger`, Zoho |
 | Currency rate, base currency | `CurrencyRateController` (also writes `Setting` directly, not through `setSetting()`) |
 | Opening balance, budget | `BalanceSheetService`, BudgetPlanner controllers |
-| Product, tax, unit, category | Their controllers, `RecipeController`, `BomImportService`, Excel definitions, `ZohoFreeTextLineProduct`, `SalesLineAmounts` |
+| Product, tax, unit, category | Their controllers, `RecipeController`, `BomImportService`, Excel definitions, `ZohoFreeTextLineProduct`, `SalesLineAmounts`, `IndustryDefaults` (starter categories, part of `company_setup`) |
 | Warehouse | `WarehouseController`, `ProductServiceItemController` (creates "Main Warehouse" by itself), `WarehouseDefinition` |
 | Stock by hand | `StockAdjustmentService`, `ProductServiceItemController` (opening stock; delete removes all stock), `ProductServiceDefinition`, `BomOpeningStock`, `ZohoManualPrerequisiteService` |
 | Employee | `EmployeeController`, `EmployeeTransferController`, `PromotionController`, `SetSalaryController`, `AllowanceController`, `DeductionController`, `LoanController`, `OvertimeController` |

@@ -5,24 +5,36 @@ namespace App\Services\BulkImport;
 use App\Models\BulkImport;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
+use App\Models\Warehouse;
 use App\Services\Audit\AuditDocuments;
 use App\Services\Audit\AuditTrail;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Workdo\Account\Models\AccountType;
+use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\BankTransfer;
+use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\CreditNote;
+use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\CustomerPayment;
 use Workdo\Account\Models\DebitNote;
 use Workdo\Account\Models\Expense;
+use Workdo\Account\Models\ExpenseCategories;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\Revenue;
+use Workdo\Account\Models\RevenueCategories;
+use Workdo\Account\Models\Vendor;
 use Workdo\Account\Models\VendorPayment;
 use Workdo\PettyCashManagement\Models\PettyCash;
+use Workdo\ProductService\Models\ProductServiceCategory;
+use Workdo\ProductService\Models\ProductServiceItem;
+use Workdo\ProductService\Models\ProductServiceTax;
+use Workdo\ProductService\Models\ProductServiceUnit;
 
 /**
- * Imports one document of an Excel file, with all its rows, and writes one audit record for it in the same
- * transaction. Nothing is recorded for a skipped document. Master records are not in the audit trail yet.
+ * Imports one document of an Excel file, with all its rows, or one master record, and writes one audit record for it in
+ * the same transaction. Nothing is recorded when it is skipped or stays the same.
  */
 class AuditedImport
 {
@@ -40,12 +52,34 @@ class AuditedImport
         'debit-notes' => DebitNote::class,
     ];
 
+    /** Their definitions are a MasterRecordDefinition. */
+    private const MASTER_RECORDS = [
+        'customers' => Customer::class,
+        'vendors' => Vendor::class,
+        'product-service-categories' => ProductServiceCategory::class,
+        'product-service-units' => ProductServiceUnit::class,
+        'product-service-taxes' => ProductServiceTax::class,
+        'product-service-items' => ProductServiceItem::class,
+        'warehouses' => Warehouse::class,
+        'account-types' => AccountType::class,
+        'chart-of-accounts' => ChartOfAccount::class,
+        'revenue-categories' => RevenueCategories::class,
+        'expense-categories' => ExpenseCategories::class,
+        'bank-accounts' => BankAccount::class,
+    ];
+
     public function __construct(private readonly AuditTrail $audit) {}
 
-    /** $identity is the document number in lower case, as the import definitions compare it. */
-    public function run(BulkImport $import, string $identity, Closure $work): mixed
+    /** $row is the first row of the document, or the row of the master record. */
+    public function run(BulkImport $import, EntityDefinition $definition, array $row, Closure $work): mixed
     {
-        return $this->audit->withSource('import', function () use ($import, $identity, $work) {
+        return $this->audit->withSource('import', function () use ($import, $definition, $row, $work) {
+            if ($class = self::MASTER_RECORDS[$import->entity_type] ?? null) {
+                return DB::transaction(fn () => $this->masterRecord($class, $definition->existingRecord($row, $import->tenant_id), $import->tenant_id, $work));
+            }
+
+            // The document number in lower case, as the import definitions compare it.
+            $identity = $definition->identity($row);
             $class = self::DOCUMENTS[$import->entity_type] ?? null;
             if (!$class) {
                 return DB::transaction($work);
@@ -64,6 +98,23 @@ class AuditedImport
 
             return $result;
         });
+    }
+
+    private function masterRecord(string $class, ?Model $existing, int $tenantId, Closure $work): mixed
+    {
+        if ($existing) {
+            return $this->audit->record($existing, 'changed', $work);
+        }
+
+        $result = null;
+        $this->audit->created(function () use ($class, $tenantId, $work, &$result) {
+            $result = $work();
+
+            // The row made one new record. The search for it came first in this transaction, so records that others save meanwhile are not seen.
+            return $class::where('created_by', $tenantId)->latest('id')->first();
+        });
+
+        return $result;
     }
 
     private function find(string $class, string $identity, int $tenantId): ?Model

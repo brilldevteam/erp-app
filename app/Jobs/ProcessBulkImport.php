@@ -81,7 +81,8 @@ class ProcessBulkImport implements ShouldQueue
                     $lockKey = $this->lockKey($import, $definition, $row);
                     $result = Cache::lock($lockKey, 30)->block(10, fn () => $audit->run(
                         $import,
-                        $definition->identity($row['data']),
+                        $definition,
+                        $row['data'],
                         fn () => $definition->import(
                             $row['data'],
                             $import->strategy,
@@ -125,7 +126,7 @@ class ProcessBulkImport implements ShouldQueue
             foreach ($chunk as $group) {
                 try {
                     $lockKey = $this->lockKey($import, $definition, $group[0]);
-                    $results = Cache::lock($lockKey, 30)->block(10, fn () => $audit->run($import, $definition->identity($group[0]['data']), function () use ($definition, $group, $import): array {
+                    $results = Cache::lock($lockKey, 30)->block(10, fn () => $audit->run($import, $definition, $group[0]['data'], function () use ($definition, $group, $import): array {
                         $results = [];
 
                         foreach ($group as $row) {

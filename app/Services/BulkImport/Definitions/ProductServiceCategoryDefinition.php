@@ -3,10 +3,10 @@
 namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\ProductService\Models\ProductServiceCategory;
 
-class ProductServiceCategoryDefinition implements EntityDefinition
+class ProductServiceCategoryDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -30,18 +30,21 @@ class ProductServiceCategoryDefinition implements EntityDefinition
         return $errors;
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?ProductServiceCategory
     {
         return ProductServiceCategory::where('created_by', $tenantId)
             ->whereRaw('LOWER(name) = ?', [$this->identity($row)])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $category = ProductServiceCategory::where('created_by', $tenantId)
-            ->whereRaw('LOWER(name) = ?', [$this->identity($row)])
-            ->first();
+        $category = $this->existingRecord($row, $tenantId);
 
         if ($category && $strategy === 'skip') return 'skipped';
 

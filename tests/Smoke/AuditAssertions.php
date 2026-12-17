@@ -84,11 +84,10 @@ trait AuditAssertions
                 }
             }
             foreach (array_unique($tables) as $table) {
-                // Opening a page moves the "last seen" columns of a user. Saving the same stock quantity again moves only its time.
+                // Opening a page moves the "last seen" columns of a user. Saving the same values again moves only updated_at.
                 $columns = array_diff(Schema::getColumnListing($table), match ($table) {
-                    'users' => ['active_status', 'last_seen_at', 'remember_token', 'updated_at'],
-                    'warehouse_stocks' => ['updated_at'],
-                    default => [],
+                    'users' => ['updated_at', 'active_status', 'last_seen_at', 'remember_token'],
+                    default => ['updated_at'],
                 });
                 $values = implode(', ', array_map(fn ($column) => "COALESCE(`{$column}`, '~')", $columns));
                 $queries[$table] = "SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', {$values}))), 0)) AS sum FROM `{$table}`"

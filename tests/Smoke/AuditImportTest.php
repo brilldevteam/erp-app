@@ -3,12 +3,15 @@
 namespace Tests\Smoke;
 
 use App\Models\AuditLog;
+use App\Jobs\InitializePlanData;
 use App\Models\BulkImport;
 use App\Models\SalesInvoice;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Models\ZohoMigrationBatch;
 use App\Models\ZohoMigrationStage;
 use App\Services\BulkImport\BulkImportRegistry;
+use App\Services\CompanyRegistrationService;
 use App\Services\ZohoMigration\ZohoMigrationImportService;
 use App\Services\ZohoMigration\ZohoPettyCashService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -18,9 +21,12 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\Expense;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\ProductService\Models\ProductServiceItem;
+use Workdo\ProductService\Models\Recipe;
+use Workdo\ProductService\Models\WarehouseStock;
 
 /** Excel imports leave one audit record for each document, Zoho runs one for the run, and server commands are recorded too. */
 class AuditImportTest extends TestCase
@@ -105,6 +111,133 @@ class AuditImportTest extends TestCase
             $batches[] = $created->batch_id;
         }
         $this->assertCount(11, $batches);
+    }
+
+    public function test_each_imported_master_record_has_one_record_for_new_and_for_changed(): void
+    {
+        $warehouse = $this->make(Warehouse::class, ['name' => 'Audit Store', 'address' => 'Test', 'city' => 'Doha', 'zip_code' => '0', 'is_active' => true]);
+        $type = DB::table('account_types')->where('created_by', self::COMPANY)->value('name');
+
+        // entity => [record type, row, changed column, new value, stored field]
+        $records = [
+            'customers' => ['customer', ['user_name' => 'Audit Customer', 'user_email' => 'audit.customer@example.test', 'contact_person_email' => 'other@example.test', 'payment_terms' => '10 days',
+                'billing_address_line_1' => 'Street 1'], 'payment_terms', '30 days', 'payment_terms'],
+            'vendors' => ['vendor', ['vendor_name' => 'Audit Vendor', 'company_name' => 'Audit Vendor', 'payment_terms' => '10 days', 'billing_address_line_1' => 'Street 1'],
+                'payment_terms', '30 days', 'payment_terms'],
+            'product-service-categories' => ['product_category', ['name' => 'Audit Category', 'color' => '#111111'], 'color', '#222222', 'color'],
+            'product-service-units' => ['product_unit', ['unit_name' => 'audit unit'], 'unit_name', 'AUDIT unit', 'unit_name'],
+            'product-service-taxes' => ['tax', ['tax_name' => 'Audit Tax', 'rate' => 5], 'rate', 7, 'rate'],
+            'warehouses' => ['warehouse', ['name' => 'Audit Warehouse', 'address' => 'Street', 'city' => 'Doha', 'zip_code' => '1'], 'city', 'Wakra', 'city'],
+            'product-service-items' => ['product', ['name' => 'Audit Item', 'sku' => 'AUD-ITEM', 'type' => 'product', 'category' => 'Audit Category', 'unit' => 'audit unit', 'taxes' => 'Audit Tax',
+                'sale_price' => 10, 'purchase_price' => 4, 'warehouse' => $warehouse->name, 'quantity' => 6], 'sale_price', 12, 'sale_price'],
+            'account-types' => ['account_type', ['category' => 'Assets', 'name' => 'Audit Type', 'code' => 'AUDT', 'normal_balance' => 'debit'], 'description', 'New', 'description'],
+            'chart-of-accounts' => ['account', ['account_code' => '5988', 'account_name' => 'Audit Account', 'account_type' => $type, 'normal_balance' => 'debit'], 'account_name', 'New Account', 'account_name'],
+            'revenue-categories' => ['revenue_category', ['category_name' => 'Audit Revenue', 'category_code' => 'AUDREV'], 'category_name', 'New Revenue', 'category_name'],
+            'expense-categories' => ['expense_category', ['category_name' => 'Audit Expense', 'category_code' => 'AUDEXP'], 'category_name', 'New Expense', 'category_name'],
+            'bank-accounts' => ['bank_account', ['account_name' => 'Audit Bank', 'account_number' => '998877665544', 'bank_name' => 'Bank'], 'bank_name', 'New Bank', 'bank_name'],
+        ];
+        foreach ($records as $entity => [$type, $row, $column, $value, $field]) {
+            $definition = app(BulkImportRegistry::class)->get($entity);
+            $ready = fn (array $row) => $definition->prepare($row) + ['_mapped_fields' => array_keys($row)];
+            $import = $this->import($entity, [$ready($row)]);
+            $this->assertSame([1, 0], [(int) $import->imported_rows, (int) $import->updated_rows], $entity.' '.$this->errors($import));
+            $this->assertSame($type === 'product' ? ['product created', 'stock_adjustment created'] : ["{$type} created"], $this->recorded(), $entity);
+            $created = $this->last($type);
+            $this->assertSame([self::COMPANY, 'import'], [(int) $created->user_id, $created->source]);
+            $this->assertStringNotContainsString('998877665544', json_encode($created));
+
+            if ($type === 'customer') {
+                // A row with an address finds the customer by the contact address, so this one is matched by its name.
+                unset($row['user_email']);
+            }
+            $this->travel(5)->seconds();
+            $this->import($entity, [$ready($row)]);
+            $this->assertSame([], $this->recorded(), "{$entity}: the same file again");
+
+            $import = $this->import($entity, [$ready([$column => $value] + $row)]);
+            $this->assertSame(1, (int) $import->updated_rows, $entity.' '.$this->errors($import));
+            $this->assertSame(["{$type} changed"], $this->recorded(), $entity);
+            $this->assertEquals([$created->document_id, [$field], $value], [$this->last($type)->document_id, array_keys($this->last($type)->new_values), $this->last($type)->new_values[$field]], $entity);
+
+            $this->assertSame(1, (int) $this->import($entity, [$ready($row)], 'skip')->skipped_rows, $entity);
+            $this->assertSame([], $this->recorded(), $entity);
+        }
+        $this->assertCount(12, $records);
+    }
+
+    public function test_a_master_record_whose_audit_record_fails_is_not_imported(): void
+    {
+        AuditLog::creating(fn ($log) => $log->document_number === 'Audit 1' ? throw new \RuntimeException('audit broken') : null);
+        $import = $this->import('product-service-taxes', [['tax_name' => 'Audit 1', 'rate' => 5], ['tax_name' => 'Audit 2', 'rate' => 5]]);
+        $this->assertSame(1, (int) $import->imported_rows);
+        $this->assertStringContainsString('audit broken', $this->errors($import));
+        $this->assertSame(['Audit 2'], DB::table('product_service_taxes')->where('created_by', self::COMPANY)->where('tax_name', 'like', 'Audit _')->pluck('tax_name')->all());
+    }
+
+    public function test_setting_up_a_company_has_summary_records(): void
+    {
+        $company = app(CompanyRegistrationService::class)->create('Audit Company', 'audit.company@example.test', 'Audit-Secret-1');
+        $log = $this->last('company_setup');
+        $this->assertEquals([$company->id, $company->id, 'Audit Company', 'set_up'], [$log->company_id, $log->document_id, $log->document_number, $log->action]);
+        $this->assertEqualsCanonicalizing(['staff', 'client', 'vendor'], $log->new_values['roles']);
+        $this->assertContains('manage-profile', $log->new_values['permissions']['staff']);
+
+        // The modules of a plan add the accounts, the hr role and more permissions. The job has nobody signed in.
+        auth()->forgetUser();
+        $roles = DB::table('roles')->where('created_by', $company->id)->pluck('id', 'name');
+        $job = fn () => dispatch_sync(new InitializePlanData($company->id, 'Account,Hrm', $roles['client'], $roles['staff'], self::COMPANY));
+        $job();
+        $log = $this->last('company_setup');
+        $accounts = DB::table('chart_of_accounts')->where('created_by', $company->id)->count();
+        $this->assertGreaterThan(30, $accounts);
+        $this->assertEquals([$accounts, ['hr'], 'Account,Hrm', self::COMPANY], [$log->new_values['accounts'], $log->new_values['roles'], $log->new_values['modules'], $log->user_id]);
+        $this->assertContains('manage-employees', $log->new_values['permissions']['hr']);
+        $this->assertNotContains('manage-profile', $log->new_values['permissions']['staff'] ?? []);
+
+        // Again: nothing is added and nothing is recorded.
+        $count = AuditLog::where('company_id', $company->id)->count();
+        $job();
+        $this->assertSame($count, AuditLog::where('company_id', $company->id)->count());
+    }
+
+    public function test_a_setup_whose_record_fails_adds_nothing(): void
+    {
+        $company = app(CompanyRegistrationService::class)->create('Audit Company', 'audit.company@example.test', 'Audit-Secret-1');
+        $this->auditBroken = true;
+        try {
+            dispatch_sync(new InitializePlanData($company->id, 'Account,Hrm'));
+            $this->fail('The audit failure was hidden');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('audit broken', $exception->getMessage());
+        } finally {
+            $this->auditBroken = false;
+        }
+        $this->assertSame(0, DB::table('chart_of_accounts')->where('created_by', $company->id)->count());
+        $this->assertSame(0, DB::table('roles')->where('created_by', $company->id)->where('name', 'hr')->count());
+    }
+
+    public function test_the_portal_and_opening_stock_commands_are_recorded(): void
+    {
+        $this->source = 'system';
+        $this->artisan('accounts:backfill-party-portals')->assertSuccessful();
+        $this->mark();
+        $address = ['name' => 'A', 'address_line_1' => 'B'];
+        $customer = $this->make(Customer::class, ['customer_code' => 'AUD-C', 'company_name' => 'Audit', 'contact_person_name' => 'Audit', 'billing_address' => $address, 'shipping_address' => $address,
+            'same_as_billing' => true]);
+        $this->artisan('accounts:backfill-party-portals')->assertSuccessful();
+        $this->assertSame(['customer changed'], $this->recorded());
+        $this->assertEquals($customer->fresh()->user_id, $this->last('customer')->new_values['user_id']);
+
+        $warehouse = $this->make(Warehouse::class, ['name' => 'Audit Store', 'address' => 'Test', 'city' => 'Doha', 'zip_code' => '0', 'is_active' => true]);
+        [$product, $ingredient] = [$this->make(ProductServiceItem::class, ['name' => 'Audit Cake', 'sku' => 'AUD-1', 'type' => 'product']),
+            $this->make(ProductServiceItem::class, ['name' => 'Audit Flour', 'sku' => 'AUD-2', 'type' => 'product'])];
+        $this->make(Recipe::class, ['product_id' => $product->id, 'is_active' => true])->items()->create(['ingredient_id' => $ingredient->id, 'quantity' => 1, 'unit' => 'pcs']);
+        $this->artisan('bom:opening-stock', ['--company' => self::COMPANY, '--warehouse' => $warehouse->id, '--units' => 50])->assertSuccessful();
+        $this->assertSame(['opening_stock set'], $this->recorded());
+        $log = $this->last('opening_stock');
+        $this->assertContainsEquals(['product_id' => $ingredient->id, 'quantity' => 50], $log->new_values['stocks']);
+        $this->assertSame('Audit Flour', $log->labels['product_id'][$ingredient->id]);
+        $this->assertEquals(50, WarehouseStock::where('product_id', $ingredient->id)->value('quantity'));
     }
 
     private function errors(BulkImport $import): string

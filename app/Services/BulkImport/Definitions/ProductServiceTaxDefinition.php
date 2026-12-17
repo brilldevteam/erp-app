@@ -4,10 +4,10 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\ProductService\Models\ProductServiceTax;
 
-class ProductServiceTaxDefinition implements EntityDefinition
+class ProductServiceTaxDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
     use ResolvesImportReferences;
@@ -33,18 +33,21 @@ class ProductServiceTaxDefinition implements EntityDefinition
         return $errors;
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?ProductServiceTax
     {
         return ProductServiceTax::where('created_by', $tenantId)
             ->whereRaw('LOWER(tax_name) = ?', [$this->identity($row)])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $tax = ProductServiceTax::where('created_by', $tenantId)
-            ->whereRaw('LOWER(tax_name) = ?', [$this->identity($row)])
-            ->first();
+        $tax = $this->existingRecord($row, $tenantId);
 
         if ($tax && $strategy === 'skip') return 'skipped';
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Audit\AuditTrail;
+use App\Services\Audit\CompanySetupAudit;
 use App\Models\EmailTemplate;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -33,7 +34,7 @@ class CompanyRegistrationService
             ]);
 
             User::CompanySetting($user->id);
-            User::MakeRole($user->id);
+            app(CompanySetupAudit::class)->run($user->id, fn () => User::MakeRole($user->id));
             $user->assignRole('company');
 
             return $user;

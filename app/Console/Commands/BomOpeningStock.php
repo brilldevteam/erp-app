@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
+use App\Models\Warehouse;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Workdo\ProductService\Models\RecipeItem;
 use Workdo\ProductService\Models\WarehouseStock;
 
@@ -22,7 +25,7 @@ class BomOpeningStock extends Command
         $warehouse = (int) $this->option('warehouse');
 
         if (!$company || !$warehouse
-            || !\App\Models\Warehouse::where('created_by', $company)->whereKey($warehouse)->exists()) {
+            || !Warehouse::where('created_by', $company)->whereKey($warehouse)->exists()) {
             $this->error('Pass --company=<company user id> and --warehouse=<id of one of its warehouses>.');
             return self::FAILURE;
         }
@@ -31,19 +34,28 @@ class BomOpeningStock extends Command
             ->whereHas('recipe', fn ($q) => $q->where('created_by', $company))
             ->get()->pluck('ingredient')->unique('id');
 
-        foreach ($ingredients as $ingredient) {
-            $unit = strtolower((string) $ingredient->unitRelation?->unit_name);
-            $quantity = match (true) {
-                $unit === 'kg' => (float) $this->option('kg'),
-                in_array($unit, ['ltr', 'l', 'litre'], true) => (float) $this->option('litre'),
-                default => (float) $this->option('units'),
-            };
+        DB::transaction(function () use ($ingredients, $warehouse, $company) {
+            $stocks = [];
+            foreach ($ingredients as $ingredient) {
+                $unit = strtolower((string) $ingredient->unitRelation?->unit_name);
+                $quantity = match (true) {
+                    $unit === 'kg' => (float) $this->option('kg'),
+                    in_array($unit, ['ltr', 'l', 'litre'], true) => (float) $this->option('litre'),
+                    default => (float) $this->option('units'),
+                };
 
-            WarehouseStock::updateOrCreate(
-                ['product_id' => $ingredient->id, 'warehouse_id' => $warehouse],
-                ['quantity' => $quantity]
-            );
-        }
+                $stocks[] = ['product_id' => $ingredient->id, 'quantity' => $quantity];
+                WarehouseStock::updateOrCreate(
+                    ['product_id' => $ingredient->id, 'warehouse_id' => $warehouse],
+                    ['quantity' => $quantity]
+                );
+            }
+
+            if ($stocks) {
+                app(AuditTrail::class)->summary('opening_stock', $company, $warehouse, Warehouse::whereKey($warehouse)->value('name'), 'set',
+                    ['warehouse_id' => $warehouse, 'stocks' => $stocks]);
+            }
+        });
 
         $this->info("Opening stock set for {$ingredients->count()} raw materials.");
         return self::SUCCESS;

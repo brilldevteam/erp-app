@@ -3,11 +3,11 @@
 namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\Account\Models\AccountCategory;
 use Workdo\Account\Models\AccountType;
 
-class AccountTypeDefinition implements EntityDefinition
+class AccountTypeDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -35,12 +35,12 @@ class AccountTypeDefinition implements EntityDefinition
 
     public function duplicate(array $row, int $tenantId): bool
     {
-        return (bool) $this->findAccountType($row, $tenantId);
+        return (bool) $this->existingRecord($row, $tenantId);
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $type = $this->findAccountType($row, $tenantId);
+        $type = $this->existingRecord($row, $tenantId);
 
         if ($type && $strategy === 'skip') return 'skipped';
 
@@ -108,7 +108,7 @@ class AccountTypeDefinition implements EntityDefinition
         ];
     }
 
-    private function findAccountType(array $row, int $tenantId): ?AccountType
+    public function existingRecord(array $row, int $tenantId): ?AccountType
     {
         $code = strtolower($this->text($row['code'] ?? ''));
         $name = strtolower($this->text($row['name'] ?? ''));
