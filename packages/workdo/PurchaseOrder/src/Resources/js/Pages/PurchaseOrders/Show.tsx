@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { AlertCircle, Ban, Check, ChevronDown, Download, Edit, Eye, FilePlus2, FileText, History, Lock, Mail, MapPin, MoreHorizontal, Package, Paperclip, Phone, ReceiptText, Send, ShoppingCart, Trash2, Truck, UserRound, Warehouse, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,9 @@ export default function Show({ order }: any) {
     const canReject = status === 'pending_approval' && can('reject-purchase-orders');
     const canEdit = status === 'draft' && can('edit-purchase-orders');
     const canCancel = ['draft', 'pending_approval', 'approved'].includes(status) && can('cancel-purchase-orders');
+    const canCloseEarly = status === 'issued' && order.billing_status !== 'billed' && can('close-purchase-orders') && can('close-early-purchase-orders');
+    const [closingEarly, setClosingEarly] = useState(false);
+    const closeEarly = () => router.post(route('purchase-orders.workflow', [order.id, 'close']), { early_close: true }, { onFinish: () => setClosingEarly(false) });
     const canDelete = deletable && can('delete-purchase-orders');
 
     const attention = [
@@ -133,7 +137,8 @@ export default function Show({ order }: any) {
                             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">{t('More actions')}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => router.visit(route('purchase-orders.index'))}><ShoppingCart className="mr-2 h-4 w-4" />{t('All purchase orders')}</DropdownMenuItem>
                                 {vendor && can('view-vendor-detail-report') && <DropdownMenuItem onClick={() => router.visit(route('account.reports.vendor-detail', vendor.user_id))}><FileText className="mr-2 h-4 w-4" />{t('Vendor report')}</DropdownMenuItem>}
-                                {(canCancel || canDelete) && <DropdownMenuSeparator />}
+                                {(canCancel || canCloseEarly || canDelete) && <DropdownMenuSeparator />}
+                                {canCloseEarly && <DropdownMenuItem onClick={() => setClosingEarly(true)}><Lock className="mr-2 h-4 w-4" />{t('Close early')}</DropdownMenuItem>}
                                 {canCancel && <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-700 dark:hover:text-rose-300" onClick={() => act('cancel')}><Ban className="mr-2 h-4 w-4" />{t('Cancel order')}</DropdownMenuItem>}
                                 {canDelete && <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-700 dark:hover:text-rose-300" onClick={() => openDeleteDialog(order.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>}
                             </DropdownMenuContent></DropdownMenu>
@@ -262,6 +267,7 @@ export default function Show({ order }: any) {
                 </section>
             </div>
             <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Purchase Order')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
+            <ConfirmationDialog open={closingEarly} onOpenChange={setClosingEarly} title={t('Close order early')} message={t('This order is not fully billed. After closing, no more bills can be made from it. This cannot be undone.')} confirmText={t('Close early')} onConfirm={closeEarly} />
         </AuthenticatedLayout>
     );
 }

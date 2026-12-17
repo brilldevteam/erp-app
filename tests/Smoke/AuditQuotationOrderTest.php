@@ -203,6 +203,26 @@ class AuditQuotationOrderTest extends TestCase
         $this->assertSame(['purchase_order closed'], $this->recorded());
     }
 
+    public function test_a_partly_billed_order_is_closed_early_only_with_the_permission(): void
+    {
+        $order = $this->make(PurchaseOrder::class, $this->money() + ['purchase_order_number' => 'PO-AUDIT', 'vendor_id' => $this->vendor, 'order_date' => now(),
+            'order_status' => 'issued', 'billing_status' => 'partially_billed']);
+        $route = route('purchase-orders.workflow', [$order, 'close']);
+        $this->post($route)->assertSessionHasErrors('status');
+        $this->forgetMessages();
+        $roles = User::findOrFail(self::COMPANY)->roles;
+        $roles->each->revokePermissionTo('close-early-purchase-orders');
+        $this->actingAs(User::findOrFail(self::COMPANY));
+        $this->post($route, ['early_close' => true])->assertForbidden();
+        $this->assertSame('issued', $order->fresh()->order_status);
+
+        $roles->first()->givePermissionTo('close-early-purchase-orders');
+        $this->actingAs(User::findOrFail(self::COMPANY));
+        $this->ok($this->post($route, ['early_close' => true]));
+        $this->assertSame(['purchase_order closed'], $this->recorded());
+        $this->assertSame('closed', $order->fresh()->order_status);
+    }
+
     public function test_purchase_order_rejected_cancelled_and_deleted(): void
     {
         foreach (['reject' => 'rejected', 'cancel' => 'cancelled'] as $action => $recorded) {
