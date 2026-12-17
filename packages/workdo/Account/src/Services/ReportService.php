@@ -413,6 +413,7 @@ class ReportService
 
         $customer = DB::table('users')
             ->where('id', $customerId)
+            ->where('created_by', creatorId())
             ->where('type', 'client')
             ->select('id', 'name', 'email')
             ->first();
@@ -481,6 +482,7 @@ class ReportService
 
         $vendor = DB::table('users')
             ->where('id', $vendorId)
+            ->where('created_by', creatorId())
             ->where('type', 'vendor')
             ->select('id', 'name', 'email')
             ->first();
