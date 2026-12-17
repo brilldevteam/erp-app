@@ -63,7 +63,7 @@ class AuditPresenter
             'user' => __('User'), 'role' => __('Role'), 'employee' => __('Employee'), 'setting' => __('Company Setting'),
             'payroll' => __('Payroll'), 'payroll_entry' => __('Payslip'), 'employee_salary' => __('Employee Salary'), 'allowance' => __('Allowance'),
             'deduction' => __('Deduction'), 'loan' => __('Loan'), 'overtime' => __('Overtime'),
-            'company_setup' => __('Company Setup'), 'zoho_import' => __('Zoho Import'), 'petty_cash_import' => __('Petty Cash Import'),
+            'accounting_period' => __('Accounting Period'), 'company_setup' => __('Company Setup'), 'zoho_import' => __('Zoho Import'), 'petty_cash_import' => __('Petty Cash Import'),
             'currency_backfill' => __('Currency Update'), 'audit_trail' => __('Audit Trail'),
         ];
     }
@@ -82,7 +82,7 @@ class AuditPresenter
             'payslip_deleted' => __('Payslip Deleted'), 'spending_added' => __('Spending Added'), 'spending_returned' => __('Spending Returned'),
             'stock_deleted' => __('Stock Deleted'), 'activated' => __('Activated'), 'set' => __('Set'), 'imported' => __('Imported'),
             'password_changed' => __('Password Changed'), 'password_reset' => __('Password Reset'), 'transferred' => __('Transferred'),
-            'promoted' => __('Promoted'), 'set_up' => __('Set Up'), 'opened' => __('Opened'), 'exported' => __('Exported'),
+            'promoted' => __('Promoted'), 'set_up' => __('Set Up'), 'opened' => __('Opened'), 'exported' => __('Exported'), 'reopened' => __('Reopened'),
         ];
     }
 

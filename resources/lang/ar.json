@@ -2710,5 +2710,17 @@
     "Shown": "المعروض",
     "Logged in by :name": "سجّل الدخول نيابةً عنه: :name",
     "Format": "الصيغة",
-    "Records": "السجلات"
+    "Records": "السجلات",
+    ":month is closed, so this cannot be changed. Ask the owner to open the month again.": "شهر :month مغلق، لذلك لا يمكن تغيير هذا. اطلب من المالك إعادة فتح الشهر.",
+    ":month is closed. Choose a date in an open month, or ask the owner to open it again.": "شهر :month مغلق. اختر تاريخًا في شهر مفتوح، أو اطلب من المالك إعادة فتحه.",
+    "Only a month that is over can be closed.": "لا يمكن إغلاق إلا شهر منتهٍ.",
+    "This month is already closed.": "هذا الشهر مغلق بالفعل.",
+    "These journals do not balance. Correct them first: :numbers": "هذه القيود غير متوازنة. صححها أولاً: :numbers",
+    "Enter the reason for opening the month again.": "أدخل سبب إعادة فتح الشهر.",
+    "Only the last closed month can be opened again.": "لا يمكن إعادة فتح إلا آخر شهر مغلق.",
+    "Choose a valid month.": "اختر شهرًا صحيحًا.",
+    "Accounting Period": "الفترة المحاسبية",
+    "Reopened": "أعيد فتحه",
+    "Period Start": "بداية الفترة",
+    "Period End": "نهاية الفترة"
 }

@@ -905,6 +905,7 @@ class JournalService
 
         if ($journalEntry) {
             app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
+                app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
                 // Reverse account balances before deleting
                 $this->reverseAccountBalances($journalEntry);
 
@@ -3313,6 +3314,7 @@ class JournalService
 
         foreach ($journalEntries as $journalEntry) {
             app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
+                app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
                 $this->reverseAccountBalances($journalEntry);
                 JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
                 $journalEntry->delete();

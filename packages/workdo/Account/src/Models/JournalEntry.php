@@ -71,6 +71,10 @@ class JournalEntry extends Model
     {
         parent::boot();
 
+        // A closed month keeps its figures, whatever code tries to change them.
+        static::saving(fn ($journalEntry) => app(\Workdo\Account\Services\PeriodLock::class)->checkJournal($journalEntry));
+        static::deleting(fn ($journalEntry) => app(\Workdo\Account\Services\PeriodLock::class)->checkJournal($journalEntry, true));
+
         static::creating(function ($journalEntry) {
             if (empty($journalEntry->journal_number)) {
                 $journalEntry->journal_number = static::generateJournalNumber();

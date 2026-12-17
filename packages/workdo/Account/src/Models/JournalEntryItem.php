@@ -24,6 +24,12 @@ class JournalEntryItem extends Model
         'credit_amount' => 'decimal:2'
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(fn ($item) => app(\Workdo\Account\Services\PeriodLock::class)->checkLine($item));
+        static::deleting(fn ($item) => app(\Workdo\Account\Services\PeriodLock::class)->checkLine($item));
+    }
+
     public function journalEntry(): BelongsTo
     {
         return $this->belongsTo(JournalEntry::class);
