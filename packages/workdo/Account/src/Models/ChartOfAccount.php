@@ -27,6 +27,11 @@ class ChartOfAccount extends Model
         'created_by',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(fn ($account) => app(\Workdo\Account\Services\PeriodLock::class)->checkAccount($account));
+    }
+
     protected function casts(): array
     {
         return [

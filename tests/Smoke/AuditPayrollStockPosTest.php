@@ -88,7 +88,15 @@ class AuditPayrollStockPosTest extends TestCase
         $this->ok($this->delete(route('hrm.payroll-entries.destroy', $entries[1])));
         $this->assertSame(['payroll_entry deleted', 'payroll payslip_deleted'], $this->sorted($this->recorded(true)));
 
+        // A paid salary is in the books: neither its payslip nor its payroll can be deleted.
+        foreach ([route('hrm.payroll-entries.destroy', $entries[0]), route('hrm.payrolls.destroy', $payroll)] as $url) {
+            $this->delete($url)->assertSessionHas('error', fn ($text) => str_contains($text, 'cannot be deleted'));
+            $this->forgetMessages();
+        }
+        $this->assertSame([], $this->recorded(true));
+
         $left = $entries->count() - 1;
+        PayrollEntry::whereKey($entries[0]->id)->update(['status' => 'unpaid']);
         $this->ok($this->delete(route('hrm.payrolls.destroy', $payroll)));
         $this->assertSame([...array_fill(0, $left, 'payroll_entry deleted'), 'payroll deleted'], $this->sorted($this->recorded(true)));
     }
@@ -116,6 +124,7 @@ class AuditPayrollStockPosTest extends TestCase
 
     public function test_a_failed_payroll_run_saves_nothing(): void
     {
+        $this->checkFailure = false;
         $payroll = $this->make(Payroll::class, $this->payrollRequest() + ['status' => 'draft']);
         $count = 0;
         PayrollEntry::creating(function () use (&$count) {
@@ -252,6 +261,7 @@ class AuditPayrollStockPosTest extends TestCase
             throw new \RuntimeException('Audit stopped on purpose');
         });
 
+        $this->checkFailure = false;
         $this->sell();
         $this->post(route('pos.void', $sale), ['reason' => 'Audit test']);
         $this->delete(route('transfers.destroy', $transfer));

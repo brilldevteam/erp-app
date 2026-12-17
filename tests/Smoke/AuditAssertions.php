@@ -64,9 +64,58 @@ trait AuditAssertions
                 // An import signs the user out at its end. The model is read again: the first request may have changed it.
                 $this->actingAs(User::findOrFail($user->id));
             }
+            if ($files || collect($parameters)->flatten()->contains(fn ($value) => $value instanceof \Illuminate\Http\UploadedFile)) {
+                // Uploaded files are not part of the transaction that undoes the request below.
+                return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+            }
+            [$changed, $message] = $this->inClosedMonth(fn () => parent::call($method, $uri, $parameters, $cookies, $files, $server, $content), $before);
+            session()->flush();
+            session()->put($session);
+            if ($user) {
+                $this->actingAs(User::findOrFail($user->id));
+            }
+            $posted = $this->postedJournals();
+            $response = parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+            if ($posted !== $this->postedJournals()) {
+                $this->assertSame([], $changed, "{$method} {$uri} changed these tables although its month is closed.");
+                // An import tells it in its error report, see AuditImportTest.
+                if (!str_contains($uri, 'bulk-imports')) {
+                    $this->assertStringContainsString('is closed', $message, "{$method} {$uri} did not say that the month is closed.");
+                }
+            }
+
+            return $response;
         }
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    /**
+     * The same request while every month is closed, undone afterwards. Only a request that changes posted journals has to
+     * be refused, which the real request tells.
+     * @return array{0: string[], 1: string} the tables it changed, and what it said
+     */
+    private function inClosedMonth(\Closure $send, array $before): array
+    {
+        DB::beginTransaction();
+        try {
+            DB::table('accounting_period_locks')->updateOrInsert(['company_id' => self::COMPANY], ['closed_from' => '2000-01-01', 'closed_through' => '2099-12-31']);
+            $response = $send();
+            $message = session('error') ?: (session('errors')?->first() ?? (string) ($response->isRedirection() ? '' : $response->getContent()));
+
+            return [array_keys(array_diff_assoc($this->books(), $before)), (string) $message];
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /** A checksum of everything that counts in the books. */
+    private function postedJournals(): string
+    {
+        return (string) DB::table('journal_entries as j')->leftJoin('journal_entry_items as i', 'i.journal_entry_id', '=', 'j.id')
+            ->where('j.created_by', self::COMPANY)->where('j.status', 'posted')
+            ->selectRaw("CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', j.id, j.journal_date, COALESCE(i.id, 0), COALESCE(i.account_id, 0), COALESCE(i.debit_amount, 0), COALESCE(i.credit_amount, 0)))), 0)) AS sum")
+            ->value('sum');
     }
 
     /** A checksum of every table with audited documents or their lines, and of the balances and stock they move. */

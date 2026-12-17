@@ -287,6 +287,23 @@ class AuditImportTest extends TestCase
         $this->assertSame(['sales_invoice created'], $this->recorded(true));
     }
 
+    public function test_rows_dated_in_a_closed_month_are_refused_and_the_others_imported(): void
+    {
+        $this->checkFailure = false;
+        $closed = now()->subMonthNoOverflow()->startOfMonth();
+        DB::table('accounting_period_locks')->updateOrInsert(['company_id' => self::COMPANY],
+            ['closed_from' => $closed->toDateString(), 'closed_through' => $closed->copy()->endOfMonth()->toDateString()]);
+        $row = ['reference' => '', 'description' => 'Audit', 'debit_account' => '5200', 'credit_account' => '1000', 'amount' => '10', 'line_description' => '', 'status' => 'posted'];
+
+        $import = $this->import('journal-entries', [['journal_number' => 'AUD-CLOSED', 'journal_date' => $closed->toDateString()] + $row,
+            ['journal_number' => 'AUD-OPEN', 'journal_date' => now()->toDateString()] + $row,
+            ['journal_number' => 'AUD-DRAFT', 'journal_date' => $closed->toDateString(), 'status' => 'draft'] + $row]);
+
+        $this->assertStringContainsString($closed->translatedFormat('F Y').' is closed', $this->errors($import));
+        $this->assertSame(['AUD-DRAFT', 'AUD-OPEN'], DB::table('journal_entries')->whereIn('journal_number', ['AUD-CLOSED', 'AUD-OPEN', 'AUD-DRAFT'])
+            ->orderBy('journal_number')->pluck('journal_number')->all());
+    }
+
     public function test_a_zoho_run_has_one_summary_record_and_a_check_has_none(): void
     {
         $batch = ZohoMigrationBatch::create(['tenant_id' => self::COMPANY, 'created_by' => self::COMPANY, 'name' => 'Audit Zoho', 'status' => 'active', 'workflow_mode' => 'standalone', 'accounting_mode' => 'rebuild',

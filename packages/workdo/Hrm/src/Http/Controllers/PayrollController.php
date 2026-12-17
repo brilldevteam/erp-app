@@ -170,14 +170,23 @@ class PayrollController extends Controller
     public function destroy(Payroll $payroll)
     {
         if (Auth::user()->can('delete-payrolls')) {
-            app(AuditTrail::class)->record($payroll, 'deleted', function () use ($payroll) {
+            // A paid salary is in the books, so its payslip stays. The payroll is locked by the audit record first, as when a salary is paid.
+            $deleted = app(AuditTrail::class)->record($payroll, 'deleted', function () use ($payroll) {
+                if ($payroll->payrollEntries()->where('status', 'paid')->lockForUpdate()->exists()) {
+                    return false;
+                }
                 DestroyPayroll::dispatch($payroll);
                 // The payslips go with the payroll, each with its own record.
                 foreach ($payroll->payrollEntries()->get() as $entry) {
                     app(AuditTrail::class)->record($entry, 'deleted', fn () => $entry->delete());
                 }
                 $payroll->delete();
+
+                return true;
             });
+            if (!$deleted) {
+                return redirect()->back()->with('error', __('This payroll has paid salaries and cannot be deleted.'));
+            }
 
             return redirect()->back()->with('success', __('The payroll has been deleted.'));
         } else {
@@ -320,7 +329,10 @@ class PayrollController extends Controller
     {
         if (Auth::user()->can('delete-payslip')) {
             $payroll = Payroll::find($payrollEntry->payroll_id);
-            app(AuditTrail::class)->record($payroll, 'payslip_deleted', function () use ($payroll, $payrollEntry) {
+            $deleted = app(AuditTrail::class)->record($payroll, 'payslip_deleted', function () use ($payroll, $payrollEntry) {
+                if (PayrollEntry::whereKey($payrollEntry->id)->lockForUpdate()->value('status') === 'paid') {
+                    return false;
+                }
                 DestroySalarySlip::dispatch($payrollEntry);
                 // Delete the entry
                 app(AuditTrail::class)->record($payrollEntry, 'deleted', fn () => $payrollEntry->delete());
@@ -339,7 +351,12 @@ class PayrollController extends Controller
                     'total_net_pay' => $totalNetPay,
                     'employee_count' => $employeeCount
                 ]);
+
+                return true;
             });
+            if (!$deleted) {
+                return redirect()->back()->with('error', __('This salary is paid, so its payslip cannot be deleted.'));
+            }
 
             return redirect()->back()->with('success', __('The Payroll Entry has been deleted.'));
         } else {

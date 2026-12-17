@@ -6,10 +6,15 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\AuthSessionService;
 use App\Services\BulkImport\Definitions\JournalEntryDefinition;
+use App\Services\ZohoMigration\ZohoJournalWriter;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Workdo\Account\Exceptions\PeriodClosedException;
+use Workdo\Account\Models\AccountType;
+use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\Expense;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Services\JournalService;
 use Workdo\Account\Services\PeriodLock;
@@ -240,6 +245,72 @@ class PeriodLockTest extends TestCase
         DB::table('journal_entry_items')->where('journal_entry_id', $journal->id)->where('debit_amount', 100)->update(['debit_amount' => 99]);
         $this->expectExceptionMessage('LOCK-TEST-3');
         $this->closeLastMonth();
+    }
+
+    public function test_accounts_keep_what_the_reports_of_closed_months_use(): void
+    {
+        $this->journal($this->closedDay);
+        $used = ChartOfAccount::findOrFail($this->account('5200'));
+        $free = ChartOfAccount::create(['account_code' => '5998', 'account_name' => 'Lock test', 'level' => 1, 'normal_balance' => 'debit', 'opening_balance' => 0,
+            'current_balance' => 0, 'is_active' => true, 'account_type_id' => $used->account_type_id, 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
+        $otherType = AccountType::where('created_by', self::COMPANY)->where('id', '!=', $used->account_type_id)->firstOrFail();
+        $type = $used->accountType;
+        $new = fn (float $opening) => ChartOfAccount::create(['opening_balance' => $opening, 'account_code' => '599'.(int) ($opening > 0), 'account_name' => 'Lock test 2']
+            + $free->only(['level', 'normal_balance', 'current_balance', 'is_active', 'account_type_id', 'creator_id', 'created_by']));
+        $category = DB::table('account_categories')->where('id', '!=', $type->category_id)->value('id');
+
+        // Before the first closing everything can change.
+        $used->update(['opening_balance' => 5]);
+        $used->update(['opening_balance' => 0]);
+        $this->closeLastMonth();
+
+        foreach ([
+            'An opening balance' => fn () => $free->fresh()->update(['opening_balance' => 5]),
+            'A new account with an opening balance' => fn () => $new(5),
+            'The normal balance' => fn () => $used->fresh()->update(['normal_balance' => 'credit']),
+            'The type' => fn () => $used->fresh()->update(['account_type_id' => $otherType->id]),
+            'The code' => fn () => $used->fresh()->update(['account_code' => '5999']),
+            'The category of a type' => fn () => $type->fresh()->update(['category_id' => $category]),
+            'The code of a type' => fn () => $type->fresh()->update(['code' => 'LOCK']),
+        ] as $what => $work) {
+            $this->assertRefused($work, $what);
+        }
+
+        $used->fresh()->update(['account_name' => 'Another name', 'description' => 'Changed']);
+        $type->fresh()->update(['name' => 'Another name']);
+        $free->fresh()->update(['account_code' => '5997', 'normal_balance' => 'credit', 'account_type_id' => $otherType->id]);
+        $new(0);
+        $this->assertSame('Another name', $used->fresh()->account_name);
+
+        // The form sends every field, so saving it without a change must go through, and a refusal must be explained.
+        $form = fn (array $change) => $this->put(route('account.chart-of-accounts.update', $used->id), $change + ['account_code' => $used->account_code, 'account_name' => 'Name',
+            'parent_account_id' => null, 'normal_balance' => $used->normal_balance, 'opening_balance' => '0.00', 'current_balance' => $used->fresh()->current_balance, 'is_active' => true,
+            'description' => '', 'account_type_id' => (string) $used->account_type_id]);
+        $form([])->assertSessionHas('success');
+        $form(['opening_balance' => 10])->assertSessionHas('error', fn ($text) => str_contains($text, 'opening balance cannot be changed'));
+    }
+
+    public function test_the_zoho_tool_and_the_repair_command_are_refused_too(): void
+    {
+        $account = fn (string $code) => ChartOfAccount::findOrFail($this->account($code));
+        $zoho = fn (string $date) => app(ZohoJournalWriter::class)->post(['journal_number' => 'ZOHO-LOCK-'.$date, 'journal_date' => $date, 'reference_type' => 'zoho', 'description' => 'Test'], [
+            ['account' => $account('5200'), 'debit' => 10.0, 'credit' => 0.0, 'description' => 'Test'], ['account' => $account('1000'), 'debit' => 0.0, 'credit' => 10.0, 'description' => 'Test']], self::COMPANY, self::COMPANY);
+        // Repair what the local data needs first, then a posted expense of the closed month without its journal.
+        Artisan::call('double-entry:repair-reports', ['--company' => self::COMPANY]);
+        $expense = Expense::create(['expense_number' => 'LOCK-FIX', 'expense_date' => $this->closedDay, 'amount' => 25, 'status' => 'posted', 'chart_of_account_id' => $this->account('5200'),
+            'bank_account_id' => DB::table('bank_accounts')->where('created_by', self::COMPANY)->whereNotNull('gl_account_id')->value('id'),
+            'category_id' => DB::table('expense_categories')->where('created_by', self::COMPANY)->value('id')]);
+        $expense->forceFill(['creator_id' => self::COMPANY, 'created_by' => self::COMPANY, 'status' => 'posted'])->save();
+        $this->closeLastMonth();
+
+        $this->assertRefused(fn () => $zoho($this->closedDay), 'The Zoho tool');
+        $this->assertSame('posted', $zoho($this->openDay)->status);
+
+        $this->assertSame(1, Artisan::call('double-entry:repair-reports', ['--company' => self::COMPANY]));
+        $this->assertStringContainsString("Expense {$expense->id}:", $output = Artisan::output());
+        $this->assertStringContainsString('is closed', $output);
+        $this->assertFalse(JournalEntry::where('reference_type', 'expense')->where('reference_id', $expense->id)->exists());
+        $this->assertFalse(DB::table('bank_transactions')->where('reference_number', 'LOCK-FIX')->exists());
     }
 
     public function test_a_closing_without_its_audit_record_does_not_happen(): void

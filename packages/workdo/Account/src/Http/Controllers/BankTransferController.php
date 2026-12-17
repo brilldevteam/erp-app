@@ -215,6 +215,9 @@ class BankTransferController extends Controller
                 ProcessBankTransfer::dispatch($banktransfer);
 
                 return back()->with('success', __('Bank transfer processed successfully'));
+            } catch (\Workdo\Account\Exceptions\PeriodClosedException $e) {
+                // Nothing is wrong with the transfer: it stays pending, so its date can be changed.
+                return back()->with('error', $e->getMessage());
             } catch (\Exception $e) {
                 // Update status to failed, unless another request has already completed it
                 app(AuditTrail::class)->record($banktransfer, 'failed', fn () => BankTransfer::whereKey($banktransfer->id)->where('status', 'pending')->update(['status' => 'failed']));

@@ -7,6 +7,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Workdo\Account\Exceptions\PeriodClosedException;
+use Workdo\Account\Models\AccountType;
+use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
 
@@ -69,8 +71,62 @@ class PeriodLock
         }
     }
 
-    /** Close every open month of the company of the signed-in user up to and including $month (Y-m). */
-    public function close(string $month): void
+    /**
+     * Before an account is saved. The reports use its opening balance, normal balance, type and code for every month,
+     * so these stay as they are for an account that has figures in a closed month.
+     */
+    public function checkAccount(ChartOfAccount $account): void
+    {
+        $opening = round((float) $account->opening_balance, 2);
+        $before = round((float) ($account->exists ? $account->getOriginal('opening_balance') : 0), 2);
+        $changed = $account->exists
+            && array_filter(['normal_balance', 'account_type_id', 'account_code'], fn ($field) => (string) $account->getOriginal($field) !== (string) $account->$field);
+        if ($opening === $before && !$changed) {
+            return;
+        }
+
+        $company = (int) ($account->exists ? $account->getOriginal('created_by') : $account->created_by);
+        $closedThrough = $this->lockedForPosting($company);
+        if ($closedThrough === null) {
+            return;
+        }
+        if ($opening !== $before) {
+            throw new PeriodClosedException(__('The books are closed up to :date, so an opening balance cannot be changed. Ask the owner to open the months again.', ['date' => $closedThrough]));
+        }
+        if ($opening !== 0.0 || $this->hasFigures([$account->id], $closedThrough)) {
+            throw new PeriodClosedException(__('This account has figures in a closed month, so its code, type and normal balance cannot be changed.'));
+        }
+    }
+
+    /** Before an account type is saved: its category and code decide where its accounts stand in the reports. */
+    public function checkAccountType(AccountType $type): void
+    {
+        if (!$type->exists || !array_filter(['category_id', 'code'], fn ($field) => (string) $type->getOriginal($field) !== (string) $type->$field)) {
+            return;
+        }
+
+        $closedThrough = $this->lockedForPosting((int) $type->getOriginal('created_by'));
+        if ($closedThrough === null) {
+            return;
+        }
+        $accounts = DB::table('chart_of_accounts')->where('account_type_id', $type->id)->get(['id', 'opening_balance']);
+        if ($accounts->contains(fn ($account) => (float) $account->opening_balance != 0) || $this->hasFigures($accounts->pluck('id')->all(), $closedThrough)) {
+            throw new PeriodClosedException(__('Accounts of this type have figures in a closed month, so its category and code cannot be changed.'));
+        }
+    }
+
+    private function hasFigures(array $accountIds, string $closedThrough): bool
+    {
+        return DB::table('journal_entry_items as i')
+            ->join('journal_entries as j', 'j.id', '=', 'i.journal_entry_id')
+            ->whereIn('i.account_id', $accountIds)
+            ->where('j.status', 'posted')
+            ->where('j.journal_date', '<=', $closedThrough)
+            ->exists();
+    }
+
+    /** Close every open month of the company of the signed-in user up to and including $month (Y-m). $unfinished: what the user was warned about. */
+    public function close(string $month, string $unfinished = ''): void
     {
         $companyId = (int) creatorId();
         $last = $this->month($month);
@@ -78,7 +134,7 @@ class PeriodLock
             throw new \RuntimeException(__('Only a month that is over can be closed.'));
         }
 
-        $this->change($companyId, function (object $row) use ($companyId, $last) {
+        $this->change($companyId, function (object $row) use ($companyId, $last, $unfinished) {
             if ($row->closed_through && $last->toDateString() <= $row->closed_through) {
                 throw new \RuntimeException(__('This month is already closed.'));
             }
@@ -95,7 +151,7 @@ class PeriodLock
 
             $this->save($row, ['closed_from' => $row->closed_from ?? $first->toDateString(), 'closed_through' => $through]);
             for ($closed = $first; $closed <= $last; $closed = $closed->addMonth()) {
-                $this->record($row, $companyId, $closed, 'closed', []);
+                $this->record($row, $companyId, $closed, 'closed', $unfinished !== '' && $closed->equalTo($last) ? ['unfinished' => $unfinished] : []);
             }
         });
     }
