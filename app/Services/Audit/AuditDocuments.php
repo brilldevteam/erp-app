@@ -233,6 +233,6 @@ class AuditDocuments
         $definition = (self::definitions($document) + AuditMasterRecords::definitions($document))[$document::class]
             ?? throw new \LogicException($document::class.' is not listed in AuditDocuments or AuditMasterRecords.');
 
-        return $definition + ['number' => null, 'lines' => [], 'masked' => [], 'hidden' => [], 'company' => 'created_by', 'restricted' => false];
+        return $definition + ['number' => null, 'person' => null, 'lines' => [], 'sets' => [], 'masked' => [], 'hidden' => [], 'company' => 'created_by', 'restricted' => false];
     }
 }

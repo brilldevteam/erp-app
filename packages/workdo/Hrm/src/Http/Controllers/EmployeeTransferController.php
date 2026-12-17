@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\EmployeeTransfer;
 use Workdo\Hrm\Http\Requests\StoreEmployeeTransferRequest;
 use Workdo\Hrm\Http\Requests\UpdateEmployeeTransferRequest;
@@ -216,6 +217,7 @@ class EmployeeTransferController extends Controller
 
             $employeetransfer->status = $validated['status'];
             $employeetransfer->approved_by = Auth::id();
+            $employee = null;
             
             // If status is approved, update approved_by and transfer_date
             if ($validated['status'] === 'approved') {
@@ -230,10 +232,13 @@ class EmployeeTransferController extends Controller
                     $employee->branch_id = $employeetransfer->to_branch_id;
                     $employee->department_id = $employeetransfer->to_department_id;
                     $employee->designation_id = $employeetransfer->to_designation_id;
-                    $employee->save();
                 }
             }
-            $employeetransfer->save();
+            $save = function () use ($employeetransfer, $employee) {
+                $employee?->save();
+                $employeetransfer->save();
+            };
+            $employee ? app(AuditTrail::class)->record($employee, 'transferred', $save) : $save();
 
             if(company_setting('Transfers Approval') == 'on') {
                 $emailData = [

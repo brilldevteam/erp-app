@@ -53,9 +53,15 @@ class AuditLabels
         'request_id' => ['petty_cash_requests', 'request_number'],
         'reimbursement_id' => ['petty_cash_reimbursements', 'reimbursement_number'],
         'categorie_id' => self::PETTY_CATEGORY,
+        'branch_id' => ['branches', 'branch_name'],
+        'department_id' => ['departments', 'department_name'],
+        'designation_id' => ['designations', 'designation_name'],
+        'allowance_type_id' => ['allowance_types', 'name'],
+        'deduction_type_id' => ['deduction_types', 'name'],
+        'loan_type_id' => ['loan_types', 'name'],
     ];
 
-    /** Columns that point to another table in some document types. */
+    /** Columns that point to another table in some document types, or to none (null). */
     private const BY_TYPE = [
         'purchase_return' => ['original_invoice_id' => self::PURCHASE_INVOICE],
         'debit_note' => ['invoice_id' => self::PURCHASE_INVOICE, 'return_id' => ['purchase_returns', 'return_number']],
@@ -65,6 +71,8 @@ class AuditLabels
         'asset' => ['category_id' => ['assets_categories', 'name'], 'vendor_id' => ['vendors', 'company_name']],
         'expense' => ['category_id' => ['expense_categories', 'category_name']],
         'revenue' => ['category_id' => ['revenue_categories', 'category_name']],
+        // The employee_id of an employee is the code on the screen, not an id.
+        'employee' => ['employee_id' => null, 'shift' => ['shifts', 'shift_name']],
         'petty_cash_request' => ['category_id' => self::PETTY_CATEGORY],
         'petty_cash_reimbursement' => ['category_id' => self::PETTY_CATEGORY],
     ];
@@ -72,7 +80,7 @@ class AuditLabels
     /** $values: the old and the new values of a record; lines are lists of rows inside them. */
     public function find(string $type, int $companyId, array ...$values): array
     {
-        $sources = (self::BY_TYPE[$type] ?? []) + self::FIELDS;
+        $sources = array_filter((self::BY_TYPE[$type] ?? []) + self::FIELDS);
         $ids = [];
         foreach ($values as $fields) {
             $rows = [$fields];

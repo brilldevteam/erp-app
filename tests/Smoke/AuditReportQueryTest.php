@@ -168,7 +168,7 @@ class AuditReportQueryTest extends TestCase
         $names = AuditSettings::KEYS;
         foreach ($definitions as $definition) {
             // A field in "hidden" never stores its value.
-            $names = array_merge($names, $definition['fields'], $definition['masked'] ?? [], ...array_values($definition['lines'] ?? []));
+            $names = array_merge($names, $definition['fields'], $definition['masked'] ?? [], ...array_values($definition['lines'] ?? []), ...[array_keys($definition['sets'] ?? [])]);
         }
         $this->assertContains('account_number', $names);
         $this->assertSame([], array_values(preg_grep('/passw|pwd|secret|token|credential|api|(^|_)(key|pin|otp)(_|$)|Key$/i', $names)));
@@ -178,7 +178,7 @@ class AuditReportQueryTest extends TestCase
     {
         $this->assertTrue(Auth::user()->can('view-audit-trail'));
         $this->expectException(AuthorizationException::class);
-        new AuditReportQuery($this->staff(['manage-any-payrolls']));
+        new AuditReportQuery($this->staff(['view-any-payrolls']));
     }
 
     public function test_another_company_is_never_visible(): void
@@ -215,7 +215,7 @@ class AuditReportQueryTest extends TestCase
         $this->assertNotContains('payroll_entry', $query->types()->all());
         $this->assertNotContains('Payroll clerk', $query->users()->all());
 
-        $both = new AuditReportQuery($this->staff(['view-audit-trail', 'manage-any-payrolls']));
+        $both = new AuditReportQuery($this->staff(['view-audit-trail', 'view-any-payrolls']));
         $this->assertSame([$salary->id], $this->ids($both->page(['number' => 'QUERY-1'])));
     }
 

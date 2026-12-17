@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use Illuminate\Support\Facades\Auth;
@@ -59,8 +61,13 @@ class RoleController extends Controller
             $role->name = $request->name;
             $role->label = $request->label;
             $role->created_by = creatorId();
-            $role->save();
-            $role->syncPermissions($request->permissions ?? []);
+            app(AuditTrail::class)->created(function () use ($role, $request) {
+                $role->save();
+                $role->syncPermissions($request->permissions ?? []);
+
+                return $role;
+            });
+            $this->forgetPermissions();
             return redirect()->route('roles.index')->with('success', __('The role has been created successfully.'));
         }
         else{
@@ -94,11 +101,14 @@ class RoleController extends Controller
     public function update(UpdateRoleRequest $request, Role $role)
     {
         if(Auth::user()->can('edit-roles')){
-            $role->update([
-                'name' => $request->name,
-                'label' => $request->label
-            ]);
-            $role->syncPermissions($request->permissions ?? []);
+            app(AuditTrail::class)->record($role, 'changed', function () use ($role, $request) {
+                $role->update([
+                    'name' => $request->name,
+                    'label' => $request->label
+                ]);
+                $role->syncPermissions($request->permissions ?? []);
+            });
+            $this->forgetPermissions();
             return redirect()->route('roles.index')->with('success', __('The role details are updated successfully.'));
         }
         else{
@@ -112,11 +122,20 @@ class RoleController extends Controller
             if($role->editable == 0){
                 return redirect()->route('roles.index')->with('error', __('This role is not editable'));
             }
-            $role->delete();
+            // Every user with this role loses it, so each of them gets a record too.
+            $audit = app(AuditTrail::class);
+            $audit->record($role, 'deleted', fn () => $audit->affecting($role->users()->get(), fn () => $role->delete()));
+            $this->forgetPermissions();
             return redirect()->route('roles.index')->with('success', __('The role has been deleted.'));
         }
         else{
             return redirect()->route('roles.index')->with('error', __('Permission denied'));
         }
+    }
+
+    /** The cache must be cleared after the save is final: another request could fill it with the old permissions before. */
+    private function forgetPermissions(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

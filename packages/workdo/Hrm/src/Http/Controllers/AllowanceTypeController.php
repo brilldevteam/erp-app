@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Allowance;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\AllowanceType;
 use Workdo\Hrm\Http\Requests\StoreAllowanceTypeRequest;
 use Workdo\Hrm\Http\Requests\UpdateAllowanceTypeRequest;
@@ -87,7 +89,8 @@ class AllowanceTypeController extends Controller
     {
         if (Auth::user()->can('delete-allowance-types')) {
             DestroyAllowanceType::dispatch($allowancetype);
-            $allowancetype->delete();
+            // The database deletes the allowances of this type.
+            app(AuditTrail::class)->affecting(Allowance::where('allowance_type_id', $allowancetype->id)->get(), fn () => $allowancetype->delete());
 
             return redirect()->route('hrm.allowance-types.index')->with('success', __('The allowance type has been deleted.'));
         } else {

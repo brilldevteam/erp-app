@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Deduction;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\DeductionType;
 use Workdo\Hrm\Http\Requests\StoreDeductionTypeRequest;
 use Workdo\Hrm\Http\Requests\UpdateDeductionTypeRequest;
@@ -87,7 +89,8 @@ class DeductionTypeController extends Controller
     {
         if(Auth::user()->can('delete-deduction-types')){
             DestroyDeductionType::dispatch($deductiontype);
-            $deductiontype->delete();
+            // The database deletes the deductions of this type.
+            app(AuditTrail::class)->affecting(Deduction::where('deduction_type_id', $deductiontype->id)->get(), fn () => $deductiontype->delete());
 
             return back()->with('success', __('The deduction type has been deleted.'));
         }

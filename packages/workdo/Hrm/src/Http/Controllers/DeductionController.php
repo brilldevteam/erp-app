@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Deduction;
 use Workdo\Hrm\Models\DeductionType;
 use Workdo\Hrm\Models\Employee;
@@ -38,7 +39,11 @@ class DeductionController extends Controller
                 $deduction->amount = $validated['amount'];
                 $deduction->creator_id = Auth::id();
                 $deduction->created_by = creatorId();
-                $deduction->save();
+                app(AuditTrail::class)->created(function () use ($deduction) {
+                    $deduction->save();
+
+                    return $deduction;
+                });
 
                 CreateDeduction::dispatch($request, $deduction);
 
@@ -69,7 +74,7 @@ class DeductionController extends Controller
             $deduction->deduction_type_id = $validated['deduction_type_id'];
             $deduction->type = $validated['type'];
             $deduction->amount = $validated['amount'];
-            $deduction->save();
+            app(AuditTrail::class)->record($deduction, 'changed', fn () => $deduction->save());
 
             UpdateDeduction::dispatch($request, $deduction);
 
@@ -83,7 +88,7 @@ class DeductionController extends Controller
     {
         if (Auth::user()->can('delete-deductions')) {
             DestroyDeduction::dispatch($deduction);
-            $deduction->delete();
+            app(AuditTrail::class)->record($deduction, 'deleted', fn () => $deduction->delete());
 
             return redirect()->back()->with('success', __('The deduction has been deleted.'))->with('timestamp', time());
         } else {

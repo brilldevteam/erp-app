@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\EmailTemplate;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class CompanyRegistrationService
@@ -19,7 +19,7 @@ class CompanyRegistrationService
     ): User {
         $adminUser = User::where('type', 'superadmin')->first();
 
-        $user = DB::transaction(function () use ($name, $email, $password, $emailVerified, $adminUser) {
+        $user = app(AuditTrail::class)->created(function () use ($name, $email, $password, $emailVerified, $adminUser) {
             $user = User::create([
                 'name' => $name,
                 'email' => strtolower($email),

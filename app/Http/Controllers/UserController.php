@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use App\Models\LoginHistory;
 use App\Models\Plan;
@@ -231,16 +232,20 @@ class UserController extends Controller
             $user->email_verified_at = $enableEmailVerification === 'on' && $hasLoginEmail ? null : now();
             $user->creator_id = Auth::id();
             $user->created_by = creatorId();
-            $user->save();
+            app(AuditTrail::class)->created(function () use ($user, $role) {
+                $user->save();
 
-            if(Auth::user()->type == 'superadmin')
-            {
-                User::CompanySetting($user->id);
-                User::MakeRole($user->id);
-                $role = Role::findByName('company');
-            }
+                if(Auth::user()->type == 'superadmin')
+                {
+                    User::CompanySetting($user->id);
+                    User::MakeRole($user->id);
+                    $role = Role::findByName('company');
+                }
 
-            $user->assignRole($role);
+                $user->assignRole($role);
+
+                return $user;
+            });
 
             // Dispatch event for packages to handle their fields
             CreateUser::dispatch($request, $user);
@@ -289,7 +294,7 @@ class UserController extends Controller
             $user->mobile_no = $validated['mobile_no'] ?? null;
             $user->is_enable_login = $validated['is_enable_login'];
             $user->is_disable = $validated['is_enable_login'] ? 0 : 1;
-            $user->save();
+            app(AuditTrail::class)->record($user, 'changed', fn () => $user->save());
 
             if (
                 Auth::user()->can('manage-any-plans')
@@ -331,7 +336,7 @@ class UserController extends Controller
             $validated = $request->validated();
             $user->password = Hash::make($validated['password']);
             $user->password_changed_at = now();
-            $user->save();
+            app(AuditTrail::class)->record($user, 'password_changed', fn () => $user->save());
 
             return redirect()->route('users.index')->with('success', __('The password changed successfully.'));
         }
@@ -378,10 +383,9 @@ class UserController extends Controller
                 return back()->with('error', __('This account is linked to a customer or vendor and cannot be deleted here.'));
             }
             // Deleting a company removes all its data on purpose; any other user must not take invoices or payments along.
-            if ($user->type !== 'company' && $problem = app(\Workdo\Account\Services\DeletionGuard::class)->partyUserProblem($user->id)) {
+            if ($problem = app(\Workdo\Account\Services\DeletionGuard::class)->deleteUser($user)) {
                 return back()->with('error', $problem);
             }
-            $user->delete();
 
             return back()->with('success', __('The user has been deleted.'));
         }
@@ -503,7 +507,7 @@ class UserController extends Controller
 
             $user->is_enable_login = !$user->is_enable_login;
             $user->is_disable = $user->is_enable_login ? 0 : 1;
-            $user->save();
+            app(AuditTrail::class)->record($user, 'changed', fn () => $user->save());
 
             return back()->with('success', __('User status updated successfully.'));
         }

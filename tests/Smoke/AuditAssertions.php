@@ -61,7 +61,8 @@ trait AuditAssertions
             session()->flush();
             session()->put($session);
             if ($user) {
-                $this->actingAs($user); // an import signs the user out at its end
+                // An import signs the user out at its end. The model is read again: the first request may have changed it.
+                $this->actingAs(User::findOrFail($user->id));
             }
         }
 
@@ -73,7 +74,7 @@ trait AuditAssertions
     {
         static $queries = null;
         if ($queries === null) {
-            $tables = ['bank_accounts', 'bank_transactions', 'chart_of_accounts', 'warehouse_stocks', 'opening_balances', 'settings'];
+            $tables = ['bank_accounts', 'bank_transactions', 'chart_of_accounts', 'warehouse_stocks', 'opening_balances', 'settings', 'model_has_roles', 'role_has_permissions'];
             $definitions = (new \ReflectionMethod(AuditDocuments::class, 'definitions'))->invoke(null, new SalesInvoice())
                 + AuditMasterRecords::definitions(new User());
             foreach ($definitions as $class => $definition) {
@@ -83,8 +84,12 @@ trait AuditAssertions
                 }
             }
             foreach (array_unique($tables) as $table) {
-                // Opening a page moves the "last seen" columns of a user.
-                $columns = array_diff(Schema::getColumnListing($table), $table === 'users' ? ['active_status', 'last_seen_at', 'remember_token', 'updated_at'] : []);
+                // Opening a page moves the "last seen" columns of a user. Saving the same stock quantity again moves only its time.
+                $columns = array_diff(Schema::getColumnListing($table), match ($table) {
+                    'users' => ['active_status', 'last_seen_at', 'remember_token', 'updated_at'],
+                    'warehouse_stocks' => ['updated_at'],
+                    default => [],
+                });
                 $values = implode(', ', array_map(fn ($column) => "COALESCE(`{$column}`, '~')", $columns));
                 $queries[$table] = "SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', {$values}))), 0)) AS sum FROM `{$table}`"
                     .(in_array('created_by', $columns, true) ? ' WHERE created_by = '.self::COMPANY : '');

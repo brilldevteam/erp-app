@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Overtime;
 use Workdo\Hrm\Models\Employee;
 use Workdo\Hrm\Http\Requests\StoreOvertimeRequest;
@@ -34,7 +35,11 @@ class OvertimeController extends Controller
                 $overtime->status = $validated['status'];
                 $overtime->creator_id = Auth::id();
                 $overtime->created_by = creatorId();
-                $overtime->save();
+                app(AuditTrail::class)->created(function () use ($overtime) {
+                    $overtime->save();
+
+                    return $overtime;
+                });
 
                 CreateOverTime::dispatch($request, $overtime);
 
@@ -61,7 +66,7 @@ class OvertimeController extends Controller
             $overtime->end_date = $validated['end_date'];
             $overtime->notes = $validated['notes'];
             $overtime->status = $validated['status'];
-            $overtime->save();
+            app(AuditTrail::class)->record($overtime, 'changed', fn () => $overtime->save());
 
             UpdateOverTime::dispatch($request, $overtime);
 
@@ -75,7 +80,7 @@ class OvertimeController extends Controller
     {
         if (Auth::user()->can('delete-overtimes')) {
             DestroyOverTime::dispatch($overtime);
-            $overtime->delete();
+            app(AuditTrail::class)->record($overtime, 'deleted', fn () => $overtime->delete());
 
             return redirect()->back()->with('success', __('The overtime has been deleted.'))->with('timestamp', time());
         } else {

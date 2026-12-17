@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Events\CreateUser;
 use App\Models\EmailTemplate;
 use App\Models\User;
@@ -80,9 +81,12 @@ class UserCreationService
         }
         $user->creator_id = Auth::id();
         $user->created_by = creatorId();
-        $user->save();
+        app(AuditTrail::class)->created(function () use ($user, $role) {
+            $user->save();
+            $user->assignRole($role);
 
-        $user->assignRole($role);
+            return $user;
+        });
 
         if ($eventRequest) {
             // Dispatch event for packages to handle their fields
@@ -134,7 +138,7 @@ class UserCreationService
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->mobile_no = $data['mobile_no'] ?? null;
-        $user->save();
+        app(AuditTrail::class)->record($user, 'changed', fn () => $user->save());
     }
 
     /**

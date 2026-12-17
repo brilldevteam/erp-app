@@ -54,12 +54,7 @@ class AuditTrail
                     return false;
                 }
                 $result = $work();
-                $after = $this->snapshot($document);
-
-                [$old, $new] = $this->difference($before, $after);
-                if ($old !== [] || $new !== []) {
-                    $this->write($document, $action, $before ?? $after, $old, $new);
-                }
+                $this->writeDifference($document, $action, $before, $this->snapshot($document));
 
                 return $result;
             }, $attempts);
@@ -81,6 +76,27 @@ class AuditTrail
 
             return $document;
         }, $attempts);
+    }
+
+    /**
+     * Record what $work does to other documents: one record for each of $documents that it changes ("changed") or that is
+     * gone afterwards ("deleted"). For rows that the database itself changes or deletes along with a parent.
+     */
+    public function affecting(iterable $documents, Closure $work): mixed
+    {
+        return DB::transaction(function () use ($documents, $work) {
+            $before = [];
+            foreach ($documents as $document) {
+                $before[] = [$document, $this->snapshot($document, true)];
+            }
+            $result = $work();
+            foreach ($before as [$document, $old]) {
+                $new = $this->snapshot($document);
+                $this->writeDifference($document, $new ? 'changed' : 'deleted', $old, $new);
+            }
+
+            return $result;
+        });
     }
 
     /**
@@ -142,11 +158,19 @@ class AuditTrail
                 ->when($lock, fn ($lines) => $lines->lockForUpdate())->get()
                 ->map(fn (Model $line) => $this->pick($line->getRawOriginal(), $fields))->values()->all();
         }
+        foreach ($definition['sets'] as $relation => $column) {
+            // Roles and permissions are shared by many documents, so they are read with a shared lock.
+            $values[$relation] = $current->{$relation}()->when($lock, fn ($set) => $set->sharedLock())->get()->pluck($column)->sort()->values()->all();
+        }
+        $number = $definition['number'] ? $row[$definition['number']] : null;
+        if ($definition['person']) {
+            $number = mb_substr(trim($number.' '.$current->{$definition['person']}?->name), 0, 255) ?: null;
+        }
 
         return [
             'company' => $row[$definition['company']] ?? null,
             'status' => $row['status'] ?? null,
-            'number' => $definition['number'] ? $row[$definition['number']] : null,
+            'number' => $number,
             'values' => $values,
         ];
     }
@@ -164,8 +188,19 @@ class AuditTrail
         return $values;
     }
 
-    /** Only what differs. A deleted document keeps all its old values; changed lines are kept as whole lists. */
-    private function difference(?array $before, ?array $after): array
+    private function writeDifference(Model $document, string $action, ?array $before, ?array $after): void
+    {
+        [$old, $new] = $this->difference($before, $after, array_keys(AuditDocuments::for($document)['sets']));
+        if ($old !== [] || $new !== []) {
+            $this->write($document, $action, $before ?? $after, $old, $new);
+        }
+    }
+
+    /**
+     * Only what differs. A deleted document keeps all its old values; changed lines are kept as whole lists. Of a
+     * changed set only the members are kept that were removed (old) and added (new).
+     */
+    private function difference(?array $before, ?array $after, array $sets): array
     {
         $old = $before['values'] ?? [];
         $new = $after['values'] ?? [];
@@ -173,6 +208,10 @@ class AuditTrail
             return [$old, $new];
         }
         $changed = array_filter(array_keys($new), fn ($field) => $old[$field] !== $new[$field]);
+
+        foreach (array_intersect($sets, $changed) as $set) {
+            [$old[$set], $new[$set]] = [array_values(array_diff($old[$set], $new[$set])), array_values(array_diff($new[$set], $old[$set]))];
+        }
 
         return [array_intersect_key($old, array_flip($changed)), array_intersect_key($new, array_flip($changed))];
     }

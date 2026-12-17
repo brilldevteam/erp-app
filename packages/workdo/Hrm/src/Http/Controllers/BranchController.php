@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Employee;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Branch;
 use Workdo\Hrm\Http\Requests\StoreBranchRequest;
 use Workdo\Hrm\Http\Requests\UpdateBranchRequest;
@@ -80,7 +82,8 @@ class BranchController extends Controller
     {
         if (Auth::user()->can('delete-branches')) {
             DestroyBranch::dispatch($branch);
-            $branch->delete();
+            // The database empties the branch of its employees.
+            app(AuditTrail::class)->affecting(Employee::where('branch_id', $branch->id)->get(), fn () => $branch->delete());
 
             return back()->with('success', __('The branch has been deleted.'));
         } else {

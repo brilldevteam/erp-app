@@ -2527,5 +2527,8 @@
     "This transfer is already deleted.": "تم حذف هذا التحويل بالفعل.",
     "payments": "المدفوعات",
     "petty cash, POS sales or payroll": "المصروفات النثرية أو مبيعات نقاط البيع أو الرواتب",
-    "returns or credit notes": "المرتجعات أو إشعارات الدائن"
+    "returns or credit notes": "المرتجعات أو إشعارات الدائن",
+    "customers or vendors": "العملاء أو الموردون",
+    "retainers": "الدفعات المقدمة",
+    "payrolls": "كشوف الرواتب"
 }

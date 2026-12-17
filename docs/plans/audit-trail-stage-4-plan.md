@@ -1,6 +1,6 @@
 # Audit trail, stage 4: master records and the report
 
-Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16).
+Status: plan version 2, 2026-12-16, after the review by Codex. Every point of the review was checked against the code. Parts 1 to 3 are built (2026-12-16), part 4 on 2026-12-17. Changed in part 4: salary records need `view-any-payrolls` instead of `manage-any-payrolls`, because the default staff role of every company has the second one.
 Branch: `shakir-finance-phase1` (local only). Stage 4 of 7 of Shakir step 3.
 
 ## 1. Goal
@@ -20,7 +20,7 @@ Not in this stage: the period lock (stage 5), corrections in closed months (stag
 | Customer or vendor with a login | One business record (`customer changed`) with the safe login fields. A change of role, login permission or password also gets its own `user` record, from every path. Both have the same batch id. |
 | Bank account number and IBAN | Last 4 digits, old and new. If these are equal, the record still says that the number changed. |
 | Passport, QID, home address, personal bank details of employees | Only "changed", never the value. |
-| Salary, allowances, deductions, loans, overtime | Values stored, restricted: seen only with `manage-any-payrolls`. |
+| Salary, allowances, deductions, loans, overtime | Values stored, restricted: seen only with `view-any-payrolls`. |
 | Purchase orders and quotations | Added, as their own small part. |
 | Logging the use of the report | Exports, and opening a restricted record, are recorded. Opening the list is not. These entries are written directly and cause no further entry. |
 | Export size | At most 5,000 rows, read in blocks. Raised only after the measurement in part 1. No background export (live has no queue worker). |
@@ -75,7 +75,7 @@ All outputs use one class, `AuditReportQuery`: list, one record, history, batch,
 
 - limits to the company of the signed-in user, on the server;
 - needs `view-audit-trail`;
-- hides restricted rows unless the user also has `manage-any-payrolls`;
+- hides restricted rows unless the user also has `view-any-payrolls`;
 - sorts by `created_at`, then `id`, and reads one page at a time.
 
 Tests: a guessed record id, a batch id of another company, a user filter with another company's user, history of a deleted record, names of another company, PDF and Excel without permission, salary rows with only `view-audit-trail`.

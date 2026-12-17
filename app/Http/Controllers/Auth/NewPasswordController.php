@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -47,13 +48,16 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request, $authSessions) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'password_changed_at' => now(),
-                    'remember_token' => Str::random(60),
-                ])->save();
+                // Nobody is signed in here: the record has no user, its action says that the reset link was used.
+                app(AuditTrail::class)->record($user, 'password_reset', function () use ($user, $request, $authSessions) {
+                    $user->forceFill([
+                        'password' => Hash::make($request->password),
+                        'password_changed_at' => now(),
+                        'remember_token' => Str::random(60),
+                    ])->save();
 
-                $authSessions->revokeAllDevices($user, AuthSessionService::PASSWORD_RESET);
+                    $authSessions->revokeAllDevices($user, AuthSessionService::PASSWORD_RESET);
+                });
 
                 event(new PasswordReset($user));
             }

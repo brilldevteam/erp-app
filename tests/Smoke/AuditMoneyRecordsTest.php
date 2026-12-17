@@ -82,8 +82,13 @@ class AuditMoneyRecordsTest extends TestCase
             // Opening the login is part of the same record, and the password is nowhere in it.
             $open = ['payment_terms' => '60 days', 'portal_access_enabled' => true, 'password' => 'audit-secret', 'password_confirmation' => 'audit-secret'];
             $this->ok($this->put(route("account.{$type}s.update", $party), $open + $values));
-            $this->assertSame(["{$type} changed"], $this->recorded());
+            // The change of access also has its own record on the login itself.
+            $this->assertSame($type < 'user' ? ["{$type} changed", 'user changed'] : ['user changed', "{$type} changed"], $this->recorded());
+            $access = $this->last('user');
+            $this->assertEqualsCanonicalizing(['email', 'is_enable_login', 'is_disable', 'password'], array_keys($access->new_values));
+            $this->assertSame('(hidden)', $access->new_values['password']);
             $log = $this->last($type);
+            $this->assertSame($access->batch_id, $log->batch_id);
             $this->assertEqualsCanonicalizing(['payment_terms', 'user'], array_keys($log->new_values));
             $this->assertEquals([0, 1], [$log->old_values['user'][0]['is_enable_login'], $log->new_values['user'][0]['is_enable_login']]);
             $this->assertStringNotContainsString('audit-secret', json_encode($log));
@@ -97,7 +102,7 @@ class AuditMoneyRecordsTest extends TestCase
             $this->assertSame('New Contact', $this->last($type)->new_values['contact_person_name']);
 
             $this->ok($this->delete(route("account.{$type}s.destroy", $party)));
-            $this->assertSame(["{$type} deleted"], $this->recorded());
+            $this->assertSame($type < 'user' ? ["{$type} deleted", 'user changed'] : ['user changed', "{$type} deleted"], $this->recorded());
             $this->assertEquals(1, $this->last($type)->old_values['user'][0]['is_enable_login']);
             $this->assertNull($class::find($party->id));
         }

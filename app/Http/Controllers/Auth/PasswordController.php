@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
@@ -35,7 +35,7 @@ class PasswordController extends Controller
                 'logout_other_devices' => ['nullable', 'boolean'],
             ]);
 
-            DB::transaction(function () use ($request, $validated, $authSessions): void {
+            app(AuditTrail::class)->record($request->user(), 'password_changed', function () use ($request, $validated, $authSessions): void {
                 $request->user()->forceFill([
                     'password' => Hash::make($validated['password']),
                     'password_changed_at' => now(),

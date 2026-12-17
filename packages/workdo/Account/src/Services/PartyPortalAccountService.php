@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Events\CreateUser;
 use App\Models\EmailTemplate;
 use App\Models\User;
@@ -18,21 +19,27 @@ class PartyPortalAccountService
     {
         $email = $this->normalizedEmail($attributes['contact_person_email'] ?? null);
         $enabled = (bool) ($attributes['portal_access_enabled'] ?? false) && $email !== '';
-        $user = User::create([
-            'name' => $attributes['company_name'],
-            'email' => $enabled ? $email : $this->placeholderEmail($type, $tenantId),
-            'mobile_no' => $attributes['contact_person_mobile'] ?? null,
-            'password' => Hash::make($enabled ? $attributes['password'] : Str::password(40)),
-            'type' => $type,
-            'is_enable_login' => $enabled,
-            'is_disable' => $enabled ? 0 : 1,
-            'lang' => company_setting('defaultLanguage', $tenantId) ?? 'en',
-            'email_verified_at' => $enabled && admin_setting('enableEmailVerification') === 'on' ? null : now(),
-            'creator_id' => $actorId,
-            'created_by' => $tenantId,
-        ]);
+        $create = function () use ($attributes, $type, $tenantId, $actorId, $email, $enabled) {
+            $user = User::create([
+                'name' => $attributes['company_name'],
+                'email' => $enabled ? $email : $this->placeholderEmail($type, $tenantId),
+                'mobile_no' => $attributes['contact_person_mobile'] ?? null,
+                'password' => Hash::make($enabled ? $attributes['password'] : Str::password(40)),
+                'type' => $type,
+                'is_enable_login' => $enabled,
+                'is_disable' => $enabled ? 0 : 1,
+                'lang' => company_setting('defaultLanguage', $tenantId) ?? 'en',
+                'email_verified_at' => $enabled && admin_setting('enableEmailVerification') === 'on' ? null : now(),
+                'creator_id' => $actorId,
+                'created_by' => $tenantId,
+            ]);
 
-        $this->assignRole($user, $type, $tenantId);
+            $this->assignRole($user, $type, $tenantId);
+
+            return $user;
+        };
+        // Without portal access the user is only a placeholder; the record of the customer or vendor is enough.
+        $user = $enabled ? app(AuditTrail::class)->created($create) : $create();
         $party->user_id = $user->id;
 
         return $user;
@@ -62,16 +69,21 @@ class PartyPortalAccountService
         if ($enabled && !$wasEnabled) {
             $user->email_verified_at = admin_setting('enableEmailVerification') === 'on' ? null : now();
         }
-        $user->save();
-        $this->assignRole($user, $type, $tenantId);
+        $save = function () use ($user, $type, $tenantId) {
+            $user->save();
+            $this->assignRole($user, $type, $tenantId);
+        };
+        // A new name or phone number is already in the record of the customer or vendor.
+        $accessChanges = $wasEnabled !== $enabled || $user->isDirty('password') || $user->roles()->pluck('name')->all() !== [$type];
+        $accessChanges ? app(AuditTrail::class)->record($user, 'changed', $save) : $save();
 
         return $user;
     }
 
     public function disable(Model $party): void
     {
-        if ($party->user) {
-            $party->user->forceFill(['is_enable_login' => false, 'is_disable' => 1])->save();
+        if ($user = $party->user) {
+            app(AuditTrail::class)->record($user, 'changed', fn () => $user->forceFill(['is_enable_login' => false, 'is_disable' => 1])->save());
         }
     }
 

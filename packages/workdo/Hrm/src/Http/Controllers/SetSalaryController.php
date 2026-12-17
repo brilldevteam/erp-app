@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\EmployeeSalary;
+use App\Services\Audit\AuditTrail;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -173,9 +175,9 @@ class SetSalaryController extends Controller
                 'basic_salary' => 'required|numeric|min:0',
             ]);
 
-            $employee->update([
+            app(AuditTrail::class)->record(EmployeeSalary::findOrFail($employee->id), 'changed', fn () => $employee->update([
                 'basic_salary' => request('basic_salary'),
-            ]);
+            ]));
 
             return back()->with('success', __('The basic salary has been updated successfully.'));
         } else {

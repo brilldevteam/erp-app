@@ -36,9 +36,10 @@ class AuditReportQuery
         $this->companyId = (int) (in_array($user->type, ['company', 'superadmin'], true) ? $user->id : $user->created_by);
     }
 
+    /** Not manage-any-payrolls: every company's default staff role has that one, for the list without the salaries. */
     public function seesSalaries(): bool
     {
-        return $this->user->can('manage-any-payrolls');
+        return $this->user->can('view-any-payrolls');
     }
 
     /** $filters: from, to (dates), user_id, type, action, number (any part of it), source. */

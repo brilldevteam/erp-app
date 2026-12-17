@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Services;
 
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,11 @@ use Illuminate\Support\Facades\Schema;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Hrm\Models\Allowance;
+use Workdo\Hrm\Models\Deduction;
+use Workdo\Hrm\Models\Employee;
+use Workdo\Hrm\Models\Loan;
+use Workdo\Hrm\Models\Overtime;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\WarehouseStock;
 
@@ -45,6 +51,34 @@ class DeletionGuard
                 $this->recordLostStock($locked);
                 $locked->delete();
             });
+
+            return null;
+        });
+    }
+
+    /**
+     * Deletes a user unless invoices, payments or payrolls would go along; returns the reason when it is refused.
+     * The owner of a company is never refused: deleting a company removes all its data on purpose.
+     */
+    public function deleteUser(User $user): ?string
+    {
+        return DB::transaction(function () use ($user) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $owner = $user->type === 'company';
+            if (!$owner && $problem = $this->partyUserProblem($user->id)) {
+                return $problem;
+            }
+
+            // The database deletes the salary parts of the user and empties the user of the employee.
+            $parts = [];
+            foreach ($owner ? [] : [Employee::class => 'user_id', Allowance::class => 'employee_id', Deduction::class => 'employee_id',
+                Loan::class => 'employee_id', Overtime::class => 'employee_id'] as $class => $column) {
+                if (Schema::hasTable((new $class())->getTable())) {
+                    $parts = [...$parts, ...$class::where($column, $user->id)->get()->all()];
+                }
+            }
+            $audit = app(AuditTrail::class);
+            $audit->record($user, 'deleted', fn () => $audit->affecting($parts, fn () => $user->delete()));
 
             return null;
         });
@@ -137,10 +171,13 @@ class DeletionGuard
     public function partyUserProblem(int $userId): ?string
     {
         $uses = $this->uses($userId, [
+            [__('customers or vendors'), ['customers' => ['user_id'], 'vendors' => ['user_id']]],
             [__('invoices or bills'), ['sales_invoices' => ['customer_id'], 'purchase_invoices' => ['vendor_id']]],
             [__('returns or credit notes'), ['sales_invoice_returns' => ['customer_id'], 'purchase_returns' => ['vendor_id'],
                 'credit_notes' => ['customer_id'], 'debit_notes' => ['vendor_id']]],
-            [__('payments'), ['customer_payments' => ['customer_id'], 'vendor_payments' => ['vendor_id']]],
+            [__('payments'), ['customer_payments' => ['customer_id'], 'vendor_payments' => ['vendor_id'], 'sales_retainer_payments' => ['customer_id']]],
+            [__('retainers'), ['sales_retainers' => ['customer_id']]],
+            [__('payrolls'), ['payroll_entries' => ['employee_id']]],
             [__('journal entries'), ['journal_entry_items' => ['contact_id']]],
         ]);
 
