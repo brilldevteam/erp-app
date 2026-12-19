@@ -61,6 +61,11 @@ class PettyCashExpense extends Model
         return $this->belongsTo(PettyCash::class, 'pettycash_id');
     }
 
+    public function correction()
+    {
+        return $this->hasOne(PettyCashCorrection::class, 'expense_id');
+    }
+
     public function reimbursement()
     {
         return $this->belongsTo(PettyCashReimbursement::class, 'reimbursement_id');

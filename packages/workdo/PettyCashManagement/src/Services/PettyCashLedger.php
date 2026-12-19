@@ -94,6 +94,9 @@ class PettyCashLedger
         }
 
         foreach ($expenses as $expense) {
+            if (\Workdo\PettyCashManagement\Models\PettyCashCorrection::where('expense_id', $expense->id)->exists()) {
+                return __('This spending was corrected in a closed month, so it cannot be deleted.');
+            }
             $hasJournal = \Workdo\Account\Models\JournalEntry::where('reference_type', 'petty_cash_expense')
                 ->where('reference_id', $expense->id)
                 ->where('created_by', creatorId())

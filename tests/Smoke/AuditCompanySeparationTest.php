@@ -19,7 +19,6 @@ use Workdo\Account\Models\BankReconciliation;
 use Workdo\Account\Models\BankTransaction;
 use Workdo\Assets\Models\AssetDisposal;
 use Workdo\PettyCashManagement\Models\PettyCash;
-use Workdo\PettyCashManagement\Models\PettyCashExpense;
 use Workdo\DoubleEntry\Models\BalanceSheet;
 use Workdo\DoubleEntry\Services\FinanceReports\FinanceReportRegistry;
 use Workdo\Hrm\Models\Employee;
@@ -68,7 +67,7 @@ class AuditCompanySeparationTest extends TestCase
         $this->assertSame([], $problems);
         $this->assertSame([], DB::table('audit_logs')->where('id', '>', $this->lastId)->get()->all());
         // These have no route, or one that takes a plain number: see the next test.
-        $this->assertEqualsCanonicalizing([BankReconciliation::class, BankTransaction::class, PettyCashExpense::class, AssetDisposal::class], array_values(array_diff($classes, array_keys($tried))));
+        $this->assertEqualsCanonicalizing([BankReconciliation::class, BankTransaction::class, \Workdo\PettyCashManagement\Models\PettyCashCorrection::class, AssetDisposal::class], array_values(array_diff($classes, array_keys($tried))));
         $this->assertGreaterThan(90, count(array_merge(...array_values($tried))));
     }
 

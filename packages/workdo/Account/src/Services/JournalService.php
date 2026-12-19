@@ -3305,7 +3305,11 @@ class JournalService
 
         foreach ($journalEntries as $journalEntry) {
             app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
-                app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
+                try {
+                    app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
+                } catch (\Workdo\Account\Exceptions\PeriodClosedException) {
+                    throw new \Workdo\Account\Exceptions\PeriodClosedException(__('The month of this spending is closed, so it cannot be deleted. Use Correct on the spending in Petty Cash Expenses instead.'));
+                }
                 $this->reverseAccountBalances($journalEntry);
                 JournalEntryItem::where('journal_entry_id', $journalEntry->id)->delete();
                 $journalEntry->delete();

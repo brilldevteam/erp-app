@@ -1,6 +1,6 @@
 # Corrections in closed months (Shakir step 3, stage 6)
 
-Status: version 2, 2026-12-17, changed after the review by Codex (section 10). Parts 1 and 2 are built and committed locally, 2026-12-17; parts 3 and 4 on 2026-12-19.
+Status: version 2, 2026-12-17, changed after the review by Codex (section 10). Parts 1 and 2 are built and committed locally, 2026-12-17; parts 3, 4 and 5 on 2026-12-19.
 
 ## 1. Goal
 

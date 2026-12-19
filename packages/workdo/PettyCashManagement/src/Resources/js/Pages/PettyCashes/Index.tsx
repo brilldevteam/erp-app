@@ -51,6 +51,8 @@ function PettyCashCard({ pettycash, permissions, onApprove, onView, onEdit, onDe
     const metrics = [
         { label: t('Opening Balance'), value: formatCurrency(pettycash.opening_balance || 0), className: '' },
         { label: t('Added Amount'), value: `+${formatCurrency(pettycash.added_amount || 0)}`, className: 'text-green-600 dark:text-green-300' },
+        // Money returned by corrections of spending in closed months, not a top-up.
+        ...(Number(pettycash.corrected_amount) > 0 ? [{ label: t('Corrections'), value: `+${formatCurrency(pettycash.corrected_amount)}`, className: 'text-amber-600 dark:text-amber-300' }] : []),
         { label: t('Total Balance'), value: formatCurrency(totalBalance), className: '' },
         { label: t('Total Expense'), value: formatCurrency(totalExpense), className: totalExpense > 0 ? 'text-destructive' : '' },
     ];
@@ -246,7 +248,12 @@ export default function Index() {
             key: 'added_amount',
             header: t('Added Amount'),
             sortable: false,
-            render: (value: number) => value ? formatCurrency(value) : '-'
+            render: (value: number, row: any) => (
+                <>
+                    {value ? formatCurrency(value) : '-'}
+                    {Number(row.corrected_amount) > 0 && <div className="text-xs text-amber-600 dark:text-amber-300">{t('Corrections')}: +{formatCurrency(row.corrected_amount)}</div>}
+                </>
+            )
         },
         {
             key: 'total_balance',

@@ -9,6 +9,7 @@ export interface PettyCash {
     date: string;
     opening_balance: number;
     added_amount: number;
+    corrected_amount?: number | string;
     total_balance: number;
     total_expense: number;
     closing_balance: number;

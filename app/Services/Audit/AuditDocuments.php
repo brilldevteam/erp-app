@@ -22,6 +22,7 @@ use Workdo\Assets\Models\AssetDisposal;
 use Workdo\Hrm\Models\Payroll;
 use Workdo\Hrm\Models\PayrollEntry;
 use Workdo\PettyCashManagement\Models\PettyCash;
+use Workdo\PettyCashManagement\Models\PettyCashCorrection;
 use Workdo\PettyCashManagement\Models\PettyCashExpense;
 use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
@@ -193,7 +194,7 @@ class AuditDocuments
             PettyCash::class => [
                 'type' => 'petty_cash_fund',
                 'number' => 'pettycash_number',
-                'fields' => ['pettycash_number', 'date', 'opening_balance', 'added_amount', 'total_balance', 'total_expense', 'closing_balance', 'status',
+                'fields' => ['pettycash_number', 'date', 'opening_balance', 'added_amount', 'corrected_amount', 'total_balance', 'total_expense', 'closing_balance', 'status',
                     'remarks', 'bank_account_id'],
             ],
             PettyCashRequest::class => [
@@ -206,6 +207,10 @@ class AuditDocuments
             PettyCashExpense::class => [
                 'type' => 'petty_cash_expense',
                 'fields' => ['pettycash_id', 'request_id', 'request_line_id', 'reimbursement_id', 'type', 'amount', 'remarks', 'status', 'approved_at', 'approved_by'],
+            ],
+            PettyCashCorrection::class => [
+                'type' => 'petty_cash_correction',
+                'fields' => ['expense_id', 'pettycash_id', 'amount', 'correction_date', 'reason', 'journal_entry_id', 'user_id'],
             ],
             PettyCashReimbursement::class => [
                 'type' => 'petty_cash_reimbursement',

@@ -145,7 +145,8 @@ class PettyCashController extends Controller
 
             $addedAmount    = $validated['added_amount'] ?? 0;
             $openingBalance = $pettycash->opening_balance;
-            $totalBalance   = $openingBalance + $addedAmount;
+            // Corrections of closed months returned money to this fund; they stay when the top-up is changed.
+            $totalBalance   = $openingBalance + $addedAmount + (float) $pettycash->corrected_amount;
             $closingBalance = $totalBalance - $pettycash->total_expense;
 
             $pettycash->date            = $validated['date'];

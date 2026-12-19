@@ -19,6 +19,7 @@ class PettyCash extends Model
         'date',
         'opening_balance',
         'added_amount',
+        'corrected_amount',
         'total_balance',
         'total_expense',
         'closing_balance',
@@ -55,6 +56,11 @@ class PettyCash extends Model
     public function expenses()
     {
         return $this->hasMany(PettyCashExpense::class, 'pettycash_id');
+    }
+
+    public function corrections()
+    {
+        return $this->hasMany(PettyCashCorrection::class, 'pettycash_id');
     }
 
     public function attachments()

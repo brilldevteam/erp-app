@@ -50,6 +50,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:PettyCashManageme
 
     Route::prefix('petty-cash-management/petty-cash-expenses')->name('petty-cash-management.petty-cash-expenses.')->group(function () {
         Route::get('/', [PettyCashExpenseController::class, 'index'])->name('index');
+        Route::post('/{pettycashexpense}/correct', [PettyCashExpenseController::class, 'correct'])->whereNumber('pettycashexpense')->name('correct');
     });
 
     Route::prefix('petty-cash-management/reimbursements')->name('petty-cash-management.reimbursements.')->group(function () {
