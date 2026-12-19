@@ -9,6 +9,7 @@ use Workdo\Account\Http\Controllers\BankAccountController;
 
 use Illuminate\Support\Facades\Route;
 use Workdo\Account\Http\Controllers\AccountTypeController;
+use Workdo\Account\Http\Controllers\CostCentreController;
 use Workdo\Account\Http\Controllers\DashboardController;
 use Workdo\Account\Http\Controllers\SystemSetupController;
 use Workdo\Account\Http\Controllers\VendorController;
@@ -63,6 +64,13 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/', [AccountTypeController::class, 'store'])->name('store');
         Route::put('/{accounttype}', [AccountTypeController::class, 'update'])->name('update');
         Route::delete('/{accounttype}', [AccountTypeController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('account/cost-centres')->name('account.cost-centres.')->group(function () {
+        Route::get('/', [CostCentreController::class, 'index'])->name('index');
+        Route::post('/', [CostCentreController::class, 'store'])->name('store');
+        Route::put('/{costCentre}', [CostCentreController::class, 'update'])->name('update');
+        Route::delete('/{costCentre}', [CostCentreController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('account/chart-of-accounts')->name('account.chart-of-accounts.')->group(function () {

@@ -54,7 +54,7 @@ class AuditPresenter
             'pos_sale' => __('POS Sale'), 'pos_return' => __('POS Return'), 'stock_transfer' => __('Stock Transfer'), 'stock_adjustment' => __('Stock Adjustment'),
             'opening_stock' => __('Opening Stock'), 'asset_disposal' => __('Asset Disposal'),
             'customer' => __('Customer'), 'vendor' => __('Vendor'), 'salesperson' => __('Salesperson'),
-            'account' => __('Account'), 'account_type' => __('Account Type'), 'bank_account' => __('Bank Account'),
+            'account' => __('Account'), 'account_type' => __('Account Type'), 'cost_centre' => __('Cost Centre'), 'bank_account' => __('Bank Account'),
             'revenue_category' => __('Revenue Category'), 'expense_category' => __('Expense Category'), 'petty_cash_category' => __('Petty Cash Category'),
             'currency_rate' => __('Currency Rate'), 'budget_period' => __('Budget Period'), 'budget' => __('Budget'), 'year_end_close' => __('Year-End Close'),
             'product' => __('Product or Service'), 'product_category' => __('Product Category'), 'product_unit' => __('Product Unit'), 'tax' => __('Tax'),

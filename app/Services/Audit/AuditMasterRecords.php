@@ -11,6 +11,7 @@ use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\CompanyCurrencyRate;
+use Workdo\Account\Models\CostCentre;
 use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\ExpenseCategories;
 use Workdo\Account\Models\RevenueCategories;
@@ -78,6 +79,7 @@ class AuditMasterRecords
                 'number' => 'code',
                 'fields' => ['category_id', 'name', 'code', 'normal_balance', 'description', 'is_active'],
             ],
+            CostCentre::class => ['type' => 'cost_centre', 'number' => 'code', 'fields' => ['code', 'name', 'description', 'is_active']],
             RevenueCategories::class => ['type' => 'revenue_category', 'number' => 'category_code', 'fields' => self::CATEGORY_FIELDS],
             ExpenseCategories::class => ['type' => 'expense_category', 'number' => 'category_code', 'fields' => self::CATEGORY_FIELDS],
             PettyCashCategory::class => ['type' => 'petty_cash_category', 'number' => 'name', 'fields' => ['name', 'account_id']],

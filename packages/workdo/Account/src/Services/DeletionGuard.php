@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Models\CostCentre;
 use Workdo\Hrm\Models\Allowance;
 use Workdo\Hrm\Models\Deduction;
 use Workdo\Hrm\Models\Employee;
@@ -27,7 +28,7 @@ use Workdo\ProductService\Models\WarehouseStock;
 class DeletionGuard
 {
     /** Deletes the record unless it is in use; returns the reason when it is refused, null when it is deleted. */
-    public function delete(ChartOfAccount|AccountType|BankAccount|Warehouse|ProductServiceItem $record, ?callable $beforeDelete = null): ?string
+    public function delete(ChartOfAccount|AccountType|BankAccount|Warehouse|ProductServiceItem|CostCentre $record, ?callable $beforeDelete = null): ?string
     {
         return DB::transaction(function () use ($record, $beforeDelete) {
             // Holding the row makes a journal or payment that is being saved right now wait, so it cannot slip in after the check.
@@ -38,6 +39,9 @@ class DeletionGuard
                 $locked instanceof AccountType => $this->accountTypeProblem($locked),
                 $locked instanceof Warehouse => $this->warehouseProblem($locked),
                 $locked instanceof ProductServiceItem => $this->productProblem($locked),
+                $locked instanceof CostCentre => $locked->isUsed()
+                    ? __('This cost centre is used, so it cannot be deleted. Make it inactive instead.')
+                    : null,
                 default => $this->bankAccountProblem($locked),
             };
             if ($problem !== null) {
