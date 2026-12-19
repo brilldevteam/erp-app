@@ -57,6 +57,8 @@ class InvoiceCancellationTest extends TestCase
                 ['product_id' => $this->stock->product_id, 'quantity' => 3, 'unit_price' => 100, 'discount_type' => 'percentage', 'discount_value' => 10, 'discount_percentage' => 10,
                     'tax_percentage' => 5, 'taxes' => [['tax_name' => 'VAT', 'tax_rate' => 5]]],
                 ['product_id' => $this->stock->product_id, 'description' => 'Second line', 'quantity' => 1, 'unit_price' => 40, 'discount_type' => 'fixed', 'discount_value' => 5, 'tax_percentage' => 0],
+                // Typed without a product: it has no stock, and once kept the invoice from being posted.
+                ['product_id' => null, 'item_name' => 'Delivery', 'description' => 'By truck', 'quantity' => 1, 'unit_price' => 25, 'tax_percentage' => 0],
             ],
         ]));
         $invoice = SalesInvoice::where('created_by', self::COMPANY)->latest('id')->firstOrFail();
@@ -136,7 +138,7 @@ class InvoiceCancellationTest extends TestCase
         return $note;
     }
 
-    public function test_an_invoice_with_tax_discount_and_stock_is_cancelled(): void
+    public function test_an_invoice_with_tax_discount_stock_and_a_typed_line_is_cancelled(): void
     {
         $stock = $this->inStock();
         $before = [$this->balance('1100'), $this->balance('1200'), $this->balance('5100'), $this->balance('2210'), $this->balance('4100')];
@@ -168,7 +170,7 @@ class InvoiceCancellationTest extends TestCase
         $this->ok($this->cancel($invoice));
         $this->assertSame(['credit_note created', 'customer_payment created', 'sales_invoice cancelled'], $this->recorded());
         $note = $this->assertCancelled($invoice, $reports, now()->toDateString());
-        $this->assertSame([[3, 'VAT', 10.0, 30.0], [1, null, 0.0, 5.0]], $note->items->map(fn ($line) => [(int) $line->quantity, $line->taxes->first()?->tax_name, (float) $line->discount_percentage, (float) $line->discount_amount])->all());
+        $this->assertSame([[3, 'VAT', 10.0, 30.0, null], [1, null, 0.0, 5.0, null], [1, null, 0.0, 0.0, 'Delivery']], $note->items->map(fn ($line) => [(int) $line->quantity, $line->taxes->first()?->tax_name, (float) $line->discount_percentage, (float) $line->discount_amount, $line->item_name])->all());
         $this->assertEquals($stock, $this->inStock());
         $this->assertSame($before, [$this->balance('1100'), $this->balance('1200'), $this->balance('5100'), $this->balance('2210'), $this->balance('4100')]);
         $this->assertSame($difference, $this->receivableDifference());
