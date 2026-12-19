@@ -19,6 +19,7 @@ use Workdo\ProductService\Models\WarehouseStock;
 /** Voiding a POS sale puts back the stock, the money and the accounting entries, and the sale stays on record. */
 class PosVoidTest extends TestCase
 {
+    use ClosedMonthReports;
     use DatabaseTransactions;
 
     private User $company;
@@ -108,6 +109,24 @@ class PosVoidTest extends TestCase
         $this->assertSame(0, JournalEntry::where('reference_id', $sale->id)->whereIn('reference_type', ['pos_sale', 'pos_sale_cogs'])->where('status', 'posted')->count());
         $this->assertTrue(JournalEntry::where('reference_id', $sale->id)->where('reference_type', 'pos_sale_reversal')->exists());
         $this->assertSame(1, StockMovement::where('reference_id', $sale->id)->where('movement_type', 'pos_void')->count());
+    }
+
+    /** The same in a closed month: recipe items return their ingredients, and the journals of the sale stay in their month. */
+    public function test_a_sale_of_a_closed_month_is_voided_with_its_recipe_items(): void
+    {
+        $bankBefore = (float) $this->bank->fresh()->current_balance;
+        $sale = $this->sell();
+        $this->closeThrough(950, '2026-11-30');
+
+        $this->post(route('pos.void', $sale->id), ['reason' => 'Closed month'])->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $sale->fresh()->status);
+        $this->assertEqualsWithDelta(1.0, $this->onHand($this->beans), 1e-6);
+        $this->assertEqualsWithDelta(10.0, $this->onHand($this->water), 1e-6);
+        $this->assertEqualsWithDelta($bankBefore, (float) $this->bank->fresh()->current_balance, 0.001);
+        $originals = JournalEntry::where('reference_id', $sale->id)->whereIn('reference_type', ['pos_sale', 'pos_sale_cogs'])->get();
+        $this->assertSame(['posted', 'posted'], $originals->pluck('status')->all());
+        $this->assertSame(['posted', 'posted'], JournalEntry::whereIn('reversal_of_id', $originals->pluck('id'))->pluck('status')->all());
     }
 
     public function test_a_voided_sale_cannot_be_voided_again(): void

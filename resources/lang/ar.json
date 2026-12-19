@@ -31,6 +31,7 @@
     "Clear": "واضح",
     "Closed": "مغلق",
     "Bill cancelled": "تم إلغاء الفاتورة",
+    "The month of this transfer is closed, so it cannot be deleted. Make a transfer back in an open month instead; it corrects the stock in the same way.": "شهر هذا التحويل مغلق، لذلك لا يمكن حذفه. قم بتحويل عكسي في شهر مفتوح بدلاً من ذلك؛ فهو يصحح المخزون بنفس الطريقة.",
     "Code": "الرمز",
     "Color": "اللون",
     "Comma": "- إرفع",

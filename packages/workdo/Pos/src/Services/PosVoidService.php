@@ -13,6 +13,7 @@ use Workdo\ProductService\Services\RecipeStockService;
 /**
  * Cancels a POS sale: the stock goes back, the money goes back out of the bank or cash account
  * and the sale's accounting entries are reversed. The sale stays on record as "cancelled".
+ * A sale of a closed month keeps its journals there; the reversals are posted today.
  */
 class PosVoidService
 {
@@ -61,7 +62,8 @@ class PosVoidService
                 if ($sale->bank_account_id) {
                     $this->bank->reversePosPayment($sale, $sale->bank_account_id, $reason);
                 }
-                $this->journals->reverseInvoiceJournals('pos_sale', $sale->id, $sale->sale_number, $reason);
+                // In a closed month the sale keeps its figures there; the opposite journals are posted today, like the bank line and the stock.
+                $this->journals->reverseInvoiceJournals('pos_sale', $sale->id, $sale->sale_number, $reason, keepClosed: true);
             }
 
             $sale->update([

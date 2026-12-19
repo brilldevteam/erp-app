@@ -905,7 +905,11 @@ class JournalService
 
         if ($journalEntry) {
             app(AuditTrail::class)->record($journalEntry, 'deleted', function () use ($journalEntry) {
-                app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
+                try {
+                    app(PeriodLock::class)->checkLinesOf([$journalEntry->id]);
+                } catch (\Workdo\Account\Exceptions\PeriodClosedException) {
+                    throw new \Workdo\Account\Exceptions\PeriodClosedException(__('The month of this transfer is closed, so it cannot be deleted. Make a transfer back in an open month instead; it corrects the stock in the same way.'));
+                }
                 // Reverse account balances before deleting
                 $this->reverseAccountBalances($journalEntry);
 
@@ -984,7 +988,11 @@ class JournalService
      * Reverse every active accounting entry created by an invoice while retaining
      * both sides of the audit trail. Reposting can then create a fresh journal set.
      */
-    public function reverseInvoiceJournals(string $documentType, int $documentId, string $documentNumber, string $reason): array
+    /**
+     * $keepClosed: a journal of a closed month stays posted and the reversal is posted today (POS void). Without it a
+     * closed month is refused, as for invoices back to draft.
+     */
+    public function reverseInvoiceJournals(string $documentType, int $documentId, string $documentNumber, string $reason, bool $keepClosed = false): array
     {
         $journals = $this->postedInvoiceJournals($documentType, $documentId);
 
@@ -998,9 +1006,12 @@ class JournalService
                 'reference_type' => $journal->reference_type.'_reversal',
                 'reference_id' => $documentId,
                 'description' => "Reversal of {$journal->journal_number} for {$documentNumber}: {$reason}",
-            ]);
+            ], $keepClosed);
             $this->updateAccountBalances($reversal);
-            app(AuditTrail::class)->record($journal, 'reversed', fn () => $journal->update(['status' => 'reversed']));
+            // A reversal posted in an open month means the original is in a closed month; it keeps its figures.
+            if ($reversal->status === 'reversed') {
+                app(AuditTrail::class)->record($journal, 'reversed', fn () => $journal->update(['status' => 'reversed']));
+            }
             $reversalIds[] = $reversal->id;
         }
 

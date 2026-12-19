@@ -21,6 +21,7 @@ use Workdo\ProductService\Models\WarehouseStock;
 class AuditPayrollStockPosTest extends TestCase
 {
     use AuditAssertions;
+    use ClosedMonthReports;
     use DatabaseTransactions;
 
     private const COMPANY = 4;
@@ -208,6 +209,72 @@ class AuditPayrollStockPosTest extends TestCase
         $this->ok($this->post(route('pos.void', $sale), ['reason' => 'Audit test']));
         $this->assertSame(['journal_entry created', 'journal_entry created', 'journal_entry reversed', 'journal_entry reversed', 'pos_sale voided'], $this->recorded(true));
         $this->assertSame(['completed', 'cancelled', 'Audit test'], [$this->last('pos_sale')->old_values['status'], $this->last('pos_sale')->new_values['status'], $this->last('pos_sale')->new_values['void_reason']]);
+    }
+
+    /** A sale of a closed month keeps its figures there; the opposite journals, the bank line and the stock are of today. */
+    public function test_a_sale_of_a_closed_month_is_voided_today(): void
+    {
+        $from = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+        $to = now()->subMonthNoOverflow()->endOfMonth()->toDateString();
+        $this->ok($this->post(route('pos.store'), ['customer_id' => null, 'warehouse_id' => $this->shop->id, 'pos_date' => $from, 'billing_counter_id' => $this->counter->id,
+            'items' => [['id' => $this->product->id, 'quantity' => 3, 'price' => 20]], 'tax_amount' => 0, 'discount' => 0]));
+        $sale = Pos::where('warehouse_id', $this->shop->id)->latest('id')->firstOrFail();
+        $bank = (float) DB::table('bank_accounts')->where('id', $this->bank)->value('current_balance');
+        $this->closeThrough(self::COMPANY, $to);
+        // Slow-moving stock counts the stock of today, and the register column of the cash position is the bank balance of
+        // today; any later sale changes them as well. The GL figures of the month must stay.
+        $closedMonth = function () use ($from, $to) {
+            $reports = $this->reportsOf($from, $to, ['slow-moving-stock']);
+            $cash = json_decode($reports['cash-position'], true);
+            array_walk_recursive($cash, function (&$value, $field) {
+                $value = $field === 'register' ? null : $value;
+            });
+            $reports['cash-position'] = json_encode($cash);
+
+            return $reports;
+        };
+        $reports = $closedMonth();
+        $this->mark();
+
+        $this->ok($this->post(route('pos.void', $sale), ['reason' => 'Closed month']));
+        $this->assertSame(['journal_entry created', 'journal_entry created', 'pos_sale voided'], $this->recorded(true));
+        $this->assertSame('cancelled', $sale->fresh()->status);
+        $this->assertSame(10.0, $this->stock($this->shop));
+        $this->assertEqualsWithDelta($bank - 60, (float) DB::table('bank_accounts')->where('id', $this->bank)->value('current_balance'), 0.001);
+        $this->assertSame(now()->toDateString(), substr(DB::table('bank_transactions')->where('bank_account_id', $this->bank)->latest('id')->value('transaction_date'), 0, 10));
+
+        $originals = DB::table('journal_entries')->where('reference_id', $sale->id)->whereIn('reference_type', ['pos_sale', 'pos_sale_cogs'])->get();
+        $this->assertSame(['posted', 'posted'], $originals->pluck('status')->all());
+        foreach ($originals as $original) {
+            $reversal = DB::table('journal_entries')->where('reversal_of_id', $original->id)->first();
+            $this->assertSame(['posted', $original->reference_type.'_reversal', now()->toDateString()], [$reversal->status, $reversal->reference_type, substr($reversal->journal_date, 0, 10)]);
+        }
+        // The sale and its void together are zero on every account; the closed month is the same.
+        $ids = $originals->pluck('id')->merge(DB::table('journal_entries')->whereIn('reversal_of_id', $originals->pluck('id'))->pluck('id'));
+        $this->assertSame([], DB::table('journal_entry_items')->whereIn('journal_entry_id', $ids)->groupBy('account_id')
+            ->havingRaw('ROUND(SUM(debit_amount - credit_amount), 2) <> 0')->pluck('account_id')->all());
+        $this->assertSame([], array_keys(array_diff_assoc($closedMonth(), $reports)), 'A report of the closed month changed.');
+
+        $this->post(route('pos.void', $sale), ['reason' => 'Again'])->assertSessionHas('error');
+        $this->assertSame(10.0, $this->stock($this->shop));
+    }
+
+    /** A transfer of a closed month is not deleted; the message tells to transfer back in an open month. */
+    public function test_a_transfer_of_a_closed_month_says_to_transfer_back(): void
+    {
+        $to = now()->subMonthNoOverflow()->endOfMonth()->toDateString();
+        $this->checkFailure = false;
+        $this->ok($this->post(route('transfers.store'), ['from_warehouse' => $this->shop->id, 'to_warehouse' => $this->store->id, 'product_id' => $this->product->id,
+            'quantity' => 4, 'date' => $to]));
+        $transfer = Transfer::where('from_warehouse', $this->shop->id)->latest('id')->firstOrFail();
+        $this->closeThrough(self::COMPANY, $to);
+
+        $this->delete(route('transfers.destroy', $transfer))->assertSessionHas('error', fn ($text) => str_contains($text, 'Make a transfer back in an open month'));
+        $this->assertSame([6.0, 4.0, true], [$this->stock($this->shop), $this->stock($this->store), Transfer::whereKey($transfer->id)->exists()]);
+
+        $this->ok($this->post(route('transfers.store'), ['from_warehouse' => $this->store->id, 'to_warehouse' => $this->shop->id, 'product_id' => $this->product->id,
+            'quantity' => 4, 'date' => now()->toDateString()]));
+        $this->assertSame([10.0, 0.0], [$this->stock($this->shop), $this->stock($this->store)]);
     }
 
     public function test_pos_return_actions(): void
