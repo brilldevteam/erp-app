@@ -29,7 +29,7 @@ const steps: Array<[string, string]> = [['draft', 'Draft'], ['pending_approval',
 const label = (value?: string) => String(value || '').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
 const num = (value: any) => Number(value || 0);
 const money = (value: any, currency?: string) => `${num(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
-const actionNames: Record<string, string> = { submit: 'Submitted for approval', approve: 'Approved', reject: 'Rejected', issue: 'Issued to vendor', cancel: 'Cancelled', close: 'Closed' };
+const actionNames: Record<string, string> = { submit: 'Submitted for approval', approve: 'Approved', reject: 'Rejected', issue: 'Issued to vendor', cancel: 'Cancelled', close: 'Closed', bill_cancelled: 'Bill cancelled' };
 const qty = (value: any) => num(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 // Dates come as plain "YYYY-MM-DD" or a UTC timestamp of local midnight; read them as a local calendar day.

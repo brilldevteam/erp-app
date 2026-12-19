@@ -15,6 +15,8 @@ use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\DebitNote;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\VendorPayment;
+use Workdo\PurchaseOrder\Models\PurchaseOrder;
+use Workdo\PurchaseOrder\Services\PurchaseOrderToInvoiceService;
 
 /** An unpaid bill of a closed month is cancelled with a debit note in an open month, and the closed month stays as it is. */
 class BillCancellationTest extends TestCase
@@ -196,6 +198,37 @@ class BillCancellationTest extends TestCase
         $this->assertSame($before, [$this->balance('2000'), $this->balance($this->expense->account_code)]);
         $this->assertSame([], array_keys(array_diff_assoc($this->closedMonth(), $reports)), 'A report of the closed month changed.');
         $this->assertSame($output, $dry());
+    }
+
+    /** Like Odoo and Zoho: the cancelled quantity can be billed again from the order, and the order still shows the bill. */
+    public function test_a_cancelled_bill_frees_its_purchase_order(): void
+    {
+        $this->checkFailure = false;
+        $order = $this->make(PurchaseOrder::class, ['purchase_order_number' => 'PO-CANCEL-1', 'vendor_id' => $this->vendor, 'warehouse_id' => $this->stock->warehouse_id,
+            'order_date' => $this->from, 'currency_code' => app(\Workdo\Account\Services\CurrencyConversionService::class)->baseCurrency(self::COMPANY), 'exchange_rate' => 1,
+            'order_status' => 'issued', 'subtotal' => 100, 'total_amount' => 100]);
+        $item = $order->items()->make()->forceFill(['product_id' => $this->stock->product_id, 'item_name' => 'Order line', 'quantity' => 2, 'unit_price' => 50, 'subtotal' => 100,
+            'discount_type' => 'percentage', 'discount_value' => 0, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 100]);
+        $item->save();
+        $bill = app(PurchaseOrderToInvoiceService::class)->convert($order, [$item->id => 2], self::COMPANY);
+        $bill->forceFill(['invoice_date' => $this->from, 'due_date' => $this->to])->save();
+        $this->ok($this->post(route('purchase-invoices.post', $bill)));
+        $this->assertSame(['posted', 'billed', 0.0], [$bill->fresh()->status, $order->fresh()->billing_status, $item->fresh()->remaining_quantity]);
+        $this->closeThrough(self::COMPANY, $this->to);
+        $this->checkFailure = true;
+        $this->mark();
+
+        $this->ok($this->cancel($bill));
+        $this->assertSame(['debit_note created', 'purchase_invoice cancelled', 'purchase_order changed', 'vendor_payment created'], $this->recorded());
+        $this->assertSame(['unbilled', 2.0], [$order->fresh()->billing_status, $item->fresh()->remaining_quantity]);
+        $this->assertSame([$bill->id], $order->bills()->pluck('purchase_invoices.id')->all());
+        $history = $order->histories()->where('action', 'bill_cancelled')->sole();
+        $this->assertSame([$bill->id, $bill->invoice_number.': Wrong vendor'], [$history->metadata['purchase_invoice_id'], $history->comment]);
+
+        $this->checkFailure = false;
+        $again = app(PurchaseOrderToInvoiceService::class)->convert($order->fresh(), [$item->id => 2], self::COMPANY);
+        $this->assertSame(['billed', 2], [$order->fresh()->billing_status, $order->bills()->count()]);
+        $this->assertNotSame($bill->id, $again->id);
     }
 
     public function test_used_stock_anything_linked_and_imported_bills_are_refused(): void

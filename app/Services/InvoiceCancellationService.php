@@ -7,6 +7,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\CreditNoteApplication;
@@ -87,6 +88,7 @@ class InvoiceCancellationService
             $reversals = $this->reverse($journals, $note->id, "Debit Note {$note->debit_note_number}", $bill, $reason, $day, fn () => 'debit_note');
             $this->settleBill($bill, $note, $day);
             $this->history('purchase_invoice', $bill, $reason, $journals, $reversals, ['debit_note_id' => $note->id, 'debit_note_number' => $note->debit_note_number]);
+            $this->releasePurchaseOrders($bill, $note, $reason);
 
             return $note;
         });
@@ -201,6 +203,36 @@ class InvoiceCancellationService
             }
 
             return $note;
+        });
+    }
+
+    /**
+     * Like Odoo and Zoho, a cancelled bill no longer counts as billed on its purchase order, so the
+     * quantity can be billed again. The link to the bill stays for the history, as on the order page.
+     */
+    private function releasePurchaseOrders(PurchaseInvoice $bill, DebitNote $note, string $reason): void
+    {
+        if (! class_exists(\Workdo\PurchaseOrder\Models\PurchaseOrder::class) || ! \Illuminate\Support\Facades\Schema::hasTable('purchase_order_invoice_items')) {
+            return;
+        }
+        $orderIds = DB::table('purchase_order_invoice_links')->where('purchase_invoice_id', $bill->id)->pluck('purchase_order_id');
+        $orders = \Workdo\PurchaseOrder\Models\PurchaseOrder::whereIn('id', $orderIds)->where('created_by', $bill->created_by)->orderBy('id')->lockForUpdate()->get();
+        if ($orders->isEmpty()) {
+            return;
+        }
+        $this->audit->affecting($orders, function () use ($bill, $note, $reason, $orders) {
+            DB::table('purchase_order_invoice_items')->where('purchase_invoice_id', $bill->id)->delete();
+            foreach ($orders as $order) {
+                app(\Workdo\PurchaseOrder\Services\PurchaseOrderToInvoiceService::class)->refreshBillingStatus($order);
+                $order->histories()->create([
+                    'from_status' => $order->order_status,
+                    'to_status' => $order->order_status,
+                    'action' => 'bill_cancelled',
+                    'comment' => "{$bill->invoice_number}: {$reason}",
+                    'user_id' => Auth::id(),
+                    'metadata' => ['purchase_invoice_id' => $bill->id, 'debit_note_id' => $note->id],
+                ]);
+            }
         });
     }
 
