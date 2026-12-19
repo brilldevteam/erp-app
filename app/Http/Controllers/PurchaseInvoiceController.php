@@ -13,6 +13,9 @@ use App\Models\Warehouse;
 use App\Http\Requests\StorePurchaseInvoiceRequest;
 use App\Http\Requests\UpdatePurchaseInvoiceRequest;
 use App\Http\Requests\RevertInvoiceToDraftRequest;
+use App\Http\Requests\CancelInvoiceRequest;
+use App\Services\InvoiceCancellationService;
+use Workdo\Account\Services\PeriodLock;
 use App\Services\InvoiceReversionService;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -338,8 +341,13 @@ class PurchaseInvoiceController extends Controller
 
             $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.account:id,account_code,account_name', 'warehouse', 'attachments.uploader', 'statusHistory.actor:id,name']);
 
+            $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
+
             return Inertia::render('Purchase/View', [
-                'invoice' => $purchaseInvoice
+                'invoice' => $purchaseInvoice,
+                'closedThrough' => $closedThrough,
+                // A bill of a closed month is cancelled with a debit note; it cannot go back to draft.
+                'monthClosed' => $closedThrough !== null && $purchaseInvoice->invoice_date->toDateString() <= $closedThrough,
             ]);
         }
         else{
@@ -609,6 +617,24 @@ class PurchaseInvoiceController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function cancel(CancelInvoiceRequest $request, PurchaseInvoice $purchaseInvoice, InvoiceCancellationService $service)
+    {
+        if (!Auth::user()->can('revert-purchase-invoices-to-draft') || $purchaseInvoice->created_by != creatorId() || !$this->checkInvoiceAccess($purchaseInvoice)) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        try {
+            $note = $service->purchase($purchaseInvoice, $request->validated('reason'), $request->validated('date'));
+        } catch (\Throwable $th) {
+            report($th);
+
+            return back()->with('error', $th instanceof \Illuminate\Database\QueryException ? __('The bill could not be cancelled.') : $th->getMessage());
+        }
+
+        return redirect()->route('purchase-invoices.show', $purchaseInvoice)
+            ->with('success', __('The bill was cancelled with debit note :number.', ['number' => $note->debit_note_number]));
     }
 
     public function revertToDraft(RevertInvoiceToDraftRequest $request, PurchaseInvoice $purchaseInvoice, InvoiceReversionService $service)

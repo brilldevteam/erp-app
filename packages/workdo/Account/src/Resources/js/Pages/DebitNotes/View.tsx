@@ -47,6 +47,7 @@ interface DebitNote {
             tax_rate: number;
         }>;
     }>;
+    invoice?: { id: number; invoice_number: string } | null;
     purchase_return?: {
         return_number: string;
     };
@@ -128,6 +129,14 @@ function View() {
                                         <span className="text-muted-foreground">{t('Reason')}</span>
                                         <span>{debitNote.reason}</span>
                                     </div>
+                                    {debitNote.invoice && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Bill')}</span>
+                                            {auth.user?.permissions?.includes('view-purchase-invoices')
+                                                ? <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-300" onClick={() => router.get(route('purchase-invoices.show', debitNote.invoice!.id))}>{debitNote.invoice.invoice_number}</button>
+                                                : <span>{debitNote.invoice.invoice_number}</span>}
+                                        </div>
+                                    )}
                                     {debitNote.purchase_return && (
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">{t('Purchase Return')}</span>
@@ -194,12 +203,12 @@ function View() {
                                     {debitNote.items?.map((item, index) => (
                                         <tr key={index}>
                                             <td className="px-4 py-4">
-                                                <div className="font-medium">{item.product?.name}</div>
+                                                <div className="font-medium">{item.item_name || item.product?.name || item.account?.account_name}</div>
                                                 {item.product?.sku && (
                                                     <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
                                                 )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
+                                                {(item.description || item.product?.description) && (
+                                                    <div className="text-sm text-muted-foreground mt-1">{item.description || item.product?.description}</div>
                                                 )}
                                             </td>
                                             <td className="px-4 py-4 text-right">{item.quantity}</td>

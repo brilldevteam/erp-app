@@ -206,6 +206,7 @@ class RepairDoubleEntryReports extends Command
     {
         VendorPayment::where('created_by', creatorId())
             ->where('status', 'cleared')
+            ->where('payment_amount', '>', 0)
             ->chunkById(100, function ($payments) use ($journalService, $bankTransactionsService, $dryRun, &$summary) {
                 foreach ($payments as $payment) {
                     if ($this->hasJournal('vendor_payment', $payment->id)) {

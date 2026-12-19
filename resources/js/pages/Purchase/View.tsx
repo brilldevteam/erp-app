@@ -17,6 +17,7 @@ import { usePageButtons } from '@/hooks/usePageButtons';
 import { useFormFields } from '@/hooks/useFormFields';
 import DualCurrencyAmount from '@/components/dual-currency-amount';
 import RevertInvoiceDialog from '@/components/revert-invoice-dialog';
+import CancelInvoiceDialog from '@/components/cancel-invoice-dialog';
 import InvoiceStatusHistory from '@/components/invoice-status-history';
 import { displayEmail } from '@/utils/display-email';
 import { addressLines } from '@/utils/address-lines';
@@ -29,7 +30,8 @@ interface ViewProps {
 
 export default function View() {
     const { t } = useTranslation();
-    const { invoice, auth } = usePage<ViewProps>().props;
+    const { invoice, auth, closedThrough, monthClosed } = usePage<ViewProps>().props;
+    const cancellation = (invoice as any).status_history?.find((item: any) => item.action === 'cancelled')?.metadata;
     // Vendors without portal access have a hidden login email; show the contact email instead.
     const vendorEmail = displayEmail(invoice.vendor_details?.contact_person_email, invoice.vendor?.email);
     const billingLines = addressLines(invoice.vendor_details?.billing_address);
@@ -80,8 +82,8 @@ export default function View() {
                                 <p className="text-lg text-muted-foreground">#{invoice.invoice_number}</p>
                             </div>
                             <div className="flex items-center gap-4">
-                                <span className={getStatusBadgeClasses(invoice.status)}>
-                                    {t(invoice.status.toUpperCase())}
+                                <span className={getStatusBadgeClasses(cancellation ? 'cancelled' : invoice.status)}>
+                                    {t(cancellation ? 'CANCELLED' : invoice.status.toUpperCase())}
                                 </span>
                                 <div className="text-right">
                                     <DualCurrencyAmount className="text-2xl font-bold" amount={invoice.total_amount} currencyCode={invoice.currency_code} baseAmount={invoice.base_amount} baseCurrencyCode={invoice.base_currency_code} />
@@ -136,6 +138,14 @@ export default function View() {
                                             {formatDate(invoice.due_date)}
                                         </span>
                                     </div>
+                                    {cancellation && (
+                                        <div className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-4">
+                                            <span className="text-muted-foreground">{t('Cancelled with Debit Note')}</span>
+                                            {auth.user?.permissions?.includes('view-debit-notes')
+                                                ? <button type="button" className="text-right font-medium text-blue-600 hover:underline dark:text-blue-300" onClick={() => router.get(route('account.debit-notes.show', cancellation.debit_note_id))}>{cancellation.debit_note_number}</button>
+                                                : <span className="text-right">{cancellation.debit_note_number}</span>}
+                                        </div>
+                                    )}
                                     <div className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-4">
                                         <span className="text-muted-foreground">{t('Warehouse')}</span>
                                         <span className="text-right">{invoice.warehouse?.name || '-'}</span>
@@ -183,7 +193,9 @@ export default function View() {
                                                 </TooltipProvider>
                                             )}
                                             {invoice.status === 'posted' && auth.user?.permissions?.includes('revert-purchase-invoices-to-draft') && (
-                                                <RevertInvoiceDialog routeName="purchase-invoices.revert-to-draft" invoiceId={invoice.id} />
+                                                monthClosed
+                                                    ? <CancelInvoiceDialog routeName="purchase-invoices.cancel" invoiceId={invoice.id} closedThrough={closedThrough} document="bill" />
+                                                    : <RevertInvoiceDialog routeName="purchase-invoices.revert-to-draft" invoiceId={invoice.id} />
                                             )}
                                         </div>
                                         <div className="shrink-0 whitespace-nowrap text-left xl:text-right">

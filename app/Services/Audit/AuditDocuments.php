@@ -126,7 +126,7 @@ class AuditDocuments
                 'type' => 'debit_note',
                 'number' => 'debit_note_number',
                 'fields' => ['debit_note_number', 'debit_note_date', 'vendor_id', ...self::NOTE_FIELDS],
-                'lines' => ['items' => self::NOTE_LINES],
+                'lines' => ['items' => ['item_name', 'account_id', ...self::NOTE_LINES]],
             ],
             CustomerPayment::class => [
                 'type' => 'customer_payment',

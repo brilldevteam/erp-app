@@ -14,9 +14,11 @@ class PostPurchaseInvoiceListener
             return;
         }
 
-        foreach ($purchaseInvoice->items()->get() as $item) {
+        // A line typed without a product (for example freight) has no stock.
+        foreach ($purchaseInvoice->items()->whereNotNull('product_id')->get() as $item) {
             $stock = WarehouseStock::where('warehouse_id', $purchaseInvoice->warehouse_id)
                 ->where('product_id', $item->product_id)
+                ->lockForUpdate()
                 ->first();
             if ($stock) {
                 $stock->increment('quantity', $item->quantity);

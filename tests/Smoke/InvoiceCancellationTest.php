@@ -153,7 +153,7 @@ class InvoiceCancellationTest extends TestCase
         // The cost that comes back is the cost of the sale, not the price of today.
         DB::table('product_service_items')->where('id', $this->stock->product_id)->update(['purchase_price' => 77]);
 
-        $this->cancel($invoice)->assertSessionHas('error', 'The month of this invoice is open. Use Revert to Draft instead.');
+        $this->cancel($invoice)->assertSessionHas('error', 'The month of this document is open. Use Revert to Draft instead.');
         $this->assertFalse($this->get(route('sales-invoices.show', $invoice))->viewData('page')['props']['monthClosed']);
         $this->closeThrough(self::COMPANY, $this->to);
         $this->mark();

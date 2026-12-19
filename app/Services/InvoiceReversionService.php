@@ -95,7 +95,8 @@ class InvoiceReversionService
         }
     }
 
-    private function removePurchaseStock(PurchaseInvoice $invoice): void
+    /** Also used when a bill is cancelled with a debit note. */
+    public function removePurchaseStock(PurchaseInvoice $invoice): void
     {
         if (!$invoice->warehouse_id) {
             return;

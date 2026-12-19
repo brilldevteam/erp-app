@@ -1,6 +1,6 @@
 # Corrections in closed months (Shakir step 3, stage 6)
 
-Status: version 2, 2026-12-17, changed after the review by Codex (section 10). Parts 1 and 2 are built and committed locally, 2026-12-17.
+Status: version 2, 2026-12-17, changed after the review by Codex (section 10). Parts 1 and 2 are built and committed locally, 2026-12-17; part 3 on 2026-12-19.
 
 ## 1. Goal
 
@@ -66,7 +66,7 @@ Odoo and Zoho correct a locked invoice or bill with a credit or debit note too. 
 
 **Order of locks,** always the same, in one transaction: the document, its journals by id, stock and bank rows, and last the row of `PeriodLock` with a shared lock when the reversal is posted. Closing locks only that row, so no circle is possible. Whether the old month is closed is read again under this lock. A second click finds the document already cancelled; the unique column is the second safety.
 
-**Looking up the journal of a document.** Reversals keep their own reference (`..._reversal`; for a cancelled invoice `credit_note` and `credit_note_cogs` with the id of the note), so they are never taken for an original. In this stage no cancelled document can be posted again, so `existingPostedJournal()` and the repair command stay as they are. A test makes sure that the repair command adds nothing to a cancelled document.
+**Looking up the journal of a document.** Reversals keep their own reference (`..._reversal`; for a cancelled invoice `credit_note` and `credit_note_cogs`, for a cancelled bill `debit_note`, with the id of the note), so they are never taken for an original. In this stage no cancelled document can be posted again, so `existingPostedJournal()` and the repair command stay as they are. A test makes sure that the repair command adds nothing to a cancelled document.
 
 **Reports.** Each reader that looks at `reference_type` or at documents is checked: `CompanyFigures`, `FinancialAnalyticsService`, `SalesAnalyticsService`, `SourceDocuments`, `JournalSource`, `ReportService`, AR and AP reports, subledger to GL, POS reports.
 

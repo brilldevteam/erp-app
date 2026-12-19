@@ -134,6 +134,7 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
     Route::resource('purchase-invoices', PurchaseInvoiceController::class);
     Route::post('purchase-invoices/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post'])->name('purchase-invoices.post');
     Route::post('purchase-invoices/{purchaseInvoice}/revert-to-draft', [PurchaseInvoiceController::class, 'revertToDraft'])->name('purchase-invoices.revert-to-draft');
+    Route::post('purchase-invoices/{purchaseInvoice}/cancel', [PurchaseInvoiceController::class, 'cancel'])->name('purchase-invoices.cancel');
     Route::get('purchase-invoices/{purchaseInvoice}/print', [PurchaseInvoiceController::class, 'print'])->name('purchase-invoices.print');
     Route::get('purchase-invoices/{purchaseInvoice}/attachments/{attachment}/download', [PurchaseInvoiceController::class, 'downloadAttachment'])->name('purchase-invoices.attachments.download');
     Route::delete('purchase-invoices/{purchaseInvoice}/attachments/{attachment}', [PurchaseInvoiceController::class, 'destroyAttachment'])->name('purchase-invoices.attachments.destroy');

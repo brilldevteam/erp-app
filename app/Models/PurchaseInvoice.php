@@ -89,6 +89,14 @@ class PurchaseInvoice extends Model
         return $this->hasMany(PurchaseReturn::class, 'original_invoice_id');
     }
 
+    /** Set when the bill was cancelled with a debit note for its full amount. */
+    public function cancellation(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceStatusHistory::class, 'document_id')
+            ->where('document_type', 'purchase_invoice')
+            ->where('action', 'cancelled');
+    }
+
     public function statusHistory(): HasMany
     {
         return $this->hasMany(InvoiceStatusHistory::class, 'document_id')
