@@ -2,6 +2,7 @@
 /vendor
 /node_modules
 /public/hot
+/public/build
 /storage/logs/*
 /storage/framework/cache/*
 /storage/framework/sessions/*
