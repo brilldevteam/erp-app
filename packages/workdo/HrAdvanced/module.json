@@ -1,0 +1,13 @@
+{
+    "name": "HrAdvanced",
+    "alias": "HR Advanced",
+    "description": "Advanced HR on top of HRM: org masters, employee profile, documents and expiry alerts, passport custody, audit log",
+    "priority": 31,
+    "version": 1.0,
+    "monthly_price": 0,
+    "yearly_price": 0,
+    "package_name": "hr-advanced",
+    "parent_module": [
+        "Hrm"
+    ]
+}

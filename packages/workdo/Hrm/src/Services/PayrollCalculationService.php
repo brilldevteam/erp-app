@@ -354,6 +354,9 @@ class PayrollCalculationService
             // leave falls inside the period.
             if ($cutoffDate === null && $leaveStart >= $periodStart && $leaveEnd <= $periodEnd && $leave->total_days > 0) {
                 $daysInPeriod = (float) $leave->total_days;
+                // HR Advanced (approved 2026-12-23): total_days is an integer column, so a leave of 1.5 days is stored as 2.
+                // Use the exact figure HR Advanced keeps for this leave application when it has one.
+                $daysInPeriod = $this->hrAdvancedExactLeaveDays($leave, $daysInPeriod);
             }
 
             if ($leave->is_half_day) {
@@ -468,6 +471,125 @@ class PayrollCalculationService
         return ['breakdown' => $breakdown, 'total' => $total];
     }
 
+    /** Exact days of a leave application from HR Advanced (hra_leave_details.days), or $fallback when HR Advanced is absent or has no row. */
+    private function hrAdvancedExactLeaveDays($leave, float $fallback): float
+    {
+        static $present = null;
+        $present ??= class_exists(\Workdo\HrAdvanced\Models\HrLeaveDetail::class) && \Illuminate\Support\Facades\Schema::hasTable('hra_leave_details');
+        if (!$present || empty($leave->id)) {
+            return $fallback;
+        }
+        $days = \Illuminate\Support\Facades\DB::table('hra_leave_details')->where('leave_application_id', $leave->id)->where('created_by', creatorId())->value('days');
+        return $days !== null && (float) $days > 0 ? (float) $days : $fallback;
+    }
+
+    /**
+     * HR Advanced hook (approved 2026-12-21): pending leave consequences the HR Advanced module hands to payroll
+     * (unpaid days, delay days, undertime hours). Returns days to deduct, the item ids to mark as used and breakdown rows.
+     * Does nothing when the module is not installed or its tables are missing.
+     */
+    private function hrAdvancedPendingItems($employee, $endDate): array
+    {
+        $none = ['days' => 0.0, 'ids' => [], 'breakdown' => []];
+        if (!class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+            || !\Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')) {
+            return $none;
+        }
+
+        // Undertime is stored in hours; convert with the company's working hours per day (HR Advanced setting, default 8).
+        $hoursPerDay = class_exists(\Workdo\HrAdvanced\Services\Money\MoneySettings::class)
+            ? \Workdo\HrAdvanced\Services\Money\MoneySettings::hoursPerDay((int) creatorId())
+            : 8;
+        $labels = ['unpaid_days' => 'Unpaid leave (HR)', 'delay_days' => 'Late return (HR)', 'undertime_hours' => 'Undertime (HR)'];
+        $items = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+            ->pending((int) creatorId(), (int) $employee->id, Carbon::parse($endDate->format('Y-m-d')));
+
+        $out = $none;
+        foreach ($items as $item) {
+            if ($item->amount !== null) {
+                continue; // money items (loan instalments, settlement lines) are handled by hrAdvancedMoneyItems()
+            }
+            $days = $item->kind === 'undertime_hours' ? (float) $item->quantity / $hoursPerDay : (float) $item->quantity;
+            if ($days <= 0) {
+                continue;
+            }
+            $out['days'] += $days;
+            $out['ids'][] = $item->id;
+            $out['breakdown'][] = [
+                'date' => $item->period_date->format('Y-m-d'),
+                'end_date' => $item->period_date->format('Y-m-d'),
+                'leave_type' => $labels[$item->kind] ?? 'HR item',
+                'is_half_day' => false,
+                'half_day_type' => null,
+                'status' => 'approved',
+                'days' => round($days, 4),
+                'is_paid' => false,
+                'deduction' => 0, // filled below once per-day salary is known
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * HR Advanced hook (approved 2026-12-22): pending HR money items (loan instalments, settlement lines) up to the pay period end.
+     * Deductions go to the loans total, payments to the allowances total. Returns ids to mark as used.
+     */
+    private function hrAdvancedMoneyItems($employee, $payroll): array
+    {
+        $none = ['ids' => [], 'deductions' => [], 'payments' => []];
+        if (!class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+            || !\Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')
+            || !\Illuminate\Support\Facades\Schema::hasColumn('hra_payroll_items', 'amount')) {
+            return $none;
+        }
+
+        $out = $none;
+        $items = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+            ->pending((int) creatorId(), (int) $employee->id, Carbon::parse($payroll->pay_period_end));
+        foreach ($items as $item) {
+            if ($item->amount === null || (float) $item->amount <= 0) {
+                continue;
+            }
+            $label = $item->label ?: ($item->kind === 'loan_instalment' ? 'Loan instalment (HR)' : 'HR item');
+            if (in_array($item->kind, \Workdo\HrAdvanced\Models\HrPayrollItem::MONEY_DEDUCTIONS, true)) {
+                $out['deductions'][] = ['label' => $label, 'amount' => (float) $item->amount];
+                $out['ids'][] = $item->id;
+            } elseif (in_array($item->kind, \Workdo\HrAdvanced\Models\HrPayrollItem::MONEY_PAYMENTS, true)) {
+                $out['payments'][] = ['label' => $label, 'amount' => (float) $item->amount];
+                $out['ids'][] = $item->id;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * HR Advanced hook (approved 2026-12-22): the working days of the pay period on which the employee is employed
+     * (joining date / last working day). Returns the full list when HR Advanced is absent or nothing applies.
+     */
+    private function hrAdvancedEmployedDays($employee, $workingDays, $startDate, $endDate): array
+    {
+        if (!class_exists(\Workdo\HrAdvanced\Services\Exit\EmploymentWindow::class)) {
+            return $workingDays;
+        }
+        try {
+            $window = app(\Workdo\HrAdvanced\Services\Exit\EmploymentWindow::class)->forPeriod(
+                (int) creatorId(), (int) $employee->id, Carbon::parse($startDate->format('Y-m-d')), Carbon::parse($endDate->format('Y-m-d'))
+            );
+        } catch (\Throwable $e) {
+            return $workingDays;
+        }
+        $from = $window['start']->format('Y-m-d');
+        $to = $window['end']->format('Y-m-d');
+
+        return array_values(array_filter($workingDays, function ($day) use ($from, $to) {
+            $d = $day instanceof \DateTimeInterface ? $day->format('Y-m-d') : substr((string) $day, 0, 10);
+
+            return $d >= $from && $d <= $to;
+        }));
+    }
+
     /**
      * Calculate complete payroll entry for employee
      */
@@ -476,6 +598,16 @@ class PayrollCalculationService
         $basicSalary = $employee->basic_salary ?? 0;
         $workingDaysCount = count($workingDays);
         $perDaySalary = $workingDaysCount > 0 ? $basicSalary / $workingDaysCount : 0;
+
+        // HR Advanced pro-rata (approved 2026-12-22): days before joining / after the last working day are unpaid and are not
+        // counted as absent. Per-day salary stays basic / all working days of the period.
+        $employedDays = $this->hrAdvancedEmployedDays($employee, $workingDays, $startDate, $endDate);
+        $daysOutsideEmployment = $workingDaysCount - count($employedDays);
+        $workingDays = $employedDays;
+        // Not employed at all in this period (left before it): no payslip, unless HR money items (loan, settlement) are waiting.
+        if ($workingDaysCount > 0 && $daysOutsideEmployment >= $workingDaysCount && empty($this->hrAdvancedMoneyItems($employee, $payroll)['ids'])) {
+            return;
+        }
 
         $runDate = $runDate ?? now()->format('Y-m-d');
         // Missing attendance records are only treated as absent for completed days
@@ -497,6 +629,14 @@ class PayrollCalculationService
         // Extract data
         $allowancesBreakdown = $allowanceData['breakdown'];
         $totalAllowances = $allowanceData['total'];
+        // Part-period employment: allowances are paid for the employed share of the period only.
+        if ($daysOutsideEmployment > 0 && $workingDaysCount > 0) {
+            $employedShare = count($employedDays) / $workingDaysCount;
+            foreach ($allowancesBreakdown as $name => $amount) {
+                $allowancesBreakdown[$name] = round($amount * $employedShare, 2);
+            }
+            $totalAllowances = round($totalAllowances * $employedShare, 2);
+        }
 
         $deductionsBreakdown = $deductionData['breakdown'];
         $totalDeductions = $deductionData['total'];
@@ -518,6 +658,45 @@ class PayrollCalculationService
         $unpaidLeaveDays = $leaveData['unpaid_leave_days'];
         $leaveBreakdown = $leaveData['breakdown'];
 
+        // HR Advanced items (unpaid/delay days, undertime) count as extra unpaid leave days.
+        $hrItems = $this->hrAdvancedPendingItems($employee, $endDate);
+        if ($hrItems['days'] > 0) {
+            $unpaidLeaveDays += $hrItems['days'];
+            foreach ($hrItems['breakdown'] as $row) {
+                $row['deduction'] = round($perDaySalary * $row['days'], 2);
+                $leaveBreakdown[] = $row;
+            }
+        }
+
+        if ($daysOutsideEmployment > 0) {
+            $unpaidLeaveDays += $daysOutsideEmployment;
+            $leaveBreakdown[] = [
+                'date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d'), 'leave_type' => 'Not employed (HR)',
+                'is_half_day' => false, 'half_day_type' => null, 'status' => 'approved', 'days' => round($daysOutsideEmployment, 4),
+                'is_paid' => false, 'deduction' => round($perDaySalary * $daysOutsideEmployment, 2),
+            ];
+        }
+
+        // HR Advanced money items: loan instalments / settlement deductions and settlement payments.
+        $hrMoney = $this->hrAdvancedMoneyItems($employee, $payroll);
+        foreach ($hrMoney['deductions'] as $row) {
+            $key = $row['label'];
+            while (isset($loansBreakdown[$key])) {
+                $key .= ' +';
+            }
+            $loansBreakdown[$key] = $row['amount'];
+            $totalLoans += $row['amount'];
+        }
+        foreach ($hrMoney['payments'] as $row) {
+            $key = $row['label'];
+            while (isset($allowancesBreakdown[$key])) {
+                $key .= ' +';
+            }
+            $allowancesBreakdown[$key] = $row['amount'];
+            $totalAllowances += $row['amount'];
+        }
+        $hrItems['ids'] = array_merge($hrItems['ids'], $hrMoney['ids']);
+
         // Calculate final salary
         $totalAllOverTimeHours = $totalManualOvertimeHour + $overtimeHours;
         $totalEarnings = $basicSalary + $totalAllowances + $totalManualOvertimes;
@@ -532,8 +711,23 @@ class PayrollCalculationService
         $grossPay = $totalEarnings - $totalLeaveSalaryDeductions + $overtimeAmount;
         $netPay = $grossPay - $totalAllDeductions;
 
-        // Create payroll entry
-        PayrollEntry::create([
+        // Create payroll entry (and mark the HR Advanced items as used, in the same transaction)
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $payroll, $employee, $basicSalary, $totalAllowances, $totalDeductions, $totalLoans, $grossPay, $netPay, $perDaySalary,
+            $workingDaysCount, $presentDays, $halfDays, $halfDayDeduction, $absentDays, $absentDayDeduction, $paidLeaveDays,
+            $unpaidLeaveDays, $unpaidLeaveDeduction, $unpaidHolidayDays, $unpaidHolidayDeduction, $totalManualOvertimeHour,
+            $totalManualOvertimes, $overtimeHours, $overtimeAmount, $totalAllOverTimeHours, $allowancesBreakdown, $deductionsBreakdown,
+            $manualOvertimesBreakdown, $loansBreakdown, $leaveBreakdown, $hrItems
+        ) {
+        // Re-check the HR Advanced items under a lock: a concurrent run or a cancelled item must not be deducted twice.
+        if (!empty($hrItems['ids'])) {
+            $stillPending = \Workdo\HrAdvanced\Models\HrPayrollItem::forCompany((int) creatorId())->where('status', 'pending')
+                ->whereIn('id', $hrItems['ids'])->lockForUpdate()->count();
+            if ($stillPending !== count($hrItems['ids'])) {
+                throw new \RuntimeException(__('HR leave items changed while payroll was running. Please run payroll again.'));
+            }
+        }
+        $entry = PayrollEntry::create([
             'payroll_id' => $payroll->id,
             'employee_id' => $employee->user_id,
             'basic_salary' => $basicSalary,
@@ -575,5 +769,13 @@ class PayrollCalculationService
             'creator_id' => auth()->id(),
             'created_by' => creatorId(),
         ]);
+
+        if (!empty($hrItems['ids'])) {
+            $posted = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)->markPosted((int) creatorId(), $hrItems['ids'], (int) $payroll->id);
+            if ($posted !== count($hrItems['ids'])) {
+                throw new \RuntimeException(__('HR leave items changed while payroll was running. Please run payroll again.'));
+            }
+        }
+        });
     }
 }

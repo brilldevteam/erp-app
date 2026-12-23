@@ -447,6 +447,13 @@ class LeaveApplicationController extends Controller
     public function updateStatus(Request $request, LeaveApplication $leaveapplication)
     {
         if (Auth::user()->can('manage-leave-status')) {
+            // Company check (approved 2026-12-22): a leave of another company is never changed.
+            abort_unless((int) $leaveapplication->created_by === (int) creatorId(), 404);
+            // HR Advanced guard (approved 2026-12-22): a leave inside an HR form approval chain is decided through the chain.
+            if (class_exists(\Workdo\HrAdvanced\Services\LeaveChainGuard::class)
+                && ($blocked = \Workdo\HrAdvanced\Services\LeaveChainGuard::reason((int) creatorId(), (int) $leaveapplication->id))) {
+                return redirect()->back()->with('error', $blocked);
+            }
             $request->validate([
                 'status' => 'required|in:pending,approved,rejected',
                 'approver_comment' => 'nullable|string',
