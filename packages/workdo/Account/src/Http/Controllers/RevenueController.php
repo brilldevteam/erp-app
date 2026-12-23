@@ -35,8 +35,8 @@ class RevenueController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-revenues')){
-            $query = Revenue::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'approvedBy:id,name'])
-                ->select('id', 'revenue_number', 'revenue_date', 'category_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
+            $query = Revenue::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'costCentre:id,code,name', 'approvedBy:id,name'])
+                ->select('id', 'revenue_number', 'revenue_date', 'category_id', 'cost_centre_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-revenues')) {
                         $q->where('created_by', creatorId());
@@ -125,6 +125,7 @@ class RevenueController extends Controller
                 'categories' => $categories,
                 'bankAccounts' => $bankAccounts,
                 'chartOfAccounts' => $chartOfAccounts,
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(null, $revenues->getCollection()->pluck('cost_centre_id')->filter()->all()),
                 'summary' => $summary,
                 'filters' => $request->only(['search', 'category_id', 'status', 'date_from', 'date_to', 'bank_account_id', 'chart_of_account_id'])
             ]);
@@ -143,6 +144,7 @@ class RevenueController extends Controller
             $revenue = new Revenue();
             $revenue->revenue_date = $validated['revenue_date'];
             $revenue->category_id = $validated['category_id'];
+            $revenue->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null);
             $revenue->bank_account_id = $validated['bank_account_id'];
             $revenue->chart_of_account_id = $validated['chart_of_account_id'] ?? null;
             $revenue->amount = $validated['amount'];
@@ -177,6 +179,7 @@ class RevenueController extends Controller
 
             $revenue->revenue_date = $validated['revenue_date'];
             $revenue->category_id = $validated['category_id'];
+            $revenue->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null, $revenue->cost_centre_id);
             $revenue->bank_account_id = $validated['bank_account_id'];
             $revenue->chart_of_account_id = $validated['chart_of_account_id'] ?? null;
             $revenue->amount = $validated['amount'];

@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useFormFields } from '@/hooks/useFormFields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
+import TransactionCurrencyFields from '@/components/transaction-currency-fields';
 
 interface Category {
     id: number;
@@ -28,6 +30,9 @@ interface ChartOfAccount {
 }
 
 interface Revenue {
+    cost_centre_id?: number | null;
+    currency_code?: string | null;
+    exchange_rate?: string | number | null;
     id: number;
     revenue_date: string;
     category_id: number;
@@ -40,6 +45,7 @@ interface Revenue {
 }
 
 interface EditRevenueProps {
+    costCentres: CostCentreOption[];
     revenue: Revenue;
     categories: Category[];
     bankAccounts: BankAccount[];
@@ -48,6 +54,9 @@ interface EditRevenueProps {
 }
 
 interface EditRevenueFormData {
+    cost_centre_id: string;
+    currency_code: string;
+    exchange_rate: string;
     revenue_date: string;
     category_id: string;
     bank_account_id: string;
@@ -57,17 +66,20 @@ interface EditRevenueFormData {
     reference_number: string;
 }
 
-export default function Edit({ revenue, categories, bankAccounts, chartOfAccounts, onSuccess }: EditRevenueProps) {
+export default function Edit({ revenue, categories, bankAccounts, chartOfAccounts, costCentres, onSuccess }: EditRevenueProps) {
     const { t } = useTranslation();
 
     const { data, setData, put, processing, errors } = useForm<EditRevenueFormData>({
         revenue_date: revenue.revenue_date,
         category_id: revenue.category_id.toString(),
+        cost_centre_id: revenue.cost_centre_id?.toString() || '',
         bank_account_id: revenue.bank_account_id.toString(),
         chart_of_account_id: revenue.chart_of_account_id?.toString() || '',
         amount: revenue.amount,
         description: revenue.description || '',
         reference_number: revenue.reference_number || '',
+        currency_code: revenue.currency_code || '',
+        exchange_rate: String(revenue.exchange_rate || '1.00000000'),
     });
 
     // AI hooks for description field
@@ -155,6 +167,7 @@ export default function Edit({ revenue, categories, bankAccounts, chartOfAccount
                                 <InputError message={errors.chart_of_account_id} />
                             </div>
 
+                            <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
                             <div>
                                 <CurrencyInput
                                     label={t('Amount')}
@@ -164,6 +177,16 @@ export default function Edit({ revenue, categories, bankAccounts, chartOfAccount
                                     required
                                 />
                             </div>
+
+                            <TransactionCurrencyFields
+                                currencyCode={data.currency_code}
+                                exchangeRate={data.exchange_rate}
+                                amount={data.amount}
+                                transactionDate={data.revenue_date}
+                                onCurrencyChange={(value) => setData('currency_code', value)}
+                                onRateChange={(value) => setData('exchange_rate', value)}
+                                errors={errors as Record<string, string>}
+                            />
 
                             <div>
                                 <Label htmlFor="reference_number">{t('Reference Number')}</Label>

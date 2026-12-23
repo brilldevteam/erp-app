@@ -34,6 +34,7 @@ class PurchaseOrder extends Model
     public function attachments() { return $this->hasMany(PurchaseOrderAttachment::class); }
     public function bills() { return $this->belongsToMany(PurchaseInvoice::class, 'purchase_order_invoice_links'); }
     public function invoiceLinks() { return $this->hasMany(PurchaseOrderInvoiceLink::class); }
+    public function goodsReceipts() { return $this->hasMany(GoodsReceipt::class)->orderByDesc('receipt_date')->orderByDesc('id'); }
 
     public function isEditable(): bool { return $this->order_status === 'draft'; }
 

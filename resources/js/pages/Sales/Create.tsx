@@ -5,6 +5,7 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useFormFields } from '@/hooks/useFormFields';
 import { InvoiceCustomerOption, InvoiceTaxOption, RevenueAccountOption, SalesInvoiceItem } from './types';
 import RevenueAccountField, { defaultRevenueAccountId } from './components/RevenueAccountField';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import InvoiceItemsTable from './components/InvoiceItemsTable';
 import ProductPickerDialog, { QuotationProduct } from '@/components/product-picker-dialog';
@@ -37,6 +38,7 @@ interface CreateProps {
         taxes: Array<{ id: number; tax_name: string; rate: number }>;
     };
     revenueAccounts?: RevenueAccountOption[];
+    costCentres?: CostCentreOption[];
     auth: { user: { permissions?: string[] } };
     initialProducts?: Array<{
         id: number;
@@ -69,7 +71,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
-    const { customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], auth, initialInvoice, initialProducts = [], companyAllSetting, salespersons = [] } = usePage<CreateProps>().props;
+    const { customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], auth, initialInvoice, initialProducts = [], companyAllSetting, salespersons = [] } = usePage<CreateProps>().props;
     const baseCurrency = companyAllSetting?.defaultCurrency || 'USD';
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(initialProducts);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
@@ -95,6 +97,7 @@ export default function Create() {
         document_template_id: initialInvoice?.document_template_id ?? documentTemplates.find((template) => template.is_default)?.id?.toString() ?? '',
         type: initialType,
         revenue_account_id: defaultRevenueAccountId(revenueAccounts, initialType),
+        cost_centre_id: '',
         payment_terms: initialInvoice?.payment_terms ?? '',
         sales_order_reference: (initialInvoice as any)?.sales_order_reference ?? '',
         subject: initialInvoice?.subject ?? '',
@@ -395,6 +398,7 @@ export default function Create() {
                                     }}
                                     error={(errors as Record<string, string>).revenue_account_id}
                                 />
+                                <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
 
                                 <div>
                                     <Label htmlFor="payment_terms">

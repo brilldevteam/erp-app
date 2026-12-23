@@ -17,13 +17,14 @@ interface Props {
     accounts: Account[];
     fromDate: string;
     toDate: string;
+    costCentre?: string;
 }
 
 // Same cap as the server (ReportController::MULTI_LEDGER_MAX_ACCOUNTS).
 const MAX_ACCOUNTS = 50;
 
 /** Several ledgers in one Excel file: a summary sheet plus one sheet per account (Sithari's review). */
-export default function MultiLedgerExportDialog({ accounts, fromDate, toDate }: Props) {
+export default function MultiLedgerExportDialog({ accounts, fromDate, toDate, costCentre }: Props) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
@@ -60,6 +61,7 @@ export default function MultiLedgerExportDialog({ accounts, fromDate, toDate }: 
         selected.forEach(id => params.append('account_ids[]', String(id)));
         params.append('from_date', from);
         params.append('to_date', to);
+        if (costCentre && costCentre !== 'all') params.append('cost_centre', costCentre);
         window.location.href = `${route('double-entry.reports.general-ledger.excel-multi')}?${params.toString()}`;
     };
 

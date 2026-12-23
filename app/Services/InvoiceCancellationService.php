@@ -19,6 +19,7 @@ use Workdo\Account\Models\VendorPayment;
 use Workdo\Account\Models\VendorPaymentAllocation;
 use Workdo\Account\Services\JournalReversal;
 use Workdo\Account\Services\JournalService;
+use Workdo\Account\Services\PeriodLock;
 
 /**
  * Cancels an unpaid invoice or bill of a closed month with a credit or debit note for its full amount in an open month.
@@ -78,6 +79,7 @@ class InvoiceCancellationService
             if ((float) $bill->total_amount <= 0) {
                 throw new \RuntimeException(__('This bill has no amount to cancel.'));
             }
+            $this->assertMonthClosed((int) $bill->created_by, $bill->invoice_date);
             $journals = $this->journals->postedInvoiceJournals('purchase_invoice', $bill->id);
             if ($journals->isEmpty()) {
                 throw new \RuntimeException(__('This bill has no journal of its own, for example because it was imported from Zoho. Use a normal debit note instead.'));
@@ -148,12 +150,26 @@ class InvoiceCancellationService
         if ((float) $invoice->total_amount <= 0) {
             throw new \RuntimeException(__('This invoice has no amount to cancel.'));
         }
+        $this->assertMonthClosed((int) $invoice->created_by, $invoice->invoice_date);
+    }
+
+    /**
+     * Cancelling is only for a document of a closed month; in an open month it goes back to draft instead. Checked here,
+     * on the server, before anything changes (the screen only hides the button). The reversal checks it again later
+     * under the period lock, so a month reopened at the same moment is still caught.
+     */
+    private function assertMonthClosed(int $company, mixed $date): void
+    {
+        $closedThrough = app(PeriodLock::class)->closedThrough($company);
+        if ($closedThrough === null || \Carbon\CarbonImmutable::parse($date)->toDateString() > $closedThrough) {
+            throw new \RuntimeException(__('The month of this document is open. Use Revert to Draft instead.'));
+        }
     }
 
     private function creditNote(SalesInvoice $invoice, string $reason, string $day): CreditNote
     {
         return $this->audit->created(function () use ($invoice, $reason, $day) {
-            $note = CreditNote::create($invoice->only(['customer_id', 'subtotal', 'tax_amount', 'discount_amount', 'total_amount',
+            $note = CreditNote::create($invoice->only(['customer_id', 'cost_centre_id', 'subtotal', 'tax_amount', 'discount_amount', 'total_amount',
                 'currency_code', 'base_currency_code', 'exchange_rate', 'base_amount']) + [
                     'credit_note_date' => $day,
                     'invoice_id' => $invoice->id,
@@ -180,7 +196,7 @@ class InvoiceCancellationService
     private function debitNote(PurchaseInvoice $bill, string $reason, string $day): DebitNote
     {
         return $this->audit->created(function () use ($bill, $reason, $day) {
-            $note = DebitNote::create($bill->only(['vendor_id', 'subtotal', 'tax_amount', 'discount_amount', 'total_amount',
+            $note = DebitNote::create($bill->only(['vendor_id', 'cost_centre_id', 'subtotal', 'tax_amount', 'discount_amount', 'total_amount',
                 'currency_code', 'base_currency_code', 'exchange_rate', 'base_amount']) + [
                     'debit_note_date' => $day,
                     'invoice_id' => $bill->id,

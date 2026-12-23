@@ -285,6 +285,7 @@ export default function Print() {
                         <div key={button.id}>{button.component}</div>
                     ))}
                     <p className="font-semibold">{t('PAYMENT TERMS')}: {invoice.payment_terms || t('Net 30 Days')}</p>
+                    {invoice.cost_centre && <p className="text-sm">{t('Cost Centre')}: {invoice.cost_centre.code} - {invoice.cost_centre.name}</p>}
                     <p className="text-sm mt-2">{t('Thank you for your business!')}</p>
                 </div>
             </div>

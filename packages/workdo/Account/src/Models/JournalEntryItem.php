@@ -11,6 +11,7 @@ class JournalEntryItem extends Model
     protected $fillable = [
         'journal_entry_id',
         'account_id',
+        'cost_centre_id',
         'contact_id',
         'description',
         'debit_amount',
@@ -38,6 +39,11 @@ class JournalEntryItem extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(ChartOfAccount::class, 'account_id');
+    }
+
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(CostCentre::class);
     }
 
     /** The vendor or customer this line relates to, if any. */

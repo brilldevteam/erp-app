@@ -21,6 +21,7 @@ class Employee extends Model
         'date_of_joining',
         'employment_type',
         'passport_number',
+        'nationality_code',
         'address_line_1',
         'address_line_2',
         'city',

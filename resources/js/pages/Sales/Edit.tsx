@@ -5,6 +5,7 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 import { useFormFields } from '@/hooks/useFormFields';
 import { InvoiceCustomerOption, InvoiceTaxOption, RevenueAccountOption, SalesInvoice, SalesInvoiceItem } from './types';
 import RevenueAccountField, { defaultRevenueAccountId } from './components/RevenueAccountField';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import InvoiceItemsTable from './components/InvoiceItemsTable';
 import ProductPickerDialog, { QuotationProduct } from '@/components/product-picker-dialog';
@@ -36,6 +37,7 @@ interface EditProps {
         taxes: Array<{ id: number; tax_name: string; rate: number }>;
     };
     revenueAccounts?: RevenueAccountOption[];
+    costCentres?: CostCentreOption[];
     auth: { user: { permissions?: string[] } };
     salespersons?: Array<{ id: number; name: string; is_active: boolean }>;
     [key: string]: any;
@@ -44,7 +46,7 @@ interface EditProps {
 export default function Edit() {
     const { t } = useTranslation();
     const page = usePage<EditProps>().props;
-    const { invoice, customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], auth, salespersons = [] } = page;
+    const { invoice, customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], auth, salespersons = [] } = page;
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>([]);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
     const [productPickerView, setProductPickerView] = useState<'browse' | 'create'>('browse');
@@ -66,6 +68,7 @@ export default function Edit() {
         document_template_id: invoice.document_template_id?.toString() || '',
         type: invoice.type || 'product',
         revenue_account_id: invoice.revenue_account_id?.toString() || defaultRevenueAccountId(revenueAccounts, invoice.type || 'product'),
+        cost_centre_id: invoice.cost_centre_id?.toString() || '',
         items: (invoice.items || []).map(item => {
             const unitPrice = Number(item.unit_price);
             const discountValue = Number(item.discount_value || 0);
@@ -327,6 +330,7 @@ export default function Edit() {
                                     }}
                                     error={(errors as Record<string, string>).revenue_account_id}
                                 />
+                                <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
 
                                 <div>
                                     <Label htmlFor="payment_terms">

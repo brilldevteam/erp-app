@@ -6,6 +6,7 @@ import { useFormFields } from '@/hooks/useFormFields';
 import { InvoiceVendorOption, ProjectContractOption, PurchaseInvoice, BillAccountOption, PurchaseInvoiceItem } from './types';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import InvoiceItemsTable from './components/InvoiceItemsTable';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import ProductPickerDialog, { QuotationProduct } from '@/components/product-picker-dialog';
 import { useTaxCalculator, calculateLineItemAmounts } from './components/TaxCalculator';
 import { formatCurrency } from '@/utils/helpers';
@@ -30,6 +31,7 @@ interface EditProps {
     warehouses: Array<{id: number; name: string; address: string}>;
     projectContracts: ProjectContractOption[];
     billAccounts: BillAccountOption[];
+    costCentres?: CostCentreOption[];
     productCatalog: {
         categories: Array<{ id: number; name: string }>;
         units: Array<{ id: number; unit_name: string }>;
@@ -42,7 +44,7 @@ interface EditProps {
 export default function Edit() {
     const { t } = useTranslation();
     const page = usePage<EditProps>().props;
-    const { invoice, vendors, products, warehouses, projectContracts, billAccounts, productCatalog, auth } = page;
+    const { invoice, vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], productCatalog, auth } = page;
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(products);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
     const [productPickerView, setProductPickerView] = useState<'browse' | 'create'>('browse');
@@ -63,6 +65,7 @@ export default function Edit() {
         purchase_order_number: invoice.purchase_order_number || '',
         vendor_id: invoice.vendor_id.toString(),
         project_contract_id: invoice.project_contract_id?.toString() || '',
+        cost_centre_id: invoice.cost_centre_id?.toString() || '',
         warehouse_id: invoice.warehouse_id?.toString() || '',
         payment_terms: invoice.payment_terms || '',
         notes: invoice.notes || '',
@@ -222,6 +225,7 @@ export default function Edit() {
                                         <p className="mt-1 text-xs text-muted-foreground">{t('No project contracts are available for this vendor.')}</p>
                                     )}
                                 </div>
+                                <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={(errors as any).cost_centre_id} />
 
                                 <div>
                                     <Label htmlFor="warehouse_id">
@@ -376,6 +380,8 @@ export default function Edit() {
                                 errors={errors}
                                 products={availableProducts}
                                 accounts={billAccounts || []}
+                                costCentres={costCentres}
+                                defaultCostCentreId={data.cost_centre_id}
                                 taxTypes={productCatalog?.taxes || []}
                                 showAddButton
                                 canCreateItem={auth.user.permissions?.includes('create-products') || auth.user.permissions?.includes('create-services') || auth.user.permissions?.includes('create-product-service-item') || false}

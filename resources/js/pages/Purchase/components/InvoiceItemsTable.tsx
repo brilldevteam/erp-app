@@ -2,6 +2,7 @@ import React from 'react';
 import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { BillAccountOption, PurchaseInvoiceItem } from '../types';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import ProductSelector from './ProductSelector';
 import { calculateLineItemAmounts } from './TaxCalculator';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ interface Props {
     errors: any;
     products?: Array<{id: number; name: string; purchase_price?: number; unit?: string; type?: string; taxes?: Array<{id: number; tax_name: string; rate: number}>}>;
     accounts?: BillAccountOption[];
+    costCentres?: CostCentreOption[];
+    defaultCostCentreId?: string;
     taxTypes?: TaxOption[];
     showAddButton?: boolean;
     currencyCode?: string;
@@ -34,7 +37,7 @@ interface Props {
     canDeleteTaxes?: boolean;
 }
 
-export default function InvoiceItemsTable({ items, onChange, errors, products = [], accounts = [], taxTypes = [], showAddButton = true, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false }: Props) {
+export default function InvoiceItemsTable({ items, onChange, errors, products = [], accounts = [], costCentres = [], defaultCostCentreId = '', taxTypes = [], showAddButton = true, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false }: Props) {
     const { t } = useTranslation();
     const currencySymbol = getCurrencySymbolForCode(currencyCode, usePage().props);
     const inventoryAccountId = accounts.find(account => account.account_code === '1200')?.id ?? null;
@@ -189,6 +192,7 @@ export default function InvoiceItemsTable({ items, onChange, errors, products = 
                             <th className="px-2 py-3 text-left text-sm font-semibold text-foreground">
                                 {t('Account')} <span className="text-red-500">*</span>
                             </th>
+                            <th className="px-2 py-3 text-left text-sm font-semibold text-foreground">{t('Cost Centre')}</th>
                             <th className="px-2 py-3 text-left text-sm font-semibold text-foreground">
                                 {t('Qty')} <span className="text-red-500">*</span>
                             </th>
@@ -256,6 +260,9 @@ export default function InvoiceItemsTable({ items, onChange, errors, products = 
                                         </SelectContent>
                                     </Select>
                                     <InputError message={errors[`items.${index}.account_id`]} />
+                                </td>
+                                <td className="px-2 py-4 min-w-48">
+                                    <CostCentreSelect id={`item-cost-centre-${index}`} value={String(item.cost_centre_id === undefined ? defaultCostCentreId : item.cost_centre_id ?? '')} onChange={(value) => updateItem(index, 'cost_centre_id', value ? Number(value) : null)} options={costCentres} error={errors[`items.${index}.cost_centre_id`]} showLabel={false} />
                                 </td>
                                 <td className="px-2 py-4">
                                     <Input

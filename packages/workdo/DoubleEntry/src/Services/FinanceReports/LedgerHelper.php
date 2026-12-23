@@ -45,6 +45,7 @@ class LedgerHelper
             ]);
 
         $this->accounts = [];
+        $mask = app(BankNameMask::class);
         foreach ($rows as $row) {
             $code = (int) $row->account_code;
             $category = $row->category ?: $this->categoryFromCode($code);
@@ -66,6 +67,11 @@ class LedgerHelper
                     && ($typeCode === 'FA' || ($code >= 1600 && $code <= 1999))
                     && ($row->normal_balance === 'credit' || preg_match('/acc(umulated|\.)?\s*dep/i', (string) $row->account_name)),
             ];
+            // Bank numbers inside bank and cash account names are hidden from users who may not see that bank account.
+            $id = (int) $row->id;
+            $name = $mask->glName($id, (string) $row->account_name, $this->accounts[$id]['is_cash']);
+            $this->accounts[$id]['name'] = $name;
+            $this->accounts[$id]['label'] = $row->account_code.' - '.$name;
         }
 
         return $this->accounts;

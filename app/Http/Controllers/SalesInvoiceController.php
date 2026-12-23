@@ -220,6 +220,7 @@ class SalesInvoiceController extends Controller
                 'documentTemplates' => $this->activeTemplates(DocumentTemplate::TYPE_INVOICE),
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -290,7 +291,7 @@ class SalesInvoiceController extends Controller
                 return redirect()->route('sales-invoices.index')->with('error', __('Permission denied'));
             }
 
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'costCentre:id,code,name', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
 
             $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
 
@@ -339,6 +340,7 @@ class SalesInvoiceController extends Controller
                 'documentTemplates' => $this->activeTemplates(DocumentTemplate::TYPE_INVOICE),
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options($salesInvoice->cost_centre_id),
             ]);
         }
         else{
@@ -374,6 +376,7 @@ class SalesInvoiceController extends Controller
                 ? $request->warehouse_id
                 : null;
             $salesInvoice->revenue_account_id = $request->revenue_account_id;
+            $salesInvoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($request->input('cost_centre_id'), $salesInvoice->cost_centre_id);
             $salesInvoice->salesperson_id = $request->filled('salesperson_id') ? $request->salesperson_id : null;
             $salesInvoice->payment_terms = $request->payment_terms;
             $salesInvoice->subject = $request->subject;
@@ -723,7 +726,7 @@ class SalesInvoiceController extends Controller
     public function print(SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('download-sales-invoices') && $salesInvoice->created_by == creatorId() && $this->checkInvoiceAccess($salesInvoice)){
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'costCentre:id,code,name']);
             $templateService = app(DocumentTemplateService::class);
             $template = $templateService->resolveForDocument(
                 DocumentTemplate::TYPE_INVOICE,

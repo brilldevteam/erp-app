@@ -48,7 +48,13 @@ class AccountingReportExcelExportService
                 }
                 continue;
             }
-            $sheet->fromArray(array_values($row), null, "A{$rowNumber}");
+            // fromArray() compares with != null, which also skips 0; write each cell so a zero shows as 0, as on screen.
+            foreach (array_values($row) as $index => $value) {
+                if ($value === null || $value === '') {
+                    continue;
+                }
+                $sheet->setCellValue([$index + 1, $rowNumber], $value);
+            }
         }
 
         foreach ($numericColumns as $column) {

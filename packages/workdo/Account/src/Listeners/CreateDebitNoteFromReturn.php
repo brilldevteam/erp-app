@@ -18,6 +18,8 @@ class CreateDebitNoteFromReturn
             $debitNote = new DebitNote();
             $debitNote->vendor_id = $purchaseReturn->vendor_id;
             $debitNote->invoice_id = $purchaseReturn->original_invoice_id;
+            $debitNote->cost_centre_id = \App\Models\PurchaseInvoice::where('created_by', creatorId())
+                ->whereKey($purchaseReturn->original_invoice_id)->value('cost_centre_id');
             $debitNote->return_id = $purchaseReturn->id;
             $debitNote->reason = 'Purchase return - ' . $purchaseReturn->reason;
             $debitNote->status = 'draft';
@@ -36,6 +38,7 @@ class CreateDebitNoteFromReturn
                 foreach ($purchaseReturn->items as $returnItem) {
                     $noteItem = $debitNote->items()->create([
                         'product_id' => $returnItem->product_id,
+                        'account_id' => $returnItem->originalInvoiceItem?->account_id,
                         'quantity' => $returnItem->return_quantity,
                         'unit_price' => $returnItem->unit_price,
                         'discount_percentage' => $returnItem->discount_percentage ?? 0,

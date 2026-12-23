@@ -18,7 +18,10 @@ interface CatalogueItem {
     section: string;
     section_label: string;
     filters: 'period' | 'as_of' | 'none';
+    cost_centres?: boolean;
 }
+
+interface CostCentreOption { id: number; code: string; name: string; is_active: boolean }
 
 /** A report with a page of its own. */
 interface ReportPage {
@@ -39,6 +42,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     const { t } = useTranslation();
     const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
+    const [costCentres, setCostCentres] = useState<CostCentreOption[]>([]);
+    const [costCentre, setCostCentre] = useState('none');
     const [pages, setPages] = useState<ReportPage[]>([]);
     const [reportKey, setReportKey] = useState('');
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
@@ -53,6 +58,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
         axios.get(route('double-entry.reports.finance.catalogue')).then((response) => {
             const reports: CatalogueItem[] = response.data.reports || [];
             setCatalogue(reports);
+            setCostCentres(response.data.cost_centres || []);
             setPages(response.data.pages || []);
             if (reports.length) setReportKey(reports[0].key);
         });
@@ -73,7 +79,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     }, [catalogue]);
 
     const params = () => {
-        if (selected?.filters === 'period') return { from_date: fromDate, to_date: toDate };
+        if (selected?.filters === 'period') return { from_date: fromDate, to_date: toDate, ...(selected.cost_centres ? { cost_centre: costCentre } : {}) };
         if (selected?.filters === 'as_of') return { as_of_date: asOfDate };
         return {};
     };
@@ -110,6 +116,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
         setFromDate(financialYear?.year_start_date || '');
         setToDate(financialYear?.year_end_date || '');
         setAsOfDate(today());
+        setCostCentre('none');
     };
 
     const handleDownloadPDF = () => {
@@ -162,6 +169,18 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                         <div className="w-full sm:w-44">
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('As of Date')}</label>
                             <DatePicker value={asOfDate} onChange={setAsOfDate} placeholder={t('Select date')} />
+                        </div>
+                    )}
+                    {selected?.cost_centres && (
+                        <div className="w-full sm:w-56">
+                            <label className="block text-sm font-medium mb-1">{t('Cost Centre')}</label>
+                            <Select value={costCentre} onValueChange={setCostCentre}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                    {costCentres.map((centre) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
                         </div>
                     )}
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">

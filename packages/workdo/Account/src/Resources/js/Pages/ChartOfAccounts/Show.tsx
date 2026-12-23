@@ -11,6 +11,7 @@ import { CreditCard, TrendingUp, TrendingDown, Calendar, FileText, Hash, Buildin
 import { formatCurrency, formatDate } from '@/utils/helpers';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface ChartOfAccount {
     id: number;
@@ -37,6 +38,7 @@ interface LedgerTransaction {
     credit: number;
     /** Running balance, signed: positive = debit, negative = credit. */
     balance: number;
+    cost_centre: string;
 }
 
 interface AccountLedger {
@@ -54,6 +56,7 @@ interface ShowProps {
     ledger: AccountLedger;
     balanceToday: number;
     today: string;
+    costCentres: { id: number; code: string; name: string; is_active: boolean }[];
     auth: { user: { permissions?: string[] } };
 }
 
@@ -63,18 +66,21 @@ const formatBalance = (value: number) =>
 
 export default function Show() {
     const { t } = useTranslation();
-    const { chartofaccount, ledger, balanceToday, today, auth } = usePage<ShowProps>().props;
+    const { chartofaccount, ledger, balanceToday, today, auth, costCentres } = usePage<ShowProps>().props;
     const [fromDate, setFromDate] = useState(ledger.from_date);
     const [toDate, setToDate] = useState(ledger.to_date);
+    const [costCentre, setCostCentre] = useState(new URLSearchParams(window.location.search).get('cost_centre') || 'all');
     const canDownload = auth.user?.permissions?.includes('print-general-ledger');
 
     const generate = () => {
         if (!fromDate || !toDate || fromDate > toDate) return;
-        router.get(route('account.chart-of-accounts.show', chartofaccount.id), { from_date: fromDate, to_date: toDate }, { preserveScroll: true });
+        router.get(route('account.chart-of-accounts.show', chartofaccount.id), { from_date: fromDate, to_date: toDate,
+            ...(costCentre === 'all' ? {} : { cost_centre: costCentre }) }, { preserveScroll: true });
     };
 
     const download = (format: 'pdf' | 'excel') => {
         const params = new URLSearchParams({ from_date: ledger.from_date, to_date: ledger.to_date, format });
+        if (costCentre !== 'all') params.set('cost_centre', costCentre);
         window.open(route('account.chart-of-accounts.transactions', chartofaccount.id) + '?' + params.toString(), '_blank', 'noopener,noreferrer');
     };
 
@@ -231,6 +237,17 @@ export default function Show() {
                                 <Label className="text-xs">{t('To Date')}</Label>
                                 <DatePicker value={toDate} onChange={(value) => setToDate(value)} placeholder={t('Select to date')} />
                             </div>
+                            <div className="w-48">
+                                <Label className="text-xs">{t('Cost Centre')}</Label>
+                                <Select value={costCentre} onValueChange={setCostCentre}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">{t('All')}</SelectItem>
+                                        <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                        {costCentres.map((centre) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                             <Button onClick={generate} disabled={!fromDate || !toDate || fromDate > toDate} size="sm">
                                 <Search className="h-4 w-4 mr-2" />
                                 {t('Generate')}
@@ -240,6 +257,7 @@ export default function Show() {
                     </div>
                 </CardHeader>
                 <CardContent>
+                    {costCentre !== 'all' && <p className="text-xs text-muted-foreground mb-3">{t('Filtered by cost centre. Opening balances and balance sheet accounts are left out.')}</p>}
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
@@ -248,6 +266,7 @@ export default function Show() {
                                     <TableHead className="font-semibold">{t('Journal Number')}</TableHead>
                                     <TableHead className="font-semibold">{t('Reference')}</TableHead>
                                     <TableHead className="font-semibold">{t('Description')}</TableHead>
+                                    <TableHead className="font-semibold">{t('Cost Centre')}</TableHead>
                                     <TableHead className="text-right font-semibold">{t('Debit')}</TableHead>
                                     <TableHead className="text-right font-semibold">{t('Credit')}</TableHead>
                                     <TableHead className="text-right font-semibold">{t('Balance')}</TableHead>
@@ -256,7 +275,7 @@ export default function Show() {
                             <TableBody>
                                 <TableRow className="bg-blue-50/50 dark:bg-blue-950/40 font-medium">
                                     <TableCell className="whitespace-nowrap">{t('As on')} {formatDate(ledger.from_date)}</TableCell>
-                                    <TableCell colSpan={5}>{t('Opening Balance')}</TableCell>
+                                    <TableCell colSpan={6}>{t('Opening Balance')}</TableCell>
                                     <TableCell className="text-right whitespace-nowrap tabular-nums">{formatBalance(ledger.opening_balance)}</TableCell>
                                 </TableRow>
                                 {ledger.transactions.map((item) => (
@@ -268,6 +287,7 @@ export default function Show() {
                                             <div className="truncate">{item.description}</div>
                                             {item.contact && <div className="truncate text-xs text-muted-foreground">{item.contact}</div>}
                                         </TableCell>
+                                        <TableCell>{item.cost_centre}</TableCell>
                                         <TableCell className="text-right tabular-nums">{item.debit > 0 ? formatCurrency(item.debit) : '-'}</TableCell>
                                         <TableCell className="text-right tabular-nums">{item.credit > 0 ? formatCurrency(item.credit) : '-'}</TableCell>
                                         <TableCell className="text-right whitespace-nowrap tabular-nums">{formatBalance(item.balance)}</TableCell>
@@ -275,18 +295,18 @@ export default function Show() {
                                 ))}
                                 {ledger.transactions.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="py-8 text-center text-gray-500 dark:text-slate-400">{t('No transactions in this period')}</TableCell>
+                                        <TableCell colSpan={8} className="py-8 text-center text-gray-500 dark:text-slate-400">{t('No transactions in this period')}</TableCell>
                                     </TableRow>
                                 )}
                                 <TableRow className="font-semibold border-t-2">
-                                    <TableCell colSpan={4}>{t('Total Debits and Credits')} ({formatDate(ledger.from_date)} - {formatDate(ledger.to_date)})</TableCell>
+                                    <TableCell colSpan={5}>{t('Total Debits and Credits')} ({formatDate(ledger.from_date)} - {formatDate(ledger.to_date)})</TableCell>
                                     <TableCell className="text-right tabular-nums">{formatCurrency(ledger.total_debit)}</TableCell>
                                     <TableCell className="text-right tabular-nums">{formatCurrency(ledger.total_credit)}</TableCell>
                                     <TableCell />
                                 </TableRow>
                                 <TableRow className="bg-blue-50/50 dark:bg-blue-950/40 font-semibold">
                                     <TableCell className="whitespace-nowrap">{t('As on')} {formatDate(ledger.to_date)}</TableCell>
-                                    <TableCell colSpan={5}>{t('Closing Balance')}</TableCell>
+                                    <TableCell colSpan={6}>{t('Closing Balance')}</TableCell>
                                     <TableCell className="text-right whitespace-nowrap tabular-nums">{formatBalance(ledger.closing_balance)}</TableCell>
                                 </TableRow>
                             </TableBody>

@@ -79,7 +79,7 @@ class FinanceReportsStep2Test extends TestCase
         $totals = [];
         foreach ($figures as [$value, $drill, $where]) {
             $totals[json_encode($drill)] ??= $drill['kind'] === 'ledger'
-                ? $service->ledgerLines(array_map('intval', explode(',', $drill['accounts'])), $drill['from'], $drill['to'], $drill['sign'], $drill['side'])['total']
+                ? $service->ledgerLines(array_map('intval', explode(',', $drill['accounts'])), $drill['from'], $drill['to'], $drill['sign'], $drill['side'], 1, $drill['cost_centre'] ?? null)['total']
                 : $service->documentList($drill['kind'], $drill)['total'];
             $this->assertIsNumeric($value, $where);
             $this->assertEqualsWithDelta($value, $totals[json_encode($drill)], 0.011, $where.' '.json_encode($drill));
@@ -346,7 +346,8 @@ class FinanceReportsStep2Test extends TestCase
         $all = $list([]);
         $this->assertCount(DB::table('journal_entries')->where('created_by', self::COMPANY)->whereBetween('journal_date', array_values($dates))->count(), $all);
         $this->assertSame(count($all), array_sum(array_map(fn ($type) => count($list(['type' => $type])), ['manual', 'automatic', 'imported'])));
-        $this->assertCount(2, $list(['status' => 'reversed']));
+        $this->assertCount(DB::table('journal_entries')->where('created_by', self::COMPANY)->where('status', 'reversed')
+            ->whereBetween('journal_date', array_values($dates))->count(), $list(['status' => 'reversed']));
         $this->assertCount(0, $list(['user_id' => self::OTHER_COMPANY]));
         $this->assertCount(count($all), $list(['user_id' => self::COMPANY]));
 

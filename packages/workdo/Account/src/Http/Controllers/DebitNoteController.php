@@ -9,6 +9,8 @@ use App\Models\User;
 use Workdo\Account\Models\DebitNote;
 use Workdo\Account\Models\DebitNoteItem;
 use Workdo\Account\Models\DebitNoteItemTax;
+use Workdo\Account\Models\ChartOfAccount;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
@@ -151,6 +153,8 @@ class DebitNoteController extends Controller
             return Inertia::render('Account/DebitNotes/Create', [
                 'vendors' => $vendors,
                 'products' => $products,
+                'accounts' => \Workdo\Account\Models\ChartOfAccount::billAccountOptions(creatorId()),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -169,6 +173,14 @@ class DebitNoteController extends Controller
                 ->whereIn('id', $productIds)
                 ->get()
                 ->keyBy('id');
+            $accounts = \Workdo\Account\Models\ChartOfAccount::billAccountOptions($tenantId)->keyBy('id');
+            foreach ($validated['items'] as $index => $item) {
+                if (!$accounts->has((int) $item['account_id'])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "items.$index.account_id" => __('Select an active purchase account for this line.'),
+                    ]);
+                }
+            }
 
             $debitNote = app(AuditTrail::class)->created(function () use ($validated, $products, $tenantId) {
                 $subtotal = 0;
@@ -191,6 +203,7 @@ class DebitNoteController extends Controller
 
                     $lineData[] = [
                         'product_id' => $product->id,
+                        'account_id' => $item['account_id'],
                         'quantity' => $item['quantity'],
                         'unit_price' => $item['unit_price'],
                         'tax_percentage' => $taxRate,
@@ -208,6 +221,7 @@ class DebitNoteController extends Controller
                 $debitNote = DebitNote::create([
                     'debit_note_date' => $validated['debit_note_date'],
                     'vendor_id' => $validated['vendor_id'],
+                    'cost_centre_id' => \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null),
                     'reason' => $validated['reason'],
                     'status' => 'draft',
                     'subtotal' => $subtotal,
@@ -229,6 +243,7 @@ class DebitNoteController extends Controller
                     $debitNoteItem = DebitNoteItem::create([
                         'debit_note_id' => $debitNote->id,
                         'product_id' => $line['product_id'],
+                        'account_id' => $line['account_id'],
                         'quantity' => $line['quantity'],
                         'unit_price' => $line['unit_price'],
                         'tax_percentage' => $line['tax_percentage'],
@@ -266,15 +281,60 @@ class DebitNoteController extends Controller
                 return redirect()->route('account.debit-notes.index')->with('error', __('Permission denied'));
             }
 
-            $debitNote->load(['vendor', 'vendorDetails:id,user_id,company_name,contact_person_email', 'items.product', 'items.taxes', 'purchaseReturn', 'invoice:id,invoice_number', 'items.account:id,account_code,account_name', 'applications.payment']);
+            $debitNote->load(['vendor', 'vendorDetails:id,user_id,company_name,contact_person_email', 'items.product', 'items.taxes', 'purchaseReturn', 'invoice:id,invoice_number', 'items.account:id,account_code,account_name', 'costCentre:id,code,name', 'applications.payment']);
+
+            $canSetAccounts = $debitNote->status === 'draft' && Auth::user()->type !== 'vendor'
+                && (Auth::user()->can('approve-debit-notes') || Auth::user()->can('create-debit-notes'));
 
             return Inertia::render('Account/DebitNotes/View', [
-                'debitNote' => $debitNote
+                'debitNote' => $debitNote,
+                'accountOptions' => $canSetAccounts ? ChartOfAccount::billAccountOptions(creatorId())->values() : [],
             ]);
         }
         else{
             return redirect()->route('account.debit-notes.index')->with('error', __('Permission denied'));
         }
+    }
+
+    /**
+     * Sets the purchase account of lines on a DRAFT debit note, so a draft saved without one (before accounts were
+     * required, or a service line from a purchase return) can be approved. Approved notes and their journals are
+     * never changed here. Audited as a change of the debit note.
+     */
+    public function accounts(Request $request, DebitNote $debitNote)
+    {
+        $user = Auth::user();
+        if (!($user->can('approve-debit-notes') || $user->can('create-debit-notes')) || $user->type === 'vendor'
+            || (int) $debitNote->created_by !== (int) creatorId() || !$this->checkDebitNoteAccess($debitNote)) {
+            return back()->with('error', __('Permission denied'));
+        }
+        $allowed = ChartOfAccount::billAccountOptions(creatorId())->pluck('id')->all();
+        $data = $request->validate([
+            'accounts' => ['required', 'array', 'min:1'],
+            'accounts.*' => ['required', 'integer', Rule::in($allowed)],
+        ], [], ['accounts.*' => __('purchase account')]);
+        $lines = $debitNote->items()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (array_diff(array_map('intval', array_keys($data['accounts'])), $lines)) {
+            return back()->with('error', __('A line is not on this debit note.'));
+        }
+
+        $saved = app(AuditTrail::class)->record($debitNote, 'changed', function () use ($debitNote, $data) {
+            $locked = DebitNote::whereKey($debitNote->id)->lockForUpdate()->first();
+            if (!$locked || $locked->status !== 'draft') {
+                return false;
+            }
+            foreach ($data['accounts'] as $lineId => $accountId) {
+                DebitNoteItem::where('debit_note_id', $locked->id)->whereKey((int) $lineId)->update(['account_id' => (int) $accountId]);
+            }
+
+            return true;
+        }, 'draft');
+
+        if (!$saved) {
+            return back()->with('error', __('Only the accounts of a draft debit note can be changed.'));
+        }
+
+        return back()->with('success', __('Purchase accounts saved.'));
     }
 
     public function approve(DebitNote $debitNote)

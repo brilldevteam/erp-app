@@ -38,6 +38,7 @@ interface Check {
     count: number;
     unbalanced: string[];
     unfinished: { label: string; count: number }[];
+    checklist?: { month: string; task: string; owner: string | null; overdue: boolean }[];
 }
 
 /** Months shown before "Show older months" is pressed. */
@@ -187,6 +188,13 @@ function CloseDialog({ month, onClose }: { month: Month | null; onClose: () => v
                             <p className="flex items-center gap-2 font-medium"><TriangleAlert className="h-4 w-4 shrink-0" />{t('Not finished yet')}</p>
                             <ul className="mt-2 list-disc space-y-1 ps-6">{check.unfinished.map((item) => <li key={item.label}>{item.label}: {item.count}</li>)}</ul>
                             <p className="mt-2">{t('After closing, these can be posted only with a date in an open month.')}</p>
+                        </div>
+                    )}
+                    {check && (check.checklist?.length ?? 0) > 0 && (
+                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                            <p className="flex items-center gap-2 font-medium"><TriangleAlert className="h-4 w-4 shrink-0" />{t('Close checklist tasks not done')}</p>
+                            <ul className="mt-2 list-disc space-y-1 ps-6">{check.checklist!.map((item, i) => <li key={i}>{item.month}: {item.task}{item.owner ? ` (${item.owner})` : ''}{item.overdue ? ` - ${t('Overdue')}` : ''}</li>)}</ul>
+                            <p className="mt-2">{t('This is a reminder only. The checklist does not stop the closing.')}</p>
                         </div>
                     )}
                 </div>

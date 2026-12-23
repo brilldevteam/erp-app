@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SalesInvoice extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
+    }
+
     protected $fillable = [
         'quotation_id',
         'salesperson_id',
@@ -32,6 +37,7 @@ class SalesInvoice extends Model
         'status',
         'type',
         'revenue_account_id',
+        'cost_centre_id',
         'payment_terms',
         'subject',
         'notes',

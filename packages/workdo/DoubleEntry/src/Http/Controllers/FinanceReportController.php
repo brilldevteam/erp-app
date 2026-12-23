@@ -23,6 +23,7 @@ class FinanceReportController extends Controller
         return response()->json([
             'reports' => FinanceReportRegistry::catalogue(),
             'sections' => $sections,
+            'cost_centres' => \Workdo\Account\Services\CostCentres::reportOptions(),
             // Reports with a page of their own.
             'pages' => array_map(
                 fn ($page) => ['title' => $page[0], 'section_label' => $sections['controls'], 'url' => route($page[2])],
@@ -65,13 +66,14 @@ class FinanceReportController extends Controller
             'product' => ['nullable', 'integer'],
             'bucket' => ['nullable', 'string', 'max:30'],
             'measure' => ['nullable', Rule::in(['pending', 'approved', 'spent', 'open'])],
+            'cost_centre' => ['nullable', 'string', 'max:30'],
         ]);
         $page = (int) ($data['page'] ?? 1);
 
         if ($data['kind'] === 'ledger') {
             return response()->json($drillDown->ledgerLines(
                 array_map('intval', explode(',', $data['accounts'])), $data['from'] ?? null, $data['to'],
-                (int) ($data['sign'] ?? 1), $data['side'] ?? 'net', $page
+                (int) ($data['sign'] ?? 1), $data['side'] ?? 'net', $page, $data['cost_centre'] ?? null
             ));
         }
         // These figures are for a period or a date; without one the list would be of something else.
@@ -124,6 +126,10 @@ class FinanceReportController extends Controller
         foreach ($data['summary'] as $item) {
             $metadata[$item['label']] = $item['value'];
         }
+        // The notes are part of the report (for example the cost centre and its warning), as on screen and in the PDF.
+        foreach (array_values($data['notes'] ?? []) as $index => $note) {
+            $metadata[$index === 0 ? __('Note') : __('Note').' '.($index + 1)] = $note;
+        }
 
         $path = $exporter->create($data['title'], $metadata, $headers, $rows, $numeric);
 
@@ -137,7 +143,7 @@ class FinanceReportController extends Controller
         $this->authorizeReports();
         abort_unless(FinanceReportRegistry::exists($report), 404);
 
-        $filters = FinanceReportRegistry::filters($report, $request->only(['from_date', 'to_date', 'as_of_date']));
+        $filters = FinanceReportRegistry::filters($report, $request->only(['from_date', 'to_date', 'as_of_date', 'cost_centre']));
 
         return FinanceReportRegistry::run($report, $filters);
     }

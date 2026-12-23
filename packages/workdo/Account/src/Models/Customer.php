@@ -33,6 +33,7 @@ class Customer extends Model
         'billing_address' => 'array',
         'shipping_address' => 'array',
         'same_as_billing' => 'boolean',
+        'credit_limit' => 'decimal:2',
     ];
 
     protected static function boot()

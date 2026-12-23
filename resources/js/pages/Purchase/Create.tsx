@@ -6,6 +6,7 @@ import { useFormFields } from '@/hooks/useFormFields';
 import { InvoiceVendorOption, ProjectContractOption, PurchaseInvoiceItem, BillAccountOption } from './types';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import InvoiceItemsTable from './components/InvoiceItemsTable';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import ProductPickerDialog, { QuotationProduct } from '@/components/product-picker-dialog';
 import { calculateLineItemAmounts, useTaxCalculator } from './components/TaxCalculator';
 import { formatCurrency } from '@/utils/helpers';
@@ -29,6 +30,7 @@ interface CreateProps {
     warehouses: Array<{ id: number; name: string; address: string }>;
     projectContracts: ProjectContractOption[];
     billAccounts: BillAccountOption[];
+    costCentres?: CostCentreOption[];
     productCatalog: {
         categories: Array<{ id: number; name: string }>;
         units: Array<{ id: number; unit_name: string }>;
@@ -40,7 +42,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
-    const { vendors, products, warehouses, projectContracts, billAccounts, productCatalog, auth, companyAllSetting } = usePage<CreateProps>().props;
+    const { vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], productCatalog, auth, companyAllSetting } = usePage<CreateProps>().props;
     const baseCurrency = companyAllSetting?.defaultCurrency || 'USD';
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(products);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
@@ -56,6 +58,7 @@ export default function Create() {
         purchase_order_number: '',
         vendor_id: '',
         project_contract_id: '',
+        cost_centre_id: '',
         warehouse_id: '',
         payment_terms: '',
         notes: '',
@@ -208,6 +211,7 @@ export default function Create() {
                                         <p className="mt-1 text-xs text-muted-foreground">{t('No project contracts are available for this vendor.')}</p>
                                     )}
                                 </div>
+                                <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={(errors as any).cost_centre_id} />
 
                                 <div>
                                     <Label htmlFor="warehouse_id">
@@ -350,6 +354,8 @@ export default function Create() {
                                 errors={errors}
                                 products={availableProducts}
                                 accounts={billAccounts || []}
+                                costCentres={costCentres}
+                                defaultCostCentreId={data.cost_centre_id}
                                 taxTypes={productCatalog?.taxes || []}
                                 showAddButton
                                 canCreateItem={auth.user.permissions?.includes('create-products') || auth.user.permissions?.includes('create-services') || auth.user.permissions?.includes('create-product-service-item') || false}

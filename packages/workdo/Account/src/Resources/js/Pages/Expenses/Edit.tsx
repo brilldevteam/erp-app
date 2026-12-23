@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useFormFields } from '@/hooks/useFormFields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
 
 interface Category {
@@ -29,6 +30,7 @@ interface ChartOfAccount {
 }
 
 interface Expense {
+    cost_centre_id?: number | null;
     id: number;
     expense_date: string;
     category_id: number;
@@ -43,6 +45,7 @@ interface Expense {
 }
 
 interface EditExpenseProps {
+    costCentres: CostCentreOption[];
     expense: Expense;
     categories: Category[];
     bankAccounts: BankAccount[];
@@ -51,6 +54,7 @@ interface EditExpenseProps {
 }
 
 interface EditExpenseFormData {
+    cost_centre_id: string;
     expense_date: string;
     category_id: string;
     bank_account_id: string;
@@ -62,12 +66,13 @@ interface EditExpenseFormData {
     exchange_rate: string;
 }
 
-export default function Edit({ expense, categories, bankAccounts, chartOfAccounts, onSuccess }: EditExpenseProps) {
+export default function Edit({ expense, categories, bankAccounts, chartOfAccounts, costCentres, onSuccess }: EditExpenseProps) {
     const { t } = useTranslation();
 
     const { data, setData, put, processing, errors } = useForm<EditExpenseFormData>({
         expense_date: expense.expense_date,
         category_id: expense.category_id.toString(),
+        cost_centre_id: expense.cost_centre_id?.toString() || '',
         bank_account_id: expense.bank_account_id.toString(),
         chart_of_account_id: expense.chart_of_account_id?.toString() || '',
         amount: expense.amount,
@@ -163,6 +168,7 @@ export default function Edit({ expense, categories, bankAccounts, chartOfAccount
                                 <InputError message={errors.chart_of_account_id} />
                             </div>
 
+                            <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
                             <div>
                                 <CurrencyInput
                                     label={t('Amount')}

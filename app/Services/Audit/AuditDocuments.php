@@ -28,6 +28,8 @@ use Workdo\PettyCashManagement\Models\PettyCashReimbursement;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
 use Workdo\Pos\Models\Pos;
 use Workdo\Pos\Models\PosReturn;
+use Workdo\PurchaseOrder\Models\GoodsReceipt;
+use Workdo\ProductService\Models\StockCount;
 use Workdo\PurchaseOrder\Models\PurchaseOrder;
 use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Retainer\Models\SalesRetainer;
@@ -48,7 +50,7 @@ class AuditDocuments
     private const RETURN_LINES = ['product_id', 'original_invoice_item_id', 'original_quantity', 'return_quantity', 'unit_price', 'discount_amount',
         'tax_percentage', 'tax_amount', 'total_amount', 'reason'];
 
-    private const NOTE_FIELDS = ['invoice_id', 'return_id', 'reason', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount',
+    private const NOTE_FIELDS = ['invoice_id', 'return_id', 'cost_centre_id', 'reason', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount',
         'tax_amount', 'total_amount', 'base_amount', 'applied_amount', 'balance_amount', 'approved_by', 'notes'];
 
     private const NOTE_LINES = ['product_id', 'quantity', 'unit_price', 'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount'];
@@ -58,7 +60,7 @@ class AuditDocuments
 
     private const ALLOCATION_LINES = ['invoice_id', 'allocated_amount', 'carrying_base_amount', 'settlement_base_amount', 'exchange_difference'];
 
-    private const ENTRY_FIELDS = ['category_id', 'bank_account_id', 'chart_of_account_id', 'reference_number', 'amount', 'currency_code', 'exchange_rate',
+    private const ENTRY_FIELDS = ['category_id', 'cost_centre_id', 'bank_account_id', 'chart_of_account_id', 'reference_number', 'amount', 'currency_code', 'exchange_rate',
         'base_amount', 'status', 'description', 'approved_by'];
 
     private static function definitions(Model $document): array
@@ -68,7 +70,7 @@ class AuditDocuments
                 'type' => 'sales_invoice',
                 'number' => 'invoice_number',
                 'fields' => ['invoice_number', 'quotation_id', 'sales_order_reference', 'invoice_date', 'due_date', 'customer_id', 'salesperson_id',
-                    'warehouse_id', 'type', 'status', 'revenue_account_id', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount', 'tax_amount',
+                    'warehouse_id', 'type', 'status', 'revenue_account_id', 'cost_centre_id', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount', 'tax_amount',
                     'total_amount', 'base_amount', 'paid_amount', 'balance_amount', 'payment_terms', 'subject', 'notes'],
                 'lines' => ['items' => ['product_id', 'item_name', 'description', 'quantity', 'unit_price', 'discount_type', 'discount_value',
                     'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
@@ -96,13 +98,28 @@ class AuditDocuments
                 ],
                 'sets' => ['attachments' => 'name', 'bills' => 'invoice_number'],
             ],
+            StockCount::class => [
+                'type' => 'stock_count',
+                'number' => 'count_number',
+                'fields' => ['count_number', 'warehouse_id', 'count_date', 'status', 'notes', 'valuation_method', 'posting_mode', 'journal_entry_id',
+                    'reversal_journal_id', 'submitted_by', 'submitted_at', 'approved_by', 'approved_at', 'reversed_by', 'reversed_at', 'reverse_reason',
+                    'cancelled_by', 'cancelled_at', 'cancel_reason'],
+                'lines' => ['lines' => ['product_id', 'counted_quantity', 'system_quantity', 'difference', 'unit_cost', 'value']],
+            ],
+            GoodsReceipt::class => [
+                'type' => 'goods_receipt',
+                'number' => 'receipt_number',
+                'fields' => ['receipt_number', 'type', 'purchase_order_id', 'return_of_id', 'vendor_id', 'warehouse_id', 'receipt_date', 'status',
+                    'vendor_reference', 'notes', 'received_by', 'received_at', 'cancelled_by', 'cancelled_at', 'cancel_reason'],
+                'lines' => ['items' => ['purchase_order_item_id', 'return_of_item_id', 'product_id', 'item_name', 'unit', 'quantity', 'unit_price']],
+            ],
             PurchaseInvoice::class => [
                 'type' => 'purchase_invoice',
                 'number' => 'invoice_number',
                 'fields' => ['invoice_number', 'supplier_invoice_number', 'purchase_order_number', 'purchase_order_reference', 'invoice_date', 'due_date',
-                    'vendor_id', 'project_contract_id', 'warehouse_id', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount',
+                    'vendor_id', 'project_contract_id', 'warehouse_id', 'cost_centre_id', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount',
                     'tax_amount', 'total_amount', 'base_amount', 'paid_amount', 'debit_note_applied', 'balance_amount', 'payment_terms', 'notes'],
-                'lines' => ['items' => ['product_id', 'item_name', 'account_id', 'description', 'unit', 'quantity', 'unit_price', 'discount_type',
+                'lines' => ['items' => ['product_id', 'item_name', 'account_id', 'cost_centre_id', 'description', 'unit', 'quantity', 'unit_price', 'discount_type',
                     'discount_value', 'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
             ],
             SalesInvoiceReturn::class => [
@@ -187,7 +204,7 @@ class AuditDocuments
                 'number' => 'journal_number',
                 'fields' => ['journal_number', 'journal_date', 'entry_type', 'reference_type', 'reference_id', 'reversal_of_id', 'description', 'total_debit', 'total_credit',
                     'status', 'currency_code', 'base_currency_code', 'exchange_rate', 'foreign_amount', 'base_amount'],
-                'lines' => ['items' => ['account_id', 'contact_id', 'description', 'debit_amount', 'credit_amount']],
+                'lines' => ['items' => ['account_id', 'contact_id', 'cost_centre_id', 'description', 'debit_amount', 'credit_amount']],
                 // The journal of a paid salary shows one person's pay.
                 'restricted' => $document instanceof JournalEntry && $document->reference_type === 'payroll',
             ],

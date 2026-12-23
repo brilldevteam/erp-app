@@ -157,6 +157,7 @@ class JournalService
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $salesAccount->id,
+            'cost_centre_id' => CostCentres::forLine($salesAccount, $salesInvoice->cost_centre_id),
             'description' => 'Product sales',
             'debit_amount' => 0,
             'credit_amount' => $this->baseAmount($salesInvoice, $salesInvoice->subtotal - $salesInvoice->discount_amount),
@@ -288,6 +289,7 @@ class JournalService
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $serviceRevenueAccount->id,
+            'cost_centre_id' => CostCentres::forLine($serviceRevenueAccount, $salesInvoice->cost_centre_id),
             'description' => 'Service revenue',
             'debit_amount' => 0,
             'credit_amount' => $this->baseAmount($salesInvoice, $salesInvoice->subtotal - $salesInvoice->discount_amount),
@@ -331,6 +333,8 @@ class JournalService
         $apAccount = ChartOfAccount::where('account_code', '2000')->where('created_by', creatorId())->first();
         $taxAccount = ChartOfAccount::where('account_code', '1500')->where('created_by', creatorId())->first();
         $lineDebits = $this->purchaseLineDebits($purchaseInvoice);
+        // Only a GRNI price variance can be negative; it becomes a credit line, so both totals grow by it.
+        $negative = round(-array_sum(array_map(fn ($line) => min(0, $line['amount']), $lineDebits)), 2);
 
         $journalEntry = JournalEntry::create(array_merge([
             'journal_date' => $purchaseInvoice->invoice_date ?? now(),
@@ -338,8 +342,8 @@ class JournalService
             'reference_type' => 'purchase_invoice',
             'reference_id' => $purchaseInvoice->id,
             'description' => 'Purchase Invoice #' . $purchaseInvoice->invoice_number,
-            'total_debit' => $totalCredit,
-            'total_credit' => $totalCredit,
+            'total_debit' => round($totalCredit + $negative, 2),
+            'total_credit' => round($totalCredit + $negative, 2),
             'status' => 'posted',
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
@@ -349,9 +353,10 @@ class JournalService
             JournalEntryItem::create([
                 'journal_entry_id' => $journalEntry->id,
                 'account_id' => $line['account']->id,
-                'description' => 'Purchase from ' . $purchaseInvoice->vendor->name . ' - ' . $line['account']->account_name,
-                'debit_amount' => $line['amount'],
-                'credit_amount' => 0,
+                'cost_centre_id' => CostCentres::forLine($line['account'], $line['cost_centre_id']),
+                'description' => ($line['label'] ?? 'Purchase from ' . $purchaseInvoice->vendor->name) . ' - ' . $line['account']->account_name,
+                'debit_amount' => max(0, $line['amount']),
+                'credit_amount' => max(0, -$line['amount']),
                 'creator_id' => Auth::id(),
                 'created_by' => creatorId()
             ]);
@@ -394,9 +399,25 @@ class JournalService
         $allowed = ChartOfAccount::billAccountOptions(creatorId())->keyBy('id');
         $inventory = null;
         $groups = [];
+        // Shakir Part C stage C2 (PROVISIONAL, off unless switched on): the received part of a line clears GRNI.
+        $fixed = [];
+        $grni = class_exists(\Workdo\PurchaseOrder\Services\GrniPosting::class) ? app(\Workdo\PurchaseOrder\Services\GrniPosting::class) : null;
+        $matches = $grni ? $grni->billMatches($purchaseInvoice)->groupBy('purchase_invoice_item_id') : collect();
+        $grniAccounts = $matches->isNotEmpty() ? $grni->accounts((int) $purchaseInvoice->created_by) : [];
 
         foreach ($purchaseInvoice->items as $item) {
             $net = (float) $item->quantity * (float) $item->unit_price - (float) $item->discount_amount;
+            if ($itemMatches = $matches->get($item->id)) {
+                $matchedQuantity = (float) $itemMatches->sum('quantity');
+                $net -= $net * min(1, $matchedQuantity / max((float) $item->quantity, 0.0001));
+                $grniAccount = $grniAccounts[\Workdo\PurchaseOrder\Services\GrniPosting::GRNI_ACCOUNT];
+                $varianceAccount = $grniAccounts[\Workdo\PurchaseOrder\Services\GrniPosting::VARIANCE_ACCOUNT];
+                $fixed[] = ['account' => $grniAccount, 'cost_centre_id' => CostCentres::forLine($grniAccount, $item->cost_centre_id), 'amount' => round((float) $itemMatches->sum('grni_amount'), 2), 'label' => 'GRNI cleared'];
+                $fixed[] = ['account' => $varianceAccount, 'cost_centre_id' => CostCentres::forLine($varianceAccount, $item->cost_centre_id), 'amount' => round((float) $itemMatches->sum('variance_amount'), 2), 'label' => 'Purchase price variance'];
+                if (abs($net) < 0.000001) {
+                    continue;
+                }
+            }
             $account = $item->account_id ? $allowed->get($item->account_id) : null;
 
             if (!$account) {
@@ -408,11 +429,14 @@ class JournalService
                 $account = $inventory;
             }
 
-            $groups[$account->id] ??= ['account' => $account, 'amount' => 0.0];
-            $groups[$account->id]['amount'] += $net;
+            $centreId = CostCentres::forLine($account, $item->cost_centre_id);
+            $key = $account->id.':'.($centreId ?? 'none');
+            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'amount' => 0.0];
+            $groups[$key]['amount'] += $net;
         }
 
-        $target = round($this->baseAmount($purchaseInvoice, $purchaseInvoice->subtotal - $purchaseInvoice->discount_amount), 2);
+        // GRNI and variance amounts are already in the company currency; the other lines take what is left.
+        $target = round($this->baseAmount($purchaseInvoice, $purchaseInvoice->subtotal - $purchaseInvoice->discount_amount) - array_sum(array_column($fixed, 'amount')), 2);
         foreach ($groups as &$group) {
             $group['amount'] = round($this->baseAmount($purchaseInvoice, $group['amount']), 2);
         }
@@ -421,9 +445,23 @@ class JournalService
         if ($groups) {
             $largest = array_key_first(array_filter($groups, fn ($group) => $group['amount'] === max(array_column($groups, 'amount'))));
             $groups[$largest]['amount'] = round($groups[$largest]['amount'] + $target - array_sum(array_column($groups, 'amount')), 2);
+        } elseif ($fixed && abs($target) >= 0.005) {
+            // Whole bill cleared GRNI: rounding goes to the last variance line.
+            $last = array_key_last(array_filter($fixed, fn ($line) => $line['label'] === 'Purchase price variance'));
+            $fixed[$last]['amount'] = round($fixed[$last]['amount'] + $target, 2);
+        }
+        $merged = [];
+        foreach ($fixed as $line) {
+            $key = $line['account']->id.':'.($line['cost_centre_id'] ?? 'none');
+            if (!isset($merged[$key])) {
+                $merged[$key] = $line;
+            } else {
+                $merged[$key]['amount'] = round($merged[$key]['amount'] + $line['amount'], 2);
+            }
         }
 
-        return array_values(array_filter($groups, fn ($group) => abs($group['amount']) >= 0.005));
+        // A negative amount (bill cheaper than the receipt) is posted as a credit by the caller.
+        return array_values(array_filter(array_merge($groups, array_values($merged)), fn ($group) => abs($group['amount']) >= 0.005));
     }
 
     /**
@@ -754,6 +792,7 @@ class JournalService
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $revenueAccount->id,
+            'cost_centre_id' => CostCentres::forLine($revenueAccount, $revenueEntry->cost_centre_id),
             'description' => 'Revenue earned',
             'debit_amount' => 0,
             'credit_amount' => $baseAmount,
@@ -811,6 +850,7 @@ class JournalService
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $expenseAccount->id,
+            'cost_centre_id' => CostCentres::forLine($expenseAccount, $expenseEntry->cost_centre_id),
             'description' => 'Expense incurred',
             'debit_amount' => $baseAmount,
             'credit_amount' => 0,
@@ -1019,12 +1059,12 @@ class JournalService
     }
 
     /**
-     * Creates journal entry for debit note: Dr: A/P, Cr: Inventory + Tax Receivable
+     * Creates journal entry for debit note: Dr: A/P, Cr: original purchase accounts + Tax Receivable
      * Usage: DebitNoteController->approve() after approving debit note
      */
     public function createDebitNoteJournal($debitNote)
     {
-        $requiredAccounts = ['2000', '1200'];
+        $requiredAccounts = ['2000'];
         if ($debitNote->tax_amount > 0) {
             $requiredAccounts[] = '1500';
         }
@@ -1035,7 +1075,42 @@ class JournalService
         $this->validateBalance($totalDebit, $totalCredit);
 
         $apAccount = ChartOfAccount::where('account_code', '2000')->where('created_by', creatorId())->first();
-        $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
+        $debitNote->loadMissing('items.product');
+        $allowed = ChartOfAccount::billAccountOptions(creatorId())->keyBy('id');
+        $inventoryAccount = $allowed->firstWhere('account_code', '1200');
+        $groups = [];
+        foreach ($debitNote->items as $item) {
+            $account = $item->account_id ? $allowed->get($item->account_id) : null;
+            if (!$account) {
+                // Same rule as bills: a stock product line without a usable purchase account (none saved, or the saved
+                // one is inactive or not a purchase account) credits Inventory 1200. A service line, or a line whose
+                // product no longer exists, is never guessed: its account must be set on the draft first.
+                if ($item->product?->type !== 'product') {
+                    throw new \Exception(__('Set a purchase account for line ":line" of debit note :number before approving it.', [
+                        'line' => $item->item_name ?: ($item->product?->name ?? '#'.$item->id), 'number' => $debitNote->debit_note_number,
+                    ]));
+                }
+                if (!$inventoryAccount) {
+                    $this->validateAccounts(['1200']);
+                    throw new \Exception(__('The Inventory account 1200 is not active, so debit note :number cannot be approved.', ['number' => $debitNote->debit_note_number]));
+                }
+                $account = $inventoryAccount;
+            }
+            $centreId = CostCentres::forLine($account, $debitNote->cost_centre_id);
+            $key = $account->id.':'.($centreId ?? 'none');
+            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'amount' => 0.0];
+            $groups[$key]['amount'] += (float) $item->quantity * (float) $item->unit_price - (float) $item->discount_amount;
+        }
+        if (!$groups) {
+            throw new \Exception(__('Debit note has no posting lines.'));
+        }
+        $target = round((float) $debitNote->subtotal - (float) $debitNote->discount_amount, 2);
+        foreach ($groups as &$group) {
+            $group['amount'] = round($group['amount'], 2);
+        }
+        unset($group);
+        $largest = array_key_first(array_filter($groups, fn ($group) => $group['amount'] === max(array_column($groups, 'amount'))));
+        $groups[$largest]['amount'] = round($groups[$largest]['amount'] + $target - array_sum(array_column($groups, 'amount')), 2);
         $taxAccount = ChartOfAccount::where('account_code', '1500')->where('created_by', creatorId())->first();
 
         $journalEntry = JournalEntry::create([
@@ -1061,15 +1136,18 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        JournalEntryItem::create([
-            'journal_entry_id' => $journalEntry->id,
-            'account_id' => $inventoryAccount->id,
-            'description' => 'Goods returned to vendor',
-            'debit_amount' => 0,
-            'credit_amount' => $debitNote->subtotal - $debitNote->discount_amount,
-            'creator_id' => Auth::id(),
-            'created_by' => creatorId()
-        ]);
+        foreach ($groups as $group) {
+            JournalEntryItem::create([
+                'journal_entry_id' => $journalEntry->id,
+                'account_id' => $group['account']->id,
+                'cost_centre_id' => $group['cost_centre_id'],
+                'description' => 'Purchase credit from vendor',
+                'debit_amount' => 0,
+                'credit_amount' => $group['amount'],
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId()
+            ]);
+        }
 
         if ($debitNote->tax_amount > 0) {
             JournalEntryItem::create([
@@ -1126,6 +1204,7 @@ class JournalService
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $salesAccount->id,
+            'cost_centre_id' => CostCentres::forLine($salesAccount, $creditNote->cost_centre_id),
             'description' => 'Credit Note adjustment',
             'debit_amount' => $creditNote->subtotal - $creditNote->discount_amount,
             'credit_amount' => 0,
@@ -1642,6 +1721,7 @@ class JournalService
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $cogsAccount->id,
             'description' => 'Cost of goods sold',
+            'cost_centre_id' => CostCentres::forLine($cogsAccount, $salesInvoice->cost_centre_id),
             'debit_amount' => $totalCost,
             'credit_amount' => 0,
             'creator_id' => Auth::id(),

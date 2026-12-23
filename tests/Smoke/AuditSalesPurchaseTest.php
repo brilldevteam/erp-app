@@ -176,7 +176,9 @@ class AuditSalesPurchaseTest extends TestCase
     {
         foreach (['credit' => CreditNote::class, 'debit' => DebitNote::class] as $kind => $class) {
             $this->ok($this->post(route("account.{$kind}-notes.store"), ["{$kind}_note_date" => now()->toDateString(), 'reason' => 'Audit note', 'currency_code' => $this->invoiceRequest([])['currency_code'],
-                'exchange_rate' => 1, 'items' => [['product_id' => $this->stock->product_id, 'quantity' => 1, 'unit_price' => 10]]]
+                'exchange_rate' => 1, 'items' => [['product_id' => $this->stock->product_id, 'quantity' => 1, 'unit_price' => 10]
+                    // A debit note line needs a purchase account; a stock item goes back out of Inventory.
+                    + ($kind === 'debit' ? ['account_id' => \Workdo\Account\Models\ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '1200')->value('id')] : [])]]
                 + ($kind === 'credit' ? ['customer_id' => $this->customer] : ['vendor_id' => $this->vendor])));
             $this->assertSame(["{$kind}_note created"], $this->recorded());
 

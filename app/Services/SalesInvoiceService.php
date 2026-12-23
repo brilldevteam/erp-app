@@ -52,6 +52,7 @@ class SalesInvoiceService
                 : null;
             $invoice->type = $data['type'];
             $invoice->revenue_account_id = $data['revenue_account_id'] ?? null;
+            $invoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($data['cost_centre_id'] ?? null);
             $invoice->payment_terms = $data['payment_terms'] ?? null;
             $invoice->subject = $data['subject'] ?? null;
             $invoice->notes = $data['notes'] ?? null;

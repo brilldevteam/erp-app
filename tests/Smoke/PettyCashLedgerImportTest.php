@@ -19,6 +19,8 @@ class PettyCashLedgerImportTest extends TestCase
         $account = ChartOfAccount::where('created_by', 664)->where('account_code', '1005')->firstOrFail();
         $journalLines = DB::table('journal_entry_items')->where('account_id', $account->id)->count();
         $ledgerBalance = round((float) DB::table('journal_entry_items')->where('account_id', $account->id)->sum(DB::raw('debit_amount - credit_amount')), 2);
+        // Spending entered through the petty cash section already has its own journals; the import must add none.
+        $expenseJournals = DB::table('journal_entries')->where('reference_type', 'petty_cash_expense')->where('created_by', 664)->count();
 
         $this->artisan('petty-cash:import-ledger', ['--company' => 664, '--prefix' => 'TST'])->assertSuccessful();
         $this->assertSame(0, PettyCash::where('created_by', 664)->where('pettycash_number', 'like', 'TST-%')->count());
@@ -32,7 +34,7 @@ class PettyCashLedgerImportTest extends TestCase
 
         // The accounts are untouched: same journal lines, and no petty cash expense journals.
         $this->assertSame($journalLines, DB::table('journal_entry_items')->where('account_id', $account->id)->count());
-        $this->assertSame(0, DB::table('journal_entries')->where('reference_type', 'petty_cash_expense')->where('created_by', 664)->count());
+        $this->assertSame($expenseJournals, DB::table('journal_entries')->where('reference_type', 'petty_cash_expense')->where('created_by', 664)->count());
 
         // A second run is refused instead of importing twice.
         $this->artisan('petty-cash:import-ledger', ['--company' => 664, '--prefix' => 'TST', '--apply' => true])->assertFailed();

@@ -1,5 +1,6 @@
 import { lineDiscountLabel } from '@/utils/line-discount';
-import React from 'react';
+import React, { useState } from 'react';
+import { Textarea } from '@/components/ui/textarea';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -30,7 +31,8 @@ interface ViewProps {
 
 export default function View() {
     const { t } = useTranslation();
-    const { invoice, auth, closedThrough, monthClosed } = usePage<ViewProps>().props;
+    const { invoice, auth, closedThrough, monthClosed, grni, threeWay } = usePage<ViewProps>().props;
+    const [overrideReason, setOverrideReason] = useState('');
     const cancellation = (invoice as any).status_history?.find((item: any) => item.action === 'cancelled')?.metadata;
     // Vendors without portal access have a hidden login email; show the contact email instead.
     const vendorEmail = displayEmail(invoice.vendor_details?.contact_person_email, invoice.vendor?.email);
@@ -156,6 +158,7 @@ export default function View() {
                                             <p className="whitespace-pre-wrap break-words leading-6">{invoice.payment_terms}</p>
                                         </div>
                                     )}
+                                    {invoice.cost_centre && <div className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-4"><span className="text-muted-foreground">{t('Cost Centre')}</span><span className="text-right">{invoice.cost_centre.code} - {invoice.cost_centre.name}</span></div>}
                                 </div>
                                 <div className="mt-5 rounded bg-blue-50 dark:bg-blue-950/40 p-4">
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -241,6 +244,39 @@ export default function View() {
                     </CardContent>
                 </Card>
 
+                {grni && <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">{grni.preview ? t('GRNI preview') : t('Goods received not invoiced cleared')}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{grni.preview ? t('When this bill posts, these received quantities clear GRNI instead of adding stock again. The difference goes to the price variance account.') : t('These received quantities cleared GRNI when the bill posted.')}</p>
+                    </CardHeader>
+                    <CardContent>
+                        <table className="w-full text-sm"><thead><tr className="text-muted-foreground"><th className="pb-2 text-start font-medium">{t('Item')}</th><th className="pb-2 text-end font-medium">{t('Quantity')}</th><th className="pb-2 text-end font-medium">{t('GRNI')}</th><th className="pb-2 text-end font-medium">{t('Bill amount')}</th><th className="pb-2 text-end font-medium">{t('Price variance')}</th></tr></thead>
+                            <tbody>{grni.rows.map((r: any, i: number) => <tr key={i} className="border-t"><td className="py-2">{r.item}</td><td className="py-2 text-end">{r.quantity}</td><td className="py-2 text-end">{formatCurrency(r.grni)}</td><td className="py-2 text-end">{formatCurrency(r.bill)}</td><td className="py-2 text-end">{formatCurrency(r.variance)}</td></tr>)}</tbody>
+                        </table>
+                    </CardContent>
+                </Card>}
+
+                {threeWay && <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">{t('Three-way match')}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{threeWay.exceptions === 0
+                            ? t('Every order line on this bill matches the order and the goods received.')
+                            : threeWay.blocking ? t('Blocking is on: this bill posts only with an override and a reason.') : t('Warning only: these differences do not stop posting.')}</p>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <table className="w-full text-sm"><thead><tr className="text-muted-foreground"><th className="pb-2 text-start font-medium">{t('Item')}</th><th className="pb-2 text-start font-medium">{t('Purchase Order')}</th><th className="pb-2 text-end font-medium">{t('Ordered')}</th><th className="pb-2 text-end font-medium">{t('Received')}</th><th className="pb-2 text-end font-medium">{t('Billed to date')}</th><th className="pb-2 text-end font-medium">{t('Order price')}</th><th className="pb-2 text-end font-medium">{t('Bill price')}</th><th className="pb-2 text-start font-medium">{t('Result')}</th></tr></thead>
+                            <tbody>{threeWay.lines.map((l: any, i: number) => <tr key={i} className={`border-t ${l.states[0] === 'matched' ? '' : 'bg-amber-50 dark:bg-amber-950/40'}`}><td className="py-2">{l.item}</td><td className="py-2">{l.po || '-'}</td><td className="py-2 text-end">{l.ordered ?? '-'}</td><td className="py-2 text-end">{l.received ?? '-'}</td><td className="py-2 text-end">{l.billed_to_date}</td><td className="py-2 text-end">{l.order_price ?? '-'}</td><td className="py-2 text-end">{l.bill_price}</td><td className="py-2">{l.labels.join(', ')}</td></tr>)}</tbody>
+                        </table>
+                        <p className="text-xs text-muted-foreground">{t('Tolerance: quantity {{qty}}%, price {{price}}%.', { qty: threeWay.tolerances.qty, price: threeWay.tolerances.price })}</p>
+                        {threeWay.blocked && auth.user?.permissions?.includes('post-purchase-invoices') && (threeWay.can_override
+                            ? <div className="space-y-2 rounded-md border border-amber-300 p-3">
+                                <Textarea rows={2} placeholder={t('Reason for posting although it does not match')} value={overrideReason} onChange={e => setOverrideReason(e.target.value)} />
+                                <Button size="sm" variant="destructive" disabled={!overrideReason.trim()} onClick={() => router.post(route('purchase-invoices.post', invoice.id), { three_way_override_reason: overrideReason }, { onSuccess: () => router.reload() })}>{t('Post with override')}</Button>
+                            </div>
+                            : <p className="text-sm text-red-600 dark:text-red-300">{t('Posting is blocked. Ask someone allowed to override the three-way match.')}</p>)}
+                    </CardContent>
+                </Card>}
+
                 {/* Supporting Documents */}
                 <Card>
                     <CardHeader>
@@ -310,6 +346,7 @@ export default function View() {
                                     <tr className="border-b">
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Item Type (Product / Service / Part)')}</th>
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Account')}</th>
+                                        <th className="px-4 py-3 text-left text-sm font-semibold">{t('Cost Centre')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
@@ -332,6 +369,7 @@ export default function View() {
                                             <td className="px-4 py-4 text-sm">
                                                 {item.account ? `${item.account.account_code} - ${item.account.account_name}` : <span className="text-muted-foreground">{t('Inventory (default)')}</span>}
                                             </td>
+                                            <td className="px-4 py-4 text-sm">{item.cost_centre ? `${item.cost_centre.code} - ${item.cost_centre.name}` : '-'}</td>
                                             <td className="px-4 py-4 text-right">{Number(item.quantity)}</td>
                                             <td className="px-4 py-4 text-right">{money(item.unit_price)}</td>
                                             <td className="px-4 py-4 text-right">

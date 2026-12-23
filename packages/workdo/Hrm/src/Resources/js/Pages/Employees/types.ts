@@ -32,6 +32,7 @@ export interface Employee extends EmployeeAddressData {
     date_of_joining: string;
     employment_type: string;
     passport_number?: string | null;
+    nationality_code?: string | null;
     address_line_1?: string;
     address_line_2?: string;
     city?: string;
@@ -71,6 +72,7 @@ export interface EmployeeFormData extends EmployeeAddressData, NewUserFormData {
     date_of_joining?: string;
     employment_type?: string;
     passport_number?: string;
+    nationality_code?: string | null;
     address_line_1?: string;
     address_line_2?: string;
     city?: string;
@@ -106,6 +108,7 @@ export interface CreateEmployeeFormData extends EmployeeAddressData, NewUserForm
     date_of_joining: string;
     employment_type: string;
     passport_number: string;
+    nationality_code?: string | null;
     address_line_1: string;
     address_line_2: string;
     city: string;
@@ -139,6 +142,7 @@ export interface EditEmployeeFormData extends EmployeeAddressData {
     date_of_joining: string;
     employment_type: string;
     passport_number: string;
+    nationality_code?: string | null;
     address_line_1: string;
     address_line_2: string;
     city: string;

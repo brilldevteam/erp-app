@@ -32,6 +32,7 @@ class AuditPresenter
         'user' => 'Login', 'items' => 'Lines', 'lines' => 'Lines',
         'pos_date' => 'Sale Date', 'original_pos_item_id' => 'Original Sale Line', 'line_no' => 'Line Number', 'is_payroll_paid' => 'Payroll Paid',
         'chart_of_account_id' => 'Account', 'converted_to_invoice' => 'Converted to Invoice', 'preferred_currency_code' => 'Preferred Currency',
+        'nationality_code' => 'Nationality',
     ];
 
     /** The filters in the record of an export. */
@@ -45,7 +46,7 @@ class AuditPresenter
         return [
             'sales_invoice' => __('Sales Invoice'), 'quotation' => __('Quotation'), 'sales_return' => __('Sales Return'), 'credit_note' => __('Credit Note'),
             'customer_payment' => __('Customer Payment'), 'retainer' => __('Retainer'), 'retainer_payment' => __('Retainer Payment'),
-            'purchase_invoice' => __('Bill'), 'purchase_order' => __('Purchase Order'), 'purchase_return' => __('Purchase Return'),
+            'purchase_invoice' => __('Bill'), 'purchase_order' => __('Purchase Order'), 'goods_receipt' => __('Goods Receipt'), 'stock_count' => __('Stock Count'), 'purchase_return' => __('Purchase Return'),
             'debit_note' => __('Debit Note'), 'vendor_payment' => __('Vendor Payment'),
             'expense' => __('Expense'), 'revenue' => __('Revenue'), 'bank_transfer' => __('Bank Transfer'), 'bank_transaction' => __('Bank Transaction'),
             'bank_reconciliation' => __('Bank Reconciliation'), 'journal_entry' => __('Journal Entry'),
@@ -54,7 +55,7 @@ class AuditPresenter
             'pos_sale' => __('POS Sale'), 'pos_return' => __('POS Return'), 'stock_transfer' => __('Stock Transfer'), 'stock_adjustment' => __('Stock Adjustment'),
             'opening_stock' => __('Opening Stock'), 'asset_disposal' => __('Asset Disposal'),
             'customer' => __('Customer'), 'vendor' => __('Vendor'), 'salesperson' => __('Salesperson'),
-            'account' => __('Account'), 'account_type' => __('Account Type'), 'cost_centre' => __('Cost Centre'), 'bank_account' => __('Bank Account'),
+            'account' => __('Account'), 'account_type' => __('Account Type'), 'cost_centre' => __('Cost Centre'), 'ifrs_line' => __('IFRS Statement Line'), 'ifrs_mapping' => __('IFRS Account Mapping'), 'period_schedule' => __('Accrual or Deferral Schedule'), 'finance_loan' => __('Loan'), 'finance_loan_payment' => __('Loan Repayment'), 'cwip_project' => __('CWIP Project'), 'cwip_cost' => __('CWIP Cost Line'), 'group_reporting_grant' => __('Group Reporting Access'), 'close_checklist_task' => __('Close Checklist Task'), 'close_checklist_item' => __('Close Checklist Record'), 'report_schedule' => __('Scheduled Report Email'), 'fx_revaluation_rate' => __('FX Closing Rate'), 'fx_revaluation_review' => __('FX Revaluation Review'), 'bank_account' => __('Bank Account'),
             'revenue_category' => __('Revenue Category'), 'expense_category' => __('Expense Category'), 'petty_cash_category' => __('Petty Cash Category'),
             'currency_rate' => __('Currency Rate'), 'budget_period' => __('Budget Period'), 'budget' => __('Budget'), 'year_end_close' => __('Year-End Close'),
             'product' => __('Product or Service'), 'product_category' => __('Product Category'), 'product_unit' => __('Product Unit'), 'tax' => __('Tax'),
@@ -75,7 +76,7 @@ class AuditPresenter
             'created' => __('Created'), 'changed' => __('Changed'), 'deleted' => __('Deleted'), 'submitted' => __('Submitted'), 'approved' => __('Approved'),
             'rejected' => __('Rejected'), 'returned' => __('Returned'), 'posted' => __('Posted'), 'reverted_to_draft' => __('Back to Draft'),
             'sent' => __('Sent'), 'accepted' => __('Accepted'), 'issued' => __('Issued'), 'closed' => __('Closed'), 'cancelled' => __('Cancelled'),
-            'completed' => __('Completed'), 'failed' => __('Failed'), 'converted_to_invoice' => __('Converted to Invoice'),
+            'completed' => __('Completed'), 'failed' => __('Failed'), 'converted_to_invoice' => __('Converted to Invoice'), 'received' => __('Received'),
             'conversion_undone' => __('Conversion Undone'), 'payment_applied' => __('Payment Applied'), 'applied' => __('Applied'),
             'deposit_applied' => __('Deposit Applied'), 'cleared' => __('Cleared'), 'reconciled' => __('Reconciled'), 'undone' => __('Undone'),
             'reversed' => __('Reversed'), 'voided' => __('Voided'), 'processed' => __('Processed'), 'paid' => __('Paid'),

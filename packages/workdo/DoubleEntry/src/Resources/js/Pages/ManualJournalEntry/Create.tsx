@@ -12,8 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Trash2, Plus, FileText } from 'lucide-react';
 import { formatCurrency } from '@/utils/helpers';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 
 interface Account {
+    can_cost_centre?: boolean;
     id: number;
     account_code: string;
     account_name: string;
@@ -21,6 +23,7 @@ interface Account {
 }
 
 interface LineItem {
+    cost_centre_id: string;
     account_id: string;
     description: string;
     debit_amount: string;
@@ -28,13 +31,14 @@ interface LineItem {
 }
 
 interface CreateManualJournalEntryProps {
+    costCentres?: CostCentreOption[];
     accounts: Account[];
     [key: string]: any;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { accounts } = usePage<CreateManualJournalEntryProps>().props;
+    const { accounts, costCentres = [] } = usePage<CreateManualJournalEntryProps>().props;
 
     useFlashMessages();
 
@@ -43,8 +47,8 @@ export default function Create() {
         description: '',
         reference_type: '',
         items: [
-            { account_id: '', description: '', debit_amount: '', credit_amount: '' },
-            { account_id: '', description: '', debit_amount: '', credit_amount: '' }
+            { account_id: '', cost_centre_id: '', description: '', debit_amount: '', credit_amount: '' },
+            { account_id: '', cost_centre_id: '', description: '', debit_amount: '', credit_amount: '' }
         ] as LineItem[]
     });
 
@@ -70,7 +74,7 @@ export default function Create() {
     };
 
     const addLineItem = () => {
-        setData('items', [...data.items, { account_id: '', description: '', debit_amount: '', credit_amount: '' }]);
+        setData('items', [...data.items, { account_id: '', cost_centre_id: '', description: '', debit_amount: '', credit_amount: '' }]);
     };
 
     const removeLineItem = (index: number) => {
@@ -176,10 +180,11 @@ export default function Create() {
                         </CardHeader>
                         <CardContent>
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[760px]">
+                                <table className="w-full min-w-[960px]">
                                     <thead>
                                         <tr className="border-b bg-gray-50 dark:bg-gray-800">
                                             <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Account')}</th>
+                                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Cost Centre')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Description')}</th>
                                             <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Debit')}</th>
                                             <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Credit')}</th>
@@ -205,6 +210,10 @@ export default function Create() {
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
+                                                </td>
+                                                <td className="px-4 py-3 min-w-[180px]">
+                                                    {accounts.find((option) => String(option.id) === item.account_id)?.can_cost_centre &&
+                                                        <CostCentreSelect id={`draft-centre-${index}`} value={item.cost_centre_id} onChange={(value) => handleItemChange(index, 'cost_centre_id', value)} options={costCentres} error={(errors as any)[`items.${index}.cost_centre_id`]} showLabel={false} />}
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <Input

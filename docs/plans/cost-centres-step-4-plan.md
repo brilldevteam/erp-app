@@ -1,6 +1,6 @@
 # Cost centres (Shakir step 4)
 
-Status: version 2, 2026-12-19. Changed after the review by Codex (section 11). Stage 1 is built and committed locally (2026-12-19); stages 2-4 are not built yet.
+Status: version 2, 2026-12-20. Changed after the review by Codex (section 11). Stage 1 is committed locally; stages 2 and 3 are implemented locally but uncommitted. Stage 4 browser verification remains.
 
 ## 1. Goal
 
@@ -96,6 +96,8 @@ Checked on 2026-12-19.
 | 3 | Reports | 1 local commit |
 | 4 | Full check | notes only |
 
+Local progress (2026-12-20): Stages 2 and 3 are implemented on `shakir-finance-phase1`. Focused tests and build pass; full smoke has one pre-existing local-data failure (`PettyCashLedgerImportTest:35`) and two skips. Nothing is pushed or deployed. Stage 4 browser verification remains.
+
 Nothing goes live until all Shakir steps are done and the user says yes.
 
 ## 6. Stage 1: Cost centre list
@@ -187,12 +189,13 @@ Reports that get the filter (screen, print/PDF and Excel all take the same valid
 The Trial Balance itself is not filtered. It stays the real trial balance of the whole company.
 
 New finance reports (registered in `FinanceReportRegistry` under `statements`, filter `period` plus `cost_centre`, through the existing finance report screen, print and Excel in `FinanceReportController`):
-1. **Profit & Loss by Cost Centre** (`StatementReports::profitLossByCostCentre`):
+1. **Profit & Loss by Cost Centre** (`CostCentreReports::profitLossByCostCentre`):
    - Rows: income statement groups and accounts as `LedgerHelper::incomeGroup` gives them (revenue, other income, cost of sales, operating expenses, finance costs, tax), group totals, net profit.
    - Columns: one per cost centre with lines in the period (inactive ones included, marked), "Not assigned", "Total".
    - Up to 8 cost centre columns are shown side by side. With more than 8, the report switches to a row layout: one block per cost centre with its accounts and net profit, then "Not assigned", then the total. Screen, PDF and Excel use the same layout, so every value is kept and A4 stays readable.
    - The "Total" equals the income and expense movements of the period from the same `LedgerHelper` without a filter, to the cent. Opening balances on income and expense accounts, if any, are listed in a note, not added.
    - Every amount drills down to its lines.
+   - This report always shows every centre; it has no single-centre selector. Use Cost Centre Movements for one centre.
 2. **Cost Centre Movements** (`StatementReports::costCentreMovements`): what Shakir's "trial balance by cost centre" asks for. For one cost centre (or "Not assigned"): each income and expense account with debit, credit and net for the period. The title says "Cost Centre Movements", not "Trial Balance". Screen, PDF and Excel show a warning: "This is not a trial balance. Only income and expense lines carry a cost centre, so debits and credits do not balance."
 
 Drill-down:

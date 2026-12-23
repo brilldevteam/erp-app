@@ -103,8 +103,9 @@ class AuditCompanySeparationTest extends TestCase
         }
         $this->assertSame([], $problems);
         $this->assertSame([], DB::table('audit_logs')->where('id', '>', $this->lastId)->get()->all());
-        // Recipes and stock are reached through their product, a salary through its employee.
-        $this->assertEqualsCanonicalizing([Recipe::class, StockMovement::class, EmployeeSalary::class], array_values(array_diff($classes, array_keys($tried))));
+        // Recipes and stock are reached through their product, a salary through its employee, an IFRS
+        // mapping through its account (IfrsMappingTest refuses another company's account).
+        $this->assertEqualsCanonicalizing([\Workdo\DoubleEntry\Models\IfrsAccountMapping::class, Recipe::class, StockMovement::class, EmployeeSalary::class], array_values(array_diff($classes, array_keys($tried))));
         $this->assertGreaterThan(100, count(array_merge(...array_values($tried))));
     }
 
@@ -299,6 +300,7 @@ class AuditCompanySeparationTest extends TestCase
             }
             $values[$column['name']] = match (true) {
                 $column['type_name'] === 'enum' => explode("'", $column['type'])[1],
+                $column['type_name'] === 'json' => '{}',
                 in_array($column['type_name'], ['date', 'datetime', 'timestamp'], true) => now()->toDateString(),
                 in_array($column['type_name'], ['varchar', 'text', 'char'], true) => 'oth',
                 default => 1,

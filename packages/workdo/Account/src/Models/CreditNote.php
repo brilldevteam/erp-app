@@ -11,11 +11,17 @@ use App\Models\SalesInvoiceReturn;
 
 class CreditNote extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(CostCentre::class);
+    }
+
     protected $fillable = [
         'credit_note_number',
         'credit_note_date',
         'customer_id',
         'invoice_id',
+        'cost_centre_id',
         'return_id',
         'reason',
         'status',

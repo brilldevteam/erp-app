@@ -28,6 +28,7 @@ class AuditLabels
         'approved_by' => self::USER, 'voided_by' => self::USER, 'undone_by' => self::USER,
         'salesperson_id' => ['quotation_salespersons', 'name'],
         'account_id' => self::ACCOUNT, 'chart_of_account_id' => self::ACCOUNT, 'gl_account_id' => self::ACCOUNT, 'revenue_account_id' => self::ACCOUNT,
+        'cost_centre_id' => ['cost_centres', 'code', 'name'],
         'parent_account_id' => self::ACCOUNT,
         'account_type_id' => ['account_types', 'name'],
         'period_id' => ['budget_periods', 'period_name'],

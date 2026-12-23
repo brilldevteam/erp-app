@@ -139,9 +139,11 @@ class ChartOfAccountController extends Controller
     public function show(Request $request, ChartOfAccount $chartofaccount, TrialBalanceService $trialBalance)
     {
         if(Auth::user()->can('view-chart-of-accounts')){
+            abort_unless((int) $chartofaccount->created_by === (int) creatorId(), 404);
             $filters = $request->validate([
                 'from_date' => ['nullable', 'date_format:Y-m-d'],
                 'to_date' => ['nullable', 'date_format:Y-m-d'],
+                'cost_centre' => ['nullable', 'string', 'max:30'],
             ]);
             $fromDate = $filters['from_date'] ?? now()->startOfYear()->toDateString();
             $toDate = $filters['to_date'] ?? now()->toDateString();
@@ -149,9 +151,9 @@ class ChartOfAccountController extends Controller
                 $toDate = $fromDate;
             }
 
-            $ledger = $trialBalance->accountLedger($chartofaccount, $fromDate, $toDate);
+            $ledger = $trialBalance->accountLedger($chartofaccount, $fromDate, $toDate, $filters['cost_centre'] ?? null);
             // Balance at the end of today by the trial balance rule: this year's closing so far (signed: + debit, - credit).
-            $balanceToday = $fromDate === now()->startOfYear()->toDateString() && $toDate === now()->toDateString()
+            $balanceToday = !isset($filters['cost_centre']) && $fromDate === now()->startOfYear()->toDateString() && $toDate === now()->toDateString()
                 ? $ledger['closing_balance']
                 : $trialBalance->accountLedger($chartofaccount, now()->startOfYear()->toDateString(), now()->toDateString())['closing_balance'];
 
@@ -160,6 +162,7 @@ class ChartOfAccountController extends Controller
                 'ledger' => $ledger,
                 'balanceToday' => $balanceToday,
                 'today' => now()->toDateString(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::reportOptions(),
             ]);
         }
         else{

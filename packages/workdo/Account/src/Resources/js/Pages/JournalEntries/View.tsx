@@ -88,6 +88,7 @@ export default function View() {
                                 <thead>
                                     <tr className="border-b bg-muted/40">
                                         <th className="px-4 py-3 text-left">{t('Account')}</th>
+                                        <th className="px-4 py-3 text-left">{t('Cost Centre')}</th>
                                         <th className="px-4 py-3 text-left">{t('Contact')}</th>
                                         <th className="px-4 py-3 text-left">{t('Description')}</th>
                                         <th className="px-4 py-3 text-right">{t('Debit')}</th>
@@ -100,6 +101,7 @@ export default function View() {
                                             <td className="px-4 py-3">
                                                 {item.account ? `${item.account.account_code} - ${item.account.account_name}` : '-'}
                                             </td>
+                                            <td className="px-4 py-3">{item.cost_centre ? `${item.cost_centre.code} - ${item.cost_centre.name}` : '-'}</td>
                                             <td className="px-4 py-3">
                                                 {item.contact_name ? (
                                                     <>
@@ -116,7 +118,7 @@ export default function View() {
                                 </tbody>
                                 <tfoot>
                                     <tr className="font-semibold">
-                                        <td className="px-4 py-3" colSpan={3}>{t('Totals')}</td>
+                                        <td className="px-4 py-3" colSpan={4}>{t('Totals')}</td>
                                         <td className="px-4 py-3 text-right">{formatCurrency(journalEntry.total_debit)}</td>
                                         <td className="px-4 py-3 text-right">{formatCurrency(journalEntry.total_credit)}</td>
                                     </tr>

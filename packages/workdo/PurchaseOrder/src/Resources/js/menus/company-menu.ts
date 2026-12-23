@@ -10,4 +10,11 @@ export const purchaseOrderCompanyMenu = (t: (key: string) => string) => [
         parent: 'purchase',
         order: 10,
     },
+    {
+        title: t('Goods Receipts'),
+        href: route('goods-receipts.index'),
+        permission: 'manage-goods-receipts',
+        parent: 'purchase',
+        order: 11,
+    },
 ];

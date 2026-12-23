@@ -41,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Excel exports store user text that starts with "=" as text, never as a formula (formula injection).
+        \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder(new \App\Support\SafeSpreadsheetValueBinder());
+
         // API login attempts: 5 per minute for each email from one IP (matching the web login), and 30 per minute
         // per IP overall so one client cannot try many different accounts.
         RateLimiter::for('api-login', fn (Request $request) => [

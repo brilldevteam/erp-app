@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useFormFields } from '@/hooks/useFormFields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
 
 interface Category {
@@ -29,6 +30,7 @@ interface ChartOfAccount {
 }
 
 interface CreateExpenseProps {
+    costCentres: CostCentreOption[];
     categories: Category[];
     bankAccounts: BankAccount[];
     chartOfAccounts: ChartOfAccount[];
@@ -36,6 +38,7 @@ interface CreateExpenseProps {
 }
 
 interface CreateExpenseFormData {
+    cost_centre_id: string;
     expense_date: string;
     category_id: string;
     bank_account_id: string;
@@ -47,12 +50,13 @@ interface CreateExpenseFormData {
     exchange_rate: string;
 }
 
-export default function Create({ categories, bankAccounts, chartOfAccounts, onSuccess }: CreateExpenseProps) {
+export default function Create({ categories, bankAccounts, chartOfAccounts, costCentres, onSuccess }: CreateExpenseProps) {
     const { t } = useTranslation();
 
     const { data, setData, post, processing, errors } = useForm<CreateExpenseFormData>({
         expense_date: new Date().toISOString().split('T')[0],
         category_id: '',
+        cost_centre_id: '',
         bank_account_id: '',
         chart_of_account_id: '',
         amount: '',
@@ -156,6 +160,7 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, onSu
                                 </p>
                             </div>
 
+                            <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
                             <div>
                                 <CurrencyInput
                                     label={t('Amount')}

@@ -11,6 +11,8 @@ export interface PurchaseInvoice {
     due_date: string;
     vendor_id: number;
     project_contract_id?: number;
+    cost_centre_id?: number | null;
+    cost_centre?: { id: number; code: string; name: string } | null;
     warehouse_id?: number;
     subtotal: number;
     tax_amount: number;
@@ -57,6 +59,8 @@ export interface PurchaseInvoiceItem {
     description?: string;
     unit?: string;
     account_id?: number | null;
+    cost_centre_id?: number | null;
+    cost_centre?: { id: number; code: string; name: string } | null;
     quantity: number;
     unit_price: number;
     discount_type?: 'percentage' | 'fixed';

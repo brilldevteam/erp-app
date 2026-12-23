@@ -2,6 +2,8 @@ export interface JournalEntryItem {
     id?: number;
     account_id: number | string;
     contact_id?: number | string | null;
+    cost_centre_id?: number | string | null;
+    cost_centre?: { code: string; name: string } | null;
     description?: string;
     debit_amount: number | string;
     credit_amount: number | string;
@@ -46,4 +48,5 @@ export interface AccountOption {
     account_code: string;
     account_name: string;
     normal_balance: 'debit' | 'credit';
+    can_cost_centre?: boolean;
 }

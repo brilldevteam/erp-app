@@ -18,6 +18,8 @@ class CreateCreditNoteFromReturn
             $creditNote = new CreditNote();
             $creditNote->customer_id = $salesReturn->customer_id;
             $creditNote->invoice_id = $salesReturn->original_invoice_id;
+            $creditNote->cost_centre_id = \App\Models\SalesInvoice::where('created_by', creatorId())
+                ->whereKey($salesReturn->original_invoice_id)->value('cost_centre_id');
             $creditNote->return_id = $salesReturn->id;
             $creditNote->reason = 'Sales return - ' . $salesReturn->reason;
             $creditNote->status = 'draft';

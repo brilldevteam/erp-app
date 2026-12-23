@@ -9,11 +9,17 @@ use Workdo\ProductService\Models\ProductServiceItem;
 
 class PurchaseInvoiceItem extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
+    }
+
     protected $fillable = [
         'invoice_id',
         'product_id',
         'item_name',
         'account_id',
+        'cost_centre_id',
         'unit',
         'description',
         'quantity',

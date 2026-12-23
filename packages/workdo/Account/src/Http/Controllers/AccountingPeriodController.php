@@ -51,6 +51,10 @@ class AccountingPeriodController extends Controller
             'count' => count($open),
             'unbalanced' => $this->lock->unbalancedJournals((int) creatorId(), '1900-01-01', $through)->all(),
             'unfinished' => $this->check->unfinished((int) creatorId(), $through),
+            // Shakir Step 5 stage S11 (PROVISIONAL): open close-checklist tasks are shown only. They do not stop the closing.
+            'checklist' => class_exists(\Workdo\DoubleEntry\Services\CloseChecklist::class)
+                ? app(\Workdo\DoubleEntry\Services\CloseChecklist::class)->openForClosing((int) creatorId(), array_reverse(array_column($open, 'month')))
+                : [],
         ]);
     }
 

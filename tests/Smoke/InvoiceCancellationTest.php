@@ -153,7 +153,14 @@ class InvoiceCancellationTest extends TestCase
         // The cost that comes back is the cost of the sale, not the price of today.
         DB::table('product_service_items')->where('id', $this->stock->product_id)->update(['purchase_price' => 77]);
 
+        $journalsBefore = DB::table('journal_entries')->count();
+        $stockBefore = $this->inStock();
         $this->cancel($invoice)->assertSessionHas('error', 'The month of this document is open. Use Revert to Draft instead.');
+        // A direct request in an open month changes nothing: no note, no journal, no stock, still posted (release check S3).
+        $this->assertSame(0, CreditNote::where('invoice_id', $invoice->id)->count());
+        $this->assertSame($journalsBefore, DB::table('journal_entries')->count());
+        $this->assertEquals($stockBefore, $this->inStock());
+        $this->assertSame('posted', $invoice->fresh()->status);
         $this->assertFalse($this->get(route('sales-invoices.show', $invoice))->viewData('page')['props']['monthClosed']);
         $this->closeThrough(self::COMPANY, $this->to);
         $this->mark();

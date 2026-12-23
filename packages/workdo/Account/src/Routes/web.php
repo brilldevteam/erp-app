@@ -127,6 +127,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::get('/create', [DebitNoteController::class, 'create'])->name('create');
         Route::post('/', [DebitNoteController::class, 'store'])->name('store');
         Route::post('/{debitNote}/approve', [DebitNoteController::class, 'approve'])->name('approve');
+        Route::put('/{debitNote}/accounts', [DebitNoteController::class, 'accounts'])->name('accounts');
         Route::delete('/{debitNote}', [DebitNoteController::class, 'destroy'])->name('destroy');
         Route::get('/{debitNote}', [DebitNoteController::class, 'show'])->name('show');
     });

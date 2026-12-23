@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Trash2 } from "lucide-react";
 import { formatCurrency } from '@/utils/helpers';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 
 interface Product {
     id: number;
@@ -35,13 +36,14 @@ interface CreditNoteItem {
 }
 
 interface CreateProps {
+    costCentres?: CostCentreOption[];
     customers: Array<{id: number; name: string; preferred_currency_code?: string | null}>;
     products: Product[];
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { customers, products } = usePage<CreateProps>().props;
+    const { customers, products, costCentres = [] } = usePage<CreateProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         customer_id: '',
@@ -49,6 +51,7 @@ export default function Create() {
         currency_code: '',
         exchange_rate: '1.00000000',
         reason: '',
+        cost_centre_id: '',
         notes: '',
         items: [
             {
@@ -178,6 +181,7 @@ export default function Create() {
                                 </div>
                             </div>
 
+                            <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
                             <TransactionCurrencyFields currencyCode={data.currency_code} exchangeRate={data.exchange_rate} amount={total} transactionDate={data.credit_note_date} onCurrencyChange={(value) => setData('currency_code', value)} onRateChange={(value) => setData('exchange_rate', value)} errors={errors as Record<string, string>} />
 
                             <div>

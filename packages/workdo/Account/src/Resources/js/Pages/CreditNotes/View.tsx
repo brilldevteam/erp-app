@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle } from 'lucide-react';
 
 interface CreditNote {
+    cost_centre?: { code: string; name: string } | null;
     id: number;
     credit_note_number: string;
     credit_note_date: string;
@@ -132,6 +133,7 @@ function View() {
                                         <span className="text-muted-foreground">{t('Reason')}</span>
                                         <span>{creditNote.reason}</span>
                                     </div>
+                                    {creditNote.cost_centre && <div className="flex justify-between gap-4"><span className="text-muted-foreground">{t('Cost Centre')}</span><span>{creditNote.cost_centre.code} - {creditNote.cost_centre.name}</span></div>}
                                     {creditNote.invoice && (
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">{t('Invoice')}</span>

@@ -37,13 +37,14 @@ class DrillDown
      * From null = a balance (master opening + everything up to the date). Sign -1 turns credits positive.
      * Side: net, debit or credit.
      */
-    public static function ledger(array $accountIds, ?string $from, string $to, int $sign = 1, string $side = 'net'): ?array
+    public static function ledger(array $accountIds, ?string $from, string $to, int $sign = 1, string $side = 'net', ?string $costCentre = null): ?array
     {
         if (!$accountIds) {
             return null;
         }
 
-        return ['kind' => 'ledger', 'accounts' => implode(',', $accountIds), 'from' => $from, 'to' => $to, 'sign' => $sign, 'side' => $side];
+        return ['kind' => 'ledger', 'accounts' => implode(',', $accountIds), 'from' => $from, 'to' => $to, 'sign' => $sign, 'side' => $side]
+            + ($costCentre === null ? [] : ['cost_centre' => $costCentre]);
     }
 
     /** Instruction for a figure that comes from documents (bills, invoices, payments). */
@@ -53,7 +54,7 @@ class DrillDown
     }
 
     /** Ledger lines behind a figure, newest first. The total always covers every line, not only the page. */
-    public function ledgerLines(array $accountIds, ?string $from, string $to, int $sign, string $side, int $page = 1): array
+    public function ledgerLines(array $accountIds, ?string $from, string $to, int $sign, string $side, int $page = 1, ?string $costCentre = null): array
     {
         $accounts = array_intersect_key($this->ledger->accounts(), array_flip($accountIds));
         $amount = match ($side) {
@@ -70,9 +71,12 @@ class DrillDown
             ->when($from, fn ($q) => $q->where('j.journal_date', '>=', $from))
             ->where('j.journal_date', '<=', $to)
             ->when($side !== 'net', fn ($q) => $q->where(DB::raw($amount), '!=', 0));
+        if ($filter = \Workdo\Account\Services\CostCentres::filter($costCentre)) {
+            $filter->apply($query, 'i');
+        }
 
         $totals = (clone $query)->selectRaw("COUNT(*) as lines_count, COALESCE(SUM($amount), 0) as total")->first();
-        $opening = $from === null ? $sign * array_sum(array_column($accounts, 'opening')) : 0.0;
+        $opening = $from === null && !$filter ? $sign * array_sum(array_column($accounts, 'opening')) : 0.0;
 
         $lines = $query->orderByDesc('j.journal_date')->orderByDesc('i.id')
             ->forPage($page, self::PER_PAGE)
@@ -112,7 +116,9 @@ class DrillDown
             ->leftJoin('chart_of_accounts as a', 'a.id', '=', 'i.account_id')
             ->where('i.journal_entry_id', $journal->id)
             ->orderBy('i.id')
-            ->get(['a.account_code', 'a.account_name', 'i.description', 'i.debit_amount', 'i.credit_amount']);
+            ->get(['a.id as account_id', 'a.account_code', 'a.account_name', 'i.description', 'i.debit_amount', 'i.credit_amount']);
+        $mask = app(BankNameMask::class);
+        $cash = array_map(fn ($account) => $account['is_cash'], $this->ledger->accounts());
 
         return [
             'id' => (int) $journal->id,
@@ -127,7 +133,7 @@ class DrillDown
             'total_debit' => round((float) $items->sum('debit_amount'), 2),
             'total_credit' => round((float) $items->sum('credit_amount'), 2),
             'items' => $items->map(fn ($item) => [
-                'account' => trim($item->account_code.' - '.$item->account_name, ' -'),
+                'account' => trim($item->account_code.' - '.($item->account_id ? $mask->glName((int) $item->account_id, $item->account_name, $cash[(int) $item->account_id] ?? false) : ''), ' -'),
                 'description' => $item->description,
                 'debit' => round((float) $item->debit_amount, 2),
                 'credit' => round((float) $item->credit_amount, 2),

@@ -10,6 +10,7 @@ use Workdo\ProductService\Http\Controllers\UnitController;
 use Workdo\ProductService\Http\Controllers\WarehouseStockController;
 use Workdo\ProductService\Http\Controllers\RecipeController;
 use Workdo\ProductService\Http\Controllers\StockMovementController;
+use Workdo\ProductService\Http\Controllers\StockCountController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])->group(function () {
 
@@ -49,6 +50,22 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])
         Route::post('/', [ProductServiceItemController::class, 'stockStore'])->name('store');
         Route::get('/movements', [StockMovementController::class, 'index'])->name('movements');
         Route::post('/adjust', [StockMovementController::class, 'adjust'])->name('adjust');
+    });
+
+    // Stock counts (Shakir Part C stage C4, provisional). Settings before {stockCount}.
+    Route::prefix('product-service/stock-counts')->name('product-service.stock-counts.')->group(function () {
+        Route::get('/', [StockCountController::class, 'index'])->name('index');
+        Route::get('/create', [StockCountController::class, 'create'])->name('create');
+        Route::post('/', [StockCountController::class, 'store'])->name('store');
+        Route::get('/settings', [StockCountController::class, 'settings'])->name('settings');
+        Route::put('/settings', [StockCountController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/{stockCount}', [StockCountController::class, 'show'])->name('show');
+        Route::put('/{stockCount}/counts', [StockCountController::class, 'saveCounts'])->name('counts');
+        Route::post('/{stockCount}/submit', [StockCountController::class, 'submit'])->name('submit');
+        Route::post('/{stockCount}/recount', [StockCountController::class, 'recount'])->name('recount');
+        Route::post('/{stockCount}/approve', [StockCountController::class, 'approve'])->name('approve');
+        Route::post('/{stockCount}/reverse', [StockCountController::class, 'reverse'])->name('reverse');
+        Route::post('/{stockCount}/cancel', [StockCountController::class, 'cancel'])->name('cancel');
     });
 
     Route::prefix('product-service/item-categories')->name('product-service.item-categories.')->group(function () {

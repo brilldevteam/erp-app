@@ -171,6 +171,7 @@ export default function View() {
                                             <span className="text-right">{invoice.revenue_account.account_name}</span>
                                         </div>
                                     )}
+                                    {invoice.cost_centre && <div className="flex justify-between gap-4"><span className="text-muted-foreground">{t('Cost Centre')}</span><span>{invoice.cost_centre.code} - {invoice.cost_centre.name}</span></div>}
                                 </div>
                                 <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded">
                                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">

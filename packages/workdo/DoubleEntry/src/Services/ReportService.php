@@ -18,6 +18,7 @@ class ReportService
 
     public function getGeneralLedger($filters = [])
     {
+        $costCentre = \Workdo\Account\Services\CostCentres::filter($filters['cost_centre'] ?? null);
         $accountId = $filters['account_id'] ?? null;
         $fromDate = $filters['from_date'] ?? null;
         $toDate = $filters['to_date'] ?? null;
@@ -32,6 +33,7 @@ class ReportService
                 'journal_entry_items.description',
                 'journal_entry_items.debit_amount',
                 'journal_entry_items.credit_amount',
+                'journal_entry_items.cost_centre_id',
                 'chart_of_accounts.account_code',
                 'chart_of_accounts.account_name'
             )
@@ -45,15 +47,20 @@ class ReportService
             ->orderBy('journal_entries.journal_date', 'asc')
             ->orderBy('journal_entry_items.id', 'asc');
 
+        if ($costCentre) {
+            $costCentre->apply($query);
+        }
+
         $entries = $query->get();
 
         $openingBalance = 0;
         if ($accountId && $fromDate) {
-            $openingBalance = $this->getOpeningBalance($accountId, $fromDate);
+            $openingBalance = $this->getOpeningBalance($accountId, $fromDate, $costCentre);
         }
 
         $runningBalance = $openingBalance;
-        $transactions = $entries->map(function ($entry) use (&$runningBalance) {
+        $centres = \Workdo\Account\Models\CostCentre::forCompany()->whereIn('id', $entries->pluck('cost_centre_id')->filter()->unique())->get()->keyBy('id');
+        $transactions = $entries->map(function ($entry) use (&$runningBalance, $centres) {
             $runningBalance = round($runningBalance + $entry->debit_amount - $entry->credit_amount, 2);
             return [
                 'id' => $entry->id,
@@ -68,6 +75,9 @@ class ReportService
                 'debit' => $entry->debit_amount,
                 'credit' => $entry->credit_amount,
                 'balance' => $runningBalance,
+                'cost_centre' => $entry->cost_centre_id && isset($centres[$entry->cost_centre_id])
+                    ? $centres[$entry->cost_centre_id]->code.' - '.$centres[$entry->cost_centre_id]->name
+                    : __('Not assigned'),
             ];
         });
 
@@ -78,24 +88,27 @@ class ReportService
         ];
     }
 
-    public function getOpeningBalance($accountId, $date)
+    public function getOpeningBalance($accountId, $date, ?\Workdo\Account\Services\CostCentreFilter $costCentre = null)
     {
         $account = ChartOfAccount::where('created_by', creatorId())->findOrFail($accountId);
         $snapshots = OpeningBalance::where('account_id', $accountId)->where('created_by', creatorId());
         $openingBalance = (clone $snapshots)->where('effective_date', '<=', $date)
             ->orderByDesc('effective_date')->orderByDesc('id')->first();
         // A dated snapshot replaces the master opening amount; never add both.
-        $balance = $openingBalance
+        $balance = $costCentre ? 0.0 : ($openingBalance
             ? (float)$openingBalance->opening_balance * ($openingBalance->balance_type === 'credit' ? -1 : 1)
-            : ($snapshots->exists() ? 0 : (float)$account->opening_balance * ($account->normal_balance === 'credit' ? -1 : 1));
+            : ($snapshots->exists() ? 0 : (float)$account->opening_balance * ($account->normal_balance === 'credit' ? -1 : 1)));
 
         $priorTransactions = JournalEntryItem::join('journal_entries', 'journal_entry_items.journal_entry_id', '=', 'journal_entries.id')
             ->where('journal_entry_items.account_id', $accountId)
             ->where('journal_entries.status', 'posted')
             ->where('journal_entries.created_by', creatorId())
             ->where('journal_entries.journal_date', '<', $date)
-            ->when($openingBalance, fn($query) => $query->where('journal_entries.journal_date', '>=', $openingBalance->effective_date->format('Y-m-d')))
-            ->select(
+            ->when($openingBalance && !$costCentre, fn($query) => $query->where('journal_entries.journal_date', '>=', $openingBalance->effective_date->format('Y-m-d')));
+        if ($costCentre) {
+            $costCentre->apply($priorTransactions);
+        }
+        $priorTransactions = $priorTransactions->select(
                 DB::raw('SUM(journal_entry_items.debit_amount) as total_debit'),
                 DB::raw('SUM(journal_entry_items.credit_amount) as total_credit')
             )
@@ -401,6 +414,9 @@ class ReportService
     {
         $fromDate = $filters['from_date'] ?? date('Y') . '-01-01';
         $toDate = $filters['to_date'] ?? date('Y') . '-12-31';
+        if (($filters['cost_centre'] ?? null) || ($filters['split_by_cost_centre'] ?? false)) {
+            return $this->costCentreExpenses($fromDate, $toDate, $filters);
+        }
 
         $accounts = ChartOfAccount::where('created_by', creatorId())
             ->whereBetween('account_code', [5000, 5999])
@@ -434,5 +450,53 @@ class ReportService
             'from_date' => $fromDate,
             'to_date' => $toDate,
         ];
+    }
+
+    private function costCentreExpenses(string $fromDate, string $toDate, array $filters): array
+    {
+        $accounts = ChartOfAccount::where('created_by', creatorId())
+            ->whereBetween('account_code', [5000, 5999])->orderBy('account_code')->get()->keyBy('id');
+        $query = DB::table('journal_entry_items as i')
+            ->join('journal_entries as j', 'j.id', '=', 'i.journal_entry_id')
+            ->where('j.created_by', creatorId())->where('j.status', 'posted')
+            ->whereBetween('j.journal_date', [$fromDate, $toDate])
+            ->whereIn('i.account_id', $accounts->keys()->all() ?: [0])
+            ->groupBy('i.account_id', 'i.cost_centre_id')
+            ->selectRaw('i.account_id, i.cost_centre_id, SUM(i.debit_amount) - SUM(i.credit_amount) as net');
+        if ($filter = \Workdo\Account\Services\CostCentres::filter($filters['cost_centre'] ?? null)) {
+            $filter->apply($query, 'i');
+        }
+        $values = [];
+        $centreIds = [];
+        foreach ($query->get() as $row) {
+            $key = $row->cost_centre_id === null ? 'none' : 'cc_'.$row->cost_centre_id;
+            $values[(int) $row->account_id][$key] = (float) $row->net;
+            if ($row->cost_centre_id !== null) {
+                $centreIds[] = $row->cost_centre_id;
+            }
+        }
+        $centres = \Workdo\Account\Models\CostCentre::forCompany()->whereIn('id', array_unique($centreIds))
+            ->orderBy('code')->get(['id', 'code', 'name', 'is_active'])
+            ->mapWithKeys(fn ($centre) => ['cc_'.$centre->id => $centre->code.' - '.$centre->name])->all();
+        $expenses = [];
+        $total = 0.0;
+        foreach ($accounts as $id => $account) {
+            $net = array_sum($values[$id] ?? []);
+            if (abs($net) < 0.01) {
+                continue;
+            }
+            $sign = $net < 0 ? -1 : 1;
+            $amount = round(abs($net), 2);
+            $expenses[] = ['account_code' => $account->account_code, 'account_name' => $account->account_name,
+                'amount' => $amount,
+                'breakdown' => array_map(fn ($value) => round($value * $sign, 2), $values[$id] ?? [])];
+            $total += $amount;
+        }
+        usort($expenses, fn ($a, $b) => $b['amount'] <=> $a['amount']);
+
+        return ['expenses' => $expenses, 'total_expenses' => round($total, 2),
+            'from_date' => $fromDate, 'to_date' => $toDate, 'cost_centres' => $centres,
+            'split_by_cost_centre' => (bool) ($filters['split_by_cost_centre'] ?? false),
+            'notes' => $filter ? [__('Filtered by cost centre. Opening balances and balance sheet accounts are left out.')] : []];
     }
 }

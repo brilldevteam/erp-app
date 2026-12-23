@@ -15,6 +15,7 @@ class StoreDebitNoteRequest extends FormRequest
     {
         return [
             'vendor_id' => 'required|exists:users,id',
+            'cost_centre_id' => 'nullable|integer',
             'debit_note_date' => 'required|date',
             'currency_code' => 'required|string|size:3',
             'exchange_rate' => 'required|numeric|gt:0',
@@ -22,6 +23,7 @@ class StoreDebitNoteRequest extends FormRequest
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:product_service_items,id',
+            'items.*.account_id' => 'required|integer',
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'required|numeric|min:0',
         ];

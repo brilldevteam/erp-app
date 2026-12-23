@@ -132,7 +132,14 @@ class BillCancellationTest extends TestCase
         $this->assertEquals($stock + 2.5, $this->inStock());
         $this->assertGreaterThan(0, (float) $bill->tax_amount);
 
+        $journalsBefore = DB::table('journal_entries')->count();
+        $stockBefore = $this->inStock();
         $this->cancel($bill)->assertSessionHas('error', 'The month of this document is open. Use Revert to Draft instead.');
+        // A direct request in an open month changes nothing: no note, no journal, no stock, still posted (release check S3).
+        $this->assertSame(0, DebitNote::where('invoice_id', $bill->id)->count());
+        $this->assertSame($journalsBefore, DB::table('journal_entries')->count());
+        $this->assertEquals($stockBefore, $this->inStock());
+        $this->assertSame('posted', $bill->fresh()->status);
         $this->closeThrough(self::COMPANY, $this->to);
         $this->mark();
         $reports = $this->closedMonth();

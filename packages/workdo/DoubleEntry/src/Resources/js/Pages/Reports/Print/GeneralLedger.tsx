@@ -12,6 +12,7 @@ interface Transaction {
     debit: number;
     credit: number;
     balance: number;
+    cost_centre: string;
 }
 
 interface GeneralLedgerData {
@@ -31,6 +32,7 @@ interface PrintProps {
     filters: {
         from_date: string;
         to_date: string;
+        cost_centre?: string;
     };
 }
 
@@ -113,6 +115,7 @@ export default function Print() {
                         </div>
                     </div>
                 </div>
+                {filters.cost_centre && <p className="text-xs mb-4">{t('Filtered by cost centre. Only income and expense lines carry a cost centre; opening balances and balance sheet accounts are left out.')}</p>}
 
                 <table className="w-full border-collapse">
                     <thead>
@@ -123,6 +126,7 @@ export default function Print() {
                             <th className="text-right py-2 px-3 text-sm font-semibold w-24">{t('Debit')}</th>
                             <th className="text-right py-2 px-3 text-sm font-semibold w-24">{t('Credit')}</th>
                             <th className="text-right py-2 px-3 text-sm font-semibold w-28">{t('Balance')}</th>
+                            <th className="text-left py-2 px-3 text-sm">{t('Cost Centre')}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -132,6 +136,7 @@ export default function Print() {
                                 <td className="py-2 px-3 text-sm text-right font-semibold tabular-nums">
                                     {formatCurrency(data.opening_balance)}
                                 </td>
+                                <td />
                             </tr>
                         )}
                         {data.transactions.map((transaction) => (
@@ -148,6 +153,7 @@ export default function Print() {
                                 <td className="py-2 px-3 text-sm text-right font-medium tabular-nums">
                                     {formatCurrency(transaction.balance)}
                                 </td>
+                                <td className="py-2 px-3 text-sm">{transaction.cost_centre}</td>
                             </tr>
                         ))}
                         <tr className="border-t-2 border-black">
@@ -155,6 +161,7 @@ export default function Print() {
                             <td className="py-2 px-3 text-sm text-right font-bold tabular-nums">
                                 {formatCurrency(data.closing_balance)}
                             </td>
+                            <td />
                         </tr>
                     </tbody>
                 </table>

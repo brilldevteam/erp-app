@@ -98,16 +98,25 @@ class InvoiceReversionService
     /** Also used when a bill is cancelled with a debit note. */
     public function removePurchaseStock(PurchaseInvoice $invoice): void
     {
+        // Shakir Part C stage C2: a part that cleared GRNI stays in stock (its goods receipt brought it in) and
+        // becomes received-not-billed again; the caller reverses the journal, which puts the GRNI back.
+        $grni = class_exists(\Workdo\PurchaseOrder\Services\GrniPosting::class) ? app(\Workdo\PurchaseOrder\Services\GrniPosting::class) : null;
+        $matched = $grni ? $grni->matchedQuantities($invoice->id) : [];
+        $grni?->releaseBill($invoice->id);
         if (!$invoice->warehouse_id) {
             return;
         }
         foreach ($invoice->items()->whereNotNull('product_id')->get() as $item) {
+            $quantity = round((float) $item->quantity - ($matched[$item->id] ?? 0), 4);
+            if ($quantity <= 0) {
+                continue;
+            }
             $stock = WarehouseStock::where('warehouse_id', $invoice->warehouse_id)
                 ->where('product_id', $item->product_id)->lockForUpdate()->first();
-            if (!$stock || (float) $stock->quantity < (float) $item->quantity) {
+            if (!$stock || (float) $stock->quantity < $quantity) {
                 throw new \RuntimeException(__('This bill cannot be reverted because some received stock has already been consumed.'));
             }
-            $stock->decrement('quantity', $item->quantity);
+            $stock->decrement('quantity', $quantity);
         }
     }
 

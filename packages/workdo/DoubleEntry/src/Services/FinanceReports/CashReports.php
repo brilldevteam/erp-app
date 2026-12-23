@@ -19,7 +19,7 @@ class CashReports
         $banks = DB::table('bank_accounts')
             ->where('created_by', creatorId())
             ->orderBy('account_name')
-            ->get(['account_name', 'bank_name', 'account_number', 'account_type', 'is_active', 'gl_account_id', 'current_balance']);
+            ->get(['account_name', 'bank_name', 'account_number', 'account_type', 'is_active', 'gl_account_id', 'current_balance', 'creator_id']);
 
         $rows = [];
         $excluded = [];
@@ -28,11 +28,11 @@ class CashReports
         foreach ($banks as $bank) {
             $account = $bank->gl_account_id ? $this->ledger->account((int) $bank->gl_account_id) : null;
             $line = [
-                'account' => $bank->account_name,
-                'bank' => $bank->bank_name,
-                'number' => $bank->account_number,
+                'account' => $this->safeName($bank->account_name, $this->canSeeBank($bank)),
+                'bank' => $this->safeName($bank->bank_name, $this->canSeeBank($bank)),
+                'number' => $this->bankNumber($bank),
                 'type' => $this->type($bank->account_type),
-                'gl' => $account['label'] ?? __('Not linked to a GL account'),
+                'gl' => $account ? $this->safeName($account['label'], $this->canSeeBank($bank)) : __('Not linked to a GL account'),
                 'balance' => $account ? round($balances[$account['id']] ?? 0, 2) : null,
                 'register' => round((float) $bank->current_balance, 2),
             ];
@@ -57,11 +57,11 @@ class CashReports
                 continue;
             }
             $rows[] = [
-                'account' => $account['name'],
+                'account' => $this->safeName($account['name'], $this->canSeeAllBanks()),
                 'bank' => '',
                 'number' => '',
                 'type' => __('Cash account (no bank record)'),
-                'gl' => $account['label'],
+                'gl' => $this->safeName($account['label'], $this->canSeeAllBanks()),
                 'balance' => $balance,
                 'register' => null,
                 '_drill' => ['balance' => DrillDown::ledger([$id], null, $filters['as_of_date'])],
@@ -191,7 +191,9 @@ class CashReports
 
         foreach ($this->reconciliations->accounts() as $account) {
             $id = $account['id'];
-            $rows[] = ['item' => $account['label'].' ('.implode(', ', $account['banks']).')', '_style' => 'section'];
+            // The bank record names carry the number too; masked like the GL name (the label is masked by the ledger).
+            $banks = app(BankNameMask::class)->text(implode(', ', $account['banks']), app(BankNameMask::class)->canSeeGl((int) $id));
+            $rows[] = ['item' => $account['label'].' ('.$banks.')', '_style' => 'section'];
             $last = $this->reconciliations->latest($id, $asOf);
             if (!$last) {
                 $missing++;
@@ -290,5 +292,52 @@ class CashReports
         $map = ['0' => 'Checking', '1' => 'Savings', '2' => 'Credit', '3' => 'Loan'];
 
         return __($map[(string) $value] ?? ucfirst((string) $value));
+    }
+
+    /**
+     * The finance-report right alone does not show bank account numbers. The full number is shown only to a user
+     * who may already see that bank account on the Bank Accounts page (same any/own scope); everyone else sees
+     * the last four characters. Masked here so the screen, print and Excel get the same value.
+     */
+    private function bankNumber(object $bank): string
+    {
+        $number = (string) ($bank->account_number ?? '');
+        if ($number === '' || $this->canSeeBank($bank)) {
+            return $number;
+        }
+
+        return mb_strlen($number) > 4 ? '•••• '.mb_substr($number, -4) : '••••';
+    }
+
+    /** Same scope as the Bank Accounts page: every bank account of the company, or the ones this user created. */
+    private function canSeeBank(object $bank): bool
+    {
+        $user = auth()->user();
+
+        return $user && $user->can('manage-bank-accounts') && ($user->can('manage-any-bank-accounts')
+            || ($user->can('manage-own-bank-accounts') && (int) $bank->creator_id === (int) $user->id));
+    }
+
+    /** A cash GL account with no bank record is not owned by anyone, so only the any-scope shows it in full. */
+    private function canSeeAllBanks(): bool
+    {
+        $user = auth()->user();
+
+        return $user && $user->can('manage-bank-accounts') && $user->can('manage-any-bank-accounts');
+    }
+
+    /**
+     * Account and bank names often carry the account number (for example "1010 - Bank - 0123456789012"). For a
+     * user who may not see the bank account, every run of 6 or more digits keeps only its last four. Account
+     * codes (4 digits) stay as they are.
+     */
+    private function safeName(?string $name, bool $full): string
+    {
+        $name = (string) $name;
+        if ($full) {
+            return $name;
+        }
+
+        return (string) preg_replace_callback('/\d{6,}/', fn ($m) => '••••'.substr($m[0], -4), $name);
     }
 }

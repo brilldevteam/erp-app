@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -67,6 +68,7 @@ function SubmenuIcon({ item, nested = false }: { item: NavItem; nested?: boolean
 
 export function NavMain({ items = [], searchQuery = "" }: { items: NavItem[], searchQuery?: string }) {
     const page = usePage();
+    const { t } = useTranslation();
 
     // Filter items based on search query
     const filterItems = (items: NavItem[], query: string): NavItem[] => {
@@ -111,7 +113,7 @@ export function NavMain({ items = [], searchQuery = "" }: { items: NavItem[], se
     return (
         <SidebarGroup className="px-1 py-2">
             <SidebarGroupLabel className="mb-1 h-7 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-                {searchQuery ? 'Search results' : 'Workspace'}
+                {searchQuery ? t('Search results') : t('Workspace')}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-1.5">
                 {filteredItems.map((item) => {

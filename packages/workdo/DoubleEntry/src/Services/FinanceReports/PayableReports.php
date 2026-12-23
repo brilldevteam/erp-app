@@ -107,7 +107,8 @@ class PayableReports
             ->where('p.created_by', creatorId())
             ->whereBetween('p.payment_date', [$filters['from_date'], $filters['to_date']])
             ->orderBy('p.payment_date')->orderBy('p.id')
-            ->get(['p.id', 'p.payment_number', 'p.payment_date', 'p.vendor_id', 'p.reference_number', 'p.payment_amount', 'p.status', 'b.account_name', 'b.bank_name']);
+            ->get(['p.id', 'p.payment_number', 'p.payment_date', 'p.vendor_id', 'p.reference_number', 'p.payment_amount', 'p.status', 'b.account_name', 'b.bank_name', 'b.creator_id as bank_creator']);
+        $mask = app(BankNameMask::class);
 
         $names = $this->parties->vendors($payments->pluck('vendor_id')->all());
         $rows = [];
@@ -117,7 +118,7 @@ class PayableReports
                 'date' => substr((string) $payment->payment_date, 0, 10),
                 'number' => $payment->payment_number,
                 'vendor' => $names[$payment->vendor_id] ?? '',
-                'bank' => trim(($payment->bank_name ? $payment->bank_name.' - ' : '').($payment->account_name ?? '')),
+                'bank' => $mask->text(trim(($payment->bank_name ? $payment->bank_name.' - ' : '').($payment->account_name ?? '')), $mask->canSeeBank($payment->bank_creator ? (int) $payment->bank_creator : null)),
                 'reference' => $payment->reference_number,
                 'status' => ucfirst((string) $payment->status),
                 'amount' => round((float) $payment->payment_amount, 2),

@@ -172,7 +172,7 @@ class SetSalaryController extends Controller
     {
         if (Auth::user()->can('edit-set-salary')) {
             request()->validate([
-                'basic_salary' => 'required|numeric|min:0',
+                'basic_salary' => 'required|numeric|min:0|max:99999999.99|decimal:0,2',
             ]);
 
             app(AuditTrail::class)->record(EmployeeSalary::findOrFail($employee->id), 'changed', fn () => $employee->update([

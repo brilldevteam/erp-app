@@ -150,6 +150,7 @@ class CreditNoteController extends Controller
             return Inertia::render('Account/CreditNotes/Create', [
                 'customers' => $customers,
                 'products' => $products,
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -207,6 +208,7 @@ class CreditNoteController extends Controller
                 $creditNote = CreditNote::create([
                     'credit_note_date' => $validated['credit_note_date'],
                     'customer_id' => $validated['customer_id'],
+                    'cost_centre_id' => \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null),
                     'reason' => $validated['reason'],
                     'status' => 'draft',
                     'subtotal' => $subtotal,
@@ -263,7 +265,7 @@ class CreditNoteController extends Controller
                 return redirect()->route('account.credit-notes.index')->with('error', __('Permission denied'));
             }
 
-            $creditNote->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'salesReturn', 'invoice:id,invoice_number', 'applications.payment']);
+            $creditNote->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'salesReturn', 'invoice:id,invoice_number', 'costCentre:id,code,name', 'applications.payment']);
 
             return Inertia::render('Account/CreditNotes/View', [
                 'creditNote' => $creditNote

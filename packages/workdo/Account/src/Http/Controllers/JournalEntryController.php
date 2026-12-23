@@ -89,6 +89,7 @@ class JournalEntryController extends Controller
         return Inertia::render('Account/JournalEntries/Create', [
             'accounts' => $this->accountOptions(),
             'contacts' => JournalEntryItem::contactOptions(creatorId()),
+            'costCentres' => \Workdo\Account\Services\CostCentres::options(),
         ]);
     }
 
@@ -108,6 +109,10 @@ class JournalEntryController extends Controller
             ->map(function ($item) use ($validated, $rate) {
                 return [
                     'account_id' => $item['account_id'],
+                    'cost_centre_id' => \Workdo\Account\Services\CostCentres::forLine(
+                        (int) $item['account_id'],
+                        \Workdo\Account\Services\CostCentres::resolve($item['cost_centre_id'] ?? null)
+                    ),
                     'contact_id' => $item['contact_id'] ?? null,
                     'description' => $item['description'] ?: $validated['description'],
                     'debit_amount' => round((float) ($item['debit_amount'] ?? 0) * $rate, 2),
@@ -164,7 +169,7 @@ class JournalEntryController extends Controller
         }
 
         return Inertia::render('Account/JournalEntries/View', [
-            'journalEntry' => tap($journalEntry->load(['items.account', 'attachments.uploader:id,name', 'reversal:id,journal_number,journal_date,reversal_of_id', 'reversalOf:id,journal_number,journal_date']), fn ($entry) => JournalEntryItem::attachContactNames($entry->items, creatorId())),
+            'journalEntry' => tap($journalEntry->load(['items.account', 'items.costCentre:id,code,name', 'attachments.uploader:id,name', 'reversal:id,journal_number,journal_date,reversal_of_id', 'reversalOf:id,journal_number,journal_date']), fn ($entry) => JournalEntryItem::attachContactNames($entry->items, creatorId())),
             'canAttach' => Auth::user()->can('create-journal-entries'),
             'canRemoveAttachment' => Auth::user()->can('delete-journal-entries'),
         ]);
@@ -243,6 +248,8 @@ class JournalEntryController extends Controller
             ->where('created_by', creatorId())
             ->where('is_active', true)
             ->orderBy('account_code')
-            ->get(['id', 'account_code', 'account_name', 'normal_balance']);
+            ->with('accountType.category')
+            ->get(['id', 'account_code', 'account_name', 'normal_balance', 'account_type_id', 'created_by'])
+            ->each(fn ($account) => $account->setAttribute('can_cost_centre', \Workdo\Account\Services\CostCentres::carries($account)));
     }
 }
