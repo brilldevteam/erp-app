@@ -116,7 +116,7 @@ export default function SuperAdminRecurringInvoiceBillSettings({ userSettings = 
                 </div>
                 <p>{t('2. Example url as')}</p>
                 <div className="bg-muted p-3 rounded text-xs font-mono">
-                  /usr/local/bin/ea-php82 /home/project/public_html/dash-demo.workdo.io/artisan recurring:sales-purchase-invoices
+                  /usr/local/bin/ea-php82 /path/to/your-site/artisan recurring:sales-purchase-invoices
                 </div>
               </div>
             </div>

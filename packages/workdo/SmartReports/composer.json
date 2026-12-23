@@ -1,6 +1,6 @@
 {
     "name": "workdo/smart-reports",
-    "description": "Smart Reports module for WorkDo",
+    "description": "Smart Reports module for Wazely ERP",
     "type": "library",
     "require": {
         "php": "^8.1",
