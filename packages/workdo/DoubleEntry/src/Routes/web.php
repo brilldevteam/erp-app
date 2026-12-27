@@ -142,6 +142,20 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\WpsReconciliationController::class, 'index'])->name('index');
         Route::put('/switch', [\Workdo\DoubleEntry\Http\Controllers\WpsReconciliationController::class, 'toggle'])->name('switch');
     });
+    // G3 (PROVISIONAL, Shakir #52): full payroll journal, gratuity and pension accrual runs, WPS file. All switches off.
+    Route::prefix('double-entry/payroll-posting')->name('double-entry.payroll-posting.')->group(function () {
+        $c = \Workdo\DoubleEntry\Http\Controllers\PayrollPostingController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::put('/switch', [$c, 'toggle'])->name('switch');
+        Route::put('/settings', [$c, 'saveSettings'])->name('settings');
+        Route::put('/accrual-settings', [$c, 'saveAccrualSettings'])->name('accrual-settings');
+        Route::put('/opening', [$c, 'saveOpening'])->name('opening');
+        Route::post('/accruals/{kind}/post', [$c, 'post'])->whereIn('kind', ['gratuity', 'pension'])->name('post');
+        Route::post('/accruals/{kind}/reverse', [$c, 'reverse'])->whereIn('kind', ['gratuity', 'pension'])->name('reverse');
+        Route::put('/wps-settings', [$c, 'saveWpsSettings'])->name('wps-settings');
+        Route::put('/employees/{employee}/wps', [$c, 'saveEmployeeWps'])->whereNumber('employee')->name('employee-wps');
+        Route::get('/wps/{payroll}/export', [$c, 'exportWps'])->whereNumber('payroll')->name('wps-export');
+    });
     // Shakir Step 5 stage S8 (PROVISIONAL): customer credit limits and the read-only over-limit preview switch.
     Route::prefix('double-entry/credit-limits')->name('double-entry.credit-limits.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\CreditLimitController::class, 'index'])->name('index');

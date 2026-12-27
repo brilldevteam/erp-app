@@ -157,6 +157,7 @@ class GratuityPreview
                 'service_end' => $endLabel,
                 'salary' => $salary,
                 '_link' => $link ? ['employee' => route('hrm.employees.edit', $e->id)] : [],
+                '_user_id' => (int) $e->user_id,   // used by the G3b gratuity accrual run; not a column
             ];
             if ($joined && $joined > $date) {
                 $notJoined++;

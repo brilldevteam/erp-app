@@ -87,6 +87,12 @@ export const doubleentryCompanyMenu = (t: (key: string) => string) => [
                 order: 61
             },
             {
+                title: t('Payroll Posting'),
+                href: route('double-entry.payroll-posting.index'),
+                permission: 'manage-payroll-posting',
+                order: 61
+            },
+            {
                 title: t('Credit Limits'),
                 href: route('double-entry.credit-limits.index'),
                 permission: 'manage-credit-limit-preview',

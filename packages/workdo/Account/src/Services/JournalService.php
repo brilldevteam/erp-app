@@ -1666,6 +1666,20 @@ class JournalService
             throw new \Exception(__('The bank account :name has no chart of account linked. Link it in Banking before paying salaries.', ['name' => $bankAccount->account_name]));
         }
 
+        // G3a (PROVISIONAL, switch payroll_gross_posting, off by default): accrual and payment journals instead of the
+        // single net-pay journal below, for payslips paid from the approved start month. Off: unchanged.
+        if (class_exists(\Workdo\DoubleEntry\Services\PayrollPosting::class)) {
+            $gross = app(\Workdo\DoubleEntry\Services\PayrollPosting::class);
+            if ($gross->applies($payrollEntry)) {
+                $payment = $gross->post($payrollEntry, $bankGLAccount);
+                UpdateBudgetSpending::dispatch($payment->accrual);
+                $this->updateAccountBalances($payment->accrual);
+                $this->updateAccountBalances($payment);
+
+                return $payment;
+            }
+        }
+
         $this->validateAccounts(['5200']);
         $salaryExpenseAccount = ChartOfAccount::where('account_code', '5200')->where('created_by', creatorId())->first();
         $this->validateBalance($payrollEntry->net_pay, $payrollEntry->net_pay);

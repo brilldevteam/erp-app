@@ -49,7 +49,7 @@ class FinanceReportController extends Controller
     {
         $data = $this->build($request, $report);
         // Links and drill-downs are for the screen only.
-        $data['rows'] = array_map(fn ($row) => array_diff_key($row, ['_link' => 1, '_drill' => 1]), $data['rows']);
+        $data['rows'] = array_map(fn ($row) => array_diff_key($row, ['_link' => 1, '_drill' => 1, '_user_id' => 1]), $data['rows']);
         $data['summary'] = array_map(fn ($item) => array_diff_key($item, ['_drill' => 1]), $data['summary']);
 
         return Inertia::render('DoubleEntry/Reports/Print/FinanceReport', ['report' => $data]);
