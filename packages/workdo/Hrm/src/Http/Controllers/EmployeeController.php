@@ -344,6 +344,11 @@ class EmployeeController extends Controller
     public function destroy(Employee $employee)
     {
         if (Auth::user()->can('delete-employees')) {
+            // HR Advanced guard (approved 2026-12-21): employees with leave history or HR forms are never hard-deleted.
+            if (class_exists(\Workdo\HrAdvanced\Services\EmployeeDeletionGuard::class)
+                && ($blocked = \Workdo\HrAdvanced\Services\EmployeeDeletionGuard::reason($employee))) {
+                return redirect()->back()->with('error', $blocked);
+            }
             DestroyEmployee::dispatch($employee);
             $this->recordWithSalary($employee, 'deleted', fn () => $employee->delete());
 

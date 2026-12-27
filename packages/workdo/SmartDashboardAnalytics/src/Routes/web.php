@@ -17,7 +17,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:SmartDashboardAna
     Route::get('/smart-analytics/financial/expense-txns', [FinancialAnalyticsController::class, 'expenseTransactions'])->name('smart-analytics.financial.expense-txns');
     Route::get('/smart-analytics/financial/journal-txns', [FinancialAnalyticsController::class, 'journalEntries'])->name('smart-analytics.financial.journal-txns');
     
-    // Page 3 (Team Performance) is not offered by WorkDo yet: it has no permission and no menu.
+    // Page 3 (Team Performance) is not offered yet: it has no permission and no menu.
 
     // Page 4: Sales & Customer Analytics
     Route::get('/smart-analytics/sales', [SalesAnalyticsController::class, 'index'])->name('smart-analytics.sales');

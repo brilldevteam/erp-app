@@ -1,0 +1,24 @@
+{
+    "name": "workdo/hr-advanced",
+    "description": "Advanced HR module built on HRM",
+    "type": "library",
+    "license": "MIT",
+    "require": {},
+    "autoload": {
+        "psr-4": {
+            "Workdo\\HrAdvanced\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Wazely ERP"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Workdo\\HrAdvanced\\Providers\\HrAdvancedServiceProvider"
+            ]
+        }
+    }
+}

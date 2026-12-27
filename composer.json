@@ -18,6 +18,8 @@
         "league/oauth2-client": "^2.8",
         "mailchimp/marketing": "^3.0",
         "microsoft/microsoft-graph": "^2.49",
+        "minishlink/web-push": "^11.0",
+        "mpdf/mpdf": "^8.2",
         "paragonie/sodium_compat": "^2.5",
         "phpoffice/phpspreadsheet": "^5.1",
         "pragmarx/google2fa-laravel": "^2.3",

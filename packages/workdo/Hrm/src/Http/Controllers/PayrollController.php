@@ -123,6 +123,12 @@ class PayrollController extends Controller
     {
         if (Auth::user()->can('edit-payrolls')) {
             $validated = $request->validated();
+            // HR Advanced hook (approved 2026-12-22): a payroll cannot be completed or marked paid while approved HR items for its employees are unposted.
+            if ((($validated['status'] ?? null) === 'completed' && $payroll->status !== 'completed') || (($validated['is_payroll_paid'] ?? null) === 'paid' && $payroll->is_payroll_paid !== 'paid')) {
+                if ($blocked = $this->hrAdvancedUnposted($payroll)) {
+                    return redirect()->back()->with('error', $blocked);
+                }
+            }
             $payroll->title = $validated['title'];
             $payroll->payroll_frequency = $validated['payroll_frequency'];
             $payroll->pay_period_start = $validated['pay_period_start'];
@@ -176,6 +182,11 @@ class PayrollController extends Controller
                     return false;
                 }
                 DestroyPayroll::dispatch($payroll);
+                // HR Advanced hook: items this payroll used become pending again so the days are deducted in the next run.
+                if (class_exists(\Workdo\HrAdvanced\Models\HrPayrollItem::class) && \Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')) {
+                    \Workdo\HrAdvanced\Models\HrPayrollItem::forCompany((int) creatorId())->where('payroll_id', $payroll->id)->where('status', 'posted')
+                        ->get()->each(fn ($item) => $item->update(['status' => 'pending', 'payroll_id' => null, 'posted_at' => null]));
+                }
                 // The payslips go with the payroll, each with its own record.
                 foreach ($payroll->payrollEntries()->get() as $entry) {
                     app(AuditTrail::class)->record($entry, 'deleted', fn () => $entry->delete());
@@ -199,6 +210,17 @@ class PayrollController extends Controller
         if (Auth::user()->can('run-payrolls')) {
 
             try {
+                // HR Advanced hook (approved 2026-12-21): do not run payroll while approved leaves still need HR input
+                // (paid/unpaid split not filled in, or return date not recorded).
+                if (class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+                    && \Illuminate\Support\Facades\Schema::hasTable('hra_leave_details')) {
+                    $blocking = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+                        ->blockingForPeriod((int) creatorId(), $payroll->pay_period_start, $payroll->pay_period_end);
+                    if (!empty($blocking)) {
+                        return redirect()->back()->with('error', __('Payroll is blocked: :count approved leave(s) need HR to finish the paid/unpaid days or record the return (HR Advanced > Leave).', ['count' => count($blocking)]));
+                    }
+                }
+
                 // All payslips and totals are saved, or none. The payroll is locked, so a second click waits and adds nothing twice.
                 $result = app(AuditTrail::class)->record($payroll, 'processed', function () use ($payroll) {
                     $payroll->refresh();
@@ -228,7 +250,20 @@ class PayrollController extends Controller
                     $employees = Employee::with('user')->where('created_by', creatorId())->get();
                     $newEntriesCount = 0;
 
+                    // HR Advanced (approved 2026-12-22): employees marked absconded have their pay frozen (no payslip is created).
+                    $frozenEmployeeIds = [];
+                    if (class_exists(\Workdo\HrAdvanced\Services\Exit\AbscondedService::class)) {
+                        try {
+                            $frozenEmployeeIds = app(\Workdo\HrAdvanced\Services\Exit\AbscondedService::class)->frozenEmployeeIds((int) creatorId());
+                        } catch (\Throwable $e) {
+                            $frozenEmployeeIds = [];
+                        }
+                    }
+
                     foreach ($employees as $employee) {
+                        if (in_array((int) $employee->id, $frozenEmployeeIds, true)) {
+                            continue;
+                        }
                         // Check if payroll entry already exists for this employee
                         $existingEntry = PayrollEntry::where('payroll_id', $payroll->id)
                             ->where('employee_id', $employee->user_id)
@@ -377,9 +412,26 @@ class PayrollController extends Controller
         }
     }
 
+    /** HR Advanced hook (approved 2026-12-22): message when approved HR items are still unposted for this payroll (optionally one user), else null. */
+    private function hrAdvancedUnposted(Payroll $payroll, ?int $userId = null): ?string
+    {
+        if (!class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class) || !\Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')) {
+            return null;
+        }
+        $count = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
+            ->unpostedForPayroll((int) creatorId(), (int) $payroll->id, $payroll->pay_period_end, $userId);
+
+        return $count > 0
+            ? __('Payroll is blocked: :count approved HR item(s) for this period are not posted yet. Delete this payroll and run it again so they are included.', ['count' => $count])
+            : null;
+    }
+
     public function paySalary(Request $request, PayrollEntry $payrollEntry)
     {
         if (Auth::user()->can('pay-payslip')) {
+            if ($blocked = $this->hrAdvancedUnposted($payrollEntry->payroll, (int) $payrollEntry->employee_id)) {
+                return redirect()->back()->with('error', $blocked);
+            }
             try {
                 // Everything is saved or nothing is. The payroll is locked first, so salaries of one payroll are
                 // paid one after the other and a second click cannot pay the same salary twice.

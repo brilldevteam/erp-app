@@ -20,17 +20,14 @@ class ModuleController extends Controller
         if (Auth::user()->can('manage-add-on')) {
             $modules = $this->getAllModules();
 
-            try {
-                $response = file_get_contents('https://dash-demo.workdo.io/cronjob/dash-addon.json');
-                $addOns = json_decode($response, true) ?? [];
-            } catch (\Exception $e) {
-                $addOns = [];
-            }
+            // The add-on catalogue used to be fetched from the original vendor's website.
+            // Wazely ships its own modules, so nothing is fetched and the "Explore" section stays hidden.
+            $addOns = [];
 
             return Inertia::render('modules/index', [
                 'modules' => $modules,
                 'addOns' => $addOns,
-                'exploreUrl' => 'https://workdo.io/product-category/dash-saas-add-ons/?utm_source=demo&utm_medium=dash&utm_campaign=btn',
+                'exploreUrl' => '',
                 'systemVersion' => config('verification.system_version'),
             ]);
         } else {
