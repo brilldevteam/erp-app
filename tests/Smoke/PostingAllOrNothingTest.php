@@ -122,6 +122,7 @@ class PostingAllOrNothingTest extends TestCase
                 return [$return, 'post', $sales ? 'sales-returns.approve' : 'purchase-returns.approve', 'approved'];
             case 'salary':
                 $payroll = DB::table('payrolls')->insertGetId(['title' => 'Test', 'bank_account_id' => $banks[0], 'is_payroll_paid' => 'unpaid',
+                    'pay_period_start' => now()->startOfMonth()->toDateString(), 'pay_period_end' => now()->endOfMonth()->toDateString(), 'pay_date' => now()->endOfMonth()->toDateString(),
                     'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
 
                 return [$this->make(PayrollEntry::class, ['payroll_id' => $payroll, 'net_pay' => 100, 'status' => 'unpaid',

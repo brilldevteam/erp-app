@@ -415,7 +415,8 @@ class PayrollController extends Controller
     /** HR Advanced hook (approved 2026-12-22): message when approved HR items are still unposted for this payroll (optionally one user), else null. */
     private function hrAdvancedUnposted(Payroll $payroll, ?int $userId = null): ?string
     {
-        if (!class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class) || !\Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')) {
+        // No period end (the column is nullable): there is no period to check, so do not block or fail.
+        if (empty($payroll->pay_period_end) || !class_exists(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class) || !\Illuminate\Support\Facades\Schema::hasTable('hra_payroll_items')) {
             return null;
         }
         $count = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)
