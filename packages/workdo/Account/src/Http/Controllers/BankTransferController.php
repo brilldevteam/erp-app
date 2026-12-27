@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\BankTransfer;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Services\JournalService;
@@ -100,7 +101,7 @@ class BankTransferController extends Controller
             $banktransfer->status = 'pending';
             $banktransfer->creator_id = Auth::id();
             $banktransfer->created_by = creatorId();
-            $banktransfer->save();
+            app(AuditTrail::class)->created(fn () => tap($banktransfer)->save());
 
             CreateBankTransfer::dispatch($request, $banktransfer);
 
@@ -135,7 +136,9 @@ class BankTransferController extends Controller
             $banktransfer->transfer_charges = $validated['transfer_charges'] ?? 0;
             $banktransfer->reference_number = $validated['reference_number'];
             $banktransfer->description = $validated['description'];
-            $banktransfer->save();
+            if (app(AuditTrail::class)->record($banktransfer, 'changed', fn () => $banktransfer->save(), status: 'pending') === false) {
+                return back()->with('error', __('Only pending transfers can be edited'));
+            }
 
             UpdateBankTransfer::dispatch($request, $banktransfer);
 
@@ -153,8 +156,14 @@ class BankTransferController extends Controller
                 return back()->with('error', __('Only pending transfers can be deleted'));
             }
 
-            DestroyBankTransfer::dispatch($banktransfer);
-            $banktransfer->delete();
+            $deleted = app(AuditTrail::class)->record($banktransfer, 'deleted', function () use ($banktransfer) {
+                DestroyBankTransfer::dispatch($banktransfer);
+
+                return $banktransfer->delete();
+            }, status: 'pending');
+            if ($deleted === false) {
+                return back()->with('error', __('Only pending transfers can be deleted'));
+            }
 
             return redirect()->back()->with('success', __('The bank transfer has been deleted.'));
         }
@@ -171,31 +180,47 @@ class BankTransferController extends Controller
             }
 
             try {
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot process it twice.
+                $processed = app(AuditTrail::class)->record($banktransfer, 'completed', function () use ($banktransfer) {
+                    $locked = BankTransfer::whereKey($banktransfer->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'pending') {
+                        return false;
+                    }
 
-                // Create dual bank transactions
-                $bankTransactionsService = new BankTransactionsService();
-                $bankTransactionsService->createTransferBankTransactions($banktransfer);
+                    // Create dual bank transactions
+                    $bankTransactionsService = new BankTransactionsService();
+                    $bankTransactionsService->createTransferBankTransactions($locked);
 
-                // Create journal entries
-                $journalService = new JournalService();
-                $journalEntry = $journalService->createBankTransferJournal($banktransfer);
+                    // Create journal entries
+                    $journalService = new JournalService();
+                    $journalEntry = $journalService->createBankTransferJournal($locked);
 
-                // Update bank account balances
-                $bankTransactionsService->updateBankBalance($banktransfer->from_account_id, -$banktransfer->total_debit);
-                $bankTransactionsService->updateBankBalance($banktransfer->to_account_id, $banktransfer->transfer_amount);
+                    // Update bank account balances
+                    $bankTransactionsService->updateBankBalance($locked->from_account_id, -$locked->total_debit);
+                    $bankTransactionsService->updateBankBalance($locked->to_account_id, $locked->transfer_amount);
 
-                // Update status to completed
-                $banktransfer->status = 'completed';
-                $banktransfer->journal_entry_id = $journalEntry->id;
-                $banktransfer->save();
+                    // Update status to completed
+                    $locked->status = 'completed';
+                    $locked->journal_entry_id = $journalEntry->id;
+                    $locked->save();
+
+                    return true;
+                }, attempts: 3);
+
+                if (!$processed) {
+                    return back()->with('error', __('Transfer is not in pending status'));
+                }
+                $banktransfer->refresh();
 
                 ProcessBankTransfer::dispatch($banktransfer);
 
                 return back()->with('success', __('Bank transfer processed successfully'));
+            } catch (\Workdo\Account\Exceptions\PeriodClosedException $e) {
+                // Nothing is wrong with the transfer: it stays pending, so its date can be changed.
+                return back()->with('error', $e->getMessage());
             } catch (\Exception $e) {
-                // Update status to failed
-                $banktransfer->status = 'failed';
-                $banktransfer->save();
+                // Update status to failed, unless another request has already completed it
+                app(AuditTrail::class)->record($banktransfer, 'failed', fn () => BankTransfer::whereKey($banktransfer->id)->where('status', 'pending')->update(['status' => 'failed']));
 
                 return back()->with('error', __('Error processing transfer: ') . $e->getMessage());
             }

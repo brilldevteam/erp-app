@@ -117,10 +117,27 @@ class TimesheetTest extends TestCase
         $this->assertSame(0, Timesheet::where('user_id', $colleague->id)->where('hours', 7)->count());
     }
 
-    public function test_no_entries_on_holidays_or_weekends(): void
+    public function test_weekends_and_holidays_allowed_but_not_full_leave_days(): void
     {
         $worker = $this->staff();
-        $this->post(route('timesheet.store'), $this->entry($worker, ['date' => '2031-06-01']))->assertSessionHas('error');
-        $this->assertSame(0, Timesheet::where('user_id', $worker->id)->count());
+
+        // Sunday 1 June 2031: weekend work can be logged.
+        $this->post(route('timesheet.store'), $this->entry($worker, ['date' => '2031-06-01']))->assertSessionMissing('error');
+        $this->assertSame(1, Timesheet::where('user_id', $worker->id)->count());
+
+        // A holiday can be logged too.
+        DB::table('holidays')->insert(['name' => 'Test holiday', 'start_date' => '2031-06-03', 'end_date' => '2031-06-03', 'is_paid' => 1,
+            'created_by' => self::COMPANY, 'creator_id' => self::COMPANY, 'created_at' => now(), 'updated_at' => now()]);
+        $this->post(route('timesheet.store'), $this->entry($worker, ['date' => '2031-06-03']))->assertSessionMissing('error');
+        $this->assertSame(2, Timesheet::where('user_id', $worker->id)->count());
+
+        // An approved full-day leave blocks the day; a half-day leave does not.
+        $leave = ['employee_id' => $worker->id, 'reason' => 'test', 'status' => 'approved', 'created_by' => self::COMPANY,
+            'creator_id' => self::COMPANY, 'created_at' => now(), 'updated_at' => now()];
+        DB::table('leave_applications')->insert($leave + ['start_date' => '2031-06-04', 'end_date' => '2031-06-04', 'is_half_day' => 0]);
+        DB::table('leave_applications')->insert($leave + ['start_date' => '2031-06-05', 'end_date' => '2031-06-05', 'is_half_day' => 1]);
+        $this->post(route('timesheet.store'), $this->entry($worker, ['date' => '2031-06-04']))->assertSessionHas('error');
+        $this->post(route('timesheet.store'), $this->entry($worker, ['date' => '2031-06-05']))->assertSessionMissing('error');
+        $this->assertSame(3, Timesheet::where('user_id', $worker->id)->count());
     }
 }

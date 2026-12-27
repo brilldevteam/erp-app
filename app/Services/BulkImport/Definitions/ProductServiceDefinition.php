@@ -4,7 +4,7 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Models\Warehouse;
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Illuminate\Http\Request;
 use Workdo\ProductService\Events\CreateProductServiceItem;
 use Workdo\ProductService\Events\UpdateProductServiceItem;
@@ -16,7 +16,7 @@ use Workdo\ProductService\Models\WarehouseStock;
 use Workdo\ProductService\Services\StockAdjustmentService;
 use Workdo\ProductService\Services\UnitConverter;
 
-class ProductServiceDefinition implements EntityDefinition
+class ProductServiceDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -150,12 +150,12 @@ class ProductServiceDefinition implements EntityDefinition
 
     public function duplicate(array $row, int $tenantId): bool
     {
-        return $this->existingItem($row, $tenantId) !== null;
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $item = $this->existingItem($row, $tenantId);
+        $item = $this->existingRecord($row, $tenantId);
         $existingItem = (bool) $item;
 
         if ($item && $strategy === 'skip') {
@@ -240,7 +240,7 @@ class ProductServiceDefinition implements EntityDefinition
     /**
      * Items are matched by SKU. A service without SKU is matched by name among the company's services without SKU.
      */
-    private function existingItem(array $row, int $tenantId): ?ProductServiceItem
+    public function existingRecord(array $row, int $tenantId): ?ProductServiceItem
     {
         $sku = strtolower($this->text($row['sku'] ?? ''));
         $query = ProductServiceItem::where('created_by', $tenantId);

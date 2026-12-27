@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Listeners;
 
+use App\Services\Audit\AuditTrail;
 use App\Events\UpdateUser;
 use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\Vendor;
@@ -31,7 +32,7 @@ class UpdateUserListener
                 if (filled($user->mobile_no)) {
                     $record->contact_person_mobile = $user->mobile_no;
                 }
-                $record->save();
+                app(AuditTrail::class)->record($record, 'changed', fn () => $record->save());
             }
         }
     }

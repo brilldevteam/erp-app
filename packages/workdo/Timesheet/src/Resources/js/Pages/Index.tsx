@@ -197,22 +197,22 @@ export default function Index() {
 
     const dailyTotals = useMemo(() => {
         const totals: Record<number, number> = {};
-        const visibleDays = new Set(daysArray.filter(d => !d.isNonWorking).map(d => d.day));
+        // Weekends and holidays count: time can be logged on them. Only full leave days are skipped.
+        const visibleDays = new Set(daysArray.map(d => d.day));
 
         groupedTimesheets.forEach(group => {
             Object.entries(group.days).forEach(([dayStr, entries]) => {
                 const day = parseInt(dayStr);
                 if (!visibleDays.has(day)) return;
-                const holidayName = (holidays ?? {})[day];
                 const leaveType = (employeeLeaves ?? {})?.[group.user.id]?.[day];
-                if (holidayName || leaveType) return;
+                if (leaveType) return;
                 const { totalMinutes } = getCellTotals(entries);
                 totals[day] = (totals[day] || 0) + totalMinutes;
             });
         });
 
         return totals;
-    }, [groupedTimesheets, daysArray, holidays, employeeLeaves]);
+    }, [groupedTimesheets, daysArray, employeeLeaves]);
 
     useFlashMessages();
 
@@ -479,7 +479,7 @@ export default function Index() {
                                                                     isNonWorking ? 'bg-slate-50/60 dark:bg-zinc-900/10' : ''
                                                                     }`}
                                                             >
-                                                                {holidayName ? (
+                                                                {holidayName && entries.length === 0 && !leaveType ? (
                                                                     <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
                                                                             <div className="w-full min-h-[44px] flex flex-col items-center justify-center cursor-default">
@@ -489,7 +489,7 @@ export default function Index() {
                                                                         </TooltipTrigger>
                                                                         <TooltipContent><p>{holidayName}</p></TooltipContent>
                                                                     </Tooltip>
-                                                                ) : isNonWorking ? (
+                                                                ) : isNonWorking && entries.length === 0 && !leaveType ? (
                                                                     <span className="text-slate-300 dark:text-zinc-700 font-bold">-</span>
                                                                 ) : leaveType ? (
                                                                     <Tooltip delayDuration={0}>
@@ -602,11 +602,9 @@ export default function Index() {
                                                     <td className="p-0 text-center border-r border-slate-200 dark:border-zinc-800 min-w-[60px] bg-blue-50/50 dark:bg-blue-950/20">
                                                         {(() => {
                                                             const empTotal = daysArray
-                                                                .filter(({ isNonWorking }) => !isNonWorking)
                                                                 .reduce((sum, { day }) => {
-                                                                    const holidayName = (holidays ?? {})[day];
                                                                     const leaveType = (employeeLeaves ?? {})?.[group.user.id]?.[day];
-                                                                    if (holidayName || leaveType) return sum;
+                                                                    if (leaveType) return sum;
                                                                     return sum + getCellTotals(group.days[day] || []).totalMinutes;
                                                                 }, 0);
                                                             return (
@@ -644,7 +642,7 @@ export default function Index() {
                                                     {t('Daily Total')}
                                                 </td>
                                                 {daysArray.map(({ day, isNonWorking }) => {
-                                                    const totalMinutes = isNonWorking ? 0 : (dailyTotals[day] || 0);
+                                                    const totalMinutes = dailyTotals[day] || 0;
                                                     return (
                                                         <td
                                                             key={day}
@@ -652,7 +650,7 @@ export default function Index() {
                                                                 }`}
                                                         >
                                                             <div className="flex flex-col items-center justify-center min-h-[44px] py-1">
-                                                                {!isNonWorking && totalMinutes > 0 ? (
+                                                                {totalMinutes > 0 ? (
                                                                     <>
                                                                         <span className="text-[11px] font-bold font-mono leading-tight text-slate-600 dark:text-slate-300">{Math.floor(totalMinutes / 60)}h</span>
                                                                         {totalMinutes % 60 > 0 && <span className="text-[10px] font-mono leading-none opacity-75 text-slate-600 dark:text-slate-300">{totalMinutes % 60}m</span>}
@@ -666,7 +664,6 @@ export default function Index() {
                                                 <td className="p-1 text-center border-r border-slate-200 dark:border-zinc-800 min-w-[60px] bg-blue-100/70 dark:bg-blue-950/40">
                                                     {(() => {
                                                         const grandTotal = daysArray
-                                                            .filter(({ isNonWorking }) => !isNonWorking)
                                                             .reduce((sum, { day }) => sum + (dailyTotals[day] || 0), 0);
                                                         const colorClass = getTotalColorClass(grandTotal);
                                                         return (

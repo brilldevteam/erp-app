@@ -16,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { EditEmployeeFormData, EmployeeFormData } from './types';
 import { useEffect, useState } from 'react';
+import { NationalityField } from './NationalityField';
+import { EmployeeFormErrors, employeeDocumentErrors, firstEmployeeErrorTab } from './EmployeeFormErrors';
 import { Eye, Trash2, User, Briefcase, MapPin, Heart, Banknote, Clock, FileText, ArrowLeft } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { getImagePath } from '@/utils/helpers';
@@ -26,7 +28,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { EmployeeAddressFields, employeeAddressComplete } from './EmployeeAddressFields';
 
 export default function Edit() {
-    const { employee, users, branches, departments, designations, shifts, existingDocuments, documentTypes } = usePage<any>().props;
+    const { employee, users, branches, departments, designations, shifts, existingDocuments, documentTypes, errors: pageErrors } = usePage<any>().props;
     const [activeTab, setActiveTab] = useState('basic');
     const [filteredBranches, setFilteredBranches] = useState(branches || []);
     const [filteredDepartments, setFilteredDepartments] = useState(departments || []);
@@ -41,7 +43,7 @@ export default function Edit() {
         defaultMessage: t('Are you sure you want to delete this document?')
     });
 
-    const { data, setData, put, processing, errors } = useForm<EmployeeFormData>({
+    const { data, setData, put, processing, errors: formErrors } = useForm<EmployeeFormData>({
         ...employee,
         shift_id: employee.shift?.toString() || '',
         user_id: employee.user_id?.toString() || '',
@@ -119,6 +121,16 @@ export default function Edit() {
             data.bank_branch.trim() !== '';
     };
 
+    // A save with new documents goes through router.post, whose errors are in the page props, not in the form
+    const errors = { ...(pageErrors || {}), ...formErrors } as Record<string, string>;
+
+    // Open the tab of the first error, so a refused save is never silent
+    const showErrorTab = (saveErrors: Record<string, string>) => {
+        const tab = firstEmployeeErrorTab(saveErrors);
+        if (tab) setActiveTab(tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     const biometricFields = useFormFields('biometricEmployeeIdFields', data, setData, errors, 'edit') ?? [];
     const customFields = useFormFields('getCustomFields', { ...data, module: 'Hrm', sub_module: 'Employee', id: employee.id }, setData, errors, 'edit', t) ?? [];
 
@@ -149,15 +161,16 @@ export default function Edit() {
 
             router.post(route('hrm.employees.update', employee.id), formData, {
                 forceFormData: true,
-                preserveState: false,
-                onFinish: () => {
-                    setIsSubmitting(false);
-                    setData('documents', []);
-                },
+                // Keep the form (and the chosen files) when the save is refused, so the errors can be shown
+                preserveState: 'errors',
+                onError: (saveErrors) => showErrorTab(saveErrors as Record<string, string>),
+                onSuccess: () => setData('documents', []),
+                onFinish: () => setIsSubmitting(false),
             });
         } else {
             put(route('hrm.employees.update', employee.id), {
                 data: employeeData,
+                onError: (saveErrors) => showErrorTab(saveErrors as Record<string, string>),
                 onFinish: () => {
                     setIsSubmitting(false);
                     setData('documents', []);
@@ -190,6 +203,7 @@ export default function Edit() {
             <Card className="shadow-sm">
                 <CardContent>
                     <form onSubmit={submit} className="pt-5">
+                        <EmployeeFormErrors errors={errors} />
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                             <TabsList className="grid w-full grid-cols-3">
                                 <TabsTrigger value="basic">{t('Basic Info')}</TabsTrigger>
@@ -249,6 +263,8 @@ export default function Edit() {
                                             </RadioGroup>
                                             <InputError message={errors.gender} />
                                         </div>
+
+                                        <NationalityField value={data.nationality_code} onChange={(code) => setData('nationality_code', code)} error={errors.nationality_code} />
 
                                         {biometricFields.map((field) => (
                                             <div key={field.id}>
@@ -364,6 +380,12 @@ export default function Edit() {
                                                 </SelectContent>
                                             </Select>
                                             <InputError message={errors.designation_id} />
+                                        </div>
+
+                                        <div>
+                                            <Label htmlFor="passport_number">{t('Passport Number')}</Label>
+                                            <Input id="passport_number" type="text" value={data.passport_number || ''} onChange={(e) => setData('passport_number', e.target.value)} placeholder={t('Enter Passport Number')} maxLength={20} />
+                                            <InputError message={errors.passport_number} />
                                         </div>
                                     </div>
                                 </div>
@@ -585,7 +607,7 @@ export default function Edit() {
                                                     type: "file",
                                                     required: true,
                                                     layout: { colSpan: 6 },
-                                                    accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+                                                    accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png"
                                                 }
                                             ]}
                                             value={data.documents.map((document, index) => ({
@@ -598,6 +620,7 @@ export default function Edit() {
                                                 setData("documents", documents);
                                             }}
                                             layout={{ type: "grid", columns: 12 }}
+                                            errors={employeeDocumentErrors(errors)}
                                             addButtonText={t("Add Document")}
                                             deleteTooltipText={t("Remove")}
                                             minItems={0}

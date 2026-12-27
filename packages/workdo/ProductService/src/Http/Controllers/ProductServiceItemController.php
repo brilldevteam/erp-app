@@ -2,10 +2,12 @@
 
 namespace Workdo\ProductService\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\ProductService\Events\CreateProductServiceItem;
 use Workdo\ProductService\Events\DestroyProductServiceItem;
@@ -116,19 +118,23 @@ class ProductServiceItemController extends Controller
                 $item->images = json_encode($imageNames);
             }
 
-            $item->save();
+            app(AuditTrail::class)->created(function () use ($item, $validated) {
+                $item->save();
 
-            // Products always need a stock location, even when the warehouse field is omitted.
-            $warehouseId = $this->resolveStockWarehouseId($validated['warehouse_id'] ?? null, $item->type);
-            if ($warehouseId && isset($validated['quantity'])) {
-                WarehouseStock::create([
-                    'product_id' => $item->id,
-                    'warehouse_id' => $warehouseId,
-                    'quantity' => $validated['quantity'] ?? 0,
-                ]);
-                // Keep the stock history complete: record the opening stock.
-                $this->recordStockChange($item, $warehouseId, (float) ($validated['quantity'] ?? 0), 'Stock received');
-            }
+                // Products always need a stock location, even when the warehouse field is omitted.
+                $warehouseId = $this->resolveStockWarehouseId($validated['warehouse_id'] ?? null, $item->type);
+                if ($warehouseId && isset($validated['quantity'])) {
+                    WarehouseStock::create([
+                        'product_id' => $item->id,
+                        'warehouse_id' => $warehouseId,
+                        'quantity' => $validated['quantity'] ?? 0,
+                    ]);
+                    // Keep the stock history complete: record the opening stock.
+                    $this->recordStockChange($item, $warehouseId, (float) ($validated['quantity'] ?? 0), 'Stock received');
+                }
+
+                return $item;
+            });
 
             // Dispatch event for packages to handle their fields
             CreateProductServiceItem::dispatch($request, $item);
@@ -263,27 +269,29 @@ class ProductServiceItemController extends Controller
                 }
             }
 
-            $item->save();
+            app(AuditTrail::class)->record($item, 'changed', function () use ($item, $validated) {
+                $item->save();
 
-            // Use the selected warehouse, or the company's default active warehouse when omitted.
-            $warehouseId = $this->resolveStockWarehouseId($validated['warehouse_id'] ?? null, $item->type);
+                // Use the selected warehouse, or the company's default active warehouse when omitted.
+                $warehouseId = $this->resolveStockWarehouseId($validated['warehouse_id'] ?? null, $item->type);
 
-            if ($item->type !== 'service' && $warehouseId && isset($validated['quantity'])) {
-                $previousQuantity = (float) (WarehouseStock::where('product_id', $item->id)
-                    ->where('warehouse_id', $warehouseId)
-                    ->value('quantity') ?? 0);
-                WarehouseStock::updateOrCreate(
-                    [
-                        'product_id' => $item->id,
-                        'warehouse_id' => $warehouseId,
-                    ],
-                    [
-                        'quantity' => $validated['quantity'],
-                    ]
-                );
-                // Record the change made from the edit form so the stock history matches the quantity.
-                $this->recordStockChange($item, $warehouseId, (float) $validated['quantity'] - $previousQuantity, 'Stock count correction');
-            }
+                if ($item->type !== 'service' && $warehouseId && isset($validated['quantity'])) {
+                    $previousQuantity = (float) (WarehouseStock::where('product_id', $item->id)
+                        ->where('warehouse_id', $warehouseId)
+                        ->value('quantity') ?? 0);
+                    WarehouseStock::updateOrCreate(
+                        [
+                            'product_id' => $item->id,
+                            'warehouse_id' => $warehouseId,
+                        ],
+                        [
+                            'quantity' => $validated['quantity'],
+                        ]
+                    );
+                    // Record the change made from the edit form so the stock history matches the quantity.
+                    $this->recordStockChange($item, $warehouseId, (float) $validated['quantity'] - $previousQuantity, 'Stock count correction');
+                }
+            });
 
             // Dispatch event for packages to handle their fields
             UpdateProductServiceItem::dispatch($request, $item);
@@ -300,7 +308,7 @@ class ProductServiceItemController extends Controller
             return;
         }
 
-        \Workdo\ProductService\Models\StockMovement::create([
+        app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
             'product_id' => $item->id,
             'warehouse_id' => $warehouseId,
             'quantity' => round($change, 4),
@@ -311,7 +319,7 @@ class ProductServiceItemController extends Controller
             'movement_date' => now()->toDateString(),
             'creator_id' => Auth::id(),
             'created_by' => creatorId(),
-        ]);
+        ]));
     }
 
     private function resolveStockWarehouseId(mixed $warehouseId, ?string $itemType): ?int
@@ -332,7 +340,7 @@ class ProductServiceItemController extends Controller
             return (int) $existingWarehouseId;
         }
 
-        $warehouse = Warehouse::create([
+        $warehouse = app(AuditTrail::class)->created(fn () => Warehouse::create([
             'name' => __('Main Warehouse'),
             'address' => company_setting('company_address', creatorId()) ?: '-',
             'city' => company_setting('company_city', creatorId()) ?: '-',
@@ -342,7 +350,7 @@ class ProductServiceItemController extends Controller
             'is_active' => true,
             'creator_id' => Auth::id(),
             'created_by' => creatorId(),
-        ]);
+        ]));
 
         return (int) $warehouse->id;
     }
@@ -351,6 +359,18 @@ class ProductServiceItemController extends Controller
     {
         $catalogType = $this->itemCatalogType($item);
         if($this->routeMatchesItem($request, $catalogType) && $this->canCatalog('delete', $catalogType)){
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)->delete($item, function () use ($item) {
+                DestroyProductServiceItem::dispatch($item);
+                // The database would delete the recipe by itself, without a record.
+                if ($item->recipe) {
+                    app(AuditTrail::class)->record($item->recipe, 'deleted', fn () => $item->recipe->delete());
+                }
+            });
+            if ($problem) {
+                return back()->with('error', $problem);
+            }
+
+            // Files cannot be rolled back, so they go last.
             if ($item->image) {
                 delete_file($item->image);
             }
@@ -364,10 +384,6 @@ class ProductServiceItemController extends Controller
                 }
             }
 
-            WarehouseStock::where('product_id', $item->id)->delete();
-
-            DestroyProductServiceItem::dispatch($item);
-            $item->delete();
             return back()->with('success', __('The item has been deleted.'));
         }
         return back()->with('error', __('Permission denied'));
@@ -532,35 +548,37 @@ class ProductServiceItemController extends Controller
             $warehouse = \App\Models\Warehouse::where('created_by', creatorId())
                 ->findOrFail($request->integer('warehouse_id'));
 
-            $existingStock = WarehouseStock::where('product_id', $product->id)
-                ->where('warehouse_id', $warehouse->id)
-                ->first();
+            DB::transaction(function () use ($request, $product, $warehouse) {
+                $existingStock = WarehouseStock::where('product_id', $product->id)
+                    ->where('warehouse_id', $warehouse->id)
+                    ->first();
 
-            if ($existingStock) {
-                $existingStock->increment('quantity', $request->quantity);
-            } else {
-                WarehouseStock::create([
-                    'product_id' => $product->id,
-                    'warehouse_id' => $warehouse->id,
-                    'quantity' => $request->quantity,
-                ]);
-            }
+                if ($existingStock) {
+                    $existingStock->increment('quantity', $request->quantity);
+                } else {
+                    WarehouseStock::create([
+                        'product_id' => $product->id,
+                        'warehouse_id' => $warehouse->id,
+                        'quantity' => $request->quantity,
+                    ]);
+                }
 
-            // Keep the stock history complete: record the stock that was added.
-            if ((float) $request->quantity > 0) {
-                \Workdo\ProductService\Models\StockMovement::create([
-                    'product_id' => $product->id,
-                    'warehouse_id' => $warehouse->id,
-                    'quantity' => $request->quantity,
-                    'unit_cost' => $product->purchase_price ?? 0,
-                    'total_cost' => round((float) $request->quantity * (float) $product->purchase_price, 4),
-                    'movement_type' => 'adjustment',
-                    'reason' => 'Stock received',
-                    'movement_date' => now()->toDateString(),
-                    'creator_id' => Auth::id(),
-                    'created_by' => creatorId(),
-                ]);
-            }
+                // Keep the stock history complete: record the stock that was added.
+                if ((float) $request->quantity > 0) {
+                    app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
+                        'product_id' => $product->id,
+                        'warehouse_id' => $warehouse->id,
+                        'quantity' => $request->quantity,
+                        'unit_cost' => $product->purchase_price ?? 0,
+                        'total_cost' => round((float) $request->quantity * (float) $product->purchase_price, 4),
+                        'movement_type' => 'adjustment',
+                        'reason' => 'Stock received',
+                        'movement_date' => now()->toDateString(),
+                        'creator_id' => Auth::id(),
+                        'created_by' => creatorId(),
+                    ]));
+                }
+            });
 
             return back()->with('success', __('Stock entry created successfully.'));
         }

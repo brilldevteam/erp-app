@@ -2,6 +2,7 @@
 
 namespace Workdo\Quotation\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -162,7 +163,7 @@ class QuotationSalespersonController extends Controller
     {
         abort_unless($request->user()->can('manage-quotations') || $request->user()->can('create-quotations'), 403);
         $data = $this->validated($request);
-        $salesperson = QuotationSalesperson::create([...$data, 'is_active' => true, 'created_by' => creatorId()]);
+        $salesperson = app(AuditTrail::class)->created(fn () => QuotationSalesperson::create([...$data, 'is_active' => true, 'created_by' => creatorId()]));
 
         return response()->json($salesperson, 201);
     }
@@ -170,7 +171,8 @@ class QuotationSalespersonController extends Controller
     public function update(Request $request, QuotationSalesperson $salesperson): JsonResponse
     {
         $this->authorizeCompany($request, $salesperson);
-        $salesperson->update($this->validated($request, $salesperson));
+        $data = $this->validated($request, $salesperson);
+        app(AuditTrail::class)->record($salesperson, 'changed', fn () => $salesperson->update($data));
 
         return response()->json($salesperson);
     }
@@ -178,7 +180,7 @@ class QuotationSalespersonController extends Controller
     public function toggle(Request $request, QuotationSalesperson $salesperson): JsonResponse
     {
         $this->authorizeCompany($request, $salesperson);
-        $salesperson->update(['is_active' => ! $salesperson->is_active]);
+        app(AuditTrail::class)->record($salesperson, 'changed', fn () => $salesperson->update(['is_active' => ! $salesperson->is_active]));
 
         return response()->json($salesperson);
     }
@@ -186,7 +188,10 @@ class QuotationSalespersonController extends Controller
     public function destroy(Request $request, QuotationSalesperson $salesperson): JsonResponse
     {
         $this->authorizeCompany($request, $salesperson);
-        $salesperson->delete();
+        // The database empties the salesperson of the quotations and invoices.
+        $documents = [...SalesQuotation::where('salesperson_id', $salesperson->id)->get(), ...SalesInvoice::where('salesperson_id', $salesperson->id)->get()];
+        $audit = app(AuditTrail::class);
+        $audit->record($salesperson, 'deleted', fn () => $audit->affecting($documents, fn () => $salesperson->delete()));
 
         return response()->json(['deleted' => true]);
     }

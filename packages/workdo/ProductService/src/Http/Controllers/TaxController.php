@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -49,7 +50,7 @@ class TaxController extends Controller
             $tax->rate = $validated['rate'];
             $tax->creator_id = Auth::id();
             $tax->created_by = creatorId();
-            $tax->save();
+            app(AuditTrail::class)->created(fn () => tap($tax)->save());
 
             // Dispatch event for packages to handle their fields
             CreateProductServiceTax::dispatch($request, $tax);
@@ -75,7 +76,7 @@ class TaxController extends Controller
 
             $tax->tax_name = $validated['tax_name'];
             $tax->rate = $validated['rate'];
-            $tax->save();
+            app(AuditTrail::class)->record($tax, 'changed', fn () => $tax->save());
 
             // Dispatch event for packages to handle their fields
             UpdateProductServiceTax::dispatch($request, $tax);
@@ -95,9 +96,10 @@ class TaxController extends Controller
             abort_unless((int) $tax->created_by === (int) creatorId(), 403);
 
             // Dispatch event for packages to handle their fields
-            DestroyProductServiceTax::dispatch($tax);
-
-            $tax->delete();
+            app(AuditTrail::class)->record($tax, 'deleted', function () use ($tax) {
+                DestroyProductServiceTax::dispatch($tax);
+                $tax->delete();
+            });
 
             if (request()->expectsJson()) {
                 return response()->noContent();

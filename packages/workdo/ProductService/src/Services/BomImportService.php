@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -72,63 +73,72 @@ class BomImportService
             return $result;
         }
 
-        DB::transaction(function () use ($master, $menuPrices, $recipes, $tenantId, $userId, &$result) {
-            $units = [];
-            $categories = [];
-            $itemsByKey = [];
+        $audit = app(AuditTrail::class);
+        $audit->withSource('import', function () use ($audit, $master, $menuPrices, $recipes, $tenantId, $userId, &$result) {
+            DB::transaction(function () use ($audit, $master, $menuPrices, $recipes, $tenantId, $userId, &$result) {
+                $units = [];
+                $categories = [];
+                $itemsByKey = [];
 
-            foreach ($master as $row) {
-                $name = trim((string) $row['name']);
-                if ($name === '') {
-                    continue;
-                }
+                foreach ($master as $row) {
+                    $name = trim((string) $row['name']);
+                    if ($name === '') {
+                        continue;
+                    }
 
-                $unitId = $this->unitId($units, (string) ($row['uom_id'] ?? ''), $tenantId, $userId);
-                $categoryId = $this->categoryId($categories, (string) ($row['categ_id'] ?? ''), $tenantId, $userId);
-                $sku = trim((string) ($row['default_code'] ?? '')) ?: null;
-                $price = (float) ($row['list_price'] ?? 0);
-                if ($price <= 0) {
-                    $price = $menuPrices[$this->key($name)] ?? 0;
-                }
+                    $unitId = $this->unitId($units, (string) ($row['uom_id'] ?? ''), $tenantId, $userId);
+                    $categoryId = $this->categoryId($categories, (string) ($row['categ_id'] ?? ''), $tenantId, $userId);
+                    $sku = trim((string) ($row['default_code'] ?? '')) ?: null;
+                    $price = (float) ($row['list_price'] ?? 0);
+                    if ($price <= 0) {
+                        $price = $menuPrices[$this->key($name)] ?? 0;
+                    }
 
-                $item = ProductServiceItem::where('created_by', $tenantId)
-                    ->where(fn ($q) => $sku ? $q->where('sku', $sku)->orWhere('name', $name) : $q->where('name', $name))
-                    ->first();
-                $isNew = !$item;
-                $item ??= new ProductServiceItem(['creator_id' => $userId, 'created_by' => $tenantId]);
+                    $item = ProductServiceItem::where('created_by', $tenantId)
+                        ->where(fn ($q) => $sku ? $q->where('sku', $sku)->orWhere('name', $name) : $q->where('name', $name))
+                        ->first();
+                    $isNew = !$item;
+                    $item ??= new ProductServiceItem(['creator_id' => $userId, 'created_by' => $tenantId]);
 
-                $item->fill([
-                    'name' => $name,
-                    'sku' => $sku,
-                    'category_id' => $categoryId,
-                    'sale_price' => $price,
-                    'purchase_price' => round((float) ($row['standard_price'] ?? 0), 4),
-                    'unit' => $unitId,
-                    'type' => 'product',
-                    'is_active' => true,
-                ])->save();
-
-                $itemsByKey[$this->key($name)] = $item;
-                $isNew ? $result['items_created']++ : $result['items_updated']++;
-            }
-
-            foreach ($recipes as $menuName => $data) {
-                $menuItem = $itemsByKey[$this->key($menuName)];
-
-                $recipe = Recipe::firstOrNew(['product_id' => $menuItem->id, 'created_by' => $tenantId]);
-                $recipe->fill(['yield_quantity' => $data['yield'] ?: 1, 'is_active' => true, 'creator_id' => $userId])->save();
-                $recipe->items()->delete();
-
-                foreach ($data['lines'] as $line) {
-                    $recipe->items()->create([
-                        'ingredient_id' => $itemsByKey[$this->key($line['component'])]->id,
-                        'quantity' => $line['quantity'],
-                        'unit' => $line['unit'],
+                    $item->fill([
+                        'name' => $name,
+                        'sku' => $sku,
+                        'category_id' => $categoryId,
+                        'sale_price' => $price,
+                        'purchase_price' => round((float) ($row['standard_price'] ?? 0), 4),
+                        'unit' => $unitId,
+                        'type' => 'product',
+                        'is_active' => true,
                     ]);
-                    $result['recipe_lines']++;
+                    $isNew ? $audit->created(fn () => tap($item)->save()) : $audit->record($item, 'changed', fn () => $item->save());
+
+                    $itemsByKey[$this->key($name)] = $item;
+                    $isNew ? $result['items_created']++ : $result['items_updated']++;
                 }
-                $result['recipes']++;
-            }
+
+                foreach ($recipes as $menuName => $data) {
+                    $menuItem = $itemsByKey[$this->key($menuName)];
+
+                    $recipe = Recipe::firstOrNew(['product_id' => $menuItem->id, 'created_by' => $tenantId]);
+                    $save = function () use ($recipe, $data, $userId, $itemsByKey, &$result) {
+                        $recipe->fill(['yield_quantity' => $data['yield'] ?: 1, 'is_active' => true, 'creator_id' => $userId])->save();
+                        $recipe->items()->delete();
+
+                        foreach ($data['lines'] as $line) {
+                            $recipe->items()->create([
+                                'ingredient_id' => $itemsByKey[$this->key($line['component'])]->id,
+                                'quantity' => $line['quantity'],
+                                'unit' => $line['unit'],
+                            ]);
+                            $result['recipe_lines']++;
+                        }
+
+                        return $recipe;
+                    };
+                    $recipe->exists ? $audit->record($recipe, 'changed', $save) : $audit->created($save);
+                    $result['recipes']++;
+                }
+            });
         });
 
         return $result;
@@ -138,10 +148,8 @@ class BomImportService
     {
         $name = self::UNIT_NAMES[strtolower(trim($excelUnit))] ?? (trim($excelUnit) ?: 'pcs');
 
-        return $cache[$name] ??= ProductServiceUnit::firstOrCreate(
-            ['unit_name' => $name, 'created_by' => $tenantId],
-            ['creator_id' => $userId]
-        )->id;
+        return $cache[$name] ??= (ProductServiceUnit::where('unit_name', $name)->where('created_by', $tenantId)->first()
+            ?? app(AuditTrail::class)->created(fn () => ProductServiceUnit::create(['unit_name' => $name, 'created_by' => $tenantId, 'creator_id' => $userId])))->id;
     }
 
     private function categoryId(array &$cache, string $category, int $tenantId, int $userId): ?int
@@ -151,10 +159,9 @@ class BomImportService
             return null;
         }
 
-        return $cache[$category] ??= ProductServiceCategory::firstOrCreate(
-            ['name' => $category, 'created_by' => $tenantId],
-            ['color' => $this->colors[count($cache) % count($this->colors)], 'creator_id' => $userId]
-        )->id;
+        return $cache[$category] ??= (ProductServiceCategory::where('name', $category)->where('created_by', $tenantId)->first()
+            ?? app(AuditTrail::class)->created(fn () => ProductServiceCategory::create(['name' => $category, 'created_by' => $tenantId,
+                'color' => $this->colors[count($cache) % count($this->colors)], 'creator_id' => $userId])))->id;
     }
 
     /** Parses the BoM sheet: a row with "Product/Name" starts a recipe, the rows after it are its components. */

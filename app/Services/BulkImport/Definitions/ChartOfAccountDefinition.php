@@ -4,11 +4,11 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\Account\Models\AccountType;
 use Workdo\Account\Models\ChartOfAccount;
 
-class ChartOfAccountDefinition implements EntityDefinition
+class ChartOfAccountDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
     use ResolvesImportReferences;
@@ -38,18 +38,21 @@ class ChartOfAccountDefinition implements EntityDefinition
         return $errors;
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?ChartOfAccount
     {
         return ChartOfAccount::where('created_by', $tenantId)
             ->whereRaw('LOWER(account_code) = ?', [$this->identity($row)])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $account = ChartOfAccount::where('created_by', $tenantId)
-            ->whereRaw('LOWER(account_code) = ?', [$this->identity($row)])
-            ->first();
+        $account = $this->existingRecord($row, $tenantId);
 
         if ($account && $strategy === 'skip') return 'skipped';
 

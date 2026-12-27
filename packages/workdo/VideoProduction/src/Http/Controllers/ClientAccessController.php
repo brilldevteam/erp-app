@@ -2,12 +2,12 @@
 
 namespace Workdo\VideoProduction\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use App\Services\AuthSessionService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -45,7 +45,7 @@ class ClientAccessController extends Controller
             'send_welcome_email' => ['sometimes', 'boolean'],
         ]);
 
-        $user = DB::transaction(function () use ($validated, $project) {
+        $user = app(AuditTrail::class)->created(function () use ($validated, $project) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => strtolower($validated['email']),
@@ -82,12 +82,12 @@ class ClientAccessController extends Controller
             'is_enable_login' => ['required', 'boolean'],
         ]);
 
-        $user->update([
+        app(AuditTrail::class)->record($user, 'changed', fn () => $user->update([
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'is_enable_login' => $validated['is_enable_login'],
             'is_disable' => ! $validated['is_enable_login'],
-        ]);
+        ]));
 
         return back()->with('success', __('Production client profile updated successfully.'));
     }
@@ -100,10 +100,10 @@ class ClientAccessController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
         ]);
 
-        $user->update([
+        app(AuditTrail::class)->record($user, 'password_changed', fn () => $user->update([
             'password' => Hash::make($validated['password']),
             'password_changed_at' => now(),
-        ]);
+        ]));
 
         return back()->with('success', __('The password changed successfully.'));
     }
@@ -158,7 +158,6 @@ class ClientAccessController extends Controller
             $role->guard_name = 'web';
             $role->editable = false;
             $role->created_by = creatorId();
-            $role->save();
         }
 
         $permissions = Permission::whereIn('name', [
@@ -168,7 +167,13 @@ class ClientAccessController extends Controller
             'edit-profile',
             'change-password-profile',
         ])->get();
-        $role->syncPermissions($permissions);
+        $save = function () use ($role, $permissions) {
+            $role->save();
+            $role->syncPermissions($permissions);
+
+            return $role;
+        };
+        $role->exists ? app(AuditTrail::class)->record($role, 'changed', $save) : app(AuditTrail::class)->created($save);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $role;

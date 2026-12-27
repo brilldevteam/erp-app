@@ -68,7 +68,14 @@ const getCustomMenuItems = (userRoles: string[], t: (key: string) => string): Na
 const groupMenusByParent = (menuItems: NavItem[], packageMenuItems: NavItem[]): NavItem[] => {
     const groupedItems = [...menuItems];
 
-    packageMenuItems.forEach(packageItem => {
+    // Top-level package menus go first, so a child can find a parent that another package
+    // provides (e.g. the Reports group) whatever order the packages were activated in.
+    const orderedPackageItems = [
+        ...packageMenuItems.filter(item => !item.parent),
+        ...packageMenuItems.filter(item => item.parent),
+    ];
+
+    orderedPackageItems.forEach(packageItem => {
         if (packageItem.parent) {
             const parentMenu = groupedItems.find(item =>
                 item.name === packageItem.parent
@@ -99,8 +106,12 @@ const groupMenusByParent = (menuItems: NavItem[], packageMenuItems: NavItem[]): 
 };
 
 // Filter menu items based on permissions
-const filterByPermission = (items: NavItem[], userPermissions: string[], userRoles: string[]): NavItem[] => {
+const filterByPermission = (items: NavItem[], userPermissions: string[], userRoles: string[], activatedPackages: string[] = []): NavItem[] => {
     return items.filter(item => {
+        if (item.module && !activatedPackages.includes(item.module)) {
+            return false;
+        }
+
         if (item.roles?.length && !item.roles.some(role => userRoles.includes(role))) {
             return false;
         }
@@ -111,7 +122,7 @@ const filterByPermission = (items: NavItem[], userPermissions: string[], userRol
 
         if (!item.permission && !item.anyPermission?.length) {
             if (item.children) {
-                item.children = filterByPermission(item.children, userPermissions, userRoles);
+                item.children = filterByPermission(item.children, userPermissions, userRoles, activatedPackages);
             }
             return true;
         }
@@ -128,7 +139,7 @@ const filterByPermission = (items: NavItem[], userPermissions: string[], userRol
         }
 
         if (item.children) {
-            item.children = filterByPermission(item.children, userPermissions, userRoles);
+            item.children = filterByPermission(item.children, userPermissions, userRoles, activatedPackages);
             return item.children.length > 0;
         }
 
@@ -163,7 +174,7 @@ export const allMenuItems = (): NavItem[] => {
 
     const sortedMenuItems = finalGroupedMenuItems.sort((a, b) => (a.order || 999) - (b.order || 999));
 
-    const finalMenuItems = filterByPermission(sortedMenuItems, userPermissions, userRoles);
+    const finalMenuItems = filterByPermission(sortedMenuItems, userPermissions, userRoles, activatedPackages);
 
     return applyIndustryToMenu(finalMenuItems, industry);
 };

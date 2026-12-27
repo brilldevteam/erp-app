@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\RevenueCategories;
 use Workdo\Account\Http\Requests\StoreRevenueCategoriesRequest;
 use Workdo\Account\Http\Requests\UpdateRevenueCategoriesRequest;
@@ -60,7 +61,7 @@ class RevenueCategoriesController extends Controller
             $revenuecategories->is_active = $validated['is_active'];
             $revenuecategories->creator_id = Auth::id();
             $revenuecategories->created_by = creatorId();
-            $revenuecategories->save();
+            app(AuditTrail::class)->created(fn () => tap($revenuecategories)->save());
 
             CreateRevenueCategories::dispatch($request, $revenuecategories);
 
@@ -83,7 +84,7 @@ class RevenueCategoriesController extends Controller
             $revenuecategories->description = $validated['description'];
             $revenuecategories->is_active = $validated['is_active'];
             $revenuecategories->gl_account_id = $validated['gl_account_id']; 
-            $revenuecategories->save();
+            app(AuditTrail::class)->record($revenuecategories, 'changed', fn () => $revenuecategories->save());
 
             UpdateRevenueCategories::dispatch($request, $revenuecategories);
 
@@ -98,9 +99,10 @@ class RevenueCategoriesController extends Controller
     {
         if(Auth::user()->can('delete-revenue-categories')){
 
-            DestroyRevenueCategories::dispatch($revenuecategories);
-
-            $revenuecategories->delete();
+            app(AuditTrail::class)->record($revenuecategories, 'deleted', function () use ($revenuecategories) {
+                DestroyRevenueCategories::dispatch($revenuecategories);
+                $revenuecategories->delete();
+            });
 
             return redirect()->route('account.revenue-categories.index')->with('success', __('The revenue categories has been deleted.'));
         }

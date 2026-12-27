@@ -1,5 +1,5 @@
 import { lineDiscountLabel } from '@/utils/line-discount';
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { displayEmail } from '@/utils/display-email';
 
 interface DebitNote {
+    cost_centre?: { code: string; name: string } | null;
     id: number;
     debit_note_number: string;
     debit_note_date: string;
@@ -30,7 +31,10 @@ interface DebitNote {
     notes?: string;
     items: Array<{
         id: number;
+        account_id?: number | null;
+        account?: { id: number; account_code: string; account_name: string } | null;
         product: {
+            type?: string;
             name: string;
             sku?: string;
             description?: string;
@@ -47,6 +51,7 @@ interface DebitNote {
             tax_rate: number;
         }>;
     }>;
+    invoice?: { id: number; invoice_number: string } | null;
     purchase_return?: {
         return_number: string;
     };
@@ -70,7 +75,19 @@ interface ViewProps {
 
 function View() {
     const { t } = useTranslation();
-    const { debitNote, auth } = usePage<ViewProps>().props;
+    const { debitNote, auth, accountOptions = [] } = usePage<ViewProps>().props;
+    const options: { id: number; account_code: string; account_name: string }[] = accountOptions;
+    const canSetAccounts = debitNote.status === 'draft' && options.length > 0;
+    const usable = (id?: number | null) => !!id && options.some(o => o.id === id);
+    // A service line (or one whose product is gone) without a usable account cannot be approved until one is set.
+    const needsAccount = (item: any) => !usable(item.account_id) && item.product?.type !== 'product';
+    const [accounts, setAccounts] = useState<Record<number, string>>(
+        Object.fromEntries(debitNote.items.map(item => [item.id, usable(item.account_id) ? String(item.account_id) : '']))
+    );
+    const missing = canSetAccounts ? debitNote.items.filter(item => needsAccount(item) && !accounts[item.id]).length : 0;
+    const saveAccounts = () => router.put(route('account.debit-notes.accounts', debitNote.id), {
+        accounts: Object.fromEntries(Object.entries(accounts).filter(([, value]) => value !== '').map(([id, value]) => [id, Number(value)])),
+    }, { preserveScroll: true });
 
     useFlashMessages();
 
@@ -128,6 +145,15 @@ function View() {
                                         <span className="text-muted-foreground">{t('Reason')}</span>
                                         <span>{debitNote.reason}</span>
                                     </div>
+                                    {debitNote.cost_centre && <div className="flex justify-between gap-4"><span className="text-muted-foreground">{t('Cost Centre')}</span><span>{debitNote.cost_centre.code} - {debitNote.cost_centre.name}</span></div>}
+                                    {debitNote.invoice && (
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">{t('Bill')}</span>
+                                            {auth.user?.permissions?.includes('view-purchase-invoices')
+                                                ? <button type="button" className="font-medium text-blue-600 hover:underline dark:text-blue-300" onClick={() => router.get(route('purchase-invoices.show', debitNote.invoice!.id))}>{debitNote.invoice.invoice_number}</button>
+                                                : <span>{debitNote.invoice.invoice_number}</span>}
+                                        </div>
+                                    )}
                                     {debitNote.purchase_return && (
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">{t('Purchase Return')}</span>
@@ -183,6 +209,7 @@ function View() {
                                 <thead>
                                     <tr className="border-b">
                                         <th className="px-4 py-3 text-left text-sm font-semibold">{t('Product')}</th>
+                                        {canSetAccounts && <th className="px-4 py-3 text-left text-sm font-semibold">{t('Purchase account')}</th>}
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Qty')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Unit Price')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold">{t('Discount')}</th>
@@ -194,14 +221,24 @@ function View() {
                                     {debitNote.items?.map((item, index) => (
                                         <tr key={index}>
                                             <td className="px-4 py-4">
-                                                <div className="font-medium">{item.product?.name}</div>
+                                                <div className="font-medium">{item.item_name || item.product?.name || item.account?.account_name}</div>
                                                 {item.product?.sku && (
                                                     <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
                                                 )}
-                                                {item.product?.description && (
-                                                    <div className="text-sm text-muted-foreground mt-1">{item.product.description}</div>
+                                                {(item.description || item.product?.description) && (
+                                                    <div className="text-sm text-muted-foreground mt-1">{item.description || item.product?.description}</div>
                                                 )}
                                             </td>
+                                            {canSetAccounts && (
+                                                <td className="px-4 py-4">
+                                                    <select className="border rounded px-2 py-1 text-sm bg-background max-w-64" value={accounts[item.id] ?? ''}
+                                                        onChange={e => setAccounts({ ...accounts, [item.id]: e.target.value })}>
+                                                        <option value="">{item.product?.type === 'product' ? t('Inventory 1200 (stock item)') : t('Select account')}</option>
+                                                        {options.map(o => <option key={o.id} value={o.id}>{o.account_code} - {o.account_name}</option>)}
+                                                    </select>
+                                                    {needsAccount(item) && !accounts[item.id] && <div className="text-xs text-red-600 dark:text-red-300 mt-1">{t('Needed before approval')}</div>}
+                                                </td>
+                                            )}
                                             <td className="px-4 py-4 text-right">{item.quantity}</td>
                                             <td className="px-4 py-4 text-right">{formatCurrency(parseFloat(item.unit_price.toString()))}</td>
                                             <td className="px-4 py-4 text-right">
@@ -234,6 +271,13 @@ function View() {
                                 </tbody>
                             </table>
                         </div>
+
+                        {canSetAccounts && (
+                            <div className="mt-4 flex items-center justify-end gap-3">
+                                {missing > 0 && <span className="text-sm text-red-600 dark:text-red-300">{t(':count line(s) need a purchase account before approval.', { count: missing }).replace(':count', String(missing))}</span>}
+                                <Button size="sm" variant="outline" onClick={saveAccounts}>{t('Save purchase accounts')}</Button>
+                            </div>
+                        )}
 
                         {/* Debit Note Summary */}
                         <div className="mt-6 flex justify-end">

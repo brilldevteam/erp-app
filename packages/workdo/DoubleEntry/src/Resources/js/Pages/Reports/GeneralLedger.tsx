@@ -10,6 +10,8 @@ import { AccountingReportDownloadMenu } from '@/components/accounting-report-dow
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import axios from 'axios';
+import MultiLedgerExportDialog from './MultiLedgerExportDialog';
+import DrillDownDialog, { DrillTarget } from './DrillDownDialog';
 
 interface Account {
     id: number;
@@ -19,6 +21,8 @@ interface Account {
 
 interface Transaction {
     id: number;
+    journal_id: number;
+    journal_number: string | null;
     date: string;
     account_code: string;
     account_name: string;
@@ -28,6 +32,7 @@ interface Transaction {
     debit: number;
     credit: number;
     balance: number;
+    cost_centre: string;
 }
 
 interface GeneralLedgerData {
@@ -50,9 +55,12 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
     const [toDate, setToDate] = useState(financialYear?.year_end_date || '');
     const [accounts, setAccounts] = useState<Account[]>([]);
+    const [costCentres, setCostCentres] = useState<{ id: number; code: string; name: string; is_active: boolean }[]>([]);
+    const [costCentre, setCostCentre] = useState('all');
     const [data, setData] = useState<GeneralLedgerData | null>(null);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
     const [loading, setLoading] = useState(false);
+    const [drillTarget, setDrillTarget] = useState<DrillTarget | null>(null);
 
     const fetchData = async () => {
         if (!accountId) return;
@@ -60,10 +68,11 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
         setLoading(true);
         try {
             const response = await axios.get(route('double-entry.reports.general-ledger'), {
-                params: { account_id: accountId, from_date: fromDate, to_date: toDate }
+                params: { account_id: accountId, from_date: fromDate, to_date: toDate, ...(costCentre === 'all' ? {} : { cost_centre: costCentre }) }
             });
             setData(response.data.data);
             setAccounts(response.data.accounts);
+            setCostCentres(response.data.costCentres || []);
             setSelectedAccount(response.data.selectedAccount);
         } catch (error) {
             console.error('Error fetching general ledger:', error);
@@ -77,6 +86,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
             try {
                 const response = await axios.get(route('double-entry.reports.general-ledger'));
                 setAccounts(response.data.accounts);
+                setCostCentres(response.data.costCentres || []);
                 if (response.data.data) {
                     setData(response.data.data);
                 }
@@ -93,13 +103,13 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
 
     const handleDownloadPDF = () => {
         const printUrl = route('double-entry.reports.general-ledger.print') +
-            `?account_id=${accountId}&from_date=${fromDate}&to_date=${toDate}&download=pdf`;
+            `?account_id=${accountId}&from_date=${fromDate}&to_date=${toDate}&download=pdf${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`;
         window.open(printUrl, '_blank');
     };
 
     const handleDownloadExcel = () => {
         const exportUrl = route('double-entry.reports.general-ledger.excel') +
-            `?account_id=${accountId}&from_date=${fromDate}&to_date=${toDate}`;
+            `?account_id=${accountId}&from_date=${fromDate}&to_date=${toDate}${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`;
         window.location.href = exportUrl;
     };
 
@@ -109,6 +119,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
         setToDate(financialYear?.year_end_date || '');
         setData(null);
         setSelectedAccount(null);
+        setCostCentre('all');
     };
 
     return (
@@ -146,6 +157,17 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                             placeholder={t('Select to date')}
                         />
                     </div>
+                    <div className="w-full sm:w-52">
+                        <label className="block text-sm font-medium mb-1">{t('Cost Centre')}</label>
+                        <Select value={costCentre} onValueChange={setCostCentre}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('All')}</SelectItem>
+                                <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                {costCentres.map((centre) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
                         <Button onClick={fetchData} disabled={!accountId || loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
@@ -153,6 +175,9 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                         <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         {data && auth.user?.permissions?.includes('print-general-ledger') && (
                             <AccountingReportDownloadMenu onPdf={handleDownloadPDF} onExcel={handleDownloadExcel} />
+                        )}
+                        {accounts.length > 0 && auth.user?.permissions?.includes('print-general-ledger') && (
+                            <MultiLedgerExportDialog accounts={accounts} fromDate={fromDate} toDate={toDate} costCentre={costCentre} />
                         )}
                     </div>
                 </div>
@@ -174,6 +199,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                             )}
                         </div>
                     )}
+                    {costCentre !== 'all' && <p className="p-3 text-xs text-muted-foreground">{t('Filtered by cost centre. Only income and expense lines carry a cost centre; opening balances and balance sheet accounts are left out.')}</p>}
 
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
                         <div className="min-w-[900px]">
@@ -183,6 +209,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Date')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Description')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Reference')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Cost Centre')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Debit')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Credit')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Balance')}</th>
@@ -191,7 +218,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                 <tbody>
                                     {data.opening_balance !== 0 && (
                                         <tr className="bg-blue-50 dark:bg-blue-900/30">
-                                            <td className="px-4 py-3 text-sm font-semibold text-left rtl:text-right" colSpan={5}>
+                                            <td className="px-4 py-3 text-sm font-semibold text-left rtl:text-right" colSpan={6}>
                                                 {t('Opening Balance')}
                                             </td>
                                             <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
@@ -206,7 +233,13 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                                     <span dir="ltr" className="inline-block">{formatDate(transaction.date)}</span>
                                                 </td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.description}</td>
-                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.reference_type}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">
+                                                    {transaction.reference_type}
+                                                    <button type="button" className="block text-primary underline-offset-2 hover:underline" title={t('Open the journal')} onClick={() => setDrillTarget({ title: t('Journal'), journalId: transaction.journal_id })}>
+                                                        {transaction.journal_number || `JE-${transaction.journal_id}`}
+                                                    </button>
+                                                </td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">{transaction.cost_centre}</td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     {transaction.debit > 0 ? formatCurrency(transaction.debit) : '-'}
                                                 </td>
@@ -220,7 +253,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={6} className="px-4 py-8">
+                                            <td colSpan={7} className="px-4 py-8">
                                                 <NoRecordsFound
                                                     icon={FileText}
                                                     title={t('No transactions found')}
@@ -232,7 +265,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                                     )}
                                     {data.transactions.length > 0 && (
                                         <tr className="bg-gray-100 dark:bg-gray-800 font-semibold sticky bottom-0">
-                                            <td className="px-4 py-3 text-sm text-left rtl:text-right" colSpan={5}>
+                                            <td className="px-4 py-3 text-sm text-left rtl:text-right" colSpan={6}>
                                                 {t('Closing Balance')}
                                             </td>
                                             <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
@@ -255,6 +288,7 @@ export default function GeneralLedger({ financialYear }: GeneralLedgerProps) {
                     />
                 </CardContent>
             )}
+            <DrillDownDialog target={drillTarget} onClose={() => setDrillTarget(null)} />
         </Card>
     );
 }

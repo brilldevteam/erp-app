@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Employee;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Http\Requests\StoreDepartmentRequest;
 use Workdo\Hrm\Http\Requests\UpdateDepartmentRequest;
 use Illuminate\Routing\Controller;
@@ -87,7 +89,8 @@ class DepartmentController extends Controller
             }
 
             DestroyDepartment::dispatch($department);
-            $department->delete();
+            // The database empties the department of its employees.
+            app(AuditTrail::class)->affecting(Employee::where('department_id', $department->id)->get(), fn () => $department->delete());
 
             return back()->with('success', __('The department has been deleted.'));
         } else {

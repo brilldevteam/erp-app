@@ -11,6 +11,7 @@ import { AccountingReportDownloadMenu } from '@/components/accounting-report-dow
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import { AccountTransactionsLink } from '@/components/account-transactions-link';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Account {
     id: number;
@@ -25,6 +26,7 @@ interface ProfitLossData {
     total_revenue: number;
     total_expenses: number;
     net_profit: number;
+    notes?: string[];
     from_date: string;
     to_date: string;
     diagnostics?: {
@@ -37,6 +39,7 @@ interface ProfitLossData {
 
 interface ProfitLossProps {
     profitLoss: ProfitLossData;
+    costCentres: { id: number; code: string; name: string; is_active: boolean }[];
     auth: {
         user: {
             permissions: string[];
@@ -46,11 +49,12 @@ interface ProfitLossProps {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { profitLoss, auth } = usePage<ProfitLossProps>().props;
+    const { profitLoss, auth, costCentres } = usePage<ProfitLossProps>().props;
     const urlParams = new URLSearchParams(window.location.search);
 
     const [fromDate, setFromDate] = useState(urlParams.get('from_date') || profitLoss.from_date);
     const [toDate, setToDate] = useState(urlParams.get('to_date') || profitLoss.to_date);
+    const [costCentre, setCostCentre] = useState(urlParams.get('cost_centre') || 'all');
 
     useFlashMessages();
 
@@ -58,7 +62,8 @@ export default function Index() {
         if (!fromDate || !toDate) return;
         router.get(route('double-entry.profit-loss.index'), {
             from_date: fromDate,
-            to_date: toDate
+            to_date: toDate,
+            ...(costCentre === 'all' ? {} : { cost_centre: costCentre })
         }, {
             preserveState: true,
             replace: true
@@ -76,6 +81,7 @@ export default function Index() {
             <Head title={t('Profit & Loss')} />
 
             <div className="max-w-7xl mx-auto space-y-6">
+                {profitLoss.notes?.map((note, index) => <p key={index} className="text-xs text-muted-foreground">{t(note)}</p>)}
                 <Card className="shadow-lg border-0 bg-gradient-to-r rtl:bg-gradient-to-l from-white to-gray-50 dark:from-gray-900 dark:to-gray-800">
                     <CardHeader className="p-4 sm:p-6 pb-4 sm:pb-4">
                         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -111,6 +117,17 @@ export default function Index() {
                                         className="w-full sm:w-44"
                                     />
                                 </div>
+                                <div className="w-full sm:w-52">
+                                    <Label className="text-xs block mb-1">{t('Cost Centre')}</Label>
+                                    <Select value={costCentre} onValueChange={setCostCentre}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">{t('All')}</SelectItem>
+                                            <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                            {costCentres.map((centre) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                                 <div className="flex items-center gap-2 w-full sm:w-auto">
                                     <Button onClick={handleGenerate} disabled={!fromDate || !toDate} size="sm" className="w-full sm:w-auto">
                                         <Search className="h-4 w-4 mr-2 rtl:mr-0 rtl:ml-2 shrink-0" />
@@ -118,8 +135,8 @@ export default function Index() {
                                     </Button>
                                     {auth.user?.permissions?.includes('print-profit-loss') && (
                                     <AccountingReportDownloadMenu
-                                        onPdf={() => window.open(route('double-entry.profit-loss.print') + `?from_date=${fromDate}&to_date=${toDate}&download=pdf`, '_blank')}
-                                        onExcel={() => { window.location.href = route('double-entry.profit-loss.excel') + `?from_date=${fromDate}&to_date=${toDate}`; }}
+                                        onPdf={() => window.open(route('double-entry.profit-loss.print') + `?from_date=${fromDate}&to_date=${toDate}&download=pdf${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`, '_blank')}
+                                        onExcel={() => { window.location.href = route('double-entry.profit-loss.excel') + `?from_date=${fromDate}&to_date=${toDate}${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`; }}
                                     />
                                     )}
                                 </div>

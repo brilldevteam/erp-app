@@ -330,20 +330,8 @@ class TimesheetController extends Controller
         $date = \Carbon\Carbon::parse($date);
         $dateStr = $date->toDateString();
 
-        $settings = getCompanyAllSetting();
-        $workingDaysArray = json_decode($settings['working_days'] ?? '[]', true) ?? [];
-        if (!empty($workingDaysArray) && !in_array($date->dayOfWeek, $workingDaysArray)) {
-            return __('Timesheet cannot be created for non-working days.');
-        }
-
-        $isHoliday = Holiday::where('created_by', creatorId())
-            ->where('start_date', '<=', $dateStr)
-            ->where('end_date', '>=', $dateStr)
-            ->exists();
-        if ($isHoliday) {
-            return __('Timesheet cannot be created on holidays.');
-        }
-
+        // Weekends and holidays are allowed: staff often work them (CEO decision, 2026-12-13).
+        // Only an approved full-day leave blocks time entries for that employee.
         $isOnLeave = LeaveApplication::where('created_by', creatorId())
             ->where('employee_id', $userId)
             ->where('status', 'approved')

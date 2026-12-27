@@ -78,7 +78,7 @@ export default function View({ vendor }: ViewProps) {
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('Credit Limit')}</label>
-                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{vendor.credit_limit ? `$${Number(vendor.credit_limit).toFixed(2)}` : '-'}</p>
+                        <p className="text-sm text-gray-900 dark:text-slate-100 bg-gray-50 dark:bg-white/5 p-2 rounded">{vendor.credit_limit ? formatCurrency(vendor.credit_limit) : '-'}</p>
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('User')}</label>

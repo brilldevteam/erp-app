@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\VendorPayment;
 use Workdo\Account\Models\VendorPaymentAllocation;
 use Workdo\Account\Models\BankAccount;
@@ -16,7 +17,6 @@ use App\Models\PurchaseInvoice;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Account\Events\CreateVendorPayment;
 use Workdo\Account\Events\UpdateVendorPaymentStatus;
@@ -206,67 +206,72 @@ class VendorPaymentController extends Controller
                 return back()->with('error', __('Invoice allocations cannot exceed the payment and debit note total.'));
             }
 
-            // Create payment
-            $payment = new VendorPayment();
-            $payment->payment_date = $request->payment_date;
-            $payment->payment_mode = $request->payment_mode;
-            $payment->vendor_id = $request->vendor_id;
-            $payment->bank_account_id = $request->bank_account_id;
-            $payment->reference_number = $request->reference_number;
-            $payment->payment_amount = $request->payment_amount;
-            $bankCurrency = BankAccount::whereKey($request->bank_account_id)->where('created_by', creatorId())->value('currency_code');
-            // The account is in the payment currency, or in the base currency (its register then takes the base equivalent).
-            if ($bankCurrency && !in_array(strtoupper($bankCurrency), [$currency['currency_code'], $currency['base_currency_code']], true)) {
-                throw ValidationException::withMessages(['bank_account_id' => __('Select a bank account in the payment currency or the base currency.')]);
-            }
-            $payment->currency_code = $currency['currency_code'];
-            $payment->base_currency_code = $currency['base_currency_code'];
-            $payment->exchange_rate = $currency['exchange_rate'];
-            $payment->base_amount = $currency['base_amount'];
-            $payment->notes = $request->notes;
-            $payment->creator_id = Auth::id();
-            $payment->created_by = creatorId();
-            $payment->save();
+            // The payment and its allocations are saved together, or nothing is.
+            $payment = app(AuditTrail::class)->created(function () use ($request, $currency, $allocationInvoices, $allocationDebitNotes) {
+                // Create payment
+                $payment = new VendorPayment();
+                $payment->payment_date = $request->payment_date;
+                $payment->payment_mode = $request->payment_mode;
+                $payment->vendor_id = $request->vendor_id;
+                $payment->bank_account_id = $request->bank_account_id;
+                $payment->reference_number = $request->reference_number;
+                $payment->payment_amount = $request->payment_amount;
+                $bankCurrency = BankAccount::whereKey($request->bank_account_id)->where('created_by', creatorId())->value('currency_code');
+                // The account is in the payment currency, or in the base currency (its register then takes the base equivalent).
+                if ($bankCurrency && !in_array(strtoupper($bankCurrency), [$currency['currency_code'], $currency['base_currency_code']], true)) {
+                    throw ValidationException::withMessages(['bank_account_id' => __('Select a bank account in the payment currency or the base currency.')]);
+                }
+                $payment->currency_code = $currency['currency_code'];
+                $payment->base_currency_code = $currency['base_currency_code'];
+                $payment->exchange_rate = $currency['exchange_rate'];
+                $payment->base_amount = $currency['base_amount'];
+                $payment->notes = $request->notes;
+                $payment->creator_id = Auth::id();
+                $payment->created_by = creatorId();
+                $payment->save();
 
-            // Create allocations if provided
-            if ($request->allocations) {
-                foreach ($request->allocations as $allocation) {
-                    $invoice = $allocationInvoices->get($allocation['invoice_id']);
-                    if (!$invoice || $this->documentCurrency($invoice, $currency) !== $currency['currency_code']) {
-                        throw ValidationException::withMessages([
-                            'allocations' => __('All bills must use the payment currency.'),
+                // Create allocations if provided
+                if ($request->allocations) {
+                    foreach ($request->allocations as $allocation) {
+                        $invoice = $allocationInvoices->get($allocation['invoice_id']);
+                        if (!$invoice || $this->documentCurrency($invoice, $currency) !== $currency['currency_code']) {
+                            throw ValidationException::withMessages([
+                                'allocations' => __('All bills must use the payment currency.'),
+                            ]);
+                        }
+                        $carryingBase = round((float) $allocation['amount'] * (float) ($invoice->exchange_rate ?: 1), 2);
+                        $settlementBase = round((float) $allocation['amount'] * (float) $currency['exchange_rate'], 2);
+                        $paymentAllocation = new VendorPaymentAllocation();
+                        $paymentAllocation->payment_id = $payment->id;
+                        $paymentAllocation->invoice_id = $allocation['invoice_id'];
+                        $paymentAllocation->allocated_amount = $allocation['amount'];
+                        $paymentAllocation->carrying_base_amount = $carryingBase;
+                        $paymentAllocation->settlement_base_amount = $settlementBase;
+                        $paymentAllocation->exchange_difference = round($settlementBase - $carryingBase, 2);
+                        $paymentAllocation->save();
+                    }
+                }
+
+                // Handle debit notes if provided
+                if ($request->debit_notes) {
+                    foreach ($request->debit_notes as $debitNote) {
+                        $debitNoteModel = $allocationDebitNotes->get($debitNote['debit_note_id']);
+                        if (!$debitNoteModel) continue;
+
+                        // Create debit note application entry
+                        DebitNoteApplication::create([
+                            'debit_note_id' => $debitNote['debit_note_id'],
+                            'payment_id' => $payment->id,
+                            'applied_amount' => $debitNote['amount'],
+                            'application_date' => $request->payment_date,
+                            'creator_id' => Auth::id(),
+                            'created_by' => creatorId()
                         ]);
                     }
-                    $carryingBase = round((float) $allocation['amount'] * (float) ($invoice->exchange_rate ?: 1), 2);
-                    $settlementBase = round((float) $allocation['amount'] * (float) $currency['exchange_rate'], 2);
-                    $paymentAllocation = new VendorPaymentAllocation();
-                    $paymentAllocation->payment_id = $payment->id;
-                    $paymentAllocation->invoice_id = $allocation['invoice_id'];
-                    $paymentAllocation->allocated_amount = $allocation['amount'];
-                    $paymentAllocation->carrying_base_amount = $carryingBase;
-                    $paymentAllocation->settlement_base_amount = $settlementBase;
-                    $paymentAllocation->exchange_difference = round($settlementBase - $carryingBase, 2);
-                    $paymentAllocation->save();
                 }
-            }
 
-            // Handle debit notes if provided
-            if ($request->debit_notes) {
-                foreach ($request->debit_notes as $debitNote) {
-                    $debitNoteModel = $allocationDebitNotes->get($debitNote['debit_note_id']);
-                    if (!$debitNoteModel) continue;
-
-                    // Create debit note application entry
-                    DebitNoteApplication::create([
-                        'debit_note_id' => $debitNote['debit_note_id'],
-                        'payment_id' => $payment->id,
-                        'applied_amount' => $debitNote['amount'],
-                        'application_date' => $request->payment_date,
-                        'creator_id' => Auth::id(),
-                        'created_by' => creatorId()
-                    ]);
-                }
-            }
+                return $payment;
+            });
 
             // Dispatch event
             CreateVendorPayment::dispatch($request, $payment);
@@ -315,7 +320,7 @@ class VendorPaymentController extends Controller
             try {
                 // Locked and re-checked inside one transaction: a second click or a second tab cannot post
                 // the journal, the bank entry and the bill balances twice.
-                $updated = DB::transaction(function () use ($request, $vendorPayment) {
+                $updated = app(AuditTrail::class)->record($vendorPayment, $request->status, function () use ($request, $vendorPayment) {
                     $locked = VendorPayment::whereKey($vendorPayment->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'pending') {
                         return false;
@@ -328,25 +333,30 @@ class VendorPaymentController extends Controller
                         }
                         // Update invoice balances
                         foreach ($locked->allocations as $allocation) {
-                            $invoice = $allocation->invoice;
-                            $invoice->paid_amount += $allocation->allocated_amount;
-                            $state = OutstandingDocumentService::paymentState(
-                                (float) $invoice->total_amount,
-                                (float) $invoice->paid_amount
-                            );
-                            $invoice->balance_amount = $state['balance_amount'];
-                            $invoice->status = $state['status'];
-                            $invoice->save();
+                            app(AuditTrail::class)->record($allocation->invoice, 'payment_applied', function () use ($allocation) {
+                                // Read again after the lock, so two payments cleared together both count.
+                                $invoice = $allocation->invoice()->lockForUpdate()->first();
+                                $invoice->paid_amount += $allocation->allocated_amount;
+                                $state = OutstandingDocumentService::paymentState(
+                                    (float) $invoice->total_amount,
+                                    (float) $invoice->paid_amount
+                                );
+                                $invoice->balance_amount = $state['balance_amount'];
+                                $invoice->status = $state['status'];
+                                $invoice->save();
+                            });
                         }
 
                         // Debit notes are used up only when the payment clears, not when it is cancelled.
                         foreach (DebitNoteApplication::where('payment_id', $locked->id)->get() as $debitNote) {
-                            $debitNoteModel = DebitNote::where('created_by', $locked->created_by)->find($debitNote['debit_note_id']);
+                            $debitNoteModel = DebitNote::where('created_by', $locked->created_by)->lockForUpdate()->find($debitNote['debit_note_id']);
                             if (!$debitNoteModel) continue;
-                            $debitNoteModel->applied_amount += $debitNote['applied_amount'];
-                            $debitNoteModel->balance_amount = $debitNoteModel->total_amount - $debitNoteModel->applied_amount;
-                            $debitNoteModel->status = $debitNoteModel->balance_amount <= 0 ? 'applied' : 'partial';
-                            $debitNoteModel->save();
+                            app(AuditTrail::class)->record($debitNoteModel, 'applied', function () use ($debitNoteModel, $debitNote) {
+                                $debitNoteModel->applied_amount += $debitNote['applied_amount'];
+                                $debitNoteModel->balance_amount = $debitNoteModel->total_amount - $debitNoteModel->applied_amount;
+                                $debitNoteModel->status = $debitNoteModel->balance_amount <= 0 ? 'applied' : 'partial';
+                                $debitNoteModel->save();
+                            });
                         }
                     }
 
@@ -421,9 +431,14 @@ class VendorPaymentController extends Controller
         if(Auth::user()->can('delete-vendor-payments') && $vendorPayment->created_by == creatorId() && $vendorPayment->status === 'pending'){
 
             // Dispatch event before deletion
-            DestroyVendorPayment::dispatch($vendorPayment);
+            $deleted = app(AuditTrail::class)->record($vendorPayment, 'deleted', function () use ($vendorPayment) {
+                DestroyVendorPayment::dispatch($vendorPayment);
 
-            $vendorPayment->delete();
+                return $vendorPayment->delete();
+            }, status: 'pending');
+            if ($deleted === false) {
+                return back()->with('error', __('This payment is no longer pending, so its status was not changed.'));
+            }
             return back()->with('success', __('The vendor payment has been deleted.'));
         }
         else{

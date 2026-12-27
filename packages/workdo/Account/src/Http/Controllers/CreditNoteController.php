@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use App\Models\SalesInvoiceReturn;
 use App\Models\User;
@@ -11,7 +12,6 @@ use Workdo\Account\Models\CreditNoteItemTax;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Events\ApproveCreditNote;
 use Workdo\Account\Events\DestroyCreditNote;
 use Workdo\Account\Http\Requests\StoreCreditNoteRequest;
@@ -150,6 +150,7 @@ class CreditNoteController extends Controller
             return Inertia::render('Account/CreditNotes/Create', [
                 'customers' => $customers,
                 'products' => $products,
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -169,7 +170,7 @@ class CreditNoteController extends Controller
                 ->get()
                 ->keyBy('id');
 
-            $creditNote = DB::transaction(function () use ($validated, $products, $tenantId) {
+            $creditNote = app(AuditTrail::class)->created(function () use ($validated, $products, $tenantId) {
                 $subtotal = 0;
                 $taxAmount = 0;
                 $lineData = [];
@@ -207,6 +208,7 @@ class CreditNoteController extends Controller
                 $creditNote = CreditNote::create([
                     'credit_note_date' => $validated['credit_note_date'],
                     'customer_id' => $validated['customer_id'],
+                    'cost_centre_id' => \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null),
                     'reason' => $validated['reason'],
                     'status' => 'draft',
                     'subtotal' => $subtotal,
@@ -263,7 +265,7 @@ class CreditNoteController extends Controller
                 return redirect()->route('account.credit-notes.index')->with('error', __('Permission denied'));
             }
 
-            $creditNote->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'salesReturn', 'applications.payment']);
+            $creditNote->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'salesReturn', 'invoice:id,invoice_number', 'costCentre:id,code,name', 'applications.payment']);
 
             return Inertia::render('Account/CreditNotes/View', [
                 'creditNote' => $creditNote
@@ -281,14 +283,29 @@ class CreditNoteController extends Controller
                 return back()->with('error', __('Only draft credit notes can be approved.'));
             }
             try {
-                // Create journal entries
-                $this->journalService->createCreditNoteJournal($creditNote);
-                $this->journalService->createCreditNoteCOGSJournal($creditNote);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
+                $approved = app(AuditTrail::class)->record($creditNote, 'approved', function () use ($creditNote) {
+                    $locked = CreditNote::whereKey($creditNote->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status !== 'draft') {
+                        return false;
+                    }
 
-                $creditNote->update([
-                    'status' => 'approved',
-                    'approved_by' => Auth::id()
-                ]);
+                    // Create journal entries
+                    $this->journalService->createCreditNoteJournal($locked);
+                    $this->journalService->createCreditNoteCOGSJournal($locked);
+
+                    $locked->update([
+                        'status' => 'approved',
+                        'approved_by' => Auth::id()
+                    ]);
+
+                    return true;
+                }, attempts: 3);
+
+                if (!$approved) {
+                    return back()->with('error', __('Only draft credit notes can be approved.'));
+                }
+                $creditNote->refresh();
                 ApproveCreditNote::dispatch($creditNote);
                 if(company_setting('Credit Note Approval') == 'on') {
 
@@ -331,9 +348,14 @@ class CreditNoteController extends Controller
                 return back()->with('error', __('Only draft credit notes can be deleted.'));
             }
 
-            DestroyCreditNote::dispatch($creditNote);
+            $deleted = app(AuditTrail::class)->record($creditNote, 'deleted', function () use ($creditNote) {
+                DestroyCreditNote::dispatch($creditNote);
 
-            $creditNote->delete();
+                return $creditNote->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Only draft credit notes can be deleted.'));
+            }
             return back()->with('success', __('Credit note deleted successfully.'));
         }
         else {

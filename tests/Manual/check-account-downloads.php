@@ -18,7 +18,7 @@ foreach([[1,'debit',100,1],[2,'credit',200,1],[3,'debit',0,2],[4,'debit',0,1]] a
 $insert=function($date,$debit,$credit,$status='posted',$tenant=1,$account=1){$id=DB::table('journal_entries')->insertGetId(['journal_date'=>$date,'journal_number'=>'JE-'.uniqid(),'reference_type'=>'manual','status'=>$status,'created_by'=>$tenant]);DB::table('journal_entry_items')->insert(['journal_entry_id'=>$id,'account_id'=>$account,'description'=>'Test','debit_amount'=>$debit,'credit_amount'=>$credit]);};
 $insert('2026-08-31',20,0);$insert('2026-09-01',10,0);$insert('2026-09-30',0,5);$insert('2026-10-01',900,0);$insert('2026-09-02',900,0,'draft');$insert('2026-09-02',900,0,'posted',2);
 for($i=0;$i<11;$i++)$insert('2026-09-15',1,0);
-$filters=['account_id'=>1,'from_date'=>'2026-09-01','to_date'=>'2026-09-30'];$service=new ReportService();$data=$service->getGeneralLedger($filters);
+$filters=['account_id'=>1,'from_date'=>'2026-09-01','to_date'=>'2026-09-30'];$service=app(ReportService::class);$data=$service->getGeneralLedger($filters);
 verify((float)$data['opening_balance']===120.0,'Master opening plus prior posted activity');
 verify(count($data['transactions'])===13 && (float)$data['closing_balance']===136.0,'Full date range, all pages, drafts and other company excluded');
 verify($data['transactions']->first()['journal_number']!=='','Journal numbers included');

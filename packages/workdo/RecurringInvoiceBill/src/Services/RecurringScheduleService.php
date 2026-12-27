@@ -2,6 +2,7 @@
 
 namespace Workdo\RecurringInvoiceBill\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\User;
@@ -140,19 +141,23 @@ class RecurringScheduleService
                 $new->supplier_invoice_number = null;
                 $new->debit_note_applied      = 0;
             }
-            $new->save();
+            app(AuditTrail::class)->created(function () use ($new, $original) {
+                $new->save();
 
-            foreach ($original->items as $item) {
-                $newItem             = $item->replicate();
-                $newItem->invoice_id = $new->id;
-                $newItem->save();
+                foreach ($original->items as $item) {
+                    $newItem             = $item->replicate();
+                    $newItem->invoice_id = $new->id;
+                    $newItem->save();
 
-                foreach ($item->taxes as $tax) {
-                    $newTax          = $tax->replicate();
-                    $newTax->item_id = $newItem->id;
-                    $newTax->save();
+                    foreach ($item->taxes as $tax) {
+                        $newTax          = $tax->replicate();
+                        $newTax->item_id = $newItem->id;
+                        $newTax->save();
+                    }
                 }
-            }
+
+                return $new;
+            });
 
             [$date, $dueDate] = $this->nextDates($original, $schedule->modify_date, $schedule->modify_due_date, (int) $schedule->count, $schedule->day_type);
             $schedule->update([

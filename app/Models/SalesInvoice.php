@@ -4,10 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SalesInvoice extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
+    }
+
     protected $fillable = [
         'quotation_id',
         'salesperson_id',
@@ -31,6 +37,7 @@ class SalesInvoice extends Model
         'status',
         'type',
         'revenue_account_id',
+        'cost_centre_id',
         'payment_terms',
         'subject',
         'notes',
@@ -113,6 +120,14 @@ class SalesInvoice extends Model
         return $this->hasMany(InvoiceStatusHistory::class, 'document_id')
             ->where('document_type', 'sales_invoice')
             ->latest();
+    }
+
+    /** Set when the invoice was cancelled with a credit note for its full amount. */
+    public function cancellation(): HasOne
+    {
+        return $this->hasOne(InvoiceStatusHistory::class, 'document_id')
+            ->where('document_type', 'sales_invoice')
+            ->where('action', 'cancelled');
     }
 
     public function isOverdue(): bool

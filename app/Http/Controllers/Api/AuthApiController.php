@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Traits\ApiResponseTrait;
@@ -11,8 +12,8 @@ use Workdo\Hrm\Models\Employee;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\DB;
 use App\Services\AuthSessionService;
+use Workdo\Account\Services\DeletionGuard;
 
 class AuthApiController extends Controller
 {
@@ -122,7 +123,7 @@ class AuthApiController extends Controller
                 return $this->errorResponse('The provided password and old password are same.');
             }
 
-            DB::transaction(function () use ($request, $user, $authSessions): void {
+            app(AuditTrail::class)->record($user, 'password_changed', function () use ($request, $user, $authSessions): void {
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'password_changed_at' => now(),
@@ -180,7 +181,7 @@ class AuthApiController extends Controller
                 $user->name      = $request->name;
                 $user->email     = $request->email;
                 $user->mobile_no = $request->mobile_no;
-                $user->save();
+                app(AuditTrail::class)->record($user, 'changed', fn () => $user->save());
 
                 $data = $this->getUserArray($user->id);
 
@@ -197,7 +198,10 @@ class AuthApiController extends Controller
     {
         try {
             $user = $request->user();
-            $user->delete();
+            // The same protection as on the Users page: invoices, payments and payrolls must not be deleted along.
+            if ($problem = app(DeletionGuard::class)->deleteUser($user)) {
+                return $this->errorResponse($problem);
+            }
 
             return $this->successResponse(null, 'Account deleted successfully');
         } catch (\Exception $e) {

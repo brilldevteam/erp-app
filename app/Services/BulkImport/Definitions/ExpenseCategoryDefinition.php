@@ -4,10 +4,10 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\Account\Models\ExpenseCategories;
 
-class ExpenseCategoryDefinition implements EntityDefinition
+class ExpenseCategoryDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
     use ResolvesImportReferences;
@@ -37,12 +37,12 @@ class ExpenseCategoryDefinition implements EntityDefinition
 
     public function duplicate(array $row, int $tenantId): bool
     {
-        return (bool) $this->findCategory($row, $tenantId);
+        return (bool) $this->existingRecord($row, $tenantId);
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $category = $this->findCategory($row, $tenantId);
+        $category = $this->existingRecord($row, $tenantId);
 
         if ($category && $strategy === 'skip') return 'skipped';
 
@@ -63,7 +63,7 @@ class ExpenseCategoryDefinition implements EntityDefinition
         return 'imported';
     }
 
-    private function findCategory(array $row, int $tenantId): ?ExpenseCategories
+    public function existingRecord(array $row, int $tenantId): ?ExpenseCategories
     {
         $code = strtolower($this->text($row['category_code'] ?? ''));
         $name = strtolower($this->text($row['category_name'] ?? ''));

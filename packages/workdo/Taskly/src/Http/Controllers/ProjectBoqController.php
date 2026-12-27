@@ -54,6 +54,12 @@ class ProjectBoqController extends Controller
         return ProjectClaim::where('project_id', $project->id)->where('created_by', creatorId())->where('status', 'certified')->exists();
     }
 
+    /** A draft claim copied its amounts and retention rate from the BOQ when it was opened, so the BOQ waits until it is decided. */
+    private function noDraftClaim(Project $project): void
+    {
+        abort_if(ProjectClaim::where('project_id', $project->id)->where('created_by', creatorId())->where('status', 'draft')->exists(), 422, __('Delete or certify the draft claim first.'));
+    }
+
     private function retentionHeld(Project $project): float
     {
         $held = (float) ProjectClaim::where('project_id', $project->id)->where('created_by', creatorId())->where('status', 'certified')->sum('retention_this_claim');
@@ -139,6 +145,7 @@ class ProjectBoqController extends Controller
     {
         $this->allow('edit-project-boq', $project);
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
+        $this->noDraftClaim($project);
         $request->validate(['file' => ['required', 'file', 'max:1024', 'mimes:csv,txt']]);
 
         $text = (string) file_get_contents($request->file('file')->getRealPath());
@@ -251,6 +258,7 @@ class ProjectBoqController extends Controller
     {
         $this->allow('edit-project-boq', $project);
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
+        $this->noDraftClaim($project);
         $data = $request->validate($this->itemRules());
         if ($data['kind'] === 'section') {
             $data['quantity'] = 0;
@@ -269,6 +277,7 @@ class ProjectBoqController extends Controller
         $this->item($project, $item);
         abort_if($item->variation_id, 422, __('This line came from a variation. Change it with another variation.'));
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
+        $this->noDraftClaim($project);
         $data = $request->validate($this->itemRules());
         if ($item->kind === 'section') {
             $data = ['code' => $data['code'] ?? null, 'description' => $data['description']];
@@ -286,7 +295,7 @@ class ProjectBoqController extends Controller
         $this->item($project, $item);
         abort_if($item->variation_id, 422, __('This line came from a variation. Change it with another variation.'));
         abort_if($this->locked($project), 422, __('The BOQ is fixed after the first certified claim.'));
-        abort_if(ProjectClaim::where('project_id', $project->id)->where('status', 'draft')->exists(), 422, __('Delete or certify the draft claim first.'));
+        $this->noDraftClaim($project);
         $item->delete();
 
         return back()->with('success', __('BOQ line deleted.'));
@@ -296,6 +305,7 @@ class ProjectBoqController extends Controller
     {
         $this->allow('edit-project-boq', $project);
         abort_if($this->locked($project), 422, __('The retention rate is fixed after the first certified claim.'));
+        $this->noDraftClaim($project);
         $data = $request->validate(['retention_percent' => ['required', 'numeric', 'min:0', 'max:100']]);
         ProjectBoqTerm::updateOrCreate(
             ['project_id' => $project->id, 'created_by' => creatorId()],
@@ -325,7 +335,7 @@ class ProjectBoqController extends Controller
                 $previous = $prev[$i->id] ?? 0.0;
                 ProjectClaimItem::create([
                     'claim_id' => $claim->id, 'boq_item_id' => $i->id, 'contract_amount' => $contract, 'previous_amount' => $previous,
-                    'cumulative_amount' => $previous, 'cumulative_percent' => $contract > 0 ? round($previous / $contract * 100, 2) : 0,
+                    'cumulative_amount' => $previous, 'cumulative_percent' => BoqClaimCalculator::percentOf($previous, $contract),
                     'this_amount' => 0, 'created_by' => creatorId(),
                 ]);
             }
@@ -465,7 +475,7 @@ class ProjectBoqController extends Controller
             foreach ($data['lines'] as $line) {
                 $row = $rows[$line['boq_item_id']] ?? null;
                 abort_unless($row, 422, __('Unknown BOQ line.'));
-                $minPercent = (float) $row->contract_amount > 0 ? round((float) $row->previous_amount / (float) $row->contract_amount * 100, 2) : 0;
+                $minPercent = BoqClaimCalculator::percentOf((float) $row->previous_amount, (float) $row->contract_amount);
                 if ((float) $line['cumulative_percent'] + 0.005 < $minPercent) {
                     abort(422, __('A line cannot be below what earlier claims already paid.'));
                 }

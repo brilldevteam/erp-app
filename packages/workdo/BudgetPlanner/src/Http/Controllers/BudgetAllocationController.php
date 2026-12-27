@@ -2,6 +2,7 @@
 
 namespace Workdo\BudgetPlanner\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\BudgetPlanner\Models\BudgetAllocation;
 use Workdo\BudgetPlanner\Models\Budget;
 use Workdo\BudgetPlanner\Http\Requests\StoreBudgetAllocationRequest;
@@ -79,18 +80,22 @@ class BudgetAllocationController extends Controller
             $budgetAllocation->remaining_amount = $validated['allocated_amount'];
             $budgetAllocation->creator_id = Auth::id();
             $budgetAllocation->created_by = creatorId();
-            $budgetAllocation->save();
 
-            // Update budget total amount and status
+            // An allocation is a line of its budget, so the change is recorded on the budget.
             $budget = Budget::where('created_by', creatorId())->find($validated['budget_id']);
-            $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
+            app(AuditTrail::class)->record($budget, 'changed', function () use ($budget, $budgetAllocation) {
+                $budgetAllocation->save();
 
-            // Auto-approve budget if it has allocations and is still draft
-            if ($budget->allocations()->count() > 0 && $budget->status === 'draft') {
-                $budget->status = 'approved';
-            }
+                // Update budget total amount and status
+                $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
 
-            $budget->save();
+                // Auto-approve budget if it has allocations and is still draft
+                if ($budget->allocations()->count() > 0 && $budget->status === 'draft') {
+                    $budget->status = 'approved';
+                }
+
+                $budget->save();
+            });
 
             CreateBudgetAllocation::dispatch($request, $budgetAllocation);
 
@@ -111,13 +116,21 @@ class BudgetAllocationController extends Controller
             $budget_allocation->account_id = $validated['account_id'];
             $budget_allocation->allocated_amount = $validated['allocated_amount'];
             $budget_allocation->remaining_amount = $validated['allocated_amount'] - $budget_allocation->spent_amount;
-            $budget_allocation->save();
 
             // Update budget total amount, also of the budget it was moved out of
-            foreach (Budget::whereIn('id', [$budget_allocation->budget_id, $previousBudgetId])->get() as $budget) {
-                $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
-                $budget->save();
+            $budgets = Budget::whereIn('id', [$budget_allocation->budget_id, $previousBudgetId])->orderBy('id')->get();
+            $save = function () use ($budget_allocation, $budgets) {
+                $budget_allocation->save();
+                foreach ($budgets as $budget) {
+                    $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
+                    $budget->save();
+                }
+            };
+            // One record for each of the two budgets.
+            foreach ($budgets as $budget) {
+                $save = fn () => app(AuditTrail::class)->record($budget, 'changed', $save);
             }
+            $save();
 
             UpdateBudgetAllocation::dispatch($request, $budget_allocation);
 
@@ -131,16 +144,16 @@ class BudgetAllocationController extends Controller
     public function destroy(BudgetAllocation $budget_allocation)
     {
         if(Auth::user()->can('delete-budget-allocations')){
-            $budgetId = $budget_allocation->budget_id;
+            $budget = Budget::find($budget_allocation->budget_id);
+            app(AuditTrail::class)->record($budget, 'changed', function () use ($budget, $budget_allocation) {
+                DestroyBudgetAllocation::dispatch($budget_allocation);
 
-            DestroyBudgetAllocation::dispatch($budget_allocation);
+                $budget_allocation->delete();
 
-            $budget_allocation->delete();
-
-            // Update budget total amount
-            $budget = Budget::find($budgetId);
-            $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
-            $budget->save();
+                // Update budget total amount
+                $budget->total_budget_amount = $budget->allocations()->sum('allocated_amount');
+                $budget->save();
+            });
 
             return back()->with('success', __('The budget allocation has been deleted.'));
         }

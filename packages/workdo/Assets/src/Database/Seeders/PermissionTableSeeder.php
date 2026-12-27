@@ -24,6 +24,8 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'view-assets', 'module' => 'assets', 'label' => 'View Assets'],
             ['name' => 'edit-assets', 'module' => 'assets', 'label' => 'Edit Assets'],
             ['name' => 'delete-assets', 'module' => 'assets', 'label' => 'Delete Assets'],
+            ['name' => 'dispose-assets', 'module' => 'assets', 'label' => 'Dispose Assets'],
+            ['name' => 'undo-asset-disposal', 'module' => 'assets', 'label' => 'Undo Asset Disposal'],
 
             ['name' => 'manage-asset-categories', 'module' => 'categories', 'label' => 'Manage Categories'],
             ['name' => 'manage-any-asset-categories', 'module' => 'categories', 'label' => 'Manage All Categories'],

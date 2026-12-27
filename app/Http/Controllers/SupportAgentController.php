@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,17 +44,21 @@ class SupportAgentController extends Controller
         ]);
 
         $owner = User::where('type', 'superadmin')->orderBy('id')->firstOrFail();
-        $agent = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'type' => 'staff',
-            'created_by' => $owner->id,
-            'creator_id' => Auth::id(),
-            'is_enable_login' => true,
-            'email_verified_at' => now(),
-        ]);
-        $agent->assignRole($validated['role']);
+        app(AuditTrail::class)->created(function () use ($validated, $owner) {
+            $agent = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'type' => 'staff',
+                'created_by' => $owner->id,
+                'creator_id' => Auth::id(),
+                'is_enable_login' => true,
+                'email_verified_at' => now(),
+            ]);
+            $agent->assignRole($validated['role']);
+
+            return $agent;
+        });
 
         return back()->with('success', __('Support agent created successfully.'));
     }

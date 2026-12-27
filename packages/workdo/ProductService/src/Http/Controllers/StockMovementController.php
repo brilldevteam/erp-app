@@ -14,7 +14,7 @@ use Workdo\ProductService\Services\StockAdjustmentService;
 
 class StockMovementController extends Controller
 {
-    /** Every recorded stock change: sale deductions, voids and manual adjustments. */
+    /** Every recorded stock change: sale deductions, voids, manual adjustments and goods receipts/returns. */
     public function index(Request $request)
     {
         if (!Auth::user()->can('manage-stock')) {
@@ -26,7 +26,7 @@ class StockMovementController extends Controller
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',
             'warehouse_id' => 'nullable|integer',
-            'type' => 'nullable|string|in:all,pos_sale,pos_void,adjustment',
+            'type' => 'nullable|string|in:all,pos_sale,pos_void,adjustment,goods_receipt,goods_return',
             'search' => 'nullable|string|max:100',
             'sort' => 'nullable|in:newest,cost,quantity',
             'direction' => 'nullable|in:asc,desc',
@@ -49,7 +49,8 @@ class StockMovementController extends Controller
             ->whereBetween('stock_movements.movement_date', [$dateFrom, $dateTo])
             ->when($validated['warehouse_id'] ?? null, fn ($q, $w) => $q->where('stock_movements.warehouse_id', $w))
             ->when($validated['search'] ?? null, fn ($q, $s) => $q->where(function ($x) use ($s) {
-                $x->where('items.name', 'like', "%{$s}%")->orWhere('items.sku', 'like', "%{$s}%")->orWhere('pos.sale_number', 'like', "%{$s}%");
+                $x->where('items.name', 'like', "%{$s}%")->orWhere('items.sku', 'like', "%{$s}%")->orWhere('pos.sale_number', 'like', "%{$s}%")
+                    ->orWhere('stock_movements.notes', 'like', "%{$s}%");
             }));
 
         $counts = $filtered()
@@ -64,6 +65,7 @@ class StockMovementController extends Controller
             'sold_cost' => round((float) ($counts['pos_sale']->cost ?? 0) - (float) ($counts['pos_void']->cost ?? 0), 2),
             'voided' => (int) ($counts['pos_void']->n ?? 0),
             'adjustments' => (int) ($counts['adjustment']->n ?? 0),
+            'receipts' => (int) ($counts['goods_receipt']->n ?? 0) + (int) ($counts['goods_return']->n ?? 0),
         ];
 
         $orderColumn = match ($sort) {
@@ -88,7 +90,10 @@ class StockMovementController extends Controller
                 'stock_movements.source_quantity',
             ])
             ->paginate($validated['per_page'] ?? 15)
-            ->withQueryString();
+            ->withQueryString()
+            // The stored date as written (Y-m-d). Serialised as a date cast it became a UTC time, and the
+            // page showed the day before in time zones ahead of UTC.
+            ->through(fn (StockMovement $movement) => ['movement_date' => $movement->movement_date?->toDateString()] + $movement->toArray());
 
         return Inertia::render('ProductService/Stock/Movements', [
             'movements' => $movements,

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Validation\ValidationException;
 use Workdo\ProductService\Models\ProductServiceItem;
 
@@ -20,13 +21,14 @@ class SalesLineAmounts
             ->map(fn (string $line) => '<p>' . e($line) . '</p>')
             ->implode('');
 
-        ProductServiceItem::query()
-            ->whereKey($productId)
-            ->where('created_by', $companyId)
-            ->update([
-                'description' => $description === '' ? null : $description,
-                'long_description' => $longDescription,
-            ]);
+        $product = ProductServiceItem::query()->whereKey($productId)->where('created_by', $companyId)->first();
+        $product?->fill([
+            'description' => $description === '' ? null : $description,
+            'long_description' => $longDescription,
+        ]);
+        if ($product?->isDirty()) {
+            app(AuditTrail::class)->record($product, 'changed', fn () => $product->save());
+        }
     }
 
     public static function calculate(array $item, string $key = 'items'): array

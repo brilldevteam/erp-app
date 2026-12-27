@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Layers, Package, ChefHat, Boxes, History } from 'lucide-react';
+import { BriefcaseBusiness, Layers, Package, ChefHat, Boxes, History, ClipboardCheck } from 'lucide-react';
 
 declare global {
     function route(name: string): string;
@@ -35,6 +35,12 @@ export const productserviceCompanyMenu = (t: (key: string) => string) => [
                 icon: History,
                 href: route('product-service.stock.movements'),
                 permission: 'manage-stock',
+            },
+            {
+                title: t('Stock Counts'),
+                icon: ClipboardCheck,
+                href: route('product-service.stock-counts.index'),
+                permission: 'manage-stock-counts',
             },
             {
                 title: t('Recipes (BoM)'),

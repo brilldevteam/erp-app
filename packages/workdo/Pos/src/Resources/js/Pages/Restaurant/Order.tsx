@@ -66,6 +66,11 @@ export default function OrderPage() {
                                 <div className="flex-1">
                                     <div className={i.status === 'cancelled' ? 'line-through text-gray-400' : ''}>{i.name} × {i.quantity}</div>
                                     <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[i.status]}`}>{t(i.status)}</span>
+                                    {isOpen && i.status === 'draft' ? (
+                                        <Input key={`${i.id}-${i.notes ?? ''}`} defaultValue={i.notes ?? ''} maxLength={255} placeholder={t('Kitchen note, e.g. no onions')} aria-label={t('Kitchen note')} className="mt-1 h-8 text-xs"
+                                            onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                                            onBlur={e => e.target.value.trim() !== (i.notes ?? '') && router.put(route('pos.kitchen.items.update', [order.id, i.id]), { quantity: i.quantity, notes: e.target.value.trim() }, { preserveScroll: true })} />
+                                    ) : i.notes && <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{i.notes}</div>}
                                 </div>
                                 <span className="tabular-nums">{formatCurrency(i.price * i.quantity)}</span>
                                 {isOpen && i.status === 'draft' && <>

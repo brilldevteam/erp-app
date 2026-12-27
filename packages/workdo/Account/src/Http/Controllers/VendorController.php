@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Services\PartyPortalAccountService;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,6 @@ use Workdo\Account\Events\CreateVendor;
 use Workdo\Account\Events\UpdateVendor;
 use Workdo\Account\Events\DestroyVendor;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Services\PartyAttachmentService;
 use Workdo\Account\Services\VendorDirectoryService;
 use Illuminate\Http\Request;
@@ -58,19 +58,21 @@ class VendorController extends Controller
             $vendor->creator_id = Auth::id();
             $vendor->created_by = creatorId();
             try {
-                $user = DB::transaction(function () use ($vendor, $validated, $request, $portalAccounts, $attachments, &$paths) {
+                $user = null;
+                app(AuditTrail::class)->created(function () use ($vendor, $validated, $request, $portalAccounts, $attachments, &$paths, &$user) {
                     $user = $portalAccounts->create($vendor, 'vendor', $validated, creatorId(), Auth::id());
                     $user->update(['preferred_currency_code' => strtoupper((string) ($validated['preferred_currency_code'] ?? company_setting('defaultCurrency', creatorId()) ?: 'USD'))]);
                     $vendor->save();
                     $attachments->store($vendor, $request->file('attachments', []), $paths);
-                    return $user;
+                    CreateVendor::dispatch($request, $vendor);
+
+                    return $vendor;
                 });
             } catch (\Throwable $e) {
                 $attachments->cleanup($paths);
                 throw $e;
             }
 
-            CreateVendor::dispatch($request, $vendor);
             $portalAccounts->sendAccessNotifications($user, $validated['password'] ?? null);
 
             if (($validated['return_to'] ?? null) === 'current') {
@@ -105,11 +107,13 @@ class VendorController extends Controller
             $wasEnabled = (bool) $vendor->user?->is_enable_login;
             $paths = [];
             try {
-                $user = DB::transaction(function () use ($vendor, $validated, $request, $portalAccounts, $attachments, &$paths) {
+                $user = app(AuditTrail::class)->record($vendor, 'changed', function () use ($vendor, $validated, $request, $portalAccounts, $attachments, &$paths) {
                     $user = $portalAccounts->sync($vendor, 'vendor', $validated, creatorId(), Auth::id());
                     $user->update(['preferred_currency_code' => strtoupper((string) ($validated['preferred_currency_code'] ?? company_setting('defaultCurrency', creatorId()) ?: 'USD'))]);
                     $vendor->save();
                     $attachments->store($vendor, $request->file('attachments', []), $paths);
+                    UpdateVendor::dispatch($request, $vendor);
+
                     return $user;
                 });
             } catch (\Throwable $e) {
@@ -117,7 +121,6 @@ class VendorController extends Controller
                 throw $e;
             }
 
-            UpdateVendor::dispatch($request, $vendor);
             $portalAccounts->sendAccessNotifications($user, $validated['password'] ?? null, $wasEnabled);
 
             return back()->with('success', __('The vendor details are updated successfully.'));
@@ -131,7 +134,7 @@ class VendorController extends Controller
             if (Schema::hasTable('project_contracts') && $vendor->projectContracts()->exists()) {
                 return back()->with('error', __('This vendor cannot be deleted because project contracts are linked to it.'));
             }
-            DB::transaction(function () use ($vendor, $portalAccounts) {
+            app(AuditTrail::class)->record($vendor, 'deleted', function () use ($vendor, $portalAccounts) {
                 $portalAccounts->disable($vendor);
                 DestroyVendor::dispatch($vendor);
                 $vendor->delete();

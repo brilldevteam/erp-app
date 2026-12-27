@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Employee;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Shift;
 use Workdo\Hrm\Http\Requests\StoreShiftRequest;
 use Workdo\Hrm\Http\Requests\UpdateShiftRequest;
@@ -98,7 +100,8 @@ class ShiftController extends Controller
     {
         if (Auth::user()->can('delete-shifts')) {
             DestroyShift::dispatch($shift);
-            $shift->delete();
+            // The database empties the shift of its employees.
+            app(AuditTrail::class)->affecting(Employee::where('shift', $shift->id)->get(), fn () => $shift->delete());
 
             return redirect()->back()->with('success', __('The shift has been deleted.'));
         } else {

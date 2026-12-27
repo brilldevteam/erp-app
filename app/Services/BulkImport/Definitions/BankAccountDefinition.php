@@ -4,13 +4,13 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Illuminate\Http\Request;
 use Workdo\Account\Events\CreateBankAccount;
 use Workdo\Account\Events\UpdateBankAccount;
 use Workdo\Account\Models\BankAccount;
 
-class BankAccountDefinition implements EntityDefinition
+class BankAccountDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
     use ResolvesImportReferences;
@@ -35,14 +35,19 @@ class BankAccountDefinition implements EntityDefinition
         return $errors;
     }
 
+    public function existingRecord(array $row, int $tenantId): ?BankAccount
+    {
+        return BankAccount::where('created_by', $tenantId)->whereRaw('LOWER(account_number) = ?', [$this->identity($row)])->first();
+    }
+
     public function duplicate(array $row, int $tenantId): bool
     {
-        return BankAccount::where('created_by', $tenantId)->whereRaw('LOWER(account_number) = ?', [$this->identity($row)])->exists();
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $account = BankAccount::where('created_by', $tenantId)->whereRaw('LOWER(account_number) = ?', [$this->identity($row)])->first();
+        $account = $this->existingRecord($row, $tenantId);
         if ($account && $strategy === 'skip') return 'skipped';
         $values = [
             'account_number' => $this->text($row['account_number']),

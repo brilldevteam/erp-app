@@ -2,6 +2,7 @@
 
 namespace App\Services\Industry;
 
+use App\Services\Audit\CompanySetupAudit;
 use App\Models\User;
 
 /**
@@ -21,9 +22,11 @@ class IndustryDefaults
         if ($model::where('created_by', $company->id)->exists()) {
             return 0;
         }
-        foreach ($categories as [$name, $color]) {
-            $model::create(['name' => $name, 'color' => $color, 'creator_id' => $company->id, 'created_by' => $company->id]);
-        }
+        app(CompanySetupAudit::class)->run($company->id, function () use ($categories, $model, $company) {
+            foreach ($categories as [$name, $color]) {
+                $model::create(['name' => $name, 'color' => $color, 'creator_id' => $company->id, 'created_by' => $company->id]);
+            }
+        }, ['industry' => $industry]);
 
         return count($categories);
     }

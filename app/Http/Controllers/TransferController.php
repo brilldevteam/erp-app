@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\Transfer;
 use App\Models\Warehouse;
 use Workdo\ProductService\Models\ProductServiceItem;
@@ -10,7 +11,6 @@ use App\Http\Requests\StoreTransferRequest;
 use App\Events\CreateTransfer;
 use App\Events\DestroyTransfer;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class TransferController extends Controller
@@ -98,7 +98,7 @@ class TransferController extends Controller
             // if any step fails (for example a missing account), nothing is kept,
             // so trying again never moves the stock twice.
             try {
-                DB::transaction(function () use ($request, $validated) {
+                app(AuditTrail::class)->created(function () use ($request, $validated) {
                     $transfer = new Transfer();
                     $transfer->from_warehouse = $validated['from_warehouse'];
                     $transfer->to_warehouse = $validated['to_warehouse'];
@@ -135,6 +135,8 @@ class TransferController extends Controller
 
                     // Dispatch event for packages to handle their fields (posts the journal)
                     CreateTransfer::dispatch($request, $transfer);
+
+                    return $transfer;
                 });
             } catch (\Throwable $e) {
                 report($e);
@@ -165,7 +167,12 @@ class TransferController extends Controller
         if(Auth::user()->can('delete-transfers')){
             // Put the stock back, reverse the journal and delete the transfer together.
             try {
-                DB::transaction(function () use ($transfer) {
+                app(AuditTrail::class)->record($transfer, 'deleted', function () use ($transfer) {
+                    // A second click must not put the stock back twice.
+                    if (!Transfer::whereKey($transfer->id)->lockForUpdate()->exists()) {
+                        throw new \RuntimeException(__('This transfer is already deleted.'));
+                    }
+
                     // Add back to source warehouse
                     $fromStock = WarehouseStock::where('product_id', $transfer->product_id)
                         ->where('warehouse_id', $transfer->from_warehouse)

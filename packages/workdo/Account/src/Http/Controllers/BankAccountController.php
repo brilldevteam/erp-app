@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Http\Requests\StoreBankAccountRequest;
 use Workdo\Account\Http\Requests\UpdateBankAccountRequest;
@@ -102,7 +103,7 @@ class BankAccountController extends Controller
             $bankaccount->gl_account_id = $validated['gl_account_id'];
             $bankaccount->creator_id = Auth::id();
             $bankaccount->created_by = creatorId();
-            $bankaccount->save();
+            app(AuditTrail::class)->created(fn () => tap($bankaccount)->save());
 
             CreateBankAccount::dispatch($request, $bankaccount);
 
@@ -133,7 +134,7 @@ class BankAccountController extends Controller
             $bankaccount->routing_number = $validated['routing_number'];
             $bankaccount->is_active = $validated['is_active'];
             $bankaccount->gl_account_id = $validated['gl_account_id'];
-            $bankaccount->save();
+            app(AuditTrail::class)->record($bankaccount, 'changed', fn () => $bankaccount->save());
 
             UpdateBankAccount::dispatch($request, $bankaccount);
 
@@ -147,8 +148,11 @@ class BankAccountController extends Controller
     public function destroy(BankAccount $bankaccount)
     {
         if(Auth::user()->can('delete-bank-accounts')){
-            DestroyBankAccount::dispatch($bankaccount);
-            $bankaccount->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($bankaccount, fn () => DestroyBankAccount::dispatch($bankaccount));
+            if ($problem) {
+                return redirect()->back()->with('error', $problem);
+            }
 
             return redirect()->back()->with('success', __('The bank account has been deleted.'));
         }

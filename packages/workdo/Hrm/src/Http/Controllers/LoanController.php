@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Loan;
 use Workdo\Hrm\Models\LoanType;
 use Workdo\Hrm\Models\Employee;
@@ -43,7 +44,11 @@ class LoanController extends Controller
                 $loan->reason = $validated['reason'];
                 $loan->creator_id = Auth::id();
                 $loan->created_by = creatorId();
-                $loan->save();
+                app(AuditTrail::class)->created(function () use ($loan) {
+                    $loan->save();
+
+                    return $loan;
+                });
 
                 CreateLoan::dispatch($request, $loan);
 
@@ -79,7 +84,7 @@ class LoanController extends Controller
             $loan->start_date = $validated['start_date'];
             $loan->end_date = $validated['end_date'];
             $loan->reason = $validated['reason'];
-            $loan->save();
+            app(AuditTrail::class)->record($loan, 'changed', fn () => $loan->save());
 
             UpdateLoan::dispatch($request, $loan);
 
@@ -93,7 +98,7 @@ class LoanController extends Controller
     {
         if (Auth::user()->can('delete-loans')) {
             DestroyLoan::dispatch($loan);
-            $loan->delete();
+            app(AuditTrail::class)->record($loan, 'deleted', fn () => $loan->delete());
 
             return redirect()->back()->with('success', __('The loan has been deleted.'))->with('timestamp', time());
         } else {

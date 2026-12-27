@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PurchaseInvoice extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
+    }
+
     protected $fillable = [
         'invoice_number',
         'supplier_invoice_number',
@@ -21,6 +26,7 @@ class PurchaseInvoice extends Model
         'due_date',
         'vendor_id',
         'project_contract_id',
+        'cost_centre_id',
         'warehouse_id',
         'subtotal',
         'tax_amount',
@@ -87,6 +93,14 @@ class PurchaseInvoice extends Model
     public function purchaseReturns(): HasMany
     {
         return $this->hasMany(PurchaseReturn::class, 'original_invoice_id');
+    }
+
+    /** Set when the bill was cancelled with a debit note for its full amount. */
+    public function cancellation(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceStatusHistory::class, 'document_id')
+            ->where('document_type', 'purchase_invoice')
+            ->where('action', 'cancelled');
     }
 
     public function statusHistory(): HasMany

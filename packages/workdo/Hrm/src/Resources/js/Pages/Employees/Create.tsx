@@ -14,6 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreateEmployeeFormData } from './types';
 import { useEffect, useState } from 'react';
+import { NationalityField } from './NationalityField';
+import { EmployeeFormErrors, employeeDocumentErrors, firstEmployeeErrorTab } from './EmployeeFormErrors';
 import { useFormFields } from '@/hooks/useFormFields';
 import { Repeater } from "@/components/ui/repeater";
 import { NewUserFields, RoleField, UserModeRadio, newUserFieldKeys, newUserFormDefaults } from '@/components/new-user-fields';
@@ -38,6 +40,8 @@ export default function Create() {
         shift_id: '',
         date_of_joining: '',
         employment_type: 'Full Time',
+        passport_number: '',
+        nationality_code: '',
         address_line_1: '',
         address_line_2: '',
         city: '',
@@ -160,6 +164,12 @@ export default function Create() {
         post(route('hrm.employees.store'), {
             data: formData,
             forceFormData: true,
+            // Open the tab of the first error, so a refused save is never silent
+            onError: (formErrors) => {
+                const tab = firstEmployeeErrorTab(formErrors as Record<string, string>);
+                if (tab) setActiveTab(tab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
         });
     };
 
@@ -187,6 +197,7 @@ export default function Create() {
             <Card className="shadow-sm">
                 <CardContent className="px-3 sm:px-6">
                     <form onSubmit={submit} className="pt-5">
+                        <EmployeeFormErrors errors={errors as Record<string, string>} />
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                             <TabsList className="grid w-full grid-cols-3 h-auto">
                                 <TabsTrigger value="basic" className="min-w-0 px-1 sm:px-3 py-1.5 text-xs sm:text-sm whitespace-normal text-center">{t('Basic Info')}</TabsTrigger>
@@ -243,6 +254,8 @@ export default function Create() {
                                             </RadioGroup>
                                             <InputError message={errors.gender} />
                                         </div>
+
+                                        <NationalityField value={data.nationality_code} onChange={(code) => setData('nationality_code', code)} error={errors.nationality_code} />
 
                                         {biometricFields.map((field) => (
                                         <div key={field.id}>
@@ -418,6 +431,12 @@ export default function Create() {
                                                 </p>
                                             )}
                                         </div>
+
+                                        <div>
+                                            <Label htmlFor="passport_number">{t('Passport Number')}</Label>
+                                            <Input id="passport_number" type="text" value={data.passport_number || ''} onChange={(e) => setData('passport_number', e.target.value)} placeholder={t('Enter Passport Number')} maxLength={20} />
+                                            <InputError message={errors.passport_number} />
+                                        </div>
                                     </div>
                                 </div>
 
@@ -569,7 +588,7 @@ export default function Create() {
                                                 type: "file",
                                                 required: true,
                                                 layout: { colSpan: 6 },
-                                                accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+                                                accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png"
                                             }
                                         ]}
                                         value={data.documents.map((document, index) => ({
@@ -582,6 +601,7 @@ export default function Create() {
                                             setData("documents", documents);
                                         }}
                                         layout={{ type: "grid", columns: 12 }}
+                                        errors={employeeDocumentErrors(errors as Record<string, string>)}
                                         addButtonText={t("Add Document")}
                                         deleteTooltipText={t("Remove")}
                                         minItems={1}

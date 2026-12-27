@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\Warehouse;
 use App\Http\Requests\StoreWarehouseRequest;
 use App\Http\Requests\UpdateWarehouseRequest;
@@ -85,7 +86,7 @@ class WarehouseController extends Controller
             $warehouse->is_active = $validated['is_active'];
             $warehouse->creator_id = Auth::id();
             $warehouse->created_by = creatorId();
-            $warehouse->save();
+            app(AuditTrail::class)->created(fn () => tap($warehouse)->save());
 
             // Dispatch event for packages to handle their fields
             CreateWarehouse::dispatch($request, $warehouse);
@@ -116,7 +117,7 @@ class WarehouseController extends Controller
             $warehouse->phone = $validated['phone'];
             $warehouse->email = $validated['email'];
             $warehouse->is_active = $validated['is_active'];
-            $warehouse->save();
+            app(AuditTrail::class)->record($warehouse, 'changed', fn () => $warehouse->save());
 
             // Dispatch event for packages to handle their fields
             UpdateWarehouse::dispatch($request, $warehouse);
@@ -131,9 +132,11 @@ class WarehouseController extends Controller
     public function destroy(Warehouse $warehouse)
     {
         if(Auth::user()->can('delete-warehouses')){
-            DestroyWarehouse::dispatch($warehouse);
-
-            $warehouse->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($warehouse, fn () => DestroyWarehouse::dispatch($warehouse));
+            if ($problem) {
+                return back()->with('error', $problem);
+            }
 
             return back()->with('success', __('The warehouse has been deleted.'));
         }

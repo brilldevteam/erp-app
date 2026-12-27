@@ -7,6 +7,7 @@ use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
 use App\Services\BulkImport\EntityDefinition;
 use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\JournalEntry;
+use Workdo\Account\Services\PeriodLock;
 
 class JournalEntryDefinition implements EntityDefinition
 {
@@ -67,6 +68,7 @@ class JournalEntryDefinition implements EntityDefinition
 
         return DB::transaction(function () use ($journal, $header, $strategy, $tenantId, $actorId, $debitAccount, $creditAccount, $amount, $lineDescription) {
             if ($journal) {
+                app(PeriodLock::class)->checkLinesOf([$journal->id]);
                 $journal->update($header);
                 $journal->items()->delete();
                 $result = 'updated';

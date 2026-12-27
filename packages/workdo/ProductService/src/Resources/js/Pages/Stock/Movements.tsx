@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowLeftRight, CalendarDays, History, Package, ShoppingBag, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, CalendarDays, History, Package, PackageCheck, ShoppingBag, SlidersHorizontal, Undo2 } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,8 @@ interface Movement {
     id: number;
     movement_date: string;
     created_at: string;
-    movement_type: 'pos_sale' | 'pos_void' | 'adjustment';
+    movement_type: 'pos_sale' | 'pos_void' | 'adjustment' | 'goods_receipt' | 'goods_return';
+    reference_id: number | null;
     reason: string | null;
     notes: string | null;
     quantity: string;
@@ -32,7 +33,7 @@ interface Movement {
 
 interface Props {
     movements: { data: Movement[]; current_page: number; last_page: number; per_page: number; total: number; from: number; to: number };
-    summary: { total: number; sold: number; sold_cost: number; voided: number; adjustments: number };
+    summary: { total: number; sold: number; sold_cost: number; voided: number; adjustments: number; receipts: number };
     filters: { date_from: string; date_to: string; warehouse_id: string | number; type: string; search: string; sort: string; direction: 'asc' | 'desc' };
     warehouses: Array<{ id: number; name: string }>;
     [key: string]: unknown;
@@ -70,6 +71,8 @@ export default function Movements() {
     const typePill = (m: Movement) => {
         if (m.movement_type === 'pos_sale') return <Pill tone="blue">{t('Sold')}</Pill>;
         if (m.movement_type === 'pos_void') return <Pill tone="amber">{t('Sale voided')}</Pill>;
+        if (m.movement_type === 'goods_receipt') return <Pill tone="emerald">{t('Goods receipt')}</Pill>;
+        if (m.movement_type === 'goods_return') return <Pill tone="rose">{t('Goods return')}</Pill>;
         return <Pill tone="slate">{t('Adjustment')}</Pill>;
     };
     const typeIcon = (m: Movement) => (m.movement_type === 'pos_sale' ? ShoppingBag : m.movement_type === 'pos_void' ? Undo2 : SlidersHorizontal);
@@ -93,6 +96,7 @@ export default function Movements() {
                     { label: t('Movements'), value: summary.total, icon: ArrowLeftRight, tone: 'blue', show: summary.total > 0 },
                     { label: t('Cost of items sold (net)'), value: formatCurrency(summary.sold_cost), icon: ShoppingBag, tone: 'emerald', show: summary.sold > 0 },
                     { label: t('Adjustments'), value: summary.adjustments, icon: SlidersHorizontal, tone: 'violet', show: summary.adjustments > 0 },
+                    { label: t('Goods receipts and returns'), value: summary.receipts, icon: PackageCheck, tone: 'emerald', show: summary.receipts > 0 },
                     { label: t('From voided sales'), value: summary.voided, icon: Undo2, tone: 'amber', highlight: true, show: summary.voided > 0 },
                 ]} />
 
@@ -101,7 +105,7 @@ export default function Movements() {
                     onSearchChange={setSearch}
                     onSubmit={() => navigate({ search: search.trim(), page: 1 })}
                     searching={isSearching}
-                    searchPlaceholder={t('Search by item, code or sale number')}
+                    searchPlaceholder={t('Search by item, code, sale or document number')}
                     sorts={sorts}
                     sort={filters.sort}
                     direction={filters.direction}
@@ -116,6 +120,8 @@ export default function Movements() {
                         { value: 'pos_sale', label: t('Sold') },
                         { value: 'pos_void', label: t('Sale voided') },
                         { value: 'adjustment', label: t('Adjustments') },
+                        { value: 'goods_receipt', label: t('Goods receipts') },
+                        { value: 'goods_return', label: t('Goods returns') },
                     ]}
                     activeTab={filters.type}
                     onTab={value => navigate({ type: value, page: 1 })}
@@ -174,7 +180,9 @@ export default function Movements() {
                                 ) : (
                                     <>
                                         <p className="truncate font-medium text-slate-700 dark:text-slate-300">{m.reason ?? '-'}</p>
-                                        {m.notes && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" title={m.notes}>{m.notes}</p>}
+                                        {m.notes && (m.reference_id && (m.movement_type === 'goods_receipt' || m.movement_type === 'goods_return')
+                                            ? <Link href={route('goods-receipts.show', m.reference_id)} className="mt-0.5 block truncate text-xs text-blue-600 dark:text-blue-300 hover:underline" title={m.notes}>{m.notes}</Link>
+                                            : <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400" title={m.notes}>{m.notes}</p>)}
                                     </>
                                 )}
                             </div>

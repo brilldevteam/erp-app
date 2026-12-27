@@ -7,12 +7,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Expense extends Model
 {
+    public function costCentre()
+    {
+        return $this->belongsTo(CostCentre::class);
+    }
+
     use HasFactory;
 
     protected $fillable = [
         'expense_number',
         'expense_date',
         'category_id',
+        'cost_centre_id',
         'bank_account_id',
         'chart_of_account_id',
         'amount',

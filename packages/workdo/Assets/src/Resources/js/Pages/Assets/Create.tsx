@@ -15,9 +15,10 @@ import { usePage,router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
+import SupplierFields from './SupplierFields';
 
 export default function Create({ onSuccess }: CreateAssetProps) {
-    const { categories, locations } = usePage<any>().props;
+    const { categories, locations, vendors } = usePage<any>().props;
 
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateAssetFormData>({
@@ -34,6 +35,8 @@ export default function Create({ onSuccess }: CreateAssetProps) {
         description: '',
         image: '',
         category_id: '',
+        vendor_id: '',
+        purchase_voucher_no: '',
     });
 
     // Custom fields hook
@@ -115,6 +118,15 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                     </p>
                     <InputError message={errors.category_id} />
                 </div>
+
+                <SupplierFields
+                    vendors={vendors}
+                    vendorId={data.vendor_id}
+                    voucherNo={data.purchase_voucher_no}
+                    onVendorChange={(value) => setData('vendor_id', value)}
+                    onVoucherChange={(value) => setData('purchase_voucher_no', value)}
+                    errors={errors}
+                />
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">

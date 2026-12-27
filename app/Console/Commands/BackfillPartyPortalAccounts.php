@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\Vendor;
 use Workdo\Account\Services\PartyPortalAccountService;
@@ -24,7 +24,7 @@ class BackfillPartyPortalAccounts extends Command
         $created = 0;
         Customer::whereNull('user_id')->orderBy('id')->chunkById(100, function ($customers) use ($accounts, &$created) {
             foreach ($customers as $customer) {
-                DB::transaction(function () use ($accounts, $customer, &$created) {
+                app(AuditTrail::class)->record($customer, 'changed', function () use ($accounts, $customer, &$created) {
                     $accounts->create($customer, 'client', $this->attributes($customer), $customer->created_by, (int) ($customer->creator_id ?: $customer->created_by));
                     $customer->save();
                     $created++;
@@ -33,7 +33,7 @@ class BackfillPartyPortalAccounts extends Command
         });
         Vendor::whereNull('user_id')->orderBy('id')->chunkById(100, function ($vendors) use ($accounts, &$created) {
             foreach ($vendors as $vendor) {
-                DB::transaction(function () use ($accounts, $vendor, &$created) {
+                app(AuditTrail::class)->record($vendor, 'changed', function () use ($accounts, $vendor, &$created) {
                     $accounts->create($vendor, 'vendor', $this->attributes($vendor), $vendor->created_by, (int) ($vendor->creator_id ?: $vendor->created_by));
                     $vendor->save();
                     $created++;

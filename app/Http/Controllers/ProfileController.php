@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +47,7 @@ class ProfileController extends Controller
                 $user->email_verified_at = null;
             }
 
-            $user->save();
+            app(AuditTrail::class)->record($user, 'changed', fn () => $user->save());
 
             return Redirect::route('profile.edit')->with('success', __('The profile details are updated successfully.'));
         }

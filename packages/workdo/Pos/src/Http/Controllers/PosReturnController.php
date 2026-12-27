@@ -2,6 +2,7 @@
 
 namespace Workdo\Pos\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Pos\Models\PosReturn;
 use Workdo\Pos\Models\PosReturnItem;
 use Workdo\Pos\Models\PosReturnItemTax;
@@ -175,7 +176,7 @@ class PosReturnController extends \Illuminate\Routing\Controller
                 return back()->withErrors(['items' => $e->getMessage()])->withInput();
             }
 
-            $return = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $originalPos, $items) {
+            $return = app(AuditTrail::class)->created(function () use ($request, $originalPos, $items) {
                 $totals = $this->calculateReturnTotals($items, $originalPos->id);
 
                 $return = new PosReturn();
@@ -256,10 +257,14 @@ class PosReturnController extends \Illuminate\Routing\Controller
 
             // Refund, journal and status are saved together: if one fails, nothing is posted.
             try {
-                \Illuminate\Support\Facades\DB::transaction(function () use ($posReturn) {
+                $saved = app(AuditTrail::class)->record($posReturn, 'approved', function () use ($posReturn) {
                     ApprovePosReturn::dispatch($posReturn);
-                    $posReturn->update(['status' => 'approved']);
-                });
+
+                    return $posReturn->update(['status' => 'approved']);
+                }, status: 'draft');
+                if ($saved === false) {
+                    return redirect()->back()->with('error', __('Only draft returns can be approved.'));
+                }
             } catch (\Throwable $th) {
                 report($th);
                 return back()->with('error', __('The return could not be approved: :reason', ['reason' => $th->getMessage()]));
@@ -280,10 +285,14 @@ class PosReturnController extends \Illuminate\Routing\Controller
 
             // Stock and status are saved together.
             try {
-                \Illuminate\Support\Facades\DB::transaction(function () use ($posReturn) {
+                $saved = app(AuditTrail::class)->record($posReturn, 'completed', function () use ($posReturn) {
                     CompletePosReturn::dispatch($posReturn);
-                    $posReturn->update(['status' => 'completed']);
-                });
+
+                    return $posReturn->update(['status' => 'completed']);
+                }, status: 'approved');
+                if ($saved === false) {
+                    return redirect()->back()->with('error', __('Only approved returns can be completed.'));
+                }
             } catch (\Throwable $th) {
                 report($th);
                 return back()->with('error', __('The return could not be completed: :reason', ['reason' => $th->getMessage()]));
@@ -302,8 +311,14 @@ class PosReturnController extends \Illuminate\Routing\Controller
                 return back()->with('error', __('Only draft returns can be deleted.'));
             }
             
-            DestroyPosReturn::dispatch($posReturn);
-            $posReturn->update(['status' => 'cancelled']);
+            $cancelled = app(AuditTrail::class)->record($posReturn, 'cancelled', function () use ($posReturn) {
+                DestroyPosReturn::dispatch($posReturn);
+
+                return $posReturn->update(['status' => 'cancelled']);
+            }, status: 'draft');
+            if ($cancelled === false) {
+                return back()->with('error', __('Only draft returns can be deleted.'));
+            }
 
             return back()->with('success', __('The POS return has been cancelled.'));
         } else {

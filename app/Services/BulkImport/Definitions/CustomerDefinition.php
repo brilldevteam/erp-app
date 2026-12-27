@@ -4,7 +4,7 @@ namespace App\Services\BulkImport\Definitions;
 
 use App\Models\User;
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use App\Services\BulkImport\ImportedClientUserService;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
@@ -12,7 +12,7 @@ use Workdo\Account\Events\CreateCustomer;
 use Workdo\Account\Events\UpdateCustomer;
 use Workdo\Account\Models\Customer;
 
-class CustomerDefinition implements EntityDefinition
+class CustomerDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -160,30 +160,29 @@ class CustomerDefinition implements EntityDefinition
         return array_values(array_unique($errors));
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?Customer
     {
         $email = strtolower($this->text($row['user_email'] ?? ''));
         if ($email !== '') {
             return Customer::where('created_by', $tenantId)
                 ->whereRaw('LOWER(contact_person_email) = ?', [$email])
-                ->exists();
+                ->first();
         }
 
         return Customer::where('created_by', $tenantId)
             ->whereRaw('LOWER(company_name) = ?', [strtolower($this->text($row['company_name'] ?? $row['user_name'] ?? ''))])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
         $email = strtolower($this->text($row['user_email'] ?? ''));
-        $customer = $email !== ''
-            ? Customer::where('created_by', $tenantId)
-                ->whereRaw('LOWER(contact_person_email) = ?', [$email])
-                ->first()
-            : Customer::where('created_by', $tenantId)
-                ->whereRaw('LOWER(company_name) = ?', [strtolower($this->text($row['company_name'] ?? $row['user_name'] ?? ''))])
-                ->first();
+        $customer = $this->existingRecord($row, $tenantId);
         if ($customer && $strategy === 'skip') {
             return 'skipped';
         }

@@ -11,6 +11,9 @@ class DebitNoteItem extends Model
     protected $fillable = [
         'debit_note_id',
         'product_id',
+        'item_name',
+        'description',
+        'account_id',
         'quantity',
         'unit_price',
         'discount_percentage',
@@ -23,7 +26,7 @@ class DebitNoteItem extends Model
     ];
 
     protected $casts = [
-        'quantity' => 'decimal:2',
+        'quantity' => 'decimal:4',
         'unit_price' => 'decimal:2',
         'discount_percentage' => 'decimal:2',
         'discount_amount' => 'decimal:2',
@@ -40,6 +43,11 @@ class DebitNoteItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(\Workdo\ProductService\Models\ProductServiceItem::class, 'product_id');
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(ChartOfAccount::class, 'account_id');
     }
 
     public function taxes(): HasMany

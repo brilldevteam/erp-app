@@ -2,13 +2,13 @@
 
 namespace Workdo\Pos\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use App\Models\Warehouse;
 use Workdo\ProductService\Models\WarehouseStock;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Workdo\Pos\Events\CreatePos;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -142,6 +142,7 @@ class PosController extends Controller
                 if ($order) {
                     $kitchenOrder = [
                         'id' => $order->id, 'number' => $order->order_number, 'table' => $order->table?->name,
+                        'key' => \Workdo\Pos\Models\PosKitchenOrder::linesKey($order->items),
                         'items' => $order->items->groupBy('product_id')->map(fn ($g, $id) => ['id' => (int) $id, 'quantity' => (int) $g->sum('quantity')])->values(),
                     ];
                 }
@@ -242,7 +243,7 @@ class PosController extends Controller
             try {
                 // The sale, its stock movement, the cash register entry and the accounting are saved together.
                 // If any step fails, nothing is saved and the cashier sees why (it used to say "created" anyway).
-                DB::transaction(function () use ($request, $validated, &$sale, &$posPayment) {
+                app(AuditTrail::class)->created(function () use ($request, $validated, &$sale, &$posPayment) {
                     $saleNumber = Pos::generateSaleNumber();
                     $sale = new Pos();
                     $sale->sale_number = $saleNumber;
@@ -263,6 +264,10 @@ class PosController extends Controller
                         if (!$kot) {
                             throw new \RuntimeException(__('This dine-in order is already billed or closed.'));
                         }
+                        // A dish added after the cashier opened the bill is not in this sale: stop, so it is not served for free.
+                        if (! hash_equals(\Workdo\Pos\Models\PosKitchenOrder::linesKey($kot->items()->lockForUpdate()->get()), (string) ($validated['kitchen_order_key'] ?? ''))) {
+                            throw new \RuntimeException(__('The order changed after this bill was opened. Check the updated cart and charge again.'));
+                        }
                         $kot->items()->whereIn('status', ['draft', 'sent', 'preparing', 'ready'])->update(['status' => 'served']);
                         $kot->update(['status' => 'paid', 'pos_id' => $sale->id]);
                     }
@@ -276,10 +281,13 @@ class PosController extends Controller
                         $subtotal = $item['quantity'] * $price;
 
                         // Discount from the active POS discount rules, worked out here (the browser value is not trusted).
-                        $discountRule = $this->getApplicableDiscount($product->id, $item['quantity'], $product->category_id);
-                        $itemDiscountAmount = $discountRule
-                            ? min($this->calculateDiscountAmount($price, $discountRule) * $item['quantity'], $subtotal)
+                        $discountRule = $this->getApplicableDiscount($product->id, $item['quantity'], $product->category_id, $price);
+                        $ruleDiscount = $discountRule
+                            ? $this->calculateDiscountAmount($price, $discountRule) * $item['quantity']
                             : 0;
+                        // A manual discount on top of the rules, only for staff with the permission (checked in the request).
+                        $manualDiscount = round((float) ($item['manual_discount'] ?? 0), 2);
+                        $itemDiscountAmount = min($ruleDiscount + $manualDiscount, $subtotal);
                         $itemDiscountValue = $discountRule ? (float) $discountRule->discount_value : 0;
                         $discountedSubtotal = $subtotal - $itemDiscountAmount;
 
@@ -326,6 +334,8 @@ class PosController extends Controller
                     $posPayment->save();
 
                     CreatePos::dispatch($request, $sale);
+
+                    return $sale;
                 });
             } catch (\Throwable $th) {
                 report($th);

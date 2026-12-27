@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -34,8 +35,8 @@ class ExpenseController extends Controller
     public function index(Request $request)
     {
         if(Auth::user()->can('manage-expenses')){
-            $query = Expense::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'approvedBy:id,name'])
-                ->select('id', 'expense_number', 'expense_date', 'category_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
+            $query = Expense::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'costCentre:id,code,name', 'approvedBy:id,name'])
+                ->select('id', 'expense_number', 'expense_date', 'category_id', 'cost_centre_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-expenses')) {
                         $q->where('created_by', creatorId());
@@ -124,6 +125,7 @@ class ExpenseController extends Controller
                 'categories' => $categories,
                 'bankAccounts' => $bankAccounts,
                 'chartOfAccounts' => $chartOfAccounts,
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(null, $expenses->getCollection()->pluck('cost_centre_id')->filter()->all()),
                 'summary' => $summary,
                 'filters' => $request->only(['search', 'category_id', 'status', 'date_from', 'date_to', 'bank_account_id', 'chart_of_account_id'])
             ]);
@@ -142,6 +144,7 @@ class ExpenseController extends Controller
             $expense = new Expense();
             $expense->expense_date = $validated['expense_date'];
             $expense->category_id = $validated['category_id'];
+            $expense->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null);
             $expense->bank_account_id = $validated['bank_account_id'];
             $expense->chart_of_account_id = $validated['chart_of_account_id'];
             $expense->amount = $validated['amount'];
@@ -153,7 +156,7 @@ class ExpenseController extends Controller
             $expense->status = 'draft';
             $expense->creator_id = Auth::id();
             $expense->created_by = creatorId();
-            $expense->save();
+            app(AuditTrail::class)->created(fn () => tap($expense)->save());
 
             CreateExpense::dispatch($request, $expense);
 
@@ -176,6 +179,7 @@ class ExpenseController extends Controller
 
             $expense->expense_date = $validated['expense_date'];
             $expense->category_id = $validated['category_id'];
+            $expense->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null, $expense->cost_centre_id);
             $expense->bank_account_id = $validated['bank_account_id'];
             $expense->chart_of_account_id = $validated['chart_of_account_id'];
             $expense->amount = $validated['amount'];
@@ -184,7 +188,9 @@ class ExpenseController extends Controller
             $expense->base_amount = $currency['base_amount'];
             $expense->description = $validated['description'];
             $expense->reference_number = $validated['reference_number'];
-            $expense->save();
+            if (app(AuditTrail::class)->record($expense, 'changed', fn () => $expense->save(), status: 'draft') === false) {
+                return redirect()->route('account.expenses.index')->with('error', __('Cannot update posted expense.'));
+            }
 
             UpdateExpense::dispatch($request, $expense);
 
@@ -203,9 +209,14 @@ class ExpenseController extends Controller
                 return back()->with('error', __('Cannot delete posted expense.'));
             }
 
-            DestroyExpense::dispatch($expense);
+            $deleted = app(AuditTrail::class)->record($expense, 'deleted', function () use ($expense) {
+                DestroyExpense::dispatch($expense);
 
-            $expense->delete();
+                return $expense->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->with('error', __('Cannot delete posted expense.'));
+            }
 
             return back()->with('success', __('Expense deleted successfully.'));
         }
@@ -218,12 +229,18 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('approve-expenses') && $expense->created_by == creatorId()){
 
-            ApproveExpense::dispatch($expense);
+            // Only a draft: approving a posted one again would let it be posted, and paid from the bank, a second time.
+            $approved = app(AuditTrail::class)->record($expense, 'approved', function () use ($expense) {
+                ApproveExpense::dispatch($expense);
 
-            $expense->update([
-                'status' => 'approved',
-                'approved_by' => Auth::id(),
-            ]);
+                return $expense->update([
+                    'status' => 'approved',
+                    'approved_by' => Auth::id(),
+                ]);
+            }, status: 'draft');
+            if ($approved === false) {
+                return back()->with('error', __('Only draft expenses can be approved.'));
+            }
 
             return back()->with('success', __('Expense approved successfully.'));
         }
@@ -236,14 +253,29 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('post-expenses') && $expense->created_by == creatorId()){
             try {
-                $this->journalService->createExpenseEntryJournal($expense);
-                $this->bankTransactionsService->createExpensePayment($expense);
+                // Everything is saved or nothing is. Locked and re-checked, so a second click cannot post it twice.
+                $posted = app(AuditTrail::class)->record($expense, 'posted', function () use ($expense) {
+                    $locked = Expense::whereKey($expense->id)->lockForUpdate()->first();
+                    if (!$locked || $locked->status === 'posted') {
+                        return false;
+                    }
+
+                    $this->journalService->createExpenseEntryJournal($locked);
+                    $this->bankTransactionsService->createExpensePayment($locked);
+
+                    $locked->update([
+                        'status' => 'posted',
+                    ]);
+
+                    return true;
+                }, attempts: 3);
+
+                if (!$posted) {
+                    return back()->with('error', __('This expense is already posted.'));
+                }
+                $expense->refresh();
 
                 PostExpense::dispatch($expense);
-
-                $expense->update([
-                    'status' => 'posted',
-                ]);
 
                 return back()->with('success', __('Expense posted successfully.'));
             } catch (\Exception $e) {

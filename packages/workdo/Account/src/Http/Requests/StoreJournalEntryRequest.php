@@ -31,6 +31,7 @@ class StoreJournalEntryRequest extends FormRequest
             'description' => 'required|string|max:2000',
             'items' => 'required|array|min:2',
             'items.*.account_id' => 'required|exists:chart_of_accounts,id',
+            'items.*.cost_centre_id' => 'nullable|integer',
             'items.*.contact_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\Workdo\Account\Models\JournalEntryItem::contactOptions(creatorId())->pluck('id')->all())],
             'items.*.description' => 'nullable|string|max:1000',
             'items.*.debit_amount' => 'nullable|numeric|min:0',

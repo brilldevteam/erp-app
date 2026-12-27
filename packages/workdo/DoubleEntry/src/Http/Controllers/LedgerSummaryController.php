@@ -95,7 +95,7 @@ class LedgerSummaryController extends Controller
 
             $accounts = ChartOfAccount::query()
                 ->where('created_by', creatorId())
-                ->where('is_active', 1)
+                ->reportable()
                 ->orderBy('account_code', 'asc')
                 ->select('id', 'account_code', 'account_name')
                 ->get();

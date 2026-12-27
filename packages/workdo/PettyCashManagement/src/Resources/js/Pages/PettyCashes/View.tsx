@@ -98,6 +98,7 @@ export default function View({ pettycash, canEdit = false }: ViewProps) {
                                 <DollarSign className="h-4 w-4 text-green-500" />
                             </div>
                             <p className="text-lg font-bold text-green-600 dark:text-green-400">{formatCurrency(pettycash.total_balance)}</p>
+                            {Number(pettycash.corrected_amount) > 0 && <p className="text-xs text-amber-600 dark:text-amber-300">{t('Corrections')}: +{formatCurrency(pettycash.corrected_amount)}</p>}
                         </div>
                         <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-blue-100 dark:border-blue-700">
                             <div className="flex items-center justify-between mb-2">

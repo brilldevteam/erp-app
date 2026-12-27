@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use App\Services\ZohoMigration\ZohoMigrationImportService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /**
@@ -53,11 +55,14 @@ class ZohoMigrationImportCommand extends Command
 
         $this->info(sprintf('Importing %d row(s) of %s for tenant #%d...', count($rows), $type, $tenantId));
 
-        $summary = match ($type) {
+        if ($actor = User::find($actorId)) {
+            Auth::setUser($actor); // named in the audit records
+        }
+        $summary = app(AuditTrail::class)->withSource('import', fn () => match ($type) {
             'expenses' => $service->importExpenses($rows, $tenantId, $actorId),
             'customer-payments' => $service->importCustomerPayments($rows, $tenantId, $actorId),
             'vendor-payments' => $service->importVendorPayments($rows, $tenantId, $actorId),
-        };
+        });
 
         $this->info("Imported: {$summary['imported']}, Skipped (duplicate): {$summary['skipped']}");
         if ($summary['errors']) {

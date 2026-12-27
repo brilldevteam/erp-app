@@ -181,6 +181,7 @@ export default function Print() {
                                 <tr key={index} className="page-break-inside-avoid">
                                     <td className="py-4">
                                         <div className="font-semibold">{item.product?.name || item.item_name}</div>
+                                        {item.cost_centre && <div className="text-xs">{t('Cost Centre')}: {item.cost_centre.code} - {item.cost_centre.name}</div>}
                                         {item.product?.sku && (
                                             <div className="text-xs text-gray-500 dark:text-slate-400">{t('SKU')}: {item.product.sku}</div>
                                         )}
@@ -254,6 +255,7 @@ export default function Print() {
                         <div key={button.id}>{button.component}</div>
                     ))}
                     <p className="font-semibold">{t('PAYMENT TERMS')}: {invoice.payment_terms || t('Net 30 Days')}</p>
+                    {invoice.cost_centre && <p className="text-sm">{t('Cost Centre')}: {invoice.cost_centre.code} - {invoice.cost_centre.name}</p>}
                     <p className="text-sm mt-2">{t('Thank you for your business!')}</p>
                 </div>
             </div>

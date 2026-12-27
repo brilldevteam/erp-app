@@ -17,6 +17,7 @@ interface ProfitLossData {
     total_revenue: number;
     total_expenses: number;
     net_profit: number;
+    notes?: string[];
     from_date: string;
     to_date: string;
 }
@@ -154,6 +155,7 @@ export default function Print() {
 
                 {/* Footer */}
                 <div className="mt-12 pt-6 border-t text-center text-sm text-gray-600 dark:text-slate-300">
+                    {profitLoss.notes?.map((note, index) => <p key={index}>{t(note)}</p>)}
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>
                 </div>
             </div>

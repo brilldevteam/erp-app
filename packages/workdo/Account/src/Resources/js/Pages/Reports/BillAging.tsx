@@ -73,7 +73,8 @@ export default function BillAging({ financialYear }: any) {
                                         <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">1-30 {t('Days')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">31-60 {t('Days')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">61-90 {t('Days')}</th>
-                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">&gt;90 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">91-120 {t('Days')}</th>
+                                        <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">120+ {t('Days')}</th>
                                         <th className="px-4 py-3 text-right text-sm font-semibold dark:text-gray-200">{t('Total')}</th>
                                     </tr>
                                 </thead>
@@ -85,7 +86,8 @@ export default function BillAging({ financialYear }: any) {
                                             <td className="px-4 py-3 text-right">{formatCurrency(vendor['1_30_days'])}</td>
                                             <td className="px-4 py-3 text-right">{formatCurrency(vendor['31_60_days'])}</td>
                                             <td className="px-4 py-3 text-right">{formatCurrency(vendor['61_90_days'])}</td>
-                                            <td className="px-4 py-3 text-right">{formatCurrency(vendor.over_90_days)}</td>
+                                            <td className="px-4 py-3 text-right">{formatCurrency(vendor['91_120_days'])}</td>
+                                            <td className="px-4 py-3 text-right">{formatCurrency(vendor.over_120_days)}</td>
                                             <td className="px-4 py-3 text-right font-semibold">{formatCurrency(vendor.total)}</td>
                                         </tr>
                                     ))}
@@ -95,7 +97,8 @@ export default function BillAging({ financialYear }: any) {
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary['1_30_days'])}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary['31_60_days'])}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary['61_90_days'])}</td>
-                                        <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary.over_90_days)}</td>
+                                        <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary['91_120_days'])}</td>
+                                        <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary.over_120_days)}</td>
                                         <td className="px-4 py-4 text-right">{formatCurrency(data.aging_summary.total)}</td>
                                     </tr>
                                 </tbody>

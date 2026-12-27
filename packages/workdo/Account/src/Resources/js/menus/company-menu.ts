@@ -84,6 +84,11 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                         permission: 'manage-bank-transactions',
                     },
                     {
+                        title: t('Bank Reconciliation'),
+                        href: route('account.bank-reconciliations.index'),
+                        permission: 'manage-bank-transactions',
+                    },
+                    {
                         title: t('Transfers'),
                         href: route('account.bank-transfers.index'),
                         permission: 'manage-bank-transfers',
@@ -109,9 +114,9 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                 order: 105,
             },
             {
-                title: t('Reports'),
-                href: route('account.reports.index'),
-                permission: 'manage-account-reports',
+                title: t('Period Closing'),
+                href: route('account.accounting-periods.index'),
+                permission: 'view-accounting-periods',
                 order: 110,
             },
             {
@@ -121,5 +126,14 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
                 order: 120,
             },
         ],
+    },
+    {
+        // Lives in the Reports menu with the other accounting reports (Sithari's review, Dec 2026).
+        title: t('Accounting Reports'),
+        icon: BarChart3,
+        href: route('account.reports.index'),
+        permission: 'manage-account-reports',
+        parent: 'reports',
+        order: 45,
     },
 ];

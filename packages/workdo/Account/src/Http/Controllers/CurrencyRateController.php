@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -9,7 +10,7 @@ use Inertia\Inertia;
 use Workdo\Account\Models\CompanyCurrencyRate;
 use Workdo\Account\Services\CurrencyConversionService;
 use Workdo\Account\Models\ChartOfAccount;
-use App\Models\Setting;
+use Illuminate\Support\Facades\DB;
 
 class CurrencyRateController extends Controller
 {
@@ -62,10 +63,10 @@ class CurrencyRateController extends Controller
         $validated['created_by'] = creatorId();
         $validated['updated_by'] = auth()->id();
 
-        CompanyCurrencyRate::updateOrCreate(
-            ['created_by' => creatorId(), 'currency_code' => $validated['currency_code'], 'effective_date' => $validated['effective_date']],
-            $validated
-        );
+        $key = ['created_by' => creatorId(), 'currency_code' => $validated['currency_code'], 'effective_date' => $validated['effective_date']];
+        $save = fn () => CompanyCurrencyRate::updateOrCreate($key, $validated);
+        $rate = CompanyCurrencyRate::where($key)->first();
+        $rate ? app(AuditTrail::class)->record($rate, 'changed', $save) : app(AuditTrail::class)->created($save);
 
         return back()->with('success', __('Exchange rate saved successfully.'));
     }
@@ -73,7 +74,7 @@ class CurrencyRateController extends Controller
     public function destroy(CompanyCurrencyRate $currencyRate)
     {
         abort_unless((int) $currencyRate->created_by === (int) creatorId(), 403);
-        $currencyRate->delete();
+        app(AuditTrail::class)->record($currencyRate, 'deleted', fn () => $currencyRate->delete());
         return back()->with('success', __('Exchange rate deleted successfully.'));
     }
 
@@ -86,9 +87,10 @@ class CurrencyRateController extends Controller
             'loss_account_id' => ['required', 'integer', Rule::in($accountIds), 'different:gain_account_id'],
         ]);
 
-        foreach (['exchangeGainAccountId' => $validated['gain_account_id'], 'exchangeLossAccountId' => $validated['loss_account_id']] as $key => $value) {
-            Setting::updateOrCreate(['key' => $key, 'created_by' => creatorId()], ['value' => (string) $value]);
-        }
+        DB::transaction(function () use ($validated) {
+            setSetting('exchangeGainAccountId', (string) $validated['gain_account_id']);
+            setSetting('exchangeLossAccountId', (string) $validated['loss_account_id']);
+        });
 
         return back()->with('success', __('Exchange gain and loss accounts saved successfully.'));
     }

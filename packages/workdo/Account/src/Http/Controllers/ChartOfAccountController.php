@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Http\Requests\StoreChartOfAccountRequest;
 use Workdo\Account\Http\Requests\UpdateChartOfAccountRequest;
@@ -82,7 +83,7 @@ class ChartOfAccountController extends Controller
             $chartofaccount->account_type_id = $validated['account_type_id'];
             $chartofaccount->creator_id = Auth::id();
             $chartofaccount->created_by = creatorId();
-            $chartofaccount->save();
+            app(AuditTrail::class)->created(fn () => tap($chartofaccount)->save());
 
             // Dispatch event for packages to handle their fields
             CreateChartOfAccount::dispatch($request, $chartofaccount);
@@ -123,7 +124,7 @@ class ChartOfAccountController extends Controller
             $chartofaccount->is_active = $validated['is_active'];
             $chartofaccount->description = $validated['description'];
             $chartofaccount->account_type_id = $validated['account_type_id'];
-            $chartofaccount->save();
+            app(AuditTrail::class)->record($chartofaccount, 'changed', fn () => $chartofaccount->save());
 
             // Dispatch event for packages to handle their fields
             UpdateChartOfAccount::dispatch($request, $chartofaccount);
@@ -138,9 +139,11 @@ class ChartOfAccountController extends Controller
     public function show(Request $request, ChartOfAccount $chartofaccount, TrialBalanceService $trialBalance)
     {
         if(Auth::user()->can('view-chart-of-accounts')){
+            abort_unless((int) $chartofaccount->created_by === (int) creatorId(), 404);
             $filters = $request->validate([
                 'from_date' => ['nullable', 'date_format:Y-m-d'],
                 'to_date' => ['nullable', 'date_format:Y-m-d'],
+                'cost_centre' => ['nullable', 'string', 'max:30'],
             ]);
             $fromDate = $filters['from_date'] ?? now()->startOfYear()->toDateString();
             $toDate = $filters['to_date'] ?? now()->toDateString();
@@ -148,9 +151,9 @@ class ChartOfAccountController extends Controller
                 $toDate = $fromDate;
             }
 
-            $ledger = $trialBalance->accountLedger($chartofaccount, $fromDate, $toDate);
+            $ledger = $trialBalance->accountLedger($chartofaccount, $fromDate, $toDate, $filters['cost_centre'] ?? null);
             // Balance at the end of today by the trial balance rule: this year's closing so far (signed: + debit, - credit).
-            $balanceToday = $fromDate === now()->startOfYear()->toDateString() && $toDate === now()->toDateString()
+            $balanceToday = !isset($filters['cost_centre']) && $fromDate === now()->startOfYear()->toDateString() && $toDate === now()->toDateString()
                 ? $ledger['closing_balance']
                 : $trialBalance->accountLedger($chartofaccount, now()->startOfYear()->toDateString(), now()->toDateString())['closing_balance'];
 
@@ -159,6 +162,7 @@ class ChartOfAccountController extends Controller
                 'ledger' => $ledger,
                 'balanceToday' => $balanceToday,
                 'today' => now()->toDateString(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::reportOptions(),
             ]);
         }
         else{
@@ -169,11 +173,11 @@ class ChartOfAccountController extends Controller
     public function destroy(ChartOfAccount $chartofaccount)
     {
         if(Auth::user()->can('delete-chart-of-accounts')){
-
-            // Dispatch event for packages to handle their fields
-            DestroyChartOfAccount::dispatch($chartofaccount);
-
-            $chartofaccount->delete();
+            $problem = app(\Workdo\Account\Services\DeletionGuard::class)
+                ->delete($chartofaccount, fn () => DestroyChartOfAccount::dispatch($chartofaccount));
+            if ($problem) {
+                return redirect()->back()->with('error', $problem);
+            }
 
             return redirect()->back()->with('success', __('The chart of account has been deleted.'));
         }

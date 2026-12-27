@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceAttachment;
 use App\Models\PurchaseInvoiceItem;
@@ -12,6 +13,9 @@ use App\Models\Warehouse;
 use App\Http\Requests\StorePurchaseInvoiceRequest;
 use App\Http\Requests\UpdatePurchaseInvoiceRequest;
 use App\Http\Requests\RevertInvoiceToDraftRequest;
+use App\Http\Requests\CancelInvoiceRequest;
+use App\Services\InvoiceCancellationService;
+use Workdo\Account\Services\PeriodLock;
 use App\Services\InvoiceReversionService;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceCategory;
@@ -20,7 +24,6 @@ use Workdo\ProductService\Models\ProductServiceUnit;
 use Illuminate\Http\Request;
 use Workdo\Account\Models\ChartOfAccount;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Events\CreatePurchaseInvoice;
@@ -29,6 +32,7 @@ use App\Events\DestroyPurchaseInvoice;
 use App\Events\PostPurchaseInvoice;
 use App\Events\EditPurchaseInvoice;
 use App\Models\EmailTemplate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Workdo\Taskly\Models\ProjectContract;
 use Workdo\Account\Services\CurrencyConversionService;
@@ -242,6 +246,7 @@ class PurchaseInvoiceController extends Controller
                 'billAccounts' => ChartOfAccount::billAccountOptions(creatorId()),
                 'warehouses' => $warehouses,
                 'projectContracts' => $this->projectContractOptions(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -269,6 +274,7 @@ class PurchaseInvoiceController extends Controller
             $invoice->due_date = $request->due_date;
             $invoice->vendor_id = $request->vendor_id;
             $invoice->project_contract_id = $request->filled('project_contract_id') ? $request->project_contract_id : null;
+            $invoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($request->input('cost_centre_id'));
             $invoice->warehouse_id = $request->filled('warehouse_id') ? $request->warehouse_id : null;
             $invoice->payment_terms = $request->payment_terms;
             $invoice->notes = $request->notes;
@@ -283,11 +289,15 @@ class PurchaseInvoiceController extends Controller
             $invoice->balance_amount = $totals['total_amount'];
             $invoice->creator_id = Auth::id();
             $invoice->created_by = creatorId();
-            $invoice->save();
+            app(AuditTrail::class)->created(function () use ($invoice, $items, $request) {
+                $invoice->save();
 
-            // Create invoice items
-            $this->createInvoiceItems($invoice->id, $items);
-            $this->storeAttachments($invoice, $request);
+                // Create invoice items
+                $this->createInvoiceItems($invoice->id, $items);
+                $this->storeAttachments($invoice, $request);
+
+                return $invoice;
+            });
 
             try {
                 CreatePurchaseInvoice::dispatch($request, $invoice);
@@ -332,10 +342,18 @@ class PurchaseInvoiceController extends Controller
                 return redirect()->route('purchase-invoices.index')->with('error', __('Permission denied'));
             }
 
-            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.account:id,account_code,account_name', 'warehouse', 'attachments.uploader', 'statusHistory.actor:id,name']);
+            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.account:id,account_code,account_name', 'items.costCentre:id,code,name', 'costCentre:id,code,name', 'warehouse', 'attachments.uploader', 'statusHistory.actor:id,name']);
+
+            $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
 
             return Inertia::render('Purchase/View', [
-                'invoice' => $purchaseInvoice
+                'invoice' => $purchaseInvoice,
+                'closedThrough' => $closedThrough,
+                // A bill of a closed month is cancelled with a debit note; it cannot go back to draft.
+                'monthClosed' => $closedThrough !== null && $purchaseInvoice->invoice_date->toDateString() <= $closedThrough,
+                // Shakir Part C stage C2 (provisional, off unless switched on): received goods this bill clears from GRNI.
+                'grni' => class_exists(\Workdo\PurchaseOrder\Services\GrniPosting::class) ? app(\Workdo\PurchaseOrder\Services\GrniPosting::class)->billSummary($purchaseInvoice) : null,
+                'threeWay' => class_exists(\Workdo\PurchaseOrder\Services\ThreeWayMatch::class) ? app(\Workdo\PurchaseOrder\Services\ThreeWayMatch::class)->summary($purchaseInvoice) : null,
             ]);
         }
         else{
@@ -371,6 +389,7 @@ class PurchaseInvoiceController extends Controller
                 'billAccounts' => ChartOfAccount::billAccountOptions(creatorId()),
                 'warehouses' => $warehouses,
                 'projectContracts' => $this->projectContractOptions(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options($purchaseInvoice->cost_centre_id, $purchaseInvoice->items->pluck('cost_centre_id')->filter()->all()),
             ]);
         }
         else{
@@ -400,6 +419,7 @@ class PurchaseInvoiceController extends Controller
             $purchaseInvoice->due_date = $request->due_date;
             $purchaseInvoice->vendor_id = $request->vendor_id;
             $purchaseInvoice->project_contract_id = $request->filled('project_contract_id') ? $request->project_contract_id : null;
+            $purchaseInvoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($request->input('cost_centre_id'), $purchaseInvoice->cost_centre_id);
             $purchaseInvoice->warehouse_id = $request->filled('warehouse_id') ? $request->warehouse_id : null;
             $purchaseInvoice->payment_terms = $request->payment_terms;
             $purchaseInvoice->notes = $request->notes;
@@ -412,12 +432,18 @@ class PurchaseInvoiceController extends Controller
             $purchaseInvoice->discount_amount = $totals['discount_amount'];
             $purchaseInvoice->total_amount = $totals['total_amount'];
             $purchaseInvoice->balance_amount = $totals['total_amount'];
-            $purchaseInvoice->save();
+            $updated = app(AuditTrail::class)->record($purchaseInvoice, 'changed', function () use ($purchaseInvoice, $items, $request) {
+                $oldLines = $purchaseInvoice->items()->pluck('cost_centre_id', 'id')->all();
+                $purchaseInvoice->save();
 
-            // Delete existing items and recreate
-            $purchaseInvoice->items()->delete();
-            $this->createInvoiceItems($purchaseInvoice->id, $items);
-            $this->storeAttachments($purchaseInvoice, $request);
+                // Lines are created again in the order of the form; links to purchase order lines and GRNI
+                // history move from each old line to its new line before the old lines are deleted.
+                $this->replaceInvoiceItems($purchaseInvoice, $items, $oldLines);
+                $this->storeAttachments($purchaseInvoice, $request);
+            }, status: 'draft');
+            if ($updated === false) {
+                return redirect()->route('purchase-invoices.index')->with('error', __('Cannot update posted invoice.'));
+            }
 
             // Dispatch event for packages to handle their fields
             UpdatePurchaseInvoice::dispatch($request, $purchaseInvoice);
@@ -432,15 +458,21 @@ class PurchaseInvoiceController extends Controller
     public function destroy(PurchaseInvoice $purchaseInvoice)
     {
         if(Auth::user()->can('delete-purchase-invoices')){
-            if ($purchaseInvoice->status === 'posted') {
-                return back()->withErrors(['error' => __('Cannot delete posted invoice.')]);
+            // Only drafts can be deleted: posted, partial, overdue and paid bills stay for the record.
+            if ($purchaseInvoice->status !== 'draft') {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
             }
 
             // Dispatch event before deletion
-            DestroyPurchaseInvoice::dispatch($purchaseInvoice);
+            $deleted = app(AuditTrail::class)->record($purchaseInvoice, 'deleted', function () use ($purchaseInvoice) {
+                DestroyPurchaseInvoice::dispatch($purchaseInvoice);
 
+                return $purchaseInvoice->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
+            }
             Storage::disk('public')->deleteDirectory("purchase-invoices/{$purchaseInvoice->id}");
-            $purchaseInvoice->delete();
 
             return redirect()->route('purchase-invoices.index')->with('success', __('The purchase invoice has been deleted.'));
         }
@@ -471,14 +503,101 @@ class PurchaseInvoiceController extends Controller
         ];
     }
 
-    private function createInvoiceItems($invoiceId, $items)
+    /**
+     * Replace a draft bill's lines. Each line sent with its id keeps its purchase order line link (with the
+     * line's new quantity) and its GRNI history. A removed line loses its order line link. A line linked to
+     * an order may not change its product, and a line with GRNI history may not be removed.
+     */
+    private function replaceInvoiceItems(PurchaseInvoice $invoice, $items, array $oldLines): void
     {
+        $ids = array_filter(array_map(fn ($item) => $item['id'] ?? null, $items), fn ($id) => $id !== null && $id !== '');
+        if (count($ids) !== count(array_unique(array_map('intval', $ids)))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected bill line is not available.')]);
+        }
+        $old = $invoice->items()->get(['id', 'product_id', 'quantity'])->keyBy('id');
+        $newIds = $this->createInvoiceItems($invoice->id, $items, $oldLines);
+        $orderIds = $this->moveOrderLinks($invoice, $old, $newIds);
+        PurchaseInvoiceItem::whereIn('id', $old->keys()->all())->delete();
+        // Billed quantities may have changed, and removed lines took their links with them.
+        if ($orderIds !== []) {
+            $service = app(\Workdo\PurchaseOrder\Services\PurchaseOrderToInvoiceService::class);
+            \Workdo\PurchaseOrder\Models\PurchaseOrder::whereIn('id', $orderIds)->get()->each(fn ($order) => $service->refreshBillingStatus($order));
+        }
+    }
+
+    /**
+     * @param array<int, int> $newIds old line id => new line id
+     * @return array<int, int> ids of the purchase orders whose lines were linked
+     */
+    private function moveOrderLinks(PurchaseInvoice $invoice, $old, array $newIds): array
+    {
+        if (Schema::hasTable('goods_receipt_bill_matches')) {
+            // GRNI match history (from an earlier posting of this bill) is accounting history: never delete it.
+            $removed = array_values(array_diff($old->keys()->all(), array_keys($newIds)));
+            if ($removed !== [] && DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $invoice->id)->whereIn('purchase_invoice_item_id', $removed)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('A line with GRNI history from an earlier posting of this bill cannot be removed. Keep the line, or cancel the bill instead.')]);
+            }
+            foreach ($newIds as $oldId => $newId) {
+                DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $invoice->id)
+                    ->where('purchase_invoice_item_id', $oldId)->update(['purchase_invoice_item_id' => $newId]);
+            }
+        }
+        if (!Schema::hasTable('purchase_order_invoice_items')) {
+            return [];
+        }
+        $links = DB::table('purchase_order_invoice_items')->where('purchase_invoice_id', $invoice->id)
+            ->whereIn('purchase_invoice_item_id', $old->keys()->all())->get()->groupBy('purchase_invoice_item_id');
+        if ($links->isEmpty()) {
+            return [];
+        }
+        $orderIds = DB::table('purchase_order_items')->whereIn('id', $links->flatten(1)->pluck('purchase_order_item_id')->all())
+            ->distinct()->pluck('purchase_order_id')->map(fn ($id) => (int) $id)->all();
+        $newLines = PurchaseInvoiceItem::whereIn('id', array_values($newIds))->get(['id', 'product_id', 'quantity'])->keyBy('id');
+
+        foreach ($links as $oldId => $lineLinks) {
+            $newLine = isset($newIds[$oldId]) ? $newLines->get($newIds[$oldId]) : null;
+            $before = $old->get($oldId);
+            // Removed line: the link goes with the old line.
+            if (!$newLine) {
+                continue;
+            }
+            if ((int) $newLine->product_id !== (int) $before->product_id) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('A line from a purchase order cannot change its product. Remove the line and add a separate line instead.')]);
+            }
+            $quantityChanged = abs((float) $newLine->quantity - (float) $before->quantity) > 0.00001;
+            if ($lineLinks->count() > 1 && $quantityChanged) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('A bill line linked to several purchase order lines cannot change its quantity. Remove it and convert the order again.')]);
+            }
+            foreach ($lineLinks as $link) {
+                DB::table('purchase_order_invoice_items')->where('id', $link->id)->update([
+                    'purchase_invoice_item_id' => $newLine->id,
+                    'quantity' => $lineLinks->count() === 1 ? (float) $newLine->quantity : $link->quantity,
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        return $orderIds;
+    }
+
+    /** @return array<int, int> old line id => new line id, for lines sent with their id */
+    private function createInvoiceItems($invoiceId, $items, array $oldLines = []): array
+    {
+        $newIds = [];
+        $defaultCostCentreId = PurchaseInvoice::findOrFail($invoiceId)->cost_centre_id;
         foreach ($items as $itemData) {
+            if (isset($itemData['id']) && !array_key_exists($itemData['id'], $oldLines)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected bill line is not available.')]);
+            }
             $item = new PurchaseInvoiceItem();
             $item->invoice_id = $invoiceId;
             $item->product_id = $itemData['product_id'] ?? null;
             $item->item_name = $itemData['item_name'] ?? null;
             $item->account_id = $itemData['account_id'] ?? null;
+            $item->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve(
+                array_key_exists('cost_centre_id', $itemData) ? $itemData['cost_centre_id'] : $defaultCostCentreId,
+                isset($itemData['id']) ? $oldLines[$itemData['id']] : null
+            );
             $item->description = $itemData['description'] ?? null;
             $item->unit = $itemData['unit'] ?? null;
             $item->quantity = $itemData['quantity'];
@@ -488,6 +607,9 @@ class PurchaseInvoiceController extends Controller
             $item->discount_percentage = $itemData['discount_percentage'] ?? 0;
             $item->tax_percentage = $itemData['tax_percentage'] ?? 0;
             $item->save();
+            if (isset($itemData['id'])) {
+                $newIds[(int) $itemData['id']] = $item->id;
+            }
 
             // Store individual taxes
             if (isset($itemData['taxes']) && is_array($itemData['taxes'])) {
@@ -500,6 +622,8 @@ class PurchaseInvoiceController extends Controller
                 }
             }
         }
+
+        return $newIds;
     }
 
     private function storeAttachments(PurchaseInvoice $invoice, Request $request): void
@@ -562,14 +686,19 @@ class PurchaseInvoiceController extends Controller
         return back()->with('success', __('Attachment deleted successfully.'));
     }
 
-    public function post(PurchaseInvoice $purchaseInvoice)
+    public function post(Request $request, PurchaseInvoice $purchaseInvoice)
     {
         if(Auth::user()->can('post-purchase-invoices')){
+        $overrideReason = $request->input('three_way_override_reason');
         try {
-            DB::transaction(function () use ($purchaseInvoice) {
+            app(AuditTrail::class)->record($purchaseInvoice, 'posted', function () use ($purchaseInvoice, $overrideReason) {
                 $lockedInvoice = PurchaseInvoice::whereKey($purchaseInvoice->id)->lockForUpdate()->firstOrFail();
                 if ($lockedInvoice->status !== 'draft') {
                     throw new \RuntimeException(__('Only draft invoices can be posted.'));
+                }
+                // Shakir Part C stage C3 (provisional): refuses only when the company switched blocking on.
+                if (class_exists(\Workdo\PurchaseOrder\Services\ThreeWayMatch::class)) {
+                    app(\Workdo\PurchaseOrder\Services\ThreeWayMatch::class)->assertCanPost($lockedInvoice, is_string($overrideReason) ? $overrideReason : null);
                 }
                 PostPurchaseInvoice::dispatch($lockedInvoice);
                 $lockedInvoice->update(['status' => 'posted']);
@@ -585,6 +714,8 @@ class PurchaseInvoiceController extends Controller
                     'created_by' => creatorId(),
                 ]);
             });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->with('error', collect($e->errors())->flatten()->first())->withErrors($e->errors());
         } catch (\Throwable $th) {
             return back()->with('error', $th->getMessage());
         }
@@ -594,6 +725,24 @@ class PurchaseInvoiceController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function cancel(CancelInvoiceRequest $request, PurchaseInvoice $purchaseInvoice, InvoiceCancellationService $service)
+    {
+        if (!Auth::user()->can('revert-purchase-invoices-to-draft') || $purchaseInvoice->created_by != creatorId() || !$this->checkInvoiceAccess($purchaseInvoice)) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        try {
+            $note = $service->purchase($purchaseInvoice, $request->validated('reason'), $request->validated('date'));
+        } catch (\Throwable $th) {
+            report($th);
+
+            return back()->with('error', $th instanceof \Illuminate\Database\QueryException ? __('The bill could not be cancelled.') : $th->getMessage());
+        }
+
+        return redirect()->route('purchase-invoices.show', $purchaseInvoice)
+            ->with('success', __('The bill was cancelled with debit note :number.', ['number' => $note->debit_note_number]));
     }
 
     public function revertToDraft(RevertInvoiceToDraftRequest $request, PurchaseInvoice $purchaseInvoice, InvoiceReversionService $service)
@@ -616,7 +765,7 @@ class PurchaseInvoiceController extends Controller
     public function print(PurchaseInvoice $purchaseInvoice)
     {
         if(Auth::user()->can('download-purchase-invoices') && $purchaseInvoice->created_by == creatorId() && $this->checkInvoiceAccess($purchaseInvoice)){
-            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'warehouse']);
+            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.costCentre:id,code,name', 'costCentre:id,code,name', 'warehouse']);
 
             return Inertia::render('Purchase/Print', [
                 'invoice' => $purchaseInvoice

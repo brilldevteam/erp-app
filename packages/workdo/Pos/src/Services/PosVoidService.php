@@ -2,8 +2,8 @@
 
 namespace Workdo\Pos\Services;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Services\BankTransactionsService;
 use Workdo\Account\Services\JournalService;
 use Workdo\Pos\Models\Pos;
@@ -13,6 +13,7 @@ use Workdo\ProductService\Services\RecipeStockService;
 /**
  * Cancels a POS sale: the stock goes back, the money goes back out of the bank or cash account
  * and the sale's accounting entries are reversed. The sale stays on record as "cancelled".
+ * A sale of a closed month keeps its journals there; the reversals are posted today.
  */
 class PosVoidService
 {
@@ -25,7 +26,7 @@ class PosVoidService
 
     public function void(Pos $sale, string $reason): Pos
     {
-        return DB::transaction(function () use ($sale, $reason) {
+        return app(AuditTrail::class)->record($sale, 'voided', function () use ($sale, $reason) {
             $sale = Pos::whereKey($sale->id)->lockForUpdate()->firstOrFail();
 
             if ((int) $sale->created_by !== (int) creatorId()) {
@@ -61,7 +62,8 @@ class PosVoidService
                 if ($sale->bank_account_id) {
                     $this->bank->reversePosPayment($sale, $sale->bank_account_id, $reason);
                 }
-                $this->journals->reverseInvoiceJournals('pos_sale', $sale->id, $sale->sale_number, $reason);
+                // In a closed month the sale keeps its figures there; the opposite journals are posted today, like the bank line and the stock.
+                $this->journals->reverseInvoiceJournals('pos_sale', $sale->id, $sale->sale_number, $reason, keepClosed: true);
             }
 
             $sale->update([

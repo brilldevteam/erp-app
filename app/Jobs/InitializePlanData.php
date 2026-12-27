@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Events\DefaultData;
 use App\Events\GivePermissionToRole;
+use App\Models\User;
+use App\Services\Audit\CompanySetupAudit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -20,9 +22,16 @@ class InitializePlanData implements ShouldQueue
         public string $modules,
         public ?int $clientRoleId = null,
         public ?int $staffRoleId = null,
+        public ?int $actorId = null,
     ) {}
 
-    public function handle(): void
+    public function handle(CompanySetupAudit $audit): void
+    {
+        // A job queued before actorId existed does not have it.
+        $audit->run($this->userId, fn () => $this->addData(), ['modules' => $this->modules], User::find($this->actorId ?? null));
+    }
+
+    private function addData(): void
     {
         DefaultData::dispatch($this->userId, $this->modules);
 

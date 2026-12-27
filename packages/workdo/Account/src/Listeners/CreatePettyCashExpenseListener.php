@@ -26,6 +26,31 @@ class CreatePettyCashExpenseListener
         $source = $expense->request ?: $expense->reimbursement;
         $category = $source?->category;
 
+        // A line of a bulk request posts with its own category, date and transaction number.
+        if ($expense->request_line_id) {
+            $line = $expense->requestLine()->with('category')->first();
+            if (!$line) {
+                throw new \RuntimeException(__('The petty cash request line could not be found.'));
+            }
+            $category = $line->category;
+            if (!$category?->account_id) {
+                throw new \RuntimeException(__('Set an expense account on the petty cash category :category before approving.', [
+                    'category' => $category?->name ?? '-',
+                ]));
+            }
+            $description = Str::limit(trim(implode(' - ', array_filter([
+                'Petty cash',
+                $category->name,
+                $source?->user?->name,
+                $line->transaction_number,
+                $line->description,
+            ]))), 250);
+
+            $this->journalService->pettyCashExpenseJournal($expense, (int) $category->account_id, $line->date, $description);
+
+            return;
+        }
+
         if (!$category?->account_id) {
             throw new \RuntimeException(__('Set an expense account on the petty cash category :category before approving.', [
                 'category' => $category?->name ?? '-',

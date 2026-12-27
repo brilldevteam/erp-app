@@ -39,7 +39,7 @@ function Pill({ value, t }: { value: string; t: (key: string) => string }) {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { expenses, categories = [], bankAccounts = [], chartOfAccounts = [], summary, auth }: any = usePage().props;
+    const { expenses, categories = [], bankAccounts = [], chartOfAccounts = [], costCentres = [], summary, auth }: any = usePage().props;
     const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
     const [search, setSearch] = useState(filters.search || '');
     const [isSearching, setIsSearching] = useState(false);
@@ -138,10 +138,10 @@ export default function Index() {
         </div>
 
         <Dialog open={creating} onOpenChange={setCreating}>
-            {creating && <Create categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} onSuccess={() => setCreating(false)} />}
+            {creating && <Create categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} costCentres={costCentres} onSuccess={() => setCreating(false)} />}
         </Dialog>
         <Dialog open={!!editingItem} onOpenChange={() => setEditingItem(null)}>
-            {editingItem && <EditExpense expense={editingItem} categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} onSuccess={() => setEditingItem(null)} />}
+            {editingItem && <EditExpense expense={editingItem} categories={categories} bankAccounts={bankAccounts} chartOfAccounts={chartOfAccounts} costCentres={costCentres} onSuccess={() => setEditingItem(null)} />}
         </Dialog>
         <Dialog open={!!viewingItem} onOpenChange={() => setViewingItem(null)}>
             {viewingItem && <View expense={viewingItem} />}

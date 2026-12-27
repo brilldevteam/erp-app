@@ -38,7 +38,7 @@ class TrialBalanceService
             FROM chart_of_accounts coa
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
-            WHERE coa.is_active = 1
+            WHERE " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance
             ORDER BY coa.account_code ASC
@@ -159,9 +159,10 @@ class TrialBalanceService
      * Uses the same opening rule as generateTrialBalance(), so it agrees with the account's trial balance row.
      * Balances are signed: positive = debit, negative = credit.
      */
-    public function accountLedger(ChartOfAccount $account, $fromDate, $toDate): array
+    public function accountLedger(ChartOfAccount $account, $fromDate, $toDate, ?string $costCentre = null): array
     {
-        $opening = round($this->openingBalance($account, $fromDate), 2);
+        $filter = \Workdo\Account\Services\CostCentres::filter($costCentre);
+        $opening = round($this->openingBalance($account, $fromDate, $filter), 2);
 
         $lines = DB::table('journal_entry_items as jei')
             ->join('journal_entries as je', 'je.id', '=', 'jei.journal_entry_id')
@@ -172,17 +173,19 @@ class TrialBalanceService
             ->where('je.created_by', creatorId())
             ->where('je.status', 'posted')
             ->whereBetween('je.journal_date', [$fromDate, $toDate])
+            ->when($filter, fn ($query) => $filter->apply($query, 'jei'))
             ->orderBy('je.journal_date')
             ->orderBy('je.id')
             ->orderBy('jei.id')
             ->get(['jei.id', 'je.id as journal_entry_id', 'je.journal_date', 'je.journal_number', 'je.reference_type',
-                'je.description as journal_description', 'jei.description', 'jei.debit_amount', 'jei.credit_amount', 'contact.name as contact_name',
+                'je.description as journal_description', 'jei.description', 'jei.debit_amount', 'jei.credit_amount', 'jei.cost_centre_id', 'contact.name as contact_name',
                 'contact.type as contact_type', 'contact_vendor.company_name as contact_vendor_company', 'contact_customer.company_name as contact_customer_company']);
 
         $balance = $opening;
         $totalDebit = 0.0;
         $totalCredit = 0.0;
-        $transactions = $lines->map(function ($line) use (&$balance, &$totalDebit, &$totalCredit) {
+        $centres = \Workdo\Account\Models\CostCentre::forCompany()->whereIn('id', $lines->pluck('cost_centre_id')->filter()->unique())->get()->keyBy('id');
+        $transactions = $lines->map(function ($line) use (&$balance, &$totalDebit, &$totalCredit, $centres) {
             $debit = (float) $line->debit_amount;
             $credit = (float) $line->credit_amount;
             $balance = round($balance + $debit - $credit, 2);
@@ -200,6 +203,8 @@ class TrialBalanceService
                 'debit' => $debit,
                 'credit' => $credit,
                 'balance' => $balance,
+                'cost_centre' => $line->cost_centre_id && isset($centres[$line->cost_centre_id])
+                    ? $centres[$line->cost_centre_id]->code.' - '.$centres[$line->cost_centre_id]->name : __('Not assigned'),
             ];
         })->values()->all();
 
@@ -215,8 +220,16 @@ class TrialBalanceService
     }
 
     /** Signed balance of one account on the day before $fromDate, by the trial balance rule. */
-    public function openingBalance(ChartOfAccount $account, $fromDate): float
+    public function openingBalance(ChartOfAccount $account, $fromDate, ?\Workdo\Account\Services\CostCentreFilter $filter = null): float
     {
+        if ($filter) {
+            $query = DB::table('journal_entry_items as jei')
+                ->join('journal_entries as je', 'je.id', '=', 'jei.journal_entry_id')
+                ->where('je.created_by', creatorId())->where('je.status', 'posted')
+                ->where('jei.account_id', $account->id)->where('je.journal_date', '<', $fromDate);
+            $filter->apply($query, 'jei');
+            return (float) $query->sum(DB::raw('jei.debit_amount - jei.credit_amount'));
+        }
         $yearStart = Carbon::parse($fromDate)->startOfYear()->toDateString();
         $movement = fn ($accountIds, $before) => (float) DB::table('journal_entry_items as jei')
             ->join('journal_entries as je', 'je.id', '=', 'jei.journal_entry_id')
@@ -235,7 +248,7 @@ class TrialBalanceService
         if ($account->account_code === self::RETAINED_EARNINGS_CODE) {
             // Earlier years' income and expense results belong to Retained Earnings.
             $resultAccounts = ChartOfAccount::where('created_by', $account->created_by)
-                ->where('is_active', true)
+                ->reportable()
                 ->whereBetween('account_code', ['4000', '5999'])
                 ->get(['id', 'account_code', 'normal_balance', 'opening_balance'])
                 ->filter(fn ($row) => in_array($this->section($row->account_code), ['income', 'expense'], true));

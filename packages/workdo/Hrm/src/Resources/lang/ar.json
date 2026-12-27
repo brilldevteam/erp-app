@@ -428,6 +428,8 @@
     "Complaint Details": "تفاصيل الشكوى",
     "Total Earnings": "إجمالي الأرباح",
     "No categories available": "لا توجد فئات متاحة",
+    "Passport Number": "رقم جواز السفر",
+    "Enter Passport Number": "أدخل رقم جواز السفر",
     "Employment Type": "نوع الوظيفة",
     "Award Details": "تفاصيل الجائزة",
     "Morning": "صباح الخير",
@@ -1150,5 +1152,6 @@
     "Warnings This Year": "تحذيرات هذا العام",
     "Work Shifts": "نوبات العمل",
     "Workforce Insights": "رؤى القوى العاملة",
-    "Year Total": "العام إجمالي"
+    "Year Total": "العام إجمالي",
+    "This salary is already paid.": "تم دفع هذا الراتب بالفعل."
 }

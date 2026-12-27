@@ -3,10 +3,10 @@
 namespace App\Services\BulkImport\Definitions;
 
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use Workdo\ProductService\Models\ProductServiceUnit;
 
-class ProductServiceUnitDefinition implements EntityDefinition
+class ProductServiceUnitDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
 
@@ -26,18 +26,21 @@ class ProductServiceUnitDefinition implements EntityDefinition
         return $this->identity($row) === '' ? ['Unit name is required.'] : [];
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?ProductServiceUnit
     {
         return ProductServiceUnit::where('created_by', $tenantId)
             ->whereRaw('LOWER(unit_name) = ?', [$this->identity($row)])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
-        $unit = ProductServiceUnit::where('created_by', $tenantId)
-            ->whereRaw('LOWER(unit_name) = ?', [$this->identity($row)])
-            ->first();
+        $unit = $this->existingRecord($row, $tenantId);
 
         if ($unit && $strategy === 'skip') return 'skipped';
 

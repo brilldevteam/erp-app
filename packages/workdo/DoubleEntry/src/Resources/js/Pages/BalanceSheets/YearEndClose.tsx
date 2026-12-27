@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 
+// Year-End Close is hidden until WorkDo's closing logic is fixed (it can double balances and run twice).
+export const YEAR_END_CLOSE_ENABLED = false;
+
 interface YearEndCloseProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;

@@ -57,6 +57,7 @@ class PermissionTableSeeder extends Seeder
 
             ['name' => 'print-cash-flow', 'module' => 'reports', 'label' => 'Print Cash Flow'],
             ['name' => 'print-expense-report', 'module' => 'reports', 'label' => 'Print Expense Report'],
+            ['name' => 'view-audit-trail', 'module' => 'reports', 'label' => 'View Audit Trail'],
         ];
 
         $company_role = Role::where('name', 'company')->first();

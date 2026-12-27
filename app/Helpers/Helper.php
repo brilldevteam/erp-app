@@ -30,10 +30,10 @@ if (!function_exists('setSetting')) {
     function setSetting(string $key, $value, $userId = null, $isPublic = false): void
     {
         $createdBy = $userId ?? creatorId();
-        Setting::updateOrCreate(
+        \App\Services\Audit\AuditSettings::save($key, (int) $createdBy, fn () => Setting::updateOrCreate(
             ['key' => $key, 'created_by' => $createdBy],
             ['value' => $value, 'is_public' => $isPublic]
-        );
+        ));
 
         // Clear user-specific cache
         if (Auth::check() && Auth::user()->type == 'superadmin'){
@@ -313,6 +313,7 @@ if (!function_exists('assignPlan')) {
                     $modules,
                     $client_role?->id,
                     $staff_role?->id,
+                    Auth::id(),
                 )->afterCommit();
             }
             // User count management logic
@@ -324,7 +325,7 @@ if (!function_exists('assignPlan')) {
                 foreach ($users as $item) {
                     $item->is_disable = 0;
                     $item->is_enable_login = 1;
-                    $item->save();
+                    app(\App\Services\Audit\AuditTrail::class)->record($item, 'changed', fn () => $item->save());
                 }
             } elseif ($user->total_user > 0) {
                 if ($total > $user->total_user) {
@@ -338,7 +339,7 @@ if (!function_exists('assignPlan')) {
                     foreach ($usersToDisable as $userItem) {
                         $userItem->is_disable = 1;
                         $userItem->is_enable_login = 0;
-                        $userItem->save();
+                        app(\App\Services\Audit\AuditTrail::class)->record($userItem, 'changed', fn () => $userItem->save());
                     }
                 } else {
                     $count = $user->total_user - $total;
@@ -351,7 +352,7 @@ if (!function_exists('assignPlan')) {
                     foreach ($usersToEnable as $userItem) {
                         $userItem->is_disable = 0;
                         $userItem->is_enable_login = 1;
-                        $userItem->save();
+                        app(\App\Services\Audit\AuditTrail::class)->record($userItem, 'changed', fn () => $userItem->save());
                     }
                 }
             }

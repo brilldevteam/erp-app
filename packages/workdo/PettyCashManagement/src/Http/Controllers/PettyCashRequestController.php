@@ -2,6 +2,7 @@
 
 namespace Workdo\PettyCashManagement\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\PettyCashManagement\Models\PettyCashRequest;
 use Workdo\PettyCashManagement\Http\Requests\StorePettyCashRequestRequest;
 use Workdo\PettyCashManagement\Http\Requests\UpdatePettyCashRequestRequest;
@@ -20,7 +21,6 @@ use Workdo\PettyCashManagement\Models\PettyCashExpense;
 use Workdo\PettyCashManagement\Services\PettyCashLedger;
 use Workdo\PettyCashManagement\Services\PettyCashAttachmentService;
 use Workdo\PettyCashManagement\Models\PettyCashAttachment;
-use Illuminate\Support\Facades\DB;
 
 class PettyCashRequestController extends Controller
 {
@@ -87,7 +87,7 @@ class PettyCashRequestController extends Controller
             $paths = [];
             try {
                 // The request and its supporting documents are saved together or not at all.
-                DB::transaction(function () use ($validated, $request, $pettycashrequest, &$paths) {
+                app(AuditTrail::class)->created(function () use ($validated, $request, $pettycashrequest, &$paths) {
                     $pettycashrequest->user_id          = $validated['user_id'];
                     $pettycashrequest->categorie_id     = $validated['categorie_id'];
                     $pettycashrequest->requested_amount = $validated['requested_amount'];
@@ -99,6 +99,8 @@ class PettyCashRequestController extends Controller
                     $pettycashrequest->save();
 
                     app(PettyCashAttachmentService::class)->store(PettyCashAttachment::REQUEST, $pettycashrequest, $request->file('attachments', []), $paths);
+
+                    return $pettycashrequest;
                 });
             } catch (\Throwable $e) {
                 app(PettyCashAttachmentService::class)->cleanup($paths);
@@ -120,6 +122,9 @@ class PettyCashRequestController extends Controller
             if (!$pettycashrequest->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
+            if ($pettycashrequest->is_bulk) {
+                return redirect()->route('petty-cash-management.petty-cash-requests.bulk.show', $pettycashrequest->id);
+            }
             // Saving would put an approved or rejected request back to pending; approved spending stays posted.
             if ((string) $pettycashrequest->status !== '0') {
                 return redirect()->back()->with('error', __('Only pending petty cash requests can be edited.'));
@@ -133,7 +138,9 @@ class PettyCashRequestController extends Controller
             $pettycashrequest->request_date     = $validated['request_date'];
             $pettycashrequest->status           = '0';
             $pettycashrequest->remarks          = $validated['remarks'] ?? null;
-            $pettycashrequest->save();
+            if (app(AuditTrail::class)->record($pettycashrequest, 'changed', fn () => $pettycashrequest->save(), status: '0') === false) {
+                return redirect()->back()->with('error', __('Only pending petty cash requests can be edited.'));
+            }
 
             UpdatePettyCashRequest::dispatch($request, $pettycashrequest);
 
@@ -150,6 +157,10 @@ class PettyCashRequestController extends Controller
             if (!$pettycashrequest->isOpenTo(Auth::user())) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
+            // Bulk requests are decided on their own page, where every line is posted.
+            if ($pettycashrequest->is_bulk) {
+                return redirect()->route('petty-cash-management.petty-cash-requests.bulk.show', $pettycashrequest->id);
+            }
             if ((int) $pettycashrequest->status !== 0) {
                 return redirect()->back()->with('error', __('This petty cash request has already been decided.'));
             }
@@ -163,6 +174,9 @@ class PettyCashRequestController extends Controller
             ]);
 
             if ($validated['status'] == '1') {
+                if ($message = PettyCashLedger::approvalProblem($pettycashrequest->user_id, (float) $pettycashrequest->requested_amount, (float) $validated['approved_amount'])) {
+                    return redirect()->back()->with('error', $message);
+                }
                 $pattyCash = PettyCashLedger::currentFund();
                 if (!$pattyCash) {
                     return redirect()->back()->with('error', __('No petty cash record found!'));
@@ -184,7 +198,7 @@ class PettyCashRequestController extends Controller
 
             try {
                 // The fund, the expense and its journal are saved together or not at all.
-                DB::transaction(function () use ($validated, $pettycashrequest) {
+                app(AuditTrail::class)->record($pettycashrequest, $validated['status'] == '1' ? 'approved' : 'rejected', function () use ($validated, $pettycashrequest) {
                     // Lock the request so a double click or retry cannot approve it twice.
                     $locked = PettyCashRequest::whereKey($pettycashrequest->id)->lockForUpdate()->first();
                     if (!$locked || (int) $locked->status !== 0) {
@@ -214,7 +228,7 @@ class PettyCashRequestController extends Controller
 
                         $pattyCash->closing_balance = $pattyCash->closing_balance - $validated['approved_amount'];
                         $pattyCash->total_expense  += $validated['approved_amount'];
-                        $pattyCash->save();
+                        app(AuditTrail::class)->record($pattyCash, 'spending_added', fn () => $pattyCash->save());
 
                         $expense               = new PettyCashExpense();
                         $expense->request_id   = $pettycashrequest->id;
@@ -227,7 +241,7 @@ class PettyCashRequestController extends Controller
                         $expense->approved_by  = Auth::id();
                         $expense->creator_id   = Auth::id();
                         $expense->created_by   = creatorId();
-                        $expense->save();
+                        app(AuditTrail::class)->created(fn () => tap($expense)->save());
 
                         CreatePettyCashExpense::dispatch($expense);
                     } else {
@@ -265,16 +279,47 @@ class PettyCashRequestController extends Controller
             if ((int) $pettycashrequest->status === 1 && !Auth::user()->can('approve-petty-cash-requests')) {
                 return redirect()->back()->with('error', __('Permission denied'));
             }
-            DB::transaction(function () use ($pettycashrequest) {
-                DestroyPettyCashRequest::dispatch($pettycashrequest);
+            $lineIds = [];
+            $refusal = app(AuditTrail::class)->record($pettycashrequest, 'deleted', function () use ($pettycashrequest, &$lineIds) {
+                // Lock the request and check everything again: it may have been approved or deleted since the checks above.
+                $locked = PettyCashRequest::where('created_by', creatorId())->whereKey($pettycashrequest->id)->lockForUpdate()->first();
+                if (!$locked) {
+                    return __('This petty cash request no longer exists.');
+                }
+                if (!$locked->isOpenTo(Auth::user())
+                    || ((int) $locked->status === 1 && !Auth::user()->can('approve-petty-cash-requests'))) {
+                    return __('Permission denied');
+                }
+
+                $expenses = PettyCashExpense::where('request_id', $locked->id)->lockForUpdate()->get();
+                if ($message = PettyCashLedger::cannotReverseMessage($expenses)) {
+                    return $message;
+                }
+
+                $lineIds = \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $locked->id)->pluck('id')->all();
+                DestroyPettyCashRequest::dispatch($locked);
 
                 // Approved spending is undone: journal removed and the amount returned to the fund.
-                PettyCashLedger::reverse(PettyCashExpense::with('pettyCash')->where('request_id', $pettycashrequest->id)->get());
+                PettyCashLedger::reverse($expenses);
 
-                $pettycashrequest->delete();
+                // A bulk request also takes its lines with it, in the same transaction.
+                \Workdo\PettyCashManagement\Models\PettyCashRequestLine::where('request_id', $locked->id)->delete();
+
+                $locked->delete();
+
+                return null;
             });
+            if ($refusal) {
+                return redirect()->back()->with('error', $refusal);
+            }
 
             app(PettyCashAttachmentService::class)->removeAll(PettyCashAttachment::REQUEST, $pettycashrequest);
+            $lineAttachments = $lineIds ? PettyCashAttachment::where('attachable_type', PettyCashAttachment::LINE)->whereIn('attachable_id', $lineIds)->get() : collect();
+            foreach ($lineAttachments as $attachment) {
+                $attachment->update(['removed_by' => Auth::id()]);
+                $attachment->delete();
+            }
+            app(PettyCashAttachmentService::class)->cleanup($lineAttachments->pluck('file_path')->all());
 
             return redirect()->back()->with('success', __('The petty cash request has been deleted.'));
         }

@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Services;
 
+use App\Services\Audit\AuditTrail;
 use Carbon\Carbon;
 use Workdo\Hrm\Models\Allowance;
 use Workdo\Hrm\Models\Attendance;
@@ -727,7 +728,7 @@ class PayrollCalculationService
                 throw new \RuntimeException(__('HR leave items changed while payroll was running. Please run payroll again.'));
             }
         }
-        $entry = PayrollEntry::create([
+        app(AuditTrail::class)->created(fn () => PayrollEntry::create([
             'payroll_id' => $payroll->id,
             'employee_id' => $employee->user_id,
             'basic_salary' => $basicSalary,
@@ -768,7 +769,7 @@ class PayrollCalculationService
 
             'creator_id' => auth()->id(),
             'created_by' => creatorId(),
-        ]);
+        ]));
 
         if (!empty($hrItems['ids'])) {
             $posted = app(\Workdo\HrAdvanced\Services\Leave\PayrollItemService::class)->markPosted((int) creatorId(), $hrItems['ids'], (int) $payroll->id);

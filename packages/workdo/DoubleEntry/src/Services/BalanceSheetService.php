@@ -2,6 +2,7 @@
 
 namespace Workdo\DoubleEntry\Services;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\DoubleEntry\Models\BalanceSheet;
 use Workdo\DoubleEntry\Models\BalanceSheetItem;
 use Workdo\Account\Models\ChartOfAccount;
@@ -35,7 +36,7 @@ class BalanceSheetService
             FROM chart_of_accounts coa
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
-            WHERE coa.is_active = 1
+            WHERE " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance
             ORDER BY coa.account_code ASC
@@ -215,7 +216,7 @@ class BalanceSheetService
             LEFT JOIN journal_entry_items jei ON coa.id = jei.account_id
             LEFT JOIN journal_entries je ON jei.journal_entry_id = je.id
             WHERE coa.account_code >= '4000' AND coa.account_code <= '5999'
-              AND coa.is_active = 1
+              AND " . ChartOfAccount::reportableSql('coa') . "
               AND coa.created_by = ?
             GROUP BY coa.id, coa.account_code, coa.account_name, coa.normal_balance, coa.opening_balance, ob.effective_date
         ", [$asOfDate, $asOfDate, $asOfDate, $asOfDate, creatorId()]);
@@ -304,10 +305,21 @@ class BalanceSheetService
             }
 
             // 4. Update chart_of_accounts opening_balance
+            $changes = [];
             foreach($accounts as $account) {
                 ChartOfAccount::where('id', $account->id)
                     ->update(['opening_balance' => $account->current_balance]);
+                if (round((float) $account->opening_balance, 2) !== round((float) $account->current_balance, 2)) {
+                    $changes[] = ['account_id' => $account->id, 'old_opening_balance' => $account->opening_balance, 'opening_balance' => $account->current_balance];
+                }
             }
+
+            app(AuditTrail::class)->summary('year_end_close', creatorId(), (int) $financialYear, (string) $financialYear, 'closed', [
+                'financial_year' => $financialYear,
+                'closing_date' => $closingDate,
+                'opening_balance_date' => $nextYearStartDate,
+                'accounts' => $changes,
+            ]);
         });
     }
 
@@ -398,6 +410,7 @@ class BalanceSheetService
 
             // Update account balances after creating closing entries
             $this->updateClosingAccountBalances($journalEntry);
+            app(AuditTrail::class)->created(fn () => $journalEntry);
         }
     }
 

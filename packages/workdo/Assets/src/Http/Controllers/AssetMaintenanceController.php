@@ -11,6 +11,7 @@ use Workdo\Assets\Events\DestroyAssetMaintenance;
 use Workdo\Assets\Events\UpdateAssetMaintenance;
 use Workdo\Assets\Models\AssetMaintenance;
 use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Services\AssetDisposalService;
 use Workdo\Assets\Http\Requests\StoreAssetMaintenanceRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetMaintenanceRequest;
 
@@ -49,6 +50,7 @@ class AssetMaintenanceController extends Controller
 
             $assets = Asset::where('created_by', creatorId())
                 ->select('id', 'name')
+                ->withExists('activeDisposal as is_disposed')
                 ->get();
 
             return Inertia::render('Assets/AssetMaintenance/Index', [
@@ -65,6 +67,9 @@ class AssetMaintenanceController extends Controller
     {
         if(Auth::user()->can('create-asset-maintenance')){
             $validated = $request->validated();
+            if ($message = AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+                return back()->withErrors(['asset_id' => $message]);
+            }
 
             $maintenance = new AssetMaintenance();
             $maintenance->asset_id = $validated['asset_id'];
@@ -96,6 +101,9 @@ class AssetMaintenanceController extends Controller
     {
         if(Auth::user()->can('edit-asset-maintenance')){
             $validated = $request->validated();
+            if ((int) $validated['asset_id'] !== (int) $assetMaintenance->asset_id && ($message = AssetDisposalService::blockMessage((int) $validated['asset_id']))) {
+                return back()->withErrors(['asset_id' => $message]);
+            }
 
             $assetMaintenance->asset_id = $validated['asset_id'];
             $assetMaintenance->maintenance_type = $validated['maintenance_type'];

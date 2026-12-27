@@ -159,16 +159,16 @@ class ReportService
         ];
     }
 
-    public function getBillAging($filters = [])
+    /** Open bills on or before a date, each with its balance in company currency and its aging bucket. */
+    public function openBills(string $asOfDate): \Illuminate\Support\Collection
     {
-        $asOfDate = $filters['as_of_date'] ?? date('Y-m-d');
-
         $billQuery = DB::table('purchase_invoices')
             ->where('purchase_invoices.created_by', creatorId())
             ->leftJoin('users', 'purchase_invoices.vendor_id', '=', 'users.id')
             ->where('users.type', 'vendor')
             ->where('purchase_invoices.invoice_date', '<=', $asOfDate);
-        $bills = OutstandingDocumentService::apply(
+
+        return OutstandingDocumentService::apply(
             $billQuery,
             'purchase_invoices.status',
             'purchase_invoices.balance_amount'
@@ -177,61 +177,41 @@ class ReportService
                 'purchase_invoices.id',
                 'purchase_invoices.invoice_number as bill_number',
                 'purchase_invoices.due_date',
+                'purchase_invoices.status',
                 $this->base('balance_amount', 'purchase_invoices', 'balance'),
                 'users.name as vendor_name',
-                'users.id as vendor_id',
-                DB::raw('DATEDIFF("' . $asOfDate . '", purchase_invoices.due_date) as days_overdue')
+                'users.id as vendor_id'
             )
-            ->get();
+            ->selectRaw('DATEDIFF(?, purchase_invoices.due_date) as days_overdue', [$asOfDate])
+            ->get()
+            ->each(function ($bill) {
+                $days = (int) $bill->days_overdue;
+                $bill->bucket = match (true) {
+                    $days <= 0 => 'current',
+                    $days <= 30 => '1_30_days',
+                    $days <= 60 => '31_60_days',
+                    $days <= 90 => '61_90_days',
+                    $days <= 120 => '91_120_days',
+                    default => 'over_120_days',
+                };
+            });
+    }
 
-        $aging = [
-            'current' => 0,
-            '1_30_days' => 0,
-            '31_60_days' => 0,
-            '61_90_days' => 0,
-            'over_90_days' => 0,
-            'total' => 0
-        ];
+    public function getBillAging($filters = [])
+    {
+        $asOfDate = $filters['as_of_date'] ?? date('Y-m-d');
+        $buckets = ['current' => 0, '1_30_days' => 0, '31_60_days' => 0, '61_90_days' => 0, '91_120_days' => 0, 'over_120_days' => 0, 'total' => 0];
 
+        $aging = $buckets;
         $vendorData = [];
-
-        foreach ($bills as $bill) {
+        foreach ($this->openBills($asOfDate) as $bill) {
             $balance = (float) $bill->balance;
-            $days = $bill->days_overdue;
+            $vendorData[$bill->vendor_id] ??= ['vendor_id' => $bill->vendor_id, 'vendor_name' => $bill->vendor_name] + $buckets;
 
-            if ($days <= 0) {
-                $aging['current'] += $balance;
-                $bucket = 'current';
-            } elseif ($days <= 30) {
-                $aging['1_30_days'] += $balance;
-                $bucket = '1_30_days';
-            } elseif ($days <= 60) {
-                $aging['31_60_days'] += $balance;
-                $bucket = '31_60_days';
-            } elseif ($days <= 90) {
-                $aging['61_90_days'] += $balance;
-                $bucket = '61_90_days';
-            } else {
-                $aging['over_90_days'] += $balance;
-                $bucket = 'over_90_days';
+            foreach ([$bill->bucket, 'total'] as $key) {
+                $aging[$key] += $balance;
+                $vendorData[$bill->vendor_id][$key] += $balance;
             }
-
-            $aging['total'] += $balance;
-
-            if (!isset($vendorData[$bill->vendor_id])) {
-                $vendorData[$bill->vendor_id] = [
-                    'vendor_name' => $bill->vendor_name,
-                    'current' => 0,
-                    '1_30_days' => 0,
-                    '31_60_days' => 0,
-                    '61_90_days' => 0,
-                    'over_90_days' => 0,
-                    'total' => 0
-                ];
-            }
-
-            $vendorData[$bill->vendor_id][$bucket] += $balance;
-            $vendorData[$bill->vendor_id]['total'] += $balance;
         }
 
         return [
@@ -433,6 +413,7 @@ class ReportService
 
         $customer = DB::table('users')
             ->where('id', $customerId)
+            ->where('created_by', creatorId())
             ->where('type', 'client')
             ->select('id', 'name', 'email')
             ->first();
@@ -501,6 +482,7 @@ class ReportService
 
         $vendor = DB::table('users')
             ->where('id', $vendorId)
+            ->where('created_by', creatorId())
             ->where('type', 'vendor')
             ->select('id', 'name', 'email')
             ->first();

@@ -23,6 +23,11 @@ class AccountType extends Model
         'created_by',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(fn ($type) => app(\Workdo\Account\Services\PeriodLock::class)->checkAccountType($type));
+    }
+
     protected function casts(): array
     {
         return [

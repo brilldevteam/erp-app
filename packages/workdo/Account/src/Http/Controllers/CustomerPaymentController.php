@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Models\CustomerPayment;
 use Workdo\Account\Models\CustomerPaymentAllocation;
 use Workdo\Account\Models\BankAccount;
@@ -14,7 +15,6 @@ use App\Models\User;
 use App\Models\SalesInvoice;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -170,7 +170,7 @@ class CustomerPaymentController extends Controller
             }
 
             try {
-                DB::transaction(function () use ($request, $allocations, $creditNotes, $currency, &$payment) {
+                $payment = app(AuditTrail::class)->created(function () use ($request, $allocations, $creditNotes, $currency) {
                     $payment = new CustomerPayment();
                     $payment->payment_date = $request->payment_date;
                     $payment->payment_mode = $request->payment_mode;
@@ -265,6 +265,8 @@ class CustomerPaymentController extends Controller
                             'created_by' => creatorId()
                         ]);
                     }
+
+                    return $payment;
                 });
             } catch (ValidationException $exception) {
                 throw $exception;
@@ -327,7 +329,7 @@ class CustomerPaymentController extends Controller
             try {
                 // Locked and re-checked inside one transaction: a second click or a second tab cannot post
                 // the journal, the bank entry and the invoice balances twice.
-                $updated = DB::transaction(function () use ($request, $customerPayment) {
+                $updated = app(AuditTrail::class)->record($customerPayment, $request->status, function () use ($request, $customerPayment) {
                     $locked = CustomerPayment::whereKey($customerPayment->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'pending') {
                         return false;
@@ -340,26 +342,31 @@ class CustomerPaymentController extends Controller
                         }
                         // Update invoice balances
                         foreach ($locked->allocations as $allocation) {
-                            $invoice = $allocation->invoice;
-                            $invoice->paid_amount += $allocation->allocated_amount;
-                            $invoice->balance_amount = $invoice->total_amount - $invoice->paid_amount;
+                            app(AuditTrail::class)->record($allocation->invoice, 'payment_applied', function () use ($allocation) {
+                                // Read again after the lock, so two payments cleared together both count.
+                                $invoice = $allocation->invoice()->lockForUpdate()->first();
+                                $invoice->paid_amount += $allocation->allocated_amount;
+                                $invoice->balance_amount = $invoice->total_amount - $invoice->paid_amount;
 
-                            if ($invoice->balance_amount == 0) {
-                                $invoice->status = 'paid';
-                            } elseif ($invoice->paid_amount > 0) {
-                                $invoice->status = 'partial';
-                            }
-                            $invoice->save();
+                                if ($invoice->balance_amount == 0) {
+                                    $invoice->status = 'paid';
+                                } elseif ($invoice->paid_amount > 0) {
+                                    $invoice->status = 'partial';
+                                }
+                                $invoice->save();
+                            });
                         }
 
                         // Credit notes are used up only when the payment clears, not when it is cancelled.
                         foreach (CreditNoteApplication::where('payment_id', $locked->id)->get() as $creditNote) {
-                            $creditNoteModel = CreditNote::where('created_by', $locked->created_by)->find($creditNote['credit_note_id']);
+                            $creditNoteModel = CreditNote::where('created_by', $locked->created_by)->lockForUpdate()->find($creditNote['credit_note_id']);
                             if (!$creditNoteModel) continue;
-                            $creditNoteModel->applied_amount += $creditNote['applied_amount'];
-                            $creditNoteModel->balance_amount = $creditNoteModel->total_amount - $creditNoteModel->applied_amount;
-                            $creditNoteModel->status = $creditNoteModel->balance_amount <= 0 ? 'applied' : 'partial';
-                            $creditNoteModel->save();
+                            app(AuditTrail::class)->record($creditNoteModel, 'applied', function () use ($creditNoteModel, $creditNote) {
+                                $creditNoteModel->applied_amount += $creditNote['applied_amount'];
+                                $creditNoteModel->balance_amount = $creditNoteModel->total_amount - $creditNoteModel->applied_amount;
+                                $creditNoteModel->status = $creditNoteModel->balance_amount <= 0 ? 'applied' : 'partial';
+                                $creditNoteModel->save();
+                            });
                         }
                     }
 
@@ -415,7 +422,7 @@ class CustomerPaymentController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($customerPayment, $validated) {
+            app(AuditTrail::class)->record($customerPayment, 'deposit_applied', function () use ($customerPayment, $validated) {
                 $payment = CustomerPayment::query()
                     ->whereKey($customerPayment->id)
                     ->where('created_by', creatorId())
@@ -463,10 +470,12 @@ class CustomerPaymentController extends Controller
                     'created_by' => creatorId(),
                 ]);
 
-                $invoice->paid_amount = (float) $invoice->paid_amount + $amount;
-                $invoice->balance_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount);
-                $invoice->status = $invoice->balance_amount <= 0 ? 'paid' : 'partial';
-                $invoice->save();
+                app(AuditTrail::class)->record($invoice, 'payment_applied', function () use ($invoice, $amount) {
+                    $invoice->paid_amount = (float) $invoice->paid_amount + $amount;
+                    $invoice->balance_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount);
+                    $invoice->status = $invoice->balance_amount <= 0 ? 'paid' : 'partial';
+                    $invoice->save();
+                });
 
                 $this->journalService->createCustomerDepositApplicationJournal($payment, $invoice, $amountBase);
             });
@@ -507,9 +516,14 @@ class CustomerPaymentController extends Controller
         if(Auth::user()->can('delete-customer-payments') && $customerPayment->created_by == creatorId() && $customerPayment->status === 'pending'){
 
             // Dispatch event before deletion
-            DestroyCustomerPayment::dispatch($customerPayment);
+            $deleted = app(AuditTrail::class)->record($customerPayment, 'deleted', function () use ($customerPayment) {
+                DestroyCustomerPayment::dispatch($customerPayment);
 
-            $customerPayment->delete();
+                return $customerPayment->delete();
+            }, status: 'pending');
+            if ($deleted === false) {
+                return back()->with('error', __('This payment is no longer pending, so its status was not changed.'));
+            }
             return back()->with('success', __('The customer payment has been deleted.'));
         }
         else{

@@ -21,13 +21,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 
 import View from './View';
+import CorrectDialog from './CorrectDialog';
 import NoRecordsFound from '@/components/no-records-found';
 import { PettyCashExpense, PettyCashExpensesIndexProps, PettyCashExpenseFilters, PettyCashExpenseModalState } from './types';
 import { formatDate, formatTime, formatDateTime, formatCurrency, getImagePath } from '@/utils/helpers';
 
 export default function Index() {
     const { t } = useTranslation();
-    const { pettycashexpenses, auth, pettycashrequests, reimbursements, pettycashes, users } = usePage<PettyCashExpensesIndexProps>().props;
+    const { pettycashexpenses, auth, pettycashrequests, reimbursements, pettycashes, users, closedThrough, canCorrect } = usePage<PettyCashExpensesIndexProps>().props;
+    // Approved spending whose journal is in a closed month is corrected instead of deleted.
+    const correctable = (row: PettyCashExpense) => !!(canCorrect && closedThrough && String(row.status) === '1' && !row.correction
+        && row.journal_date && String(row.journal_date).slice(0, 10) <= closedThrough);
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState<PettyCashExpenseFilters>({
@@ -131,7 +135,12 @@ export default function Index() {
             key: 'amount',
             header: t('Amount'),
             sortable: false,
-            render: (value: string) => formatCurrency(value) || '-'
+            render: (value: string, row: PettyCashExpense) => (
+                <span className="inline-flex items-center gap-2">
+                    {formatCurrency(value) || '-'}
+                    {row.correction && <Badge variant="outline" className="text-amber-700 border-amber-300 dark:text-amber-300">{t('Corrected')}</Badge>}
+                </span>
+            )
         },
         {
             key: 'approved_at',
@@ -162,6 +171,7 @@ export default function Index() {
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
+                    {correctable(pettycashexpense) && <CorrectDialog expenseId={pettycashexpense.id} closedThrough={closedThrough as string} />}
                 </div>
             )
         }] : [])
@@ -364,7 +374,7 @@ pageActions={null}
                                                     </div>
                                                     <div className="text-xs min-w-0">
                                                         <p className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">{t('Amount')}</p>
-                                                        <p className="font-medium text-xs">{formatCurrency(pettycashexpense.amount) || '-'}</p>
+                                                        <p className="font-medium text-xs">{formatCurrency(pettycashexpense.amount) || '-'} {pettycashexpense.correction && <Badge variant="outline" className="ml-1 text-amber-700 border-amber-300 dark:text-amber-300">{t('Corrected')}</Badge>}</p>
                                                     </div>
                                                 </div>
 
@@ -396,6 +406,7 @@ pageActions={null}
                                                         </Tooltip>
                                                     )}
                                                 </TooltipProvider>
+                                                {correctable(pettycashexpense) && <CorrectDialog expenseId={pettycashexpense.id} closedThrough={closedThrough as string} />}
                                             </div>
                                         </Card>
                                     ))}

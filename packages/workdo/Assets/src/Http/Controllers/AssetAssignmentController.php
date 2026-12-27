@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Workdo\Assets\Models\AssetAssignment;
 use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Services\AssetDisposalService;
 use App\Models\User;
 use Workdo\Assets\Http\Requests\StoreAssetAssignmentRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetAssignmentRequest;
@@ -100,6 +101,9 @@ class AssetAssignmentController extends Controller
             if ($this->isAssigned((int) $validated['asset_id'])) {
                 return back()->withErrors(['asset_id' => __('This asset is already assigned.')]);
             }
+            if ($message = AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+                return back()->withErrors(['asset_id' => $message]);
+            }
 
             $assetAssignment = new AssetAssignment();
             $assetAssignment->asset_id = $validated['asset_id'];
@@ -129,6 +133,9 @@ class AssetAssignmentController extends Controller
 
             if ((int) $validated['asset_id'] !== (int) $assetAssignment->asset_id && $this->isAssigned((int) $validated['asset_id'])) {
                 return back()->withErrors(['asset_id' => __('This asset is already assigned.')]);
+            }
+            if ((int) $validated['asset_id'] !== (int) $assetAssignment->asset_id && ($message = AssetDisposalService::blockMessage((int) $validated['asset_id']))) {
+                return back()->withErrors(['asset_id' => $message]);
             }
 
             $assetAssignment->asset_id = $validated['asset_id'];
@@ -208,6 +215,7 @@ class AssetAssignmentController extends Controller
             ->whereDoesntHave('assignments', function($q) {
                 $q->where('status', 'active');
             })
+            ->whereDoesntHave('activeDisposal')
             ->select('id', 'name', 'serial_code')
             ->get();
 

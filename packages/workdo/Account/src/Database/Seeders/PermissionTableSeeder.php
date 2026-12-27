@@ -59,6 +59,12 @@ class PermissionTableSeeder extends Seeder
             ['name' => 'edit-account-types', 'module' => 'account-types', 'label' => 'Edit AccountTypes'],
             ['name' => 'delete-account-types', 'module' => 'account-types', 'label' => 'Delete AccountTypes'],
 
+            // Cost centre management
+            ['name' => 'manage-cost-centres', 'module' => 'cost-centres', 'label' => 'Manage Cost Centres'],
+            ['name' => 'create-cost-centres', 'module' => 'cost-centres', 'label' => 'Create Cost Centres'],
+            ['name' => 'edit-cost-centres', 'module' => 'cost-centres', 'label' => 'Edit Cost Centres'],
+            ['name' => 'delete-cost-centres', 'module' => 'cost-centres', 'label' => 'Delete Cost Centres'],
+
             // ChartOfAccount management
             ['name' => 'manage-chart-of-accounts', 'module' => 'chart-of-accounts', 'label' => 'Manage ChartOfAccounts'],
             ['name' => 'manage-any-chart-of-accounts', 'module' => 'chart-of-accounts', 'label' => 'Manage All ChartOfAccounts'],
@@ -92,6 +98,12 @@ class PermissionTableSeeder extends Seeder
             // BankTransaction Management
             ['name' => 'manage-bank-transactions', 'module' => 'bank-transaction', 'label' => 'Manage Bank Transaction'],
             ['name' => 'reconcile-bank-transactions', 'module' => 'bank-transaction', 'label' => 'Reconcile Bank Transaction'],
+            ['name' => 'undo-bank-reconciliation', 'module' => 'bank-transaction', 'label' => 'Undo Bank Reconciliation'],
+
+            // Period Closing
+            ['name' => 'view-accounting-periods', 'module' => 'accounting-period', 'label' => 'View Period Closing'],
+            ['name' => 'close-accounting-periods', 'module' => 'accounting-period', 'label' => 'Close Months'],
+            ['name' => 'reopen-accounting-periods', 'module' => 'accounting-period', 'label' => 'Open Closed Months Again'],
 
             // DebitNote management (displayed to users as "Vendor Credit")
             ['name' => 'manage-debit-notes', 'module' => 'debit-notes', 'label' => 'Manage Vendor Credits'],

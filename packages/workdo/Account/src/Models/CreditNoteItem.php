@@ -11,6 +11,8 @@ class CreditNoteItem extends Model
     protected $fillable = [
         'credit_note_id',
         'product_id',
+        'item_name',
+        'description',
         'quantity',
         'unit_price',
         'discount_percentage',

@@ -9,11 +9,14 @@ import { AccountingReportDownloadMenu } from '@/components/accounting-report-dow
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import axios from 'axios';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface ExpenseItem {
     account_code: string;
     account_name: string;
     amount: number;
+    breakdown?: Record<string, number>;
 }
 
 interface ExpenseReportData {
@@ -21,6 +24,9 @@ interface ExpenseReportData {
     total_expenses: number;
     from_date: string;
     to_date: string;
+    cost_centres?: Record<string, string>;
+    split_by_cost_centre?: boolean;
+    notes?: string[];
 }
 
 interface ExpenseReportProps {
@@ -32,9 +38,11 @@ interface ExpenseReportProps {
 
 export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
     const { t } = useTranslation();
-    const { auth } = usePage<any>().props;
+    const { auth, costCentres = [] } = usePage<any>().props;
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
     const [toDate, setToDate] = useState(financialYear?.year_end_date || '');
+    const [costCentre, setCostCentre] = useState('all');
+    const [split, setSplit] = useState(false);
     const [data, setData] = useState<ExpenseReportData | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -42,7 +50,8 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
         setLoading(true);
         try {
             const response = await axios.get(route('double-entry.reports.expense-report'), {
-                params: { from_date: fromDate, to_date: toDate }
+                params: { from_date: fromDate, to_date: toDate, split_by_cost_centre: split ? 1 : 0,
+                    ...(costCentre === 'all' ? {} : { cost_centre: costCentre }) }
             });
             setData(response.data);
         } catch (error) {
@@ -58,17 +67,19 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
 
     const handleDownloadPDF = () => {
         const printUrl = route('double-entry.reports.expense-report.print') +
-            `?from_date=${fromDate}&to_date=${toDate}&download=pdf`;
+            `?from_date=${fromDate}&to_date=${toDate}&download=pdf&split_by_cost_centre=${split ? 1 : 0}${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`;
         window.open(printUrl, '_blank');
     };
 
     const handleDownloadExcel = () => {
-        window.location.href = route('double-entry.reports.expense-report.excel') + `?from_date=${fromDate}&to_date=${toDate}`;
+        window.location.href = route('double-entry.reports.expense-report.excel') + `?from_date=${fromDate}&to_date=${toDate}&split_by_cost_centre=${split ? 1 : 0}${costCentre === 'all' ? '' : `&cost_centre=${costCentre}`}`;
     };
 
     const clearFilters = () => {
         setFromDate(financialYear?.year_start_date || '');
         setToDate(financialYear?.year_end_date || '');
+        setCostCentre('all');
+        setSplit(false);
     };
 
     const getPercentage = (amount: number) => {
@@ -96,6 +107,21 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                             placeholder={t('Select to date')}
                         />
                     </div>
+                    <div className="w-full sm:w-52">
+                        <label className="block text-sm font-medium mb-1">{t('Cost Centre')}</label>
+                        <Select value={costCentre} onValueChange={setCostCentre}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('All')}</SelectItem>
+                                <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                {costCentres.map((centre: any) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <label className="flex items-center gap-2 text-sm pb-2">
+                        <Checkbox checked={split} onCheckedChange={(checked) => setSplit(checked === true)} />
+                        {t('Split by cost centre')}
+                    </label>
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
                         <Button onClick={fetchData} disabled={loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
@@ -119,6 +145,7 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                             <p className="text-sm font-semibold mt-2">
                                 {t('Total Expenses')}: <span className="tabular-nums">{formatCurrency(data.total_expenses)}</span>
                             </p>
+                            {data.notes?.map((note, index) => <p key={index} className="text-xs text-muted-foreground mt-1">{note}</p>)}
                         </div>
 
                         <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
@@ -130,6 +157,10 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                                             <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Account Code')}</th>
                                             <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Expense Category')}</th>
                                             <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Amount')}</th>
+                                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length > 8 && <th className="px-4 py-3 text-left text-sm font-semibold">{t('Cost Centre')}</th>}
+                                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && Object.entries(data.cost_centres || {}).map(([key, label]) =>
+                                                <th key={key} className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{label}</th>)}
+                                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Not assigned')}</th>}
                                             <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('% of Total')}</th>
                                         </tr>
                                     </thead>
@@ -142,6 +173,13 @@ export default function ExpenseReport({ financialYear }: ExpenseReportProps) {
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left font-semibold tabular-nums whitespace-nowrap">
                                                     {formatCurrency(expense.amount)}
                                                 </td>
+                                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length > 8 && <td className="px-4 py-3 text-sm">
+                                                    {[...Object.entries(data.cost_centres || {}), ['none', t('Not assigned')]].map(([key, label]) =>
+                                                        <div key={key} className="flex justify-between gap-3"><span>{label}</span><span className="tabular-nums">{formatCurrency(expense.breakdown?.[key] || 0)}</span></div>)}
+                                                </td>}
+                                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && Object.keys(data.cost_centres || {}).map((key) =>
+                                                    <td key={key} className="px-4 py-3 text-sm text-right tabular-nums">{formatCurrency(expense.breakdown?.[key] || 0)}</td>)}
+                                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && <td className="px-4 py-3 text-sm text-right tabular-nums">{formatCurrency(expense.breakdown?.none || 0)}</td>}
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">
                                                     <span dir="ltr" className="inline-block">{getPercentage(expense.amount)}%</span>
                                                 </td>

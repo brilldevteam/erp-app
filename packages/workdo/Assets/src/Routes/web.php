@@ -1,11 +1,13 @@
 <?php
 
 use Workdo\Assets\Http\Controllers\AssetController;
+use Workdo\Assets\Http\Controllers\AssetDisposalController;
 use Workdo\Assets\Http\Controllers\CategoryController;
 use Workdo\Assets\Http\Controllers\AssetAssignmentController;
 use Workdo\Assets\Http\Controllers\AssetLocationController;
 use Workdo\Assets\Http\Controllers\AssetMaintenanceController;
 use Workdo\Assets\Http\Controllers\AssetDepreciationController;
+use Workdo\Assets\Http\Controllers\FixedAssetRegisterController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -18,11 +20,18 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
         Route::delete('/{category}', [CategoryController::class, 'destroy'])->name('destroy');
     });
 
+    // Fixed Asset Register report (before the assets/{asset} routes).
+    Route::get('assets/fixed-asset-register', [FixedAssetRegisterController::class, 'index'])->name('assets.fixed-asset-register.index');
+    Route::get('assets/fixed-asset-register/print', [FixedAssetRegisterController::class, 'print'])->name('assets.fixed-asset-register.print');
+    Route::get('assets/fixed-asset-register/excel', [FixedAssetRegisterController::class, 'excel'])->name('assets.fixed-asset-register.excel');
+
     Route::prefix('assets')->name('assets.assets.')->group(function () {
         Route::get('/', [AssetController::class, 'index'])->name('index');
         Route::post('/', [AssetController::class, 'store'])->name('store');
         Route::put('/{asset}', [AssetController::class, 'update'])->name('update');
         Route::delete('/{asset}', [AssetController::class, 'destroy'])->name('destroy');
+        Route::post('/{asset}/dispose', [AssetDisposalController::class, 'store'])->name('dispose');
+        Route::delete('/{asset}/dispose', [AssetDisposalController::class, 'destroy'])->name('undo-disposal');
     });
 
     Route::prefix('assets/asset-assignments')->name('assets.asset-assignments.')->group(function () {

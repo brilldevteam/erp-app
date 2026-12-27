@@ -14,16 +14,19 @@ import { formatCurrency } from '@/utils/helpers';
 import { Plus, Trash2 } from 'lucide-react';
 import { AccountOption, ContactOption, JournalEntryItem } from './types';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 
 interface CreateProps {
     accounts: AccountOption[];
     contacts: ContactOption[];
+    costCentres?: CostCentreOption[];
     settings?: { defaultCurrency?: string };
 }
 
 const emptyLine = (): JournalEntryItem => ({
     account_id: '',
     contact_id: '',
+    cost_centre_id: '',
     description: '',
     debit_amount: '',
     credit_amount: '',
@@ -33,7 +36,7 @@ const amount = (value: number | string) => Number(value || 0);
 
 export default function Create() {
     const { t } = useTranslation();
-    const { accounts, contacts = [], settings } = usePage<CreateProps>().props;
+    const { accounts, contacts = [], costCentres = [], settings } = usePage<CreateProps>().props;
     const contactLabel = (contact: ContactOption) =>
         `${contact.company_name && contact.company_name !== contact.name ? `${contact.company_name} - ${contact.name}` : contact.name} (${contact.type === 'vendor' ? t('Vendor') : t('Customer')})`;
 
@@ -150,19 +153,21 @@ export default function Create() {
                     <CardContent>
                         <InputError message={(errors as any).items} />
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[860px] table-fixed">
+                            <table className="w-full min-w-[1060px] table-fixed">
                                 <colgroup>
-                                    <col className="w-[26%]" />
-                                    <col className="w-[24%]" />
+                                    <col className="w-[21%]" />
                                     <col className="w-[19%]" />
-                                    <col className="w-[13%]" />
-                                    <col className="w-[13%]" />
+                                    <col className="w-[20%]" />
+                                    <col className="w-[17%]" />
+                                    <col className="w-[9%]" />
+                                    <col className="w-[9%]" />
                                     <col className="w-[5%]" />
                                 </colgroup>
                                 <thead>
                                     <tr className="border-b">
                                         <th className="px-3 py-2 text-left">{t('Account')}</th>
                                         <th className="px-3 py-2 text-left">{t('Contact')}</th>
+                                        <th className="px-3 py-2 text-left">{t('Cost Centre')}</th>
                                         <th className="px-3 py-2 text-left">{t('Line Description')}</th>
                                         <th className="px-3 py-2 text-right">{t('Debit')}</th>
                                         <th className="px-3 py-2 text-right">{t('Credit')}</th>
@@ -202,6 +207,10 @@ export default function Create() {
                                                     </SelectContent>
                                                 </Select>
                                                 <InputError message={(errors as any)[`items.${index}.contact_id`]} />
+                                            </td>
+                                            <td className="px-3 py-3 align-top">
+                                                {accounts.find((option) => String(option.id) === String(item.account_id))?.can_cost_centre &&
+                                                    <CostCentreSelect id={`journal-centre-${index}`} value={String(item.cost_centre_id || '')} onChange={(value) => updateLine(index, 'cost_centre_id', value)} options={costCentres} error={(errors as any)[`items.${index}.cost_centre_id`]} showLabel={false} />}
                                             </td>
                                             <td className="px-3 py-3 align-top">
                                                 <Input

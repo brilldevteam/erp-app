@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\Loan;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\LoanType;
 use Workdo\Hrm\Http\Requests\StoreLoanTypeRequest;
 use Workdo\Hrm\Http\Requests\UpdateLoanTypeRequest;
@@ -88,7 +90,8 @@ class LoanTypeController extends Controller
     {
         if(Auth::user()->can('delete-loan-types')){
             DestroyLoanType::dispatch($loantype);
-            $loantype->delete();
+            // The database deletes the loans of this type.
+            app(AuditTrail::class)->affecting(Loan::where('loan_type_id', $loantype->id)->get(), fn () => $loantype->delete());
 
             return back()->with('success', __('The loan type has been deleted.'));
         }

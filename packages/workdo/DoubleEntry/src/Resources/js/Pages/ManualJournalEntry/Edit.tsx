@@ -12,8 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Trash2, Plus, FileText } from 'lucide-react';
 import { formatCurrency } from '@/utils/helpers';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 
 interface Account {
+    can_cost_centre?: boolean;
     id: number;
     account_code: string;
     account_name: string;
@@ -21,6 +23,7 @@ interface Account {
 }
 
 interface JournalEntryItem {
+    cost_centre_id: number | null;
     id: number;
     account_id: number;
     contact_id: number | null;
@@ -40,6 +43,8 @@ interface JournalEntry {
 }
 
 interface LineItem {
+    id?: number;
+    cost_centre_id: string;
     account_id: string;
     contact_id: number | null;
     description: string;
@@ -48,6 +53,7 @@ interface LineItem {
 }
 
 interface EditManualJournalEntryProps {
+    costCentres?: CostCentreOption[];
     entry: JournalEntry;
     accounts: Account[];
     [key: string]: any;
@@ -55,7 +61,7 @@ interface EditManualJournalEntryProps {
 
 export default function Edit() {
     const { t } = useTranslation();
-    const { entry, accounts } = usePage<EditManualJournalEntryProps>().props;
+    const { entry, accounts, costCentres = [] } = usePage<EditManualJournalEntryProps>().props;
 
     useFlashMessages();
 
@@ -64,7 +70,9 @@ export default function Edit() {
         description: entry.description,
         reference_type: entry.reference_type,
         items: entry.items.map((item) => ({
+            id: item.id,
             account_id: item.account_id.toString(),
+            cost_centre_id: item.cost_centre_id?.toString() || '',
             contact_id: item.contact_id,
             description: item.description ?? '',
             debit_amount: Number(item.debit_amount) ? String(item.debit_amount) : '',
@@ -94,7 +102,7 @@ export default function Edit() {
     };
 
     const addLineItem = () => {
-        setData('items', [...data.items, { account_id: '', contact_id: null, description: '', debit_amount: '', credit_amount: '' }]);
+        setData('items', [...data.items, { account_id: '', cost_centre_id: '', contact_id: null, description: '', debit_amount: '', credit_amount: '' }]);
     };
 
     const removeLineItem = (index: number) => {
@@ -200,10 +208,11 @@ export default function Edit() {
                         </CardHeader>
                         <CardContent>
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[760px]">
+                                <table className="w-full min-w-[960px]">
                                     <thead>
                                         <tr className="border-b bg-gray-50 dark:bg-gray-800">
                                             <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Account')}</th>
+                                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Cost Centre')}</th>
                                             <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">{t('Description')}</th>
                                             <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Debit')}</th>
                                             <th className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-300">{t('Credit')}</th>
@@ -229,6 +238,10 @@ export default function Edit() {
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
+                                                </td>
+                                                <td className="px-4 py-3 min-w-[180px]">
+                                                    {accounts.find((option) => String(option.id) === item.account_id)?.can_cost_centre &&
+                                                        <CostCentreSelect id={`draft-centre-${index}`} value={item.cost_centre_id} onChange={(value) => handleItemChange(index, 'cost_centre_id', value)} options={costCentres} error={(errors as any)[`items.${index}.cost_centre_id`]} showLabel={false} />}
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <Input

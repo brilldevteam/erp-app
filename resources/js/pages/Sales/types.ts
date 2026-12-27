@@ -14,6 +14,8 @@ export interface SalesInvoice {
     warehouse_id?: number;
     type: 'product' | 'service';
     revenue_account_id?: number | null;
+    cost_centre_id?: number | null;
+    cost_centre?: { id: number; code: string; name: string } | null;
     revenue_account?: RevenueAccountOption | null;
     subtotal: number;
     tax_amount: number;

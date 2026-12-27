@@ -2,8 +2,10 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Models\AssetDepreciation;
 use Workdo\Assets\Http\Requests\StoreAssetRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetRequest;
 use Illuminate\Routing\Controller;
@@ -16,6 +18,7 @@ use Workdo\Assets\Events\CreateAsset;
 use Workdo\Assets\Events\DestroyAsset;
 use Workdo\Assets\Events\UpdateAsset;
 use Workdo\Assets\Models\AssetLocation;
+use Workdo\Assets\Services\AssetDisposalService;
 
 class AssetController extends Controller
 {
@@ -34,13 +37,15 @@ class AssetController extends Controller
                 }
             });
 
-            $totalAssets = (clone $baseQuery)->count();
-            $underMaintenance = (clone $baseQuery)->whereHas('maintenance', fn($q) => $q->whereIn('status', ['scheduled', 'in_progress']))->count();
+            // Sold or scrapped assets stay in the list but are not counted as held.
+            $heldQuery = (clone $baseQuery)->whereDoesntHave('activeDisposal');
+            $totalAssets = (clone $heldQuery)->count();
+            $underMaintenance = (clone $heldQuery)->whereHas('maintenance', fn($q) => $q->whereIn('status', ['scheduled', 'in_progress']))->count();
             $availableAssets = $totalAssets - $underMaintenance;
-            $totalPurchaseCost = (clone $baseQuery)->sum('purchase_cost');
+            $totalPurchaseCost = (clone $heldQuery)->sum('purchase_cost');
 
             $assets = (clone $baseQuery)
-                ->with(['category', 'location'])
+                ->with(['category', 'location', 'vendor:id,company_name', 'activeDisposal:id,active_asset_id,disposal_date,disposal_type,proceeds,reason'])
                 ->when(request('name'), function($q) {
                     $search = '%' . request('name') . '%';
                     $q->where(function($query) use ($search) {
@@ -71,6 +76,8 @@ class AssetController extends Controller
                 'assets' => $assets,
                 'categories' => AssetsCategory::where('created_by', creatorId())->select('id', 'name')->get(),
                 'locations' => AssetLocation::where('created_by', creatorId())->where('is_active', true)->select('id', 'name', 'code')->get(),
+                // Suppliers come from the company's vendors (Account module).
+                'vendors' => Module_is_active('Account') ? \Workdo\Account\Models\Vendor::where('created_by', creatorId())->orderBy('company_name')->get(['id', 'vendor_code', 'company_name']) : [],
                 'summary' => [
                     'totalAssets' => $totalAssets,
                     'availableAssets' => $availableAssets,
@@ -102,10 +109,12 @@ class AssetController extends Controller
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
             $asset->category_id = $validated['category_id'];
+            $asset->vendor_id = $validated['vendor_id'] ?? null;
+            $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
 
             $asset->creator_id = Auth::id();
             $asset->created_by = creatorId();
-            $asset->save();
+            app(AuditTrail::class)->created(fn () => tap($asset)->save());
 
             CreateAsset::dispatch($request, $asset);
 
@@ -120,6 +129,9 @@ class AssetController extends Controller
     {
         if(Auth::user()->can('edit-assets')){
             $validated = $request->validated();
+            if ($message = AssetDisposalService::blockMessage($asset->id)) {
+                return back()->with('error', $message);
+            }
 
             $asset->name = $validated['name'];
             $asset->purchase_date = $validated['purchase_date'];
@@ -133,8 +145,10 @@ class AssetController extends Controller
             $asset->description = $validated['description'];
             $asset->image = $validated['image'] ? basename($validated['image']) : null;
             $asset->category_id = $validated['category_id'];
+            $asset->vendor_id = $validated['vendor_id'] ?? null;
+            $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
 
-            $asset->save();
+            app(AuditTrail::class)->record($asset, 'changed', fn () => $asset->save());
 
             UpdateAsset::dispatch($request, $asset);
 
@@ -148,10 +162,19 @@ class AssetController extends Controller
     public function destroy(Asset $asset)
     {
         if(Auth::user()->can('delete-assets')){
+            if ($message = AssetDisposalService::blockMessage($asset->id)) {
+                return back()->with('error', $message);
+            }
 
-            DestroyAsset::dispatch($asset);
+            app(AuditTrail::class)->record($asset, 'deleted', function () use ($asset) {
+                DestroyAsset::dispatch($asset);
 
-            $asset->delete();
+                // The database would delete these by itself, without a record.
+                foreach ([...AssetDepreciation::where('asset_id', $asset->id)->get(), ...$asset->disposals()->get()] as $part) {
+                    app(AuditTrail::class)->record($part, 'deleted', fn () => $part->delete());
+                }
+                $asset->delete();
+            });
 
             return redirect()->back()->with('success', __('The asset has been deleted.'));
         }

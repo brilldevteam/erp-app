@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\InvoiceStatusHistory;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\CreditNote;
 use Workdo\Account\Models\DebitNote;
 use Workdo\Account\Services\JournalService;
@@ -21,7 +21,7 @@ class InvoiceReversionService
 
     public function sales(SalesInvoice $invoice, string $reason): SalesInvoice
     {
-        return DB::transaction(function () use ($invoice, $reason) {
+        return app(AuditTrail::class)->record($invoice, 'reverted_to_draft', function () use ($invoice, $reason) {
             $invoice = SalesInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $this->assertCommon($invoice);
             if ($invoice->paymentAllocations()->exists()) {
@@ -42,7 +42,7 @@ class InvoiceReversionService
 
     public function purchase(PurchaseInvoice $invoice, string $reason): PurchaseInvoice
     {
-        return DB::transaction(function () use ($invoice, $reason) {
+        return app(AuditTrail::class)->record($invoice, 'reverted_to_draft', function () use ($invoice, $reason) {
             $invoice = PurchaseInvoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $this->assertCommon($invoice);
             if ($invoice->paymentAllocations()->exists()) {
@@ -71,7 +71,8 @@ class InvoiceReversionService
         }
     }
 
-    private function restoreSalesStock(SalesInvoice $invoice): void
+    /** Also used when an invoice is cancelled with a credit note. */
+    public function restoreSalesStock(SalesInvoice $invoice): void
     {
         if ($invoice->type !== 'product') {
             return;
@@ -94,18 +95,28 @@ class InvoiceReversionService
         }
     }
 
-    private function removePurchaseStock(PurchaseInvoice $invoice): void
+    /** Also used when a bill is cancelled with a debit note. */
+    public function removePurchaseStock(PurchaseInvoice $invoice): void
     {
+        // Shakir Part C stage C2: a part that cleared GRNI stays in stock (its goods receipt brought it in) and
+        // becomes received-not-billed again; the caller reverses the journal, which puts the GRNI back.
+        $grni = class_exists(\Workdo\PurchaseOrder\Services\GrniPosting::class) ? app(\Workdo\PurchaseOrder\Services\GrniPosting::class) : null;
+        $matched = $grni ? $grni->matchedQuantities($invoice->id) : [];
+        $grni?->releaseBill($invoice->id);
         if (!$invoice->warehouse_id) {
             return;
         }
         foreach ($invoice->items()->whereNotNull('product_id')->get() as $item) {
+            $quantity = round((float) $item->quantity - ($matched[$item->id] ?? 0), 4);
+            if ($quantity <= 0) {
+                continue;
+            }
             $stock = WarehouseStock::where('warehouse_id', $invoice->warehouse_id)
                 ->where('product_id', $item->product_id)->lockForUpdate()->first();
-            if (!$stock || (float) $stock->quantity < (float) $item->quantity) {
+            if (!$stock || (float) $stock->quantity < $quantity) {
                 throw new \RuntimeException(__('This bill cannot be reverted because some received stock has already been consumed.'));
             }
-            $stock->decrement('quantity', $item->quantity);
+            $stock->decrement('quantity', $quantity);
         }
     }
 

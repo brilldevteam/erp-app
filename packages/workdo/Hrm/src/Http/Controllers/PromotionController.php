@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\User;
 use Workdo\Hrm\Models\Promotion;
 use Workdo\Hrm\Http\Requests\StorePromotionRequest;
@@ -123,15 +124,16 @@ class PromotionController extends Controller
 
             $promotion->creator_id = Auth::id();
             $promotion->created_by = creatorId();
-            $promotion->save();
-
             // Update employee table with new position
-            if ($employee) {
-                $employee->branch_id = $validated['current_branch_id'];
-                $employee->department_id = $validated['current_department_id'];
-                $employee->designation_id = $validated['current_designation_id'];
-                $employee->save();
-            }
+            $save = function () use ($promotion, $employee, $validated) {
+                $promotion->save();
+                $employee?->forceFill([
+                    'branch_id' => $validated['current_branch_id'],
+                    'department_id' => $validated['current_department_id'],
+                    'designation_id' => $validated['current_designation_id'],
+                ])->save();
+            };
+            $employee ? app(AuditTrail::class)->record($employee, 'promoted', $save) : $save();
             CreatePromotion::dispatch($request, $promotion);
 
             return redirect()->route('hrm.promotions.index')->with('success', __('The promotion has been created successfully.'));
@@ -179,15 +181,16 @@ class PromotionController extends Controller
                 }
             }
 
-            $promotion->save();
-
             // Update employee table with new position
-            if ($employee) {
-                $employee->branch_id = $validated['current_branch_id'];
-                $employee->department_id = $validated['current_department_id'];
-                $employee->designation_id = $validated['current_designation_id'];
-                $employee->save();
-            }
+            $save = function () use ($promotion, $employee, $validated) {
+                $promotion->save();
+                $employee?->forceFill([
+                    'branch_id' => $validated['current_branch_id'],
+                    'department_id' => $validated['current_department_id'],
+                    'designation_id' => $validated['current_designation_id'],
+                ])->save();
+            };
+            $employee ? app(AuditTrail::class)->record($employee, 'promoted', $save) : $save();
             UpdatePromotion::dispatch($request, $promotion);
             return redirect()->back()->with('success', __('The promotion details are updated successfully.'));
         } else {

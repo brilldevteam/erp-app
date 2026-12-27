@@ -2,6 +2,7 @@
 
 namespace Workdo\PurchaseOrder\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceItem;
 use App\Models\PurchaseInvoiceItemTax;
@@ -13,7 +14,7 @@ class PurchaseOrderToInvoiceService
 {
     public function convert(PurchaseOrder $order,array $quantities,int $userId): PurchaseInvoice
     {
-        return DB::transaction(function()use($order,$quantities,$userId){$order=PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+        return app(AuditTrail::class)->created(function()use($order,$quantities,$userId){$order=PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if($order->order_status!=='issued')throw ValidationException::withMessages(['purchase_order'=>__('Only issued purchase orders can be converted.')]);
             $items=$order->items()->with(['taxes','allocations'])->lockForUpdate()->get();$selected=[];
             foreach($items as $item){$qty=round((float)($quantities[$item->id]??0),4);if($qty<0||$qty>$item->remaining_quantity)throw ValidationException::withMessages(["quantities.{$item->id}"=>__('Invoice quantity exceeds the remaining quantity.')]);if($qty>0)$selected[]=[$item,$qty];}
@@ -25,7 +26,7 @@ class PurchaseOrderToInvoiceService
                 foreach($poItem->taxes as $itemTax)PurchaseInvoiceItemTax::create(['item_id'=>$pi->id,'tax_name'=>$itemTax->tax_name,'tax_rate'=>$itemTax->tax_rate]);
                 $poItem->allocations()->create(['purchase_invoice_id'=>$invoice->id,'purchase_invoice_item_id'=>$pi->id,'quantity'=>$qty]);$subtotal+=$gross;$discount+=$lineDiscount;$tax+=$lineTax;$total+=$gross-$lineDiscount+$lineTax;}
             $invoice->update(compact('subtotal')+['discount_amount'=>$discount,'tax_amount'=>$tax,'total_amount'=>$total,'balance_amount'=>$total]);
-            $order->invoiceLinks()->create(['purchase_invoice_id'=>$invoice->id,'created_by'=>$userId]);$this->refreshBillingStatus($order);$order->histories()->create(['from_status'=>$order->order_status,'to_status'=>$order->order_status,'action'=>'converted_to_invoice','user_id'=>$userId,'metadata'=>['purchase_invoice_id'=>$invoice->id]]);return $invoice;});
+            app(AuditTrail::class)->record($order,'converted_to_invoice',function()use($order,$invoice,$userId){$order->invoiceLinks()->create(['purchase_invoice_id'=>$invoice->id,'created_by'=>$userId]);$this->refreshBillingStatus($order);});$order->histories()->create(['from_status'=>$order->order_status,'to_status'=>$order->order_status,'action'=>'converted_to_invoice','user_id'=>$userId,'metadata'=>['purchase_invoice_id'=>$invoice->id]]);return $invoice;});
     }
     public function refreshBillingStatus(PurchaseOrder $order): void{$ordered=(float)$order->items()->sum('quantity');$billed=(float)DB::table('purchase_order_invoice_items')->join('purchase_order_items','purchase_order_items.id','=','purchase_order_invoice_items.purchase_order_item_id')->where('purchase_order_items.purchase_order_id',$order->id)->sum('purchase_order_invoice_items.quantity');$order->update(['billing_status'=>$billed<=0?'unbilled':($billed+0.0001>=$ordered?'billed':'partially_billed')]);}
 }

@@ -34,7 +34,11 @@ class PosTableController extends Controller
     public function update(Request $request, PosTable $table)
     {
         abort_unless(Auth::user()->can('manage-pos-tables') && $table->created_by == creatorId(), 403);
-        $table->update($this->validated($request, $table->id));
+        $data = $this->validated($request, $table->id);
+        if (! $data['is_active'] && $this->hasOpenOrder($table)) {
+            return back()->with('error', __('This table has an open order. Bill or cancel it first.'));
+        }
+        $table->update($data);
 
         return back()->with('success', __('The table has been updated.'));
     }
@@ -42,12 +46,17 @@ class PosTableController extends Controller
     public function destroy(PosTable $table)
     {
         abort_unless(Auth::user()->can('manage-pos-tables') && $table->created_by == creatorId(), 403);
-        if (PosKitchenOrder::where('created_by', creatorId())->where('pos_table_id', $table->id)->where('status', PosKitchenOrder::OPEN)->exists()) {
+        if ($this->hasOpenOrder($table)) {
             return back()->with('error', __('This table has an open order. Bill or cancel it first.'));
         }
         $table->delete();
 
         return back()->with('success', __('The table has been deleted.'));
+    }
+
+    private function hasOpenOrder(PosTable $table): bool
+    {
+        return PosKitchenOrder::where('created_by', creatorId())->where('pos_table_id', $table->id)->where('status', PosKitchenOrder::OPEN)->exists();
     }
 
     private function validated(Request $request, ?int $ignore = null): array

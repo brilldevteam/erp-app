@@ -2,6 +2,8 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use Workdo\Hrm\Models\EmployeeSalary;
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Employee;
 use Workdo\Hrm\Http\Requests\StoreEmployeeRequest;
 use Workdo\Hrm\Http\Requests\UpdateEmployeeRequest;
@@ -35,6 +37,13 @@ class EmployeeController extends Controller
     public function __construct(PayrollCalculationService $payrollCalculationService)
     {
         $this->payrollCalculationService = $payrollCalculationService;
+    }
+
+    /** The salary has its own audit record, which only people with the payroll permission see. */
+    private function recordWithSalary(Employee $employee, string $action, \Closure $work): void
+    {
+        $audit = app(AuditTrail::class);
+        $audit->record($employee, $action, fn () => $audit->record(EmployeeSalary::findOrFail($employee->id), $action, $work));
     }
 
     private function checkEmployeeAccess(Employee $employee)
@@ -145,6 +154,8 @@ class EmployeeController extends Controller
             $employee->shift = $validated['shift_id'];
             $employee->date_of_joining = $validated['date_of_joining'];
             $employee->employment_type = $validated['employment_type'];
+            $employee->passport_number = $validated['passport_number'] ?? null;
+            $employee->nationality_code = !empty($validated['nationality_code']) ? strtoupper($validated['nationality_code']) : null;
             $employee->address_line_1 = $validated['address_line_1'];
             $employee->address_line_2 = $validated['address_line_2'];
             $employee->city = $validated['city'];
@@ -174,7 +185,14 @@ class EmployeeController extends Controller
 
             $employee->creator_id = Auth::id();
             $employee->created_by = creatorId();
-            $employee->save();
+
+            $audit = app(AuditTrail::class);
+            $audit->created(function () use ($employee) {
+                $employee->save();
+
+                return $employee;
+            });
+            $audit->created(fn () => EmployeeSalary::findOrFail($employee->id));
 
                 return $employee;
             });
@@ -258,6 +276,8 @@ class EmployeeController extends Controller
             $employee->shift = $validated['shift_id'];
             $employee->date_of_joining = $validated['date_of_joining'];
             $employee->employment_type = $validated['employment_type'];
+            $employee->passport_number = $validated['passport_number'] ?? null;
+            $employee->nationality_code = !empty($validated['nationality_code']) ? strtoupper($validated['nationality_code']) : null;
             $employee->address_line_1 = $validated['address_line_1'];
             $employee->address_line_2 = $validated['address_line_2'];
             $employee->city = $validated['city'];
@@ -284,9 +304,10 @@ class EmployeeController extends Controller
             $employee->department_id = $validated['department_id'];
             $employee->designation_id = $validated['designation_id'];
 
-            $employee->save();
-
-            UserCreationService::updateUser($employee->user, $validated);
+            $this->recordWithSalary($employee, 'changed', function () use ($employee, $validated) {
+                $employee->save();
+                UserCreationService::updateUser($employee->user, $validated);
+            });
 
             // Handle document updates
             if ($request->has('documents')) {
@@ -329,7 +350,7 @@ class EmployeeController extends Controller
                 return redirect()->back()->with('error', $blocked);
             }
             DestroyEmployee::dispatch($employee);
-            $employee->delete();
+            $this->recordWithSalary($employee, 'deleted', fn () => $employee->delete());
 
             return redirect()->back()->with('success', __('The employee has been deleted.'));
         } else {

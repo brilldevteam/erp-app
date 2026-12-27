@@ -15,7 +15,8 @@ class PostSalesInvoiceListener
             return;
         }
 
-        foreach ($salesInvoice->items()->get() as $item) {
+        // A line typed without a product (for example delivery) has no stock.
+        foreach ($salesInvoice->items()->whereNotNull('product_id')->get() as $item) {
             $stocks = WarehouseStock::query()
                 ->where('product_id', $item->product_id)
                 ->when($salesInvoice->warehouse_id, fn ($query) => $query->where('warehouse_id', $salesInvoice->warehouse_id))

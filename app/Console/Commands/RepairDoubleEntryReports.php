@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoice;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -128,8 +129,10 @@ class RepairDoubleEntryReports extends Command
                     }
 
                     try {
-                        $journalService->createRevenueEntryJournal($revenue);
-                        $bankTransactionsService->createRevenuePayment($revenue);
+                        DB::transaction(function () use ($journalService, $bankTransactionsService, $revenue) {
+                            $journalService->createRevenueEntryJournal($revenue);
+                            $bankTransactionsService->createRevenuePayment($revenue);
+                        });
                         $summary['revenue_journals']++;
                     } catch (\Throwable $exception) {
                         $summary['errors']++;
@@ -156,8 +159,10 @@ class RepairDoubleEntryReports extends Command
                     }
 
                     try {
-                        $journalService->createExpenseEntryJournal($expense);
-                        $bankTransactionsService->createExpensePayment($expense);
+                        DB::transaction(function () use ($journalService, $bankTransactionsService, $expense) {
+                            $journalService->createExpenseEntryJournal($expense);
+                            $bankTransactionsService->createExpensePayment($expense);
+                        });
                         $summary['expense_journals']++;
                     } catch (\Throwable $exception) {
                         $summary['errors']++;
@@ -169,8 +174,10 @@ class RepairDoubleEntryReports extends Command
 
     private function repairCustomerPayments(JournalService $journalService, BankTransactionsService $bankTransactionsService, bool $dryRun, array &$summary): void
     {
+        // A payment of 0 only applies a credit note: no money moved, so it has no journal.
         CustomerPayment::where('created_by', creatorId())
             ->where('status', 'cleared')
+            ->where('payment_amount', '>', 0)
             ->chunkById(100, function ($payments) use ($journalService, $bankTransactionsService, $dryRun, &$summary) {
                 foreach ($payments as $payment) {
                     if ($this->hasJournal('customer_payment', $payment->id)) {
@@ -199,6 +206,7 @@ class RepairDoubleEntryReports extends Command
     {
         VendorPayment::where('created_by', creatorId())
             ->where('status', 'cleared')
+            ->where('payment_amount', '>', 0)
             ->chunkById(100, function ($payments) use ($journalService, $bankTransactionsService, $dryRun, &$summary) {
                 foreach ($payments as $payment) {
                     if ($this->hasJournal('vendor_payment', $payment->id)) {
@@ -245,14 +253,16 @@ class RepairDoubleEntryReports extends Command
         (clone $revenueJournals)->select('journal_entries.id', 'revenues.revenue_date')
             ->chunkById(100, function ($rows) {
                 foreach ($rows as $row) {
-                    JournalEntry::where('id', $row->id)->update(['journal_date' => $row->revenue_date]);
+                    $journal = JournalEntry::findOrFail($row->id);
+                    app(AuditTrail::class)->record($journal, 'changed', fn () => $journal->update(['journal_date' => $row->revenue_date]));
                 }
             }, 'journal_entries.id', 'id');
 
         (clone $expenseJournals)->select('journal_entries.id', 'expenses.expense_date')
             ->chunkById(100, function ($rows) {
                 foreach ($rows as $row) {
-                    JournalEntry::where('id', $row->id)->update(['journal_date' => $row->expense_date]);
+                    $journal = JournalEntry::findOrFail($row->id);
+                    app(AuditTrail::class)->record($journal, 'changed', fn () => $journal->update(['journal_date' => $row->expense_date]));
                 }
             }, 'journal_entries.id', 'id');
     }

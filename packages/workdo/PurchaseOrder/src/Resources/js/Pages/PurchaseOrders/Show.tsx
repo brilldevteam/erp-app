@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { AlertCircle, Ban, Check, ChevronDown, Download, Edit, Eye, FilePlus2, FileText, History, Lock, Mail, MapPin, MoreHorizontal, Package, Paperclip, Phone, ReceiptText, Send, ShoppingCart, Trash2, Truck, UserRound, Warehouse, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
@@ -22,13 +23,14 @@ const tones: Record<string, [string, string]> = {
     partially_billed: ['border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', 'bg-amber-500'],
     billed: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
     paid: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
+    received: ['border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', 'bg-emerald-500'],
     posted: ['border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300', 'bg-blue-500'],
 };
 const steps: Array<[string, string]> = [['draft', 'Draft'], ['pending_approval', 'Waiting for approval'], ['approved', 'Approved'], ['issued', 'Issued'], ['closed', 'Closed']];
 const label = (value?: string) => String(value || '').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
 const num = (value: any) => Number(value || 0);
 const money = (value: any, currency?: string) => `${num(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
-const actionNames: Record<string, string> = { submit: 'Submitted for approval', approve: 'Approved', reject: 'Rejected', issue: 'Issued to vendor', cancel: 'Cancelled', close: 'Closed' };
+const actionNames: Record<string, string> = { submit: 'Submitted for approval', approve: 'Approved', reject: 'Rejected', issue: 'Issued to vendor', cancel: 'Cancelled', close: 'Closed', bill_cancelled: 'Bill cancelled' };
 const qty = (value: any) => num(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 // Dates come as plain "YYYY-MM-DD" or a UTC timestamp of local midnight; read them as a local calendar day.
@@ -53,7 +55,7 @@ function Row({ label: text, value }: { label: string; value?: any }) {
     return <div className="flex justify-between gap-4 text-sm"><span className="shrink-0 text-muted-foreground">{text}</span><span className="min-w-0 break-words text-right font-medium">{value}</span></div>;
 }
 
-export default function Show({ order }: any) {
+export default function Show({ order, goodsReceiptsEnabled }: any) {
     const { t } = useTranslation();
     const { auth }: any = usePage().props;
     const can = (permission: string) => Boolean(auth?.user?.permissions?.includes(permission));
@@ -65,6 +67,7 @@ export default function Show({ order }: any) {
     const items: any[] = order.items || [];
     const histories: any[] = order.histories || [];
     const links: any[] = order.invoice_links || [];
+    const receipts: any[] = order.goods_receipts || [];
     const attachments: any[] = order.attachments || [];
     const vendor = order.vendor_details;
     const vendorName = vendor?.company_name || order.vendor?.name || t('No vendor');
@@ -92,11 +95,15 @@ export default function Show({ order }: any) {
     if (status === 'draft' && can('submit-purchase-orders')) primary.push({ key: 'submit', text: t('Submit for approval'), icon: Send, run: () => act('submit') });
     if (status === 'pending_approval' && can('approve-purchase-orders')) primary.push({ key: 'approve', text: t('Approve'), icon: Check, run: () => act('approve') });
     if (status === 'approved' && can('issue-purchase-orders')) primary.push({ key: 'issue', text: t('Issue to vendor'), icon: Send, run: () => act('issue') });
+    if (status === 'issued' && order.receipt_status !== 'received' && goodsReceiptsEnabled && can('create-goods-receipts')) primary.push({ key: 'receive', text: t('Receive goods'), icon: Truck, run: () => router.visit(route('goods-receipts.create', order.id)) });
     if (status === 'issued' && can('convert-purchase-orders')) primary.push({ key: 'convert', text: t('Convert to bill'), icon: FilePlus2, run: () => router.visit(route('purchase-orders.conversion', order.id)) });
     if (status === 'issued' && order.billing_status === 'billed' && can('close-purchase-orders')) primary.push({ key: 'close', text: t('Close order'), icon: Lock, run: () => act('close') });
     const canReject = status === 'pending_approval' && can('reject-purchase-orders');
     const canEdit = status === 'draft' && can('edit-purchase-orders');
     const canCancel = ['draft', 'pending_approval', 'approved'].includes(status) && can('cancel-purchase-orders');
+    const canCloseEarly = status === 'issued' && order.billing_status !== 'billed' && can('close-purchase-orders') && can('close-early-purchase-orders');
+    const [closingEarly, setClosingEarly] = useState(false);
+    const closeEarly = () => router.post(route('purchase-orders.workflow', [order.id, 'close']), { early_close: true }, { onFinish: () => setClosingEarly(false) });
     const canDelete = deletable && can('delete-purchase-orders');
 
     const attention = [
@@ -133,7 +140,8 @@ export default function Show({ order }: any) {
                             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">{t('More actions')}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => router.visit(route('purchase-orders.index'))}><ShoppingCart className="mr-2 h-4 w-4" />{t('All purchase orders')}</DropdownMenuItem>
                                 {vendor && can('view-vendor-detail-report') && <DropdownMenuItem onClick={() => router.visit(route('account.reports.vendor-detail', vendor.user_id))}><FileText className="mr-2 h-4 w-4" />{t('Vendor report')}</DropdownMenuItem>}
-                                {(canCancel || canDelete) && <DropdownMenuSeparator />}
+                                {(canCancel || canCloseEarly || canDelete) && <DropdownMenuSeparator />}
+                                {canCloseEarly && <DropdownMenuItem onClick={() => setClosingEarly(true)}><Lock className="mr-2 h-4 w-4" />{t('Close early')}</DropdownMenuItem>}
                                 {canCancel && <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-700 dark:hover:text-rose-300" onClick={() => act('cancel')}><Ban className="mr-2 h-4 w-4" />{t('Cancel order')}</DropdownMenuItem>}
                                 {canDelete && <DropdownMenuItem className="text-rose-600 dark:text-rose-300 focus:text-rose-700 dark:hover:text-rose-300" onClick={() => openDeleteDialog(order.id)}><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>}
                             </DropdownMenuContent></DropdownMenu>
@@ -246,6 +254,13 @@ export default function Show({ order }: any) {
                             </button>)}</div> : <p className="text-sm text-muted-foreground">{status === 'issued' ? t('No bills yet. Use “Convert to bill” when the vendor bills you.') : t('No bills yet.')}</p>}
                         </CardContent></Card>
 
+                        {(receipts.length > 0 || (goodsReceiptsEnabled && can('create-goods-receipts'))) && <Card><CardHeader><CardTitle>{t('Goods receipts')}</CardTitle>{order.receipt_status && <p className="text-sm text-muted-foreground">{t(label(order.receipt_status))}</p>}</CardHeader><CardContent>
+                            {receipts.length ? <div className="divide-y rounded-xl border">{receipts.map(receipt => <button key={receipt.id} type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-blue-50/40 dark:hover:bg-blue-950/40" onClick={() => router.visit(route('goods-receipts.show', receipt.id))}>
+                                <span className="min-w-0"><span className="block truncate text-sm font-medium text-primary">{receipt.receipt_number}</span><span className="block text-xs text-muted-foreground">{receipt.type === 'return' ? t('Return') : t('Receipt')} · {formatDate(receipt.receipt_date)}</span></span>
+                                <Pill value={receipt.status} t={t} />
+                            </button>)}</div> : <p className="text-sm text-muted-foreground">{t('Nothing received yet.')}</p>}
+                        </CardContent></Card>}
+
                         {attachments.length > 0 && <Card><CardHeader><CardTitle>{t('Attachments')}</CardTitle></CardHeader><CardContent className="space-y-2">
                             {attachments.map(file => <a key={file.id} href={route('purchase-orders.attachments.download', [order.id, file.id])} className="flex items-center gap-3 rounded-xl border p-3 hover:bg-slate-50 dark:hover:bg-white/5"><Paperclip className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{file.name}</span><span className="block text-xs text-muted-foreground">{file.size ? `${Math.max(1, Math.round(num(file.size) / 1024))} KB` : ''}{file.uploader?.name ? ` · ${file.uploader.name}` : ''}</span></span><Download className="h-4 w-4 shrink-0 text-muted-foreground" /></a>)}
                         </CardContent></Card>}
@@ -262,6 +277,7 @@ export default function Show({ order }: any) {
                 </section>
             </div>
             <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Purchase Order')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
+            <ConfirmationDialog open={closingEarly} onOpenChange={setClosingEarly} title={t('Close order early')} message={t('This order is not fully billed. After closing, no more bills can be made from it. This cannot be undone.')} confirmText={t('Close early')} onConfirm={closeEarly} />
         </AuthenticatedLayout>
     );
 }

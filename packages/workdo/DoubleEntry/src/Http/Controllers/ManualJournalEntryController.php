@@ -2,9 +2,9 @@
 
 namespace Workdo\DoubleEntry\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Services\JournalAttachmentService;
@@ -32,6 +32,7 @@ class ManualJournalEntryController extends Controller
 
         return inertia('DoubleEntry/ManualJournalEntry/Create', [
             'accounts' => $this->accounts(),
+            'costCentres' => \Workdo\Account\Services\CostCentres::options(),
         ]);
     }
 
@@ -43,7 +44,7 @@ class ManualJournalEntryController extends Controller
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($validated) {
+        app(AuditTrail::class)->created(function () use ($validated) {
             $entry = JournalEntry::create($this->header($validated) + [
                 'entry_type' => 'manual',
                 'reference_id' => null,
@@ -53,6 +54,8 @@ class ManualJournalEntryController extends Controller
             ]);
 
             $entry->items()->createMany($this->lines($validated));
+
+            return $entry;
         });
 
         return $this->backToJournals()->with('success', __('Journal entry created successfully'));
@@ -80,6 +83,7 @@ class ManualJournalEntryController extends Controller
             // Plain date: a UTC time sent back by the page would move it one day.
             'entry' => ['journal_date' => $entry->journal_date->format('Y-m-d')] + $entry->toArray(),
             'accounts' => $this->accounts(),
+            'costCentres' => \Workdo\Account\Services\CostCentres::options(null, $entry->items->pluck('cost_centre_id')->filter()->all()),
         ]);
     }
 
@@ -91,7 +95,7 @@ class ManualJournalEntryController extends Controller
 
         $validated = $request->validated();
 
-        $updated = DB::transaction(function () use ($validated, $id) {
+        $updated = app(AuditTrail::class)->record($this->manualJournals()->findOrFail($id), 'changed', function () use ($validated, $id) {
             $entry = $this->manualJournals()->lockForUpdate()->findOrFail($id);
 
             if (!$entry->isDraft()) {
@@ -99,8 +103,9 @@ class ManualJournalEntryController extends Controller
             }
 
             $entry->update($this->header($validated));
+            $oldLines = $entry->items()->pluck('cost_centre_id', 'id')->all();
             $entry->items()->delete();
-            $entry->items()->createMany($this->lines($validated));
+            $entry->items()->createMany($this->lines($validated, $oldLines));
 
             return true;
         });
@@ -123,10 +128,14 @@ class ManualJournalEntryController extends Controller
         }
 
         $paths = $entry->attachments()->withTrashed()->pluck('file_path')->all();
-        DB::transaction(function () use ($entry) {
+        $deleted = app(AuditTrail::class)->record($entry, 'deleted', function () use ($entry) {
             $entry->items()->delete();
-            $entry->delete();
-        });
+
+            return $entry->delete();
+        }, status: 'draft');
+        if ($deleted === false) {
+            return back()->with('error', __('Only draft entries can be deleted.'));
+        }
         (new JournalAttachmentService())->cleanup($paths);
 
         return $this->backToJournals()->with('success', __('Journal entry deleted successfully'));
@@ -139,7 +148,7 @@ class ManualJournalEntryController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
-        $error = DB::transaction(function () use ($id) {
+        $error = app(AuditTrail::class)->record($this->manualJournals()->findOrFail($id), 'posted', function () use ($id) {
             $entry = $this->manualJournals()->with('items')->lockForUpdate()->findOrFail($id);
 
             if (!$entry->isDraft()) {
@@ -172,7 +181,9 @@ class ManualJournalEntryController extends Controller
         return ChartOfAccount::where('created_by', creatorId())
             ->where('is_active', true)
             ->orderBy('account_code')
-            ->get(['id', 'account_code', 'account_name', 'is_active']);
+            ->with('accountType.category')
+            ->get(['id', 'account_code', 'account_name', 'is_active', 'account_type_id', 'created_by'])
+            ->each(fn ($account) => $account->setAttribute('can_cost_centre', \Workdo\Account\Services\CostCentres::carries($account)));
     }
 
     private function header(array $validated): array
@@ -186,17 +197,30 @@ class ManualJournalEntryController extends Controller
         ];
     }
 
-    private function lines(array $validated): array
+    private function lines(array $validated, array $oldLines = []): array
     {
-        return array_map(fn ($item) => [
+        return array_map(function ($item) use ($validated, $oldLines) {
+            if (isset($item['id']) && !array_key_exists($item['id'], $oldLines)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected journal line is not available.')]);
+            }
+
+            return [
             'account_id' => $item['account_id'],
+            'cost_centre_id' => \Workdo\Account\Services\CostCentres::forLine(
+                (int) $item['account_id'],
+                \Workdo\Account\Services\CostCentres::resolve(
+                    $item['cost_centre_id'] ?? null,
+                    isset($item['id']) ? $oldLines[$item['id']] : null
+                )
+            ),
             'contact_id' => $item['contact_id'] ?? null,
             'description' => ($item['description'] ?? null) ?: $validated['description'],
             'debit_amount' => round((float) ($item['debit_amount'] ?? 0), 2),
             'credit_amount' => round((float) ($item['credit_amount'] ?? 0), 2),
             'creator_id' => Auth::id(),
             'created_by' => creatorId(),
-        ], array_values($validated['items']));
+            ];
+        }, array_values($validated['items']));
     }
 
     private function backToJournals()

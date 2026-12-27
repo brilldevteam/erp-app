@@ -9,11 +9,14 @@ use Workdo\Account\Http\Controllers\BankAccountController;
 
 use Illuminate\Support\Facades\Route;
 use Workdo\Account\Http\Controllers\AccountTypeController;
+use Workdo\Account\Http\Controllers\CostCentreController;
 use Workdo\Account\Http\Controllers\DashboardController;
 use Workdo\Account\Http\Controllers\SystemSetupController;
 use Workdo\Account\Http\Controllers\VendorController;
 use Workdo\Account\Http\Controllers\CustomerController;
 use Workdo\Account\Http\Controllers\VendorPaymentController;
+use Workdo\Account\Http\Controllers\AccountingPeriodController;
+use Workdo\Account\Http\Controllers\BankReconciliationController;
 use Workdo\Account\Http\Controllers\BankTransactionController;
 use Workdo\Account\Http\Controllers\BankTransferController;
 use Workdo\Account\Http\Controllers\DebitNoteController;
@@ -63,6 +66,13 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::delete('/{accounttype}', [AccountTypeController::class, 'destroy'])->name('destroy');
     });
 
+    Route::prefix('account/cost-centres')->name('account.cost-centres.')->group(function () {
+        Route::get('/', [CostCentreController::class, 'index'])->name('index');
+        Route::post('/', [CostCentreController::class, 'store'])->name('store');
+        Route::put('/{costCentre}', [CostCentreController::class, 'update'])->name('update');
+        Route::delete('/{costCentre}', [CostCentreController::class, 'destroy'])->name('destroy');
+    });
+
     Route::prefix('account/chart-of-accounts')->name('account.chart-of-accounts.')->group(function () {
         Route::get('/{account}/transactions/export', \Workdo\Account\Http\Controllers\AccountTransactionExportController::class)->name('transactions');
         Route::get('/', [ChartOfAccountController::class, 'index'])->name('index');
@@ -88,6 +98,22 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/{id}/mark-reconciled', [BankTransactionController::class, 'markReconciled'])->name('mark-reconciled');
     });
 
+    Route::prefix('account/bank-reconciliations')->name('account.bank-reconciliations.')->group(function () {
+        Route::get('/', [BankReconciliationController::class, 'index'])->name('index');
+        Route::get('/create', [BankReconciliationController::class, 'create'])->name('create');
+        Route::get('/items', [BankReconciliationController::class, 'items'])->name('items');
+        Route::post('/', [BankReconciliationController::class, 'store'])->name('store');
+        Route::get('/{id}', [BankReconciliationController::class, 'show'])->whereNumber('id')->name('show');
+        Route::post('/{id}/undo', [BankReconciliationController::class, 'undo'])->whereNumber('id')->name('undo');
+    });
+
+    Route::prefix('account/accounting-periods')->name('account.accounting-periods.')->group(function () {
+        Route::get('/', [AccountingPeriodController::class, 'index'])->name('index');
+        Route::get('/{month}/check', [AccountingPeriodController::class, 'check'])->name('check');
+        Route::post('/close', [AccountingPeriodController::class, 'close'])->name('close');
+        Route::post('/reopen', [AccountingPeriodController::class, 'reopen'])->name('reopen');
+    });
+
     Route::prefix('account/bank-transfers')->name('account.bank-transfers.')->group(function () {
         Route::get('/', [BankTransferController::class, 'index'])->name('index');
         Route::post('/', [BankTransferController::class, 'store'])->name('store');
@@ -101,6 +127,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::get('/create', [DebitNoteController::class, 'create'])->name('create');
         Route::post('/', [DebitNoteController::class, 'store'])->name('store');
         Route::post('/{debitNote}/approve', [DebitNoteController::class, 'approve'])->name('approve');
+        Route::put('/{debitNote}/accounts', [DebitNoteController::class, 'accounts'])->name('accounts');
         Route::delete('/{debitNote}', [DebitNoteController::class, 'destroy'])->name('destroy');
         Route::get('/{debitNote}', [DebitNoteController::class, 'show'])->name('show');
     });
@@ -123,6 +150,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/', [JournalEntryController::class, 'store'])->name('store');
         Route::get('/{journalEntry}', [JournalEntryController::class, 'show'])->name('show');
         Route::delete('/{journalEntry}', [JournalEntryController::class, 'destroy'])->name('destroy');
+        Route::post('/{journalEntry}/reverse', [JournalEntryController::class, 'reverse'])->name('reverse');
     });
 
     Route::prefix('account/customer-payments')->name('account.customer-payments.')->group(function () {

@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Trash2 } from "lucide-react";
 import { formatCurrency } from '@/utils/helpers';
 import TransactionCurrencyFields from '@/components/transaction-currency-fields';
+import CostCentreSelect, { CostCentreOption } from '@/components/cost-centre-select';
 
 interface Product {
     id: number;
@@ -28,6 +29,7 @@ interface Product {
 
 interface DebitNoteItem {
     product_id: string;
+    account_id: string;
     quantity: number;
     unit_price: number;
     tax_amount: number;
@@ -35,13 +37,15 @@ interface DebitNoteItem {
 }
 
 interface CreateProps {
+    costCentres?: CostCentreOption[];
     vendors: Array<{id: number; name: string; preferred_currency_code?: string | null}>;
     products: Product[];
+    accounts: Array<{ id: number; account_code: string; account_name: string }>;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { vendors, products } = usePage<CreateProps>().props;
+    const { vendors, products, accounts, costCentres = [] } = usePage<CreateProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         vendor_id: '',
@@ -49,10 +53,12 @@ export default function Create() {
         currency_code: '',
         exchange_rate: '1.00000000',
         reason: '',
+        cost_centre_id: '',
         notes: '',
         items: [
             {
                 product_id: '',
+                account_id: '',
                 quantity: 1,
                 unit_price: 0,
                 tax_amount: 0,
@@ -66,6 +72,7 @@ export default function Create() {
             ...data.items,
             {
                 product_id: '',
+                account_id: '',
                 quantity: 1,
                 unit_price: 0,
                 tax_amount: 0,
@@ -88,6 +95,11 @@ export default function Create() {
         if (field === 'product_id') {
             const product = products.find(p => p.id.toString() === value);
             if (product) {
+                // As on bills: a stock product is returned out of Inventory unless another account is chosen.
+                const inventoryAccountId = accounts.find(account => account.account_code === '1200')?.id;
+                if (product.type === 'product' && !newItems[index].account_id && inventoryAccountId) {
+                    newItems[index].account_id = inventoryAccountId.toString();
+                }
                 newItems[index].unit_price = product.purchase_price;
                 const taxRate = product.taxes.reduce((sum, tax) => sum + tax.rate, 0);
                 const lineTotal = newItems[index].quantity * product.purchase_price;
@@ -178,6 +190,7 @@ export default function Create() {
                                 </div>
                             </div>
 
+                            <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
                             <TransactionCurrencyFields currencyCode={data.currency_code} exchangeRate={data.exchange_rate} amount={total} transactionDate={data.debit_note_date} onCurrencyChange={(value) => setData('currency_code', value)} onRateChange={(value) => setData('exchange_rate', value)} errors={errors as Record<string, string>} />
 
                             <div>
@@ -225,6 +238,22 @@ export default function Create() {
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
+                                            </div>
+
+                                            <div>
+                                                <Label>{t('Purchase Account')}</Label>
+                                                <Select value={item.account_id} onValueChange={(value) => updateItem(index, 'account_id', value)}>
+                                                    <SelectTrigger><SelectValue placeholder={t('Select account')} /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {accounts.map((account) => (
+                                                            <SelectItem key={account.id} value={String(account.id)}>
+                                                                {account.account_code} - {account.account_name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                {errors[`items.${index}.account_id` as keyof typeof errors] &&
+                                                    <p className="text-sm text-red-600">{errors[`items.${index}.account_id` as keyof typeof errors]}</p>}
                                             </div>
 
                                             <div>

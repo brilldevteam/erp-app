@@ -5,7 +5,7 @@ namespace App\Services\BulkImport\Definitions;
 use App\Models\User;
 use App\Services\BulkImport\Concerns\NormalizesImportValues;
 use App\Services\BulkImport\Definitions\Concerns\ResolvesImportReferences;
-use App\Services\BulkImport\EntityDefinition;
+use App\Services\BulkImport\MasterRecordDefinition;
 use App\Services\BulkImport\ImportedClientUserService;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
@@ -13,7 +13,7 @@ use Workdo\Account\Events\CreateVendor;
 use Workdo\Account\Events\UpdateVendor;
 use Workdo\Account\Models\Vendor;
 
-class VendorDefinition implements EntityDefinition
+class VendorDefinition implements MasterRecordDefinition
 {
     use NormalizesImportValues;
     use ResolvesImportReferences;
@@ -112,30 +112,29 @@ class VendorDefinition implements EntityDefinition
         return array_values(array_unique($errors));
     }
 
-    public function duplicate(array $row, int $tenantId): bool
+    public function existingRecord(array $row, int $tenantId): ?Vendor
     {
         $email = strtolower($this->text($row['vendor_email'] ?? ''));
         if ($email !== '') {
             return Vendor::where('created_by', $tenantId)
                 ->whereRaw('LOWER(contact_person_email) = ?', [$email])
-                ->exists();
+                ->first();
         }
 
         return Vendor::where('created_by', $tenantId)
             ->whereRaw('LOWER(company_name) = ?', [strtolower($this->text($row['company_name'] ?? $row['vendor_name'] ?? ''))])
-            ->exists();
+            ->first();
+    }
+
+    public function duplicate(array $row, int $tenantId): bool
+    {
+        return $this->existingRecord($row, $tenantId) !== null;
     }
 
     public function import(array $row, string $strategy, int $tenantId, int $actorId): string
     {
         $email = strtolower($this->text($row['vendor_email'] ?? ''));
-        $vendor = $email !== ''
-            ? Vendor::where('created_by', $tenantId)
-                ->whereRaw('LOWER(contact_person_email) = ?', [$email])
-                ->first()
-            : Vendor::where('created_by', $tenantId)
-                ->whereRaw('LOWER(company_name) = ?', [strtolower($this->text($row['company_name'] ?? $row['vendor_name'] ?? ''))])
-                ->first();
+        $vendor = $this->existingRecord($row, $tenantId);
         if ($vendor && $strategy === 'skip') {
             return 'skipped';
         }

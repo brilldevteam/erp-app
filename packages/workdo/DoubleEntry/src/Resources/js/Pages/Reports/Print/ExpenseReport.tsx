@@ -8,11 +8,15 @@ interface ExpenseItem {
     account_code: string;
     account_name: string;
     amount: number;
+    breakdown?: Record<string, number>;
 }
 
 interface ExpenseReportData {
     expenses: ExpenseItem[];
     total_expenses: number;
+    cost_centres?: Record<string, string>;
+    split_by_cost_centre?: boolean;
+    notes?: string[];
 }
 
 interface PrintProps {
@@ -108,6 +112,10 @@ export default function Print() {
                             <th className="text-left py-2 px-3 text-sm font-semibold w-24">{t('Account Code')}</th>
                             <th className="text-left py-2 px-3 text-sm font-semibold">{t('Expense Category')}</th>
                             <th className="text-right py-2 px-3 text-sm font-semibold w-32">{t('Amount')}</th>
+                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length > 8 && <th className="text-left py-2 px-3 text-sm">{t('Cost Centre')}</th>}
+                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && Object.entries(data.cost_centres || {}).map(([key, label]) =>
+                                <th key={key} className="text-right py-2 px-3 text-xs">{label}</th>)}
+                            {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && <th className="text-right py-2 px-3 text-xs">{t('Not assigned')}</th>}
                             <th className="text-right py-2 px-3 text-sm font-semibold w-24">{t('% of Total')}</th>
                         </tr>
                     </thead>
@@ -120,6 +128,13 @@ export default function Print() {
                                 <td className="py-2 px-3 text-sm text-right font-semibold tabular-nums">
                                     {formatCurrency(expense.amount)}
                                 </td>
+                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length > 8 && <td className="py-2 px-3 text-xs">
+                                    {[...Object.entries(data.cost_centres || {}), ['none', t('Not assigned')]].map(([key, label]) =>
+                                        <div key={key}>{label}: {formatCurrency(expense.breakdown?.[key] || 0)}</div>)}
+                                </td>}
+                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && Object.keys(data.cost_centres || {}).map((key) =>
+                                    <td key={key} className="py-2 px-3 text-xs text-right">{formatCurrency(expense.breakdown?.[key] || 0)}</td>)}
+                                {data.split_by_cost_centre && Object.keys(data.cost_centres || {}).length <= 8 && <td className="py-2 px-3 text-xs text-right">{formatCurrency(expense.breakdown?.none || 0)}</td>}
                                 <td className="py-2 px-3 text-sm text-right tabular-nums">
                                     {getPercentage(expense.amount)}%
                                 </td>
@@ -128,10 +143,12 @@ export default function Print() {
                         <tr className="border-t-2 border-black">
                             <td colSpan={3} className="py-3 px-3 text-sm font-bold">{t('Total Expenses')}</td>
                             <td className="py-3 px-3 text-sm text-right font-bold tabular-nums">{formatCurrency(data.total_expenses)}</td>
+                            {data.split_by_cost_centre && <td colSpan={Object.keys(data.cost_centres || {}).length > 8 ? 1 : Object.keys(data.cost_centres || {}).length + 1} />}
                             <td className="py-3 px-3 text-sm text-right font-bold tabular-nums">100%</td>
                         </tr>
                     </tbody>
                 </table>
+                {data.notes?.map((note, index) => <p key={index} className="mt-2 text-xs">{note}</p>)}
 
                 <div className="mt-8 pt-4 border-t text-center text-xs text-gray-600 dark:text-slate-300">
                     <p>{t('Generated on')} {formatDate(new Date().toISOString())}</p>

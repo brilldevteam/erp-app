@@ -28,6 +28,7 @@ class StorePurchaseInvoiceRequest extends FormRequest
             'purchase_order_number' => 'nullable|string|max:255',
             'vendor_id' => ['required', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query->where('created_by', creatorId())->where('type', 'vendor'))],
             'project_contract_id' => ['nullable', 'integer', new ValidProjectContractForVendor($this->input('vendor_id'))],
+            'cost_centre_id' => 'nullable|integer',
             'warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
             'payment_terms' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
@@ -38,6 +39,7 @@ class StorePurchaseInvoiceRequest extends FormRequest
             'items.*.unit' => 'nullable|string|max:50',
 
             'items.*.account_id' => $this->lineAccountRule(),
+            'items.*.cost_centre_id' => 'nullable|integer',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.discount_type' => 'nullable|in:percentage,fixed',

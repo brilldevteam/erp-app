@@ -2,6 +2,7 @@
 
 namespace Workdo\Hrm\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Hrm\Models\Allowance;
 use Workdo\Hrm\Models\AllowanceType;
 use Workdo\Hrm\Models\Employee;
@@ -38,7 +39,11 @@ class AllowanceController extends Controller
                 $allowance->amount = $validated['amount'];
                 $allowance->creator_id = Auth::id();
                 $allowance->created_by = creatorId();
-                $allowance->save();
+                app(AuditTrail::class)->created(function () use ($allowance) {
+                    $allowance->save();
+
+                    return $allowance;
+                });
 
                 CreateAllowance::dispatch($request, $allowance);
 
@@ -69,7 +74,7 @@ class AllowanceController extends Controller
             $allowance->allowance_type_id = $validated['allowance_type_id'];
             $allowance->type = $validated['type'];
             $allowance->amount = $validated['amount'];
-            $allowance->save();
+            app(AuditTrail::class)->record($allowance, 'changed', fn () => $allowance->save());
 
             UpdateAllowance::dispatch($request, $allowance);
 
@@ -83,7 +88,7 @@ class AllowanceController extends Controller
     {
         if (Auth::user()->can('delete-allowances')) {
             DestroyAllowance::dispatch($allowance);
-            $allowance->delete();
+            app(AuditTrail::class)->record($allowance, 'deleted', fn () => $allowance->delete());
 
             return redirect()->back()->with('success', __('The allowance has been deleted.'))->with('timestamp', time());
         } else {

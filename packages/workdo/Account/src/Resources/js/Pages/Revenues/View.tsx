@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 
 interface Revenue {
+    cost_centre?: { code: string; name: string } | null;
     id: number;
     revenue_number: string;
     revenue_date: string;
@@ -49,6 +50,7 @@ export default function Show({ revenue }: ShowRevenueProps) {
                         <label className="text-sm font-medium text-gray-700">{t('Category')}</label>
                         <p className="text-sm text-gray-900 bg-gray-50 dark:bg-white/5 p-2 rounded">{revenue.category?.category_name || '-'}</p>
                     </div>
+                    {revenue.cost_centre && <div className="space-y-2"><label className="text-sm font-medium">{t('Cost Centre')}</label><p className="text-sm">{revenue.cost_centre.code} - {revenue.cost_centre.name}</p></div>}
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">{t('Bank Account')}</label>
                         <p className="text-sm text-gray-900 bg-gray-50 dark:bg-white/5 p-2 rounded">{revenue.bank_account?.account_name || '-'}</p>

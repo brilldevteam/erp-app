@@ -2,6 +2,7 @@
 
 namespace Workdo\ProductService\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -47,7 +48,7 @@ class UnitController extends Controller
             $unit->unit_name = $validated['unit_name'];
             $unit->creator_id = Auth::id();
             $unit->created_by = creatorId();
-            $unit->save();
+            app(AuditTrail::class)->created(fn () => tap($unit)->save());
 
             // Dispatch event for packages to handle their fields
             CreateProductServiceUnit::dispatch($request, $unit);
@@ -65,7 +66,7 @@ class UnitController extends Controller
             ]);
 
             $unit->unit_name = $validated['unit_name'];
-            $unit->save();
+            app(AuditTrail::class)->record($unit, 'changed', fn () => $unit->save());
 
             // Dispatch event for packages to handle their fields
             UpdateProductServiceUnit::dispatch($request, $unit);
@@ -80,9 +81,10 @@ class UnitController extends Controller
         if(Auth::user()->can('delete-product-service-units')){
 
             // Dispatch event for packages to handle their fields
-            DestroyProductServiceUnit::dispatch($unit);
-
-            $unit->delete();
+            app(AuditTrail::class)->record($unit, 'deleted', function () use ($unit) {
+                DestroyProductServiceUnit::dispatch($unit);
+                $unit->delete();
+            });
 
             return redirect()->route('product-service.units.index')->with('success', __('The unit has been deleted.'));
         }

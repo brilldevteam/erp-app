@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceItem;
 use App\Models\SalesInvoiceItemTax;
@@ -11,13 +12,13 @@ use App\Models\Warehouse;
 use App\Http\Requests\StoreSalesInvoiceRequest;
 use App\Http\Requests\UpdateSalesInvoiceRequest;
 use App\Http\Requests\RevertInvoiceToDraftRequest;
+use App\Http\Requests\CancelInvoiceRequest;
 use Workdo\ProductService\Models\ProductServiceItem;
 use Workdo\ProductService\Models\ProductServiceTax;
 use Workdo\ProductService\Models\ProductServiceCategory;
 use Workdo\ProductService\Models\ProductServiceUnit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Events\CreateSalesInvoice;
 use App\Events\UpdateSalesInvoice;
@@ -28,10 +29,13 @@ use App\Models\EmailTemplate;
 use App\Models\DocumentTemplate;
 use App\Services\SalesInvoiceService;
 use App\Services\InvoiceReversionService;
+use App\Services\InvoiceCancellationService;
 use App\Support\SalesItemTypes;
 use App\Services\DocumentTemplates\DocumentTemplateService;
 use Workdo\Quotation\Events\ConvertSalesQuotation;
+use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Account\Models\ChartOfAccount;
+use Workdo\Account\Services\PeriodLock;
 
 class SalesInvoiceController extends Controller
 {
@@ -216,6 +220,7 @@ class SalesInvoiceController extends Controller
                 'documentTemplates' => $this->activeTemplates(DocumentTemplate::TYPE_INVOICE),
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options(),
             ]);
         }
         else{
@@ -286,10 +291,15 @@ class SalesInvoiceController extends Controller
                 return redirect()->route('sales-invoices.index')->with('error', __('Permission denied'));
             }
 
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'costCentre:id,code,name', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
+
+            $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
 
             return Inertia::render('Sales/View', [
                 'invoice' => $salesInvoice,
+                'closedThrough' => $closedThrough,
+                // An invoice of a closed month is cancelled with a credit note; it cannot go back to draft.
+                'monthClosed' => $closedThrough !== null && $salesInvoice->invoice_date->toDateString() <= $closedThrough,
                 'customers' => Auth::user()->can('create-customer-payments') ? $this->invoiceCustomers() : [],
                 'bankAccounts' => Auth::user()->can('create-customer-payments')
                     ? \Workdo\Account\Models\BankAccount::where('created_by', creatorId())
@@ -330,6 +340,7 @@ class SalesInvoiceController extends Controller
                 'documentTemplates' => $this->activeTemplates(DocumentTemplate::TYPE_INVOICE),
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
+                'costCentres' => \Workdo\Account\Services\CostCentres::options($salesInvoice->cost_centre_id),
             ]);
         }
         else{
@@ -353,7 +364,7 @@ class SalesInvoiceController extends Controller
                 ? $currencyService->transactionValuesFromBase($request->validated(), $totals['total_amount'], $this->calculateTotals($request->items)['total_amount'])
                 : $currencyService->transactionValues([...$request->validated(), 'total_amount' => $totals['total_amount']], 'total_amount');
 
-            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $salesInvoice, $totals, $currency, $items) {
+            $updated = app(AuditTrail::class)->record($salesInvoice, 'changed', function () use ($request, $salesInvoice, $totals, $currency, $items) {
             $salesInvoice->invoice_date = $request->invoice_date;
             $salesInvoice->sales_order_reference = $request->sales_order_reference;
             $salesInvoice->due_date = $request->due_date;
@@ -365,6 +376,7 @@ class SalesInvoiceController extends Controller
                 ? $request->warehouse_id
                 : null;
             $salesInvoice->revenue_account_id = $request->revenue_account_id;
+            $salesInvoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($request->input('cost_centre_id'), $salesInvoice->cost_centre_id);
             $salesInvoice->salesperson_id = $request->filled('salesperson_id') ? $request->salesperson_id : null;
             $salesInvoice->payment_terms = $request->payment_terms;
             $salesInvoice->subject = $request->subject;
@@ -383,7 +395,10 @@ class SalesInvoiceController extends Controller
             // Delete existing items and recreate
             $salesInvoice->items()->delete();
             $this->createInvoiceItems($salesInvoice->id, $items);
-            });
+            }, status: 'draft');
+            if ($updated === false) {
+                return redirect()->route('sales-invoices.index')->with('error', __('Cannot update posted invoice.'));
+            }
 
             // Dispatch event for packages to handle their fields
             UpdateSalesInvoice::dispatch($request, $salesInvoice);
@@ -398,14 +413,24 @@ class SalesInvoiceController extends Controller
     public function destroy(SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('delete-sales-invoices')){
-            if ($salesInvoice->status === 'posted') {
-                return back()->withErrors(['error' => __('Cannot delete posted invoice.')]);
+            // Only drafts can be deleted: posted, partial, overdue and paid invoices stay for the record.
+            if ($salesInvoice->status !== 'draft') {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
             }
 
             // Dispatch event before deletion
-            DestroySalesInvoice::dispatch($salesInvoice);
+            $deleted = app(AuditTrail::class)->record($salesInvoice, 'deleted', function () use ($salesInvoice) {
+                DestroySalesInvoice::dispatch($salesInvoice);
+                // The database would delete the quotation of the invoice too. It can be converted again instead.
+                foreach (SalesQuotation::where('invoice_id', $salesInvoice->id)->get() as $quotation) {
+                    app(AuditTrail::class)->record($quotation, 'conversion_undone', fn () => $quotation->update(['converted_to_invoice' => false, 'invoice_id' => null]));
+                }
 
-            $salesInvoice->delete();
+                return $salesInvoice->delete();
+            }, status: 'draft');
+            if ($deleted === false) {
+                return back()->withErrors(['error' => __('Only draft invoices can be deleted.')]);
+            }
 
             return redirect()->route('sales-invoices.index')->with('success', __('The sales invoice has been deleted.'));
         }
@@ -473,7 +498,7 @@ class SalesInvoiceController extends Controller
     {
         if(Auth::user()->can('post-sales-invoices')){
         try {
-            DB::transaction(function () use ($salesInvoice) {
+            app(AuditTrail::class)->record($salesInvoice, 'posted', function () use ($salesInvoice) {
                 $lockedInvoice = SalesInvoice::whereKey($salesInvoice->id)->lockForUpdate()->firstOrFail();
                 if ($lockedInvoice->status !== 'draft') {
                     throw new \RuntimeException(__('Only draft invoices can be posted.'));
@@ -502,6 +527,24 @@ class SalesInvoiceController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function cancel(CancelInvoiceRequest $request, SalesInvoice $salesInvoice, InvoiceCancellationService $service)
+    {
+        if (!Auth::user()->can('revert-sales-invoices-to-draft') || $salesInvoice->created_by != creatorId() || !$this->checkInvoiceAccess($salesInvoice)) {
+            return back()->with('error', __('Permission denied'));
+        }
+
+        try {
+            $note = $service->sales($salesInvoice, $request->validated('reason'), $request->validated('date'));
+        } catch (\Throwable $th) {
+            report($th);
+
+            return back()->with('error', $th instanceof \Illuminate\Database\QueryException ? __('The invoice could not be cancelled.') : $th->getMessage());
+        }
+
+        return redirect()->route('sales-invoices.show', $salesInvoice)
+            ->with('success', __('The invoice was cancelled with credit note :number.', ['number' => $note->credit_note_number]));
     }
 
     public function revertToDraft(RevertInvoiceToDraftRequest $request, SalesInvoice $salesInvoice, InvoiceReversionService $service)
@@ -643,7 +686,7 @@ class SalesInvoiceController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
-        $duplicate = DB::transaction(function () use ($salesInvoice) {
+        $duplicate = app(AuditTrail::class)->created(function () use ($salesInvoice) {
             // Copy from a freshly loaded record so only real columns are replicated.
             $salesInvoice = SalesInvoice::with('items.taxes')->findOrFail($salesInvoice->id);
             $paymentDays = $salesInvoice->invoice_date && $salesInvoice->due_date
@@ -683,7 +726,7 @@ class SalesInvoiceController extends Controller
     public function print(SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('download-sales-invoices') && $salesInvoice->created_by == creatorId() && $this->checkInvoiceAccess($salesInvoice)){
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'costCentre:id,code,name']);
             $templateService = app(DocumentTemplateService::class);
             $template = $templateService->resolveForDocument(
                 DocumentTemplate::TYPE_INVOICE,

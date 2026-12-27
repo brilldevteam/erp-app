@@ -11,11 +11,17 @@ use App\Models\PurchaseReturn;
 
 class DebitNote extends Model
 {
+    public function costCentre(): BelongsTo
+    {
+        return $this->belongsTo(CostCentre::class);
+    }
+
     protected $fillable = [
         'debit_note_number',
         'debit_note_date',
         'vendor_id',
         'invoice_id',
+        'cost_centre_id',
         'return_id',
         'reason',
         'status',

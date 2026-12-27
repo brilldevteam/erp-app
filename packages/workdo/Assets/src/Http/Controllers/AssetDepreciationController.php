@@ -2,6 +2,7 @@
 
 namespace Workdo\Assets\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Assets\Http\Controllers\Concerns\FiltersAssetLists;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +12,7 @@ use Workdo\Assets\Events\DestroyAssetDepreciation;
 use Workdo\Assets\Events\UpdateAssetDepreciation;
 use Workdo\Assets\Models\AssetDepreciation;
 use Workdo\Assets\Models\Asset;
+use Workdo\Assets\Services\AssetDisposalService;
 use Workdo\Assets\Http\Requests\StoreAssetDepreciationRequest;
 use Workdo\Assets\Http\Requests\UpdateAssetDepreciationRequest;
 use Carbon\Carbon;
@@ -64,10 +66,10 @@ class AssetDepreciationController extends Controller
 
             // Status breakdown for doughnut chart
             $statusBreakdown = [
-                'active'    => (clone $baseQuery)->where('is_fully_depreciated', false)->where('accumulated_depreciation', 0)->count(),
-                'partial'   => (clone $baseQuery)->where('is_fully_depreciated', false)->where('accumulated_depreciation', '>', 0)->count(),
-                'fully_dep' => (clone $baseQuery)->where('is_fully_depreciated', true)->count(),
-                'disposed'  => 0,
+                'active'    => (clone $baseQuery)->whereDoesntHave('asset.activeDisposal')->where('is_fully_depreciated', false)->where('accumulated_depreciation', 0)->count(),
+                'partial'   => (clone $baseQuery)->whereDoesntHave('asset.activeDisposal')->where('is_fully_depreciated', false)->where('accumulated_depreciation', '>', 0)->count(),
+                'fully_dep' => (clone $baseQuery)->whereDoesntHave('asset.activeDisposal')->where('is_fully_depreciated', true)->count(),
+                'disposed'  => (clone $baseQuery)->whereHas('asset.activeDisposal')->count(),
             ];
 
             // Method breakdown for progress bars
@@ -80,6 +82,7 @@ class AssetDepreciationController extends Controller
             $monthlyTrend = $this->monthlyTrend((clone $baseQuery)->get());
 
             $assets = Asset::where('created_by', creatorId())
+                ->whereDoesntHave('activeDisposal')
                 ->select('id', 'name', 'purchase_cost')
                 ->get();
 
@@ -137,6 +140,9 @@ class AssetDepreciationController extends Controller
     {
         if(Auth::user()->can('create-asset-depreciation')){
             $validated = $request->validated();
+            if ($message = AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+                return back()->withErrors(['asset_id' => $message]);
+            }
             $asset = Asset::where('created_by', creatorId())->findOrFail($validated['asset_id']);
 
             $depreciation = new AssetDepreciation();
@@ -185,7 +191,7 @@ class AssetDepreciationController extends Controller
             $depreciation->last_calculated_date = $currentDate;
             $depreciation->creator_id = Auth::id();
             $depreciation->created_by = creatorId();
-            $depreciation->save();
+            app(AuditTrail::class)->created(fn () => tap($depreciation)->save());
 
             CreateAssetDepreciation::dispatch($request, $depreciation);
 
@@ -200,6 +206,9 @@ class AssetDepreciationController extends Controller
     {
         if(Auth::user()->can('edit-asset-depreciation')){
             $validated = $request->validated();
+            if ($message = AssetDisposalService::blockMessage($assetDepreciation->asset_id) ?? AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+                return back()->with('error', $message);
+            }
             $asset = Asset::where('created_by', creatorId())->findOrFail($validated['asset_id']);
 
             $assetDepreciation->asset_id = $validated['asset_id'];
@@ -245,7 +254,7 @@ class AssetDepreciationController extends Controller
             }
             
             $assetDepreciation->last_calculated_date = $currentDate;
-            $assetDepreciation->save();
+            app(AuditTrail::class)->record($assetDepreciation, 'changed', fn () => $assetDepreciation->save());
 
             UpdateAssetDepreciation::dispatch($request, $assetDepreciation);
 
@@ -259,9 +268,14 @@ class AssetDepreciationController extends Controller
     public function destroy(AssetDepreciation $assetDepreciation)
     {
         if(Auth::user()->can('delete-asset-depreciation')){
-            DestroyAssetDepreciation::dispatch($assetDepreciation);
+            if ($message = AssetDisposalService::blockMessage($assetDepreciation->asset_id)) {
+                return back()->with('error', $message);
+            }
 
-            $assetDepreciation->delete();
+            app(AuditTrail::class)->record($assetDepreciation, 'deleted', function () use ($assetDepreciation) {
+                DestroyAssetDepreciation::dispatch($assetDepreciation);
+                $assetDepreciation->delete();
+            });
             return back()->with('success', __('The depreciation record has been deleted.'));
         }
         else{

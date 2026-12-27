@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Services\Audit\AuditTrail;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceItem;
 use App\Models\SalesInvoiceItemTax;
 use App\Models\DocumentTemplate;
 use App\Services\DocumentTemplates\DocumentTemplateService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Workdo\Quotation\Models\SalesQuotation;
 use Workdo\Account\Services\CurrencyConversionService;
@@ -23,7 +23,7 @@ class SalesInvoiceService
 
     public function create(array $data, int $userId, int $creatorId): SalesInvoice
     {
-        return DB::transaction(function () use ($data, $userId, $creatorId) {
+        return app(AuditTrail::class)->created(function () use ($data, $userId, $creatorId) {
             $quotation = $this->lockQuotation($data['quotation_id'] ?? null, $creatorId);
             $template = $this->templates->resolveForDocument(
                 DocumentTemplate::TYPE_INVOICE,
@@ -52,6 +52,7 @@ class SalesInvoiceService
                 : null;
             $invoice->type = $data['type'];
             $invoice->revenue_account_id = $data['revenue_account_id'] ?? null;
+            $invoice->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($data['cost_centre_id'] ?? null);
             $invoice->payment_terms = $data['payment_terms'] ?? null;
             $invoice->subject = $data['subject'] ?? null;
             $invoice->notes = $data['notes'] ?? null;
@@ -71,10 +72,10 @@ class SalesInvoiceService
             $this->createItems($invoice->id, $items, $creatorId);
 
             if ($quotation) {
-                $quotation->update([
+                app(AuditTrail::class)->record($quotation, 'converted_to_invoice', fn () => $quotation->update([
                     'converted_to_invoice' => true,
                     'invoice_id' => $invoice->id,
-                ]);
+                ]));
             }
 
             return $invoice->load([

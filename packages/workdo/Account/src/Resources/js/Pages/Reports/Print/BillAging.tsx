@@ -73,7 +73,8 @@ export default function Print() {
                             <th className="text-right py-2 px-2 text-sm font-semibold">1-30 {t('Days')}</th>
                             <th className="text-right py-2 px-2 text-sm font-semibold">31-60 {t('Days')}</th>
                             <th className="text-right py-2 px-2 text-sm font-semibold">61-90 {t('Days')}</th>
-                            <th className="text-right py-2 px-2 text-sm font-semibold">&gt;90 {t('Days')}</th>
+                            <th className="text-right py-2 px-2 text-sm font-semibold">91-120 {t('Days')}</th>
+                            <th className="text-right py-2 px-2 text-sm font-semibold">120+ {t('Days')}</th>
                             <th className="text-right py-2 px-2 text-sm font-semibold">{t('Total')}</th>
                         </tr>
                     </thead>
@@ -85,7 +86,8 @@ export default function Print() {
                                 <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor['1_30_days'])}</td>
                                 <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor['31_60_days'])}</td>
                                 <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor['61_90_days'])}</td>
-                                <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor.over_90_days)}</td>
+                                <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor['91_120_days'])}</td>
+                                <td className="py-2 px-2 text-sm text-right">{formatCurrency(vendor.over_120_days)}</td>
                                 <td className="py-2 px-2 text-sm text-right font-semibold">{formatCurrency(vendor.total)}</td>
                             </tr>
                         ))}
@@ -95,7 +97,8 @@ export default function Print() {
                             <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary['1_30_days'])}</td>
                             <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary['31_60_days'])}</td>
                             <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary['61_90_days'])}</td>
-                            <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary.over_90_days)}</td>
+                            <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary['91_120_days'])}</td>
+                            <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary.over_120_days)}</td>
                             <td className="py-3 px-2 text-sm text-right">{formatCurrency(data.aging_summary.total)}</td>
                         </tr>
                     </tbody>

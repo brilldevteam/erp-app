@@ -1,6 +1,6 @@
 import { Head, router, usePage, Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +65,10 @@ interface Product {
 interface CartItem extends Product {
     quantity: number;
     item_discount_value?: number;
+    // Total discount on the line: rule discount plus any manual discount, never more than the line price.
     item_discount_amount: number;
+    // Manual discount typed by staff with the apply-pos-manual-discount permission (money, whole line).
+    manual_discount?: number;
 }
 
 interface CreateProps {
@@ -79,7 +82,7 @@ interface CreateProps {
         bank_account_id?: number;
     }>;
     discounts: PosDiscount[];
-    kitchenOrder?: { id: number; number: string; table: string | null; items: Array<{ id: number; quantity: number }> } | null;
+    kitchenOrder?: { id: number; key: string; number: string; table: string | null; items: Array<{ id: number; quantity: number }> } | null;
 }
 
 // Mirrors backend getDiscountFromTrait::getApplicableDiscount
@@ -88,6 +91,7 @@ function getApplicableDiscount(
     productId: number,
     quantity: number,
     categoryId: number | null | undefined,
+    price: number,
 ): PosDiscount | null {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -101,12 +105,9 @@ function getApplicableDiscount(
             && (d.product_ids.includes(productId) || d.category_id === (categoryId ?? null));
     });
 
-    // Fixed discounts get priority (100), percentage uses its value — highest wins
-    return applicable.sort((a, b) => {
-        const pa = a.discount_type === 'percentage' ? a.discount_value : 0;
-        const pb = b.discount_type === 'percentage' ? b.discount_value : 0;
-        return pb - pa;
-    })[0] ?? null;
+    // The rule that takes the most money off one unit wins; on a tie the older rule (lower id) wins.
+    const perUnit = (d: PosDiscount) => Math.min(d.discount_type === 'percentage' ? (price * d.discount_value) / 100 : d.discount_value, price);
+    return applicable.sort((a, b) => (perUnit(b) - perUnit(a)) || (a.id - b.id))[0] ?? null;
 }
 
 // Mirrors backend getDiscountFromTrait::calculateDiscountAmount * quantity
@@ -114,13 +115,13 @@ function computeItemDiscount(
     discount: PosDiscount | null,
     price: number,
     quantity: number,
+    manualDiscount: number = 0,
 ): { item_discount_value: number; item_discount_amount: number } {
-    if (!discount) return { item_discount_value: 0, item_discount_amount: 0 };
-    const perUnit = discount.discount_type === 'percentage'
+    const perUnit = !discount ? 0 : discount.discount_type === 'percentage'
         ? (price * discount.discount_value) / 100
         : discount.discount_value;
-    const amount = Math.min(perUnit * quantity, price * quantity);
-    return { item_discount_value: discount.discount_value, item_discount_amount: amount };
+    const amount = Math.min(perUnit * quantity + manualDiscount, price * quantity);
+    return { item_discount_value: discount ? discount.discount_value : 0, item_discount_amount: amount };
 }
 
 function CreateContent({ customers = [], warehouses = [], categories = [], counters = [], discounts = [], kitchenOrder = null }: CreateProps) {
@@ -153,7 +154,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
     const productDiscounts = useMemo(() => {
         const map: Record<number, { item_discount_value: number; item_discount_amount: number; discount_type: string } | null> = {};
         products.forEach(p => {
-            const d = getApplicableDiscount(discounts, p.id, 1, p.category_id);
+            const d = getApplicableDiscount(discounts, p.id, 1, p.category_id, p.price);
             map[p.id] = d ? { ...computeItemDiscount(d, p.price, 1), discount_type: d.discount_type } : null;
         });
         return map;
@@ -193,13 +194,21 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
             if (!p) { missing.push(line.id); return; }
             const qty = Math.min(line.quantity, p.stock);
             if (qty < line.quantity) missing.push(line.id);
-            const d = getApplicableDiscount(discounts, p.id, qty, p.category_id);
+            const d = getApplicableDiscount(discounts, p.id, qty, p.category_id, p.price);
             lines.push({ ...p, quantity: qty, ...computeItemDiscount(d, p.price, qty) });
         });
         setCart(lines);
         setKotMissing(missing.map(id => String(id)));
         setKotApplied(true);
     }, [kitchenOrder, kotApplied, loading, products]);
+    // The waiter changed the order while the bill was open: fill the cart again and let the cashier check the new total.
+    const kotKey = useRef(kitchenOrder?.key);
+    useEffect(() => {
+        if (!kitchenOrder || kotKey.current === kitchenOrder.key) return;
+        kotKey.current = kitchenOrder.key;
+        setKotApplied(false);
+        setShowPaymentModal(false);
+    }, [kitchenOrder?.key]);
 
     const handleSkuInput = (value: string) => {
         setSkuInput(value);
@@ -217,14 +226,14 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
             const prevExisting = prev.find(item => item.id === product.id);
             if (prevExisting) {
                 const newQty = Math.min(prevExisting.quantity + 1, product.stock);
-                const d = getApplicableDiscount(discounts, product.id, newQty, product.category_id);
+                const d = getApplicableDiscount(discounts, product.id, newQty, product.category_id, product.price);
                 return prev.map(item =>
                     item.id === product.id
-                        ? { ...item, quantity: newQty, ...computeItemDiscount(d, product.price, newQty) }
+                        ? { ...item, quantity: newQty, ...computeItemDiscount(d, product.price, newQty, item.manual_discount || 0) }
                         : item
                 );
             }
-            const d = getApplicableDiscount(discounts, product.id, 1, product.category_id);
+            const d = getApplicableDiscount(discounts, product.id, 1, product.category_id, product.price);
             return [...prev, { ...product, quantity: 1, ...computeItemDiscount(d, product.price, 1) }];
         });
     };
@@ -236,8 +245,20 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
         }
         setCart(prev => prev.map(item => {
             if (item.id !== id) return item;
-            const d = getApplicableDiscount(discounts, id, quantity, item.category_id);
-            return { ...item, quantity, ...computeItemDiscount(d, item.price, quantity) };
+            const d = getApplicableDiscount(discounts, id, quantity, item.category_id, item.price);
+            return { ...item, quantity, ...computeItemDiscount(d, item.price, quantity, item.manual_discount || 0) };
+        }));
+    };
+
+    const canGiveManualDiscount = !!auth?.user?.permissions?.includes('apply-pos-manual-discount');
+
+    const updateManualDiscount = (id: number, value: string) => {
+        const typed = Math.max(0, parseFloat(value) || 0);
+        setCart(prev => prev.map(item => {
+            if (item.id !== id) return item;
+            const manual = Math.min(Math.round(typed * 100) / 100, item.price * item.quantity);
+            const d = getApplicableDiscount(discounts, id, item.quantity, item.category_id, item.price);
+            return { ...item, manual_discount: manual, ...computeItemDiscount(d, item.price, item.quantity, manual) };
         }));
     };
 
@@ -346,6 +367,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                         price: item.price,
                         item_discount_value: item.item_discount_value || 0,
                         item_discount_amount: item.item_discount_amount || 0,
+                        manual_discount: canGiveManualDiscount ? (item.manual_discount || 0) : 0,
                     })),
                     discount: 0,
                     tax_amount: getTaxAmount(),
@@ -353,6 +375,7 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                     paid_amount: parseFloat(paidAmount || '0'),
                     pos_number: freshPosNumber,
                     kitchen_order_id: kitchenOrder?.id ?? null,
+                    kitchen_order_key: kitchenOrder?.key ?? null,
                 };
 
                 setProcessing(true);
@@ -839,6 +862,22 @@ function CreateContent({ customers = [], warehouses = [], categories = [], count
                                                     <div className="flex justify-between text-green-600 dark:text-green-400">
                                                         <span>{t('Discount')}:</span>
                                                         <span>-{formatCurrency(discountAmount)}</span>
+                                                    </div>
+                                                )}
+                                                {canGiveManualDiscount && (
+                                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                                        <label htmlFor={`manual-discount-${item.id}`} className="text-gray-600 dark:text-gray-400">{t('Manual discount')}:</label>
+                                                        <Input
+                                                            id={`manual-discount-${item.id}`}
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.01"
+                                                            inputMode="decimal"
+                                                            value={item.manual_discount ? String(item.manual_discount) : ''}
+                                                            placeholder="0.00"
+                                                            onChange={(e) => updateManualDiscount(item.id, e.target.value)}
+                                                            className="h-7 w-24 text-right text-xs"
+                                                        />
                                                     </div>
                                                 )}
                                             </div>

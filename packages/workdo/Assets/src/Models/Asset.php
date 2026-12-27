@@ -23,6 +23,8 @@ class Asset extends Model
         'description',
         'image',
         'category_id',
+        'vendor_id',
+        'purchase_voucher_no',
         'creator_id',
         'created_by',
     ];
@@ -50,9 +52,26 @@ class Asset extends Model
         return $this->hasMany(AssetAssignment::class);
     }
 
+    public function disposals()
+    {
+        return $this->hasMany(AssetDisposal::class);
+    }
+
+    /** The disposal that counts now; none while the asset is in use. */
+    public function activeDisposal()
+    {
+        return $this->hasOne(AssetDisposal::class, 'active_asset_id');
+    }
+
     public function maintenance()
     {
         return $this->hasMany(AssetMaintenance::class);
+    }
+
+    // Supplier of the asset: a vendor of the same company (Account module).
+    public function vendor()
+    {
+        return $this->belongsTo(\Workdo\Account\Models\Vendor::class, 'vendor_id');
     }
 
     public function location()

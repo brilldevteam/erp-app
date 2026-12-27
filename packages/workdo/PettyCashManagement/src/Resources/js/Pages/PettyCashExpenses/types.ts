@@ -13,6 +13,8 @@ export interface PettyCashExpense {
     approved_by?: number;
     created_by: number;
     created_at: string;
+    journal_date?: string | null;
+    correction?: { id: number; correction_date: string; reason: string; user?: { name: string } } | null;
 }
 
 export interface CreatePettyCashExpenseFormData {
@@ -53,6 +55,8 @@ export interface PettyCashExpensesIndexProps {
     auth: AuthContext;
     pettycashrequests: any[];
     users: any[];
+    closedThrough?: string | null;
+    canCorrect?: boolean;
     [key: string]: unknown;
 }
 

@@ -2,6 +2,7 @@
 
 namespace Workdo\Retainer\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use App\Http\Controllers\Controller;
 use Workdo\Retainer\Models\SalesRetainerPayment;
 use Workdo\Retainer\Models\SalesRetainer;
@@ -17,7 +18,6 @@ use Workdo\Retainer\Events\DestroyRetainerPayment;
 use Workdo\Retainer\Http\Requests\StoreSalesRetainerPaymentRequest;
 use Workdo\Account\Services\BankTransactionsService;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\DB;
 
 class RetainerPaymentController extends Controller
 {
@@ -137,8 +137,7 @@ class RetainerPaymentController extends Controller
                 }
             }
 
-            $retainerPayment = null;
-            DB::transaction(function () use ($request, $allocations, &$retainerPayment) {
+            $retainerPayment = app(AuditTrail::class)->created(function () use ($request, $allocations) {
                 // Create payment
                 $retainerPayment                   = new SalesRetainerPayment();
                 $retainerPayment->payment_date     = $request->payment_date;
@@ -164,6 +163,8 @@ class RetainerPaymentController extends Controller
                         $paymentAllocation->save();
                     }
                 }
+
+                return $retainerPayment;
             });
 
             try {
@@ -186,7 +187,7 @@ class RetainerPaymentController extends Controller
             try {
                 // Locked and re-checked inside one transaction: a second click or a second tab cannot post
                 // the journal, the bank entry and the retainer balances twice.
-                $updated = DB::transaction(function () use ($request, $retainerPayment) {
+                $updated = app(AuditTrail::class)->record($retainerPayment, $request->status, function () use ($request, $retainerPayment) {
                     $locked = SalesRetainerPayment::whereKey($retainerPayment->id)->lockForUpdate()->first();
                     if (!$locked || $locked->status !== 'pending') {
                         return false;
@@ -207,16 +208,18 @@ class RetainerPaymentController extends Controller
 
                         // Update retainer balances for each allocation
                         foreach ($locked->allocations as $allocation) {
-                            $retainer                  = $retainers->get($allocation->retainer_id);
-                            $retainer->paid_amount    += $allocation->allocated_amount;
-                            $retainer->balance_amount -= $allocation->allocated_amount;
+                            $retainer = $retainers->get($allocation->retainer_id);
+                            app(AuditTrail::class)->record($retainer, 'payment_applied', function () use ($retainer, $allocation) {
+                                $retainer->paid_amount    += $allocation->allocated_amount;
+                                $retainer->balance_amount -= $allocation->allocated_amount;
 
-                            if ($retainer->balance_amount <= 0) {
-                                $retainer->status = 'paid';
-                            } elseif ($retainer->paid_amount > 0) {
-                                $retainer->status = 'partial';
-                            }
-                            $retainer->save();
+                                if ($retainer->balance_amount <= 0) {
+                                    $retainer->status = 'paid';
+                                } elseif ($retainer->paid_amount > 0) {
+                                    $retainer->status = 'partial';
+                                }
+                                $retainer->save();
+                            });
                         }
                     }
 
@@ -242,9 +245,14 @@ class RetainerPaymentController extends Controller
     {
         if (Auth::user()->can('delete-retainer-payments') && $this->canAccessPayment($retainerPayment) && $retainerPayment->status === 'pending') {
 
-            DestroyRetainerPayment::dispatch($retainerPayment);
+            $deleted = app(AuditTrail::class)->record($retainerPayment, 'deleted', function () use ($retainerPayment) {
+                DestroyRetainerPayment::dispatch($retainerPayment);
 
-            $retainerPayment->delete();
+                return $retainerPayment->delete();
+            }, status: 'pending');
+            if ($deleted === false) {
+                return back()->with('error', __('This payment is no longer pending, so its status was not changed.'));
+            }
             return back()->with('success', __('The retainer payment has been deleted.'));
         } else {
             return back()->with('error', __('Permission denied'));

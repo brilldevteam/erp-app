@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import {
     ArrowLeft, ArrowRight, BarChart3, Boxes, Briefcase, Building2, Calculator, Check, Clock, FileSignature, FileText, FolderKanban,
@@ -39,7 +39,7 @@ const BRANCHES = [['1', 'One location'], ['2-3', '2 to 3'], ['4-10', '4 to 10'],
 
 const card = (on: boolean, disabled = false) =>
     cn(
-        'group relative w-full rounded-2xl border p-5 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        'group relative w-full rounded-2xl border p-5 text-start transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         on
             ? 'border-primary bg-primary/5 shadow-lg shadow-primary/10 ring-1 ring-primary'
             : 'border-border bg-card hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md',
@@ -71,7 +71,10 @@ export default function OnboardingPage(props: Props) {
 
 function Onboarding({ profiles, current, mode }: Props) {
     const editing = mode === 'edit';
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    // The wizard has no app menu, which normally switches the texts to the user's language.
+    const lang = (usePage().props as { auth?: { user?: { lang?: string | null } } }).auth?.user?.lang;
+    useEffect(() => { if (lang) i18n.changeLanguage(lang); }, [lang]);
     const { settings, getLogoSrc } = useBrand();
     const appName = settings.titleText || 'Wazely ERP';
     const logoSrc = getLogoSrc();
@@ -148,7 +151,7 @@ function Onboarding({ profiles, current, mode }: Props) {
                         {logoSrc && !logoFailed ? (
                             <img src={getImagePath(logoSrc)} alt={appName} className="max-h-7 w-auto max-w-36 object-contain" onError={() => setLogoFailed(true)} />
                         ) : (
-                            <span className="flex items-center text-[18px] font-bold tracking-[-0.045em] text-neutral-950">wazely<span className="ml-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-primary-foreground">erp</span></span>
+                            <span className="flex items-center text-[18px] font-bold tracking-[-0.045em] text-neutral-950">wazely<span className="ms-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-primary-foreground">erp</span></span>
                         )}
                     </span>
                     <div>
@@ -175,7 +178,7 @@ function Onboarding({ profiles, current, mode }: Props) {
                             {logoSrc && !logoFailed ? (
                                 <img src={getImagePath(logoSrc)} alt={appName} className="max-h-7 w-auto max-w-32 object-contain" onError={() => setLogoFailed(true)} />
                             ) : (
-                                <span className="flex items-center px-1 text-[17px] font-bold tracking-[-0.045em]">wazely<span className="ml-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-primary-foreground">erp</span></span>
+                                <span className="flex items-center px-1 text-[17px] font-bold tracking-[-0.045em]">wazely<span className="ms-1 rounded bg-primary px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-normal text-primary-foreground">erp</span></span>
                             )}
                         </span>
                         <span className="hidden text-xs font-medium uppercase tracking-wider text-muted-foreground lg:block">{t('Step')} {step + 1} {t('of')} {steps.length}</span>

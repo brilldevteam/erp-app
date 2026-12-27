@@ -21,12 +21,25 @@ export interface Asset {
     image?: string;
     category_id?: number;
     category?: Category;
+    vendor_id?: number | null;
+    purchase_voucher_no?: string | null;
+    vendor?: { id: number; company_name: string } | null;
     assetLocation?: {
         id: number;
         name: string;
         code: string;
     };
     created_at: string;
+    /** Set while the asset is sold or scrapped. */
+    active_disposal?: AssetDisposal | null;
+}
+
+export interface AssetDisposal {
+    id: number;
+    disposal_date: string;
+    disposal_type: 'sold' | 'scrapped';
+    proceeds: number;
+    reason: string;
 }
 
 export interface CreateAssetFormData {
@@ -43,6 +56,8 @@ export interface CreateAssetFormData {
     description: string;
     image: string;
     category_id: string;
+    vendor_id: string;
+    purchase_voucher_no: string;
 }
 
 export interface EditAssetFormData {
@@ -59,6 +74,8 @@ export interface EditAssetFormData {
     description: string;
     image: string;
     category_id: string;
+    vendor_id: string;
+    purchase_voucher_no: string;
 }
 
 export interface AssetFilters {
@@ -69,7 +86,7 @@ export interface AssetFilters {
 }
 
 export type PaginatedAssets = PaginatedData<Asset>;
-export type AssetModalState = ModalState<Asset>;
+export type AssetModalState = Omit<ModalState<Asset>, 'mode'> & { mode: ModalState<Asset>['mode'] | 'view' | 'dispose' };
 
 export interface AssetsIndexProps {
     assets: PaginatedAssets;

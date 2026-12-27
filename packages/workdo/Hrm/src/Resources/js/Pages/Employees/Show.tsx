@@ -41,7 +41,7 @@ function serviceLength(joined?: string) {
 
 export default function Show() {
     const { employee, documents = [], attendanceHistory, attendanceFilters, attendanceSummary, auth } = usePage<any>().props;
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const requestedTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
     const [tab, setTab] = useState(requestedTab && tabs.some(([value]) => value === requestedTab) ? requestedTab : 'overview');
     const customFields = useFormFields('getCustomFields', { module: 'Hrm', sub_module: 'Employee', id: employee.id }, () => {}, {}, 'view', t);
@@ -146,6 +146,8 @@ export default function Show() {
                     <Detail label={t('Employee ID')} value={employee.employee_id} /><Detail label={t('Employment type')} value={type ? t(type) : null} /><Detail label={t('Date of joining')} value={employee.date_of_joining ? formatDate(employee.date_of_joining) : null} />
                     <Detail label={t('Branch')} value={employee.branch?.branch_name} /><Detail label={t('Department')} value={employee.department?.department_name} /><Detail label={t('Designation')} value={employee.designation?.designation_name} />
                     <Detail label={t('Shift')} value={employee.shift_name} /><Detail label={t('Date of birth')} value={employee.date_of_birth ? formatDate(employee.date_of_birth) : null} /><Detail label={t('Gender')} value={gender ? t(gender) : null} />
+                    <Detail label={t('Passport Number')} value={employee.passport_number} />
+                    <Detail label={t('Nationality')} value={employee.nationality_code ? (new Intl.DisplayNames([i18n.resolvedLanguage || 'en'], { type: 'region' }).of(employee.nationality_code) || employee.nationality_code) : ''} />
                     {customFields.map((field: any, index: number) => <Detail key={index} label={field.label} value={field.component} />)}
                 </CardContent></Card>}
 

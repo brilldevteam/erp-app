@@ -11,6 +11,7 @@ import JournalEntry from './JournalEntry';
 import AccountBalance from './AccountBalance';
 import CashFlow from './CashFlow';
 import ExpenseReport from './ExpenseReport';
+import FinanceReports from './FinanceReports';
 
 interface ReportsIndexProps {
     auth: {
@@ -36,6 +37,7 @@ export default function Index() {
         { id: 'account-balance', label: t('Account Balance'), permission: 'view-account-balance' },
         { id: 'cash-flow', label: t('Cash Flow'), permission: 'view-cash-flow' },
         { id: 'expense-report', label: t('Expense Report'), permission: 'view-expense-report' },
+        { id: 'finance-reports', label: t('Finance Reports'), permission: 'manage-double-entry-reports' },
     ].filter(tab => auth.user?.permissions?.includes(tab.permission));
 
     return (
@@ -83,7 +85,11 @@ export default function Index() {
                             <ExpenseReport financialYear={financialYear} />
                         </TabsContent>
 
-                        {tabs.filter(tab => !['general-ledger', 'account-statement', 'journal-entry', 'account-balance', 'cash-flow', 'expense-report'].includes(tab.id)).map(tab => (
+                        <TabsContent value="finance-reports" className="mt-4">
+                            {activeTab === 'finance-reports' && <FinanceReports financialYear={financialYear} />}
+                        </TabsContent>
+
+                        {tabs.filter(tab => !['general-ledger', 'account-statement', 'journal-entry', 'account-balance', 'cash-flow', 'expense-report', 'finance-reports'].includes(tab.id)).map(tab => (
                             <TabsContent key={tab.id} value={tab.id} className="mt-4">
                                 <div className="flex flex-col items-center justify-center py-12 text-center">
                                     <FileText className="h-16 w-16 text-gray-400 mb-4" />

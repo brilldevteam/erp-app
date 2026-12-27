@@ -2,6 +2,7 @@
 
 namespace Workdo\Account\Http\Controllers;
 
+use App\Services\Audit\AuditTrail;
 use Workdo\Account\Services\PartyPortalAccountService;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,6 @@ use Workdo\Account\Http\Requests\UpdateCustomerRequest;
 use Workdo\Account\Events\CreateCustomer;
 use Workdo\Account\Events\UpdateCustomer;
 use Workdo\Account\Events\DestroyCustomer;
-use Illuminate\Support\Facades\DB;
 use Workdo\Account\Services\PartyAttachmentService;
 use Workdo\Account\Services\CustomerWorkspaceService;
 use Illuminate\Http\Request;
@@ -54,19 +54,21 @@ class CustomerController extends Controller
             $customer->creator_id = Auth::id();
             $customer->created_by = creatorId();
             try {
-                $user = DB::transaction(function () use ($customer, $validated, $request, $portalAccounts, $attachments, &$paths) {
+                $user = null;
+                app(AuditTrail::class)->created(function () use ($customer, $validated, $request, $portalAccounts, $attachments, &$paths, &$user) {
                     $user = $portalAccounts->create($customer, 'client', $validated, creatorId(), Auth::id());
                     $user->update(['preferred_currency_code' => strtoupper((string) ($validated['preferred_currency_code'] ?? company_setting('defaultCurrency', creatorId()) ?: 'USD'))]);
                     $customer->save();
                     $attachments->store($customer, $request->file('attachments', []), $paths);
-                    return $user;
+                    CreateCustomer::dispatch($request, $customer);
+
+                    return $customer;
                 });
             } catch (\Throwable $e) {
                 $attachments->cleanup($paths);
                 throw $e;
             }
 
-            CreateCustomer::dispatch($request, $customer);
             $portalAccounts->sendAccessNotifications($user, $validated['password'] ?? null);
 
             if (in_array($request->query('return_to'), ['quotation', 'current'], true)) {
@@ -97,11 +99,13 @@ class CustomerController extends Controller
             $wasEnabled = (bool) $customer->user?->is_enable_login;
             $paths = [];
             try {
-                $user = DB::transaction(function () use ($customer, $validated, $request, $portalAccounts, $attachments, &$paths) {
+                $user = app(AuditTrail::class)->record($customer, 'changed', function () use ($customer, $validated, $request, $portalAccounts, $attachments, &$paths) {
                     $user = $portalAccounts->sync($customer, 'client', $validated, creatorId(), Auth::id());
                     $user->update(['preferred_currency_code' => strtoupper((string) ($validated['preferred_currency_code'] ?? company_setting('defaultCurrency', creatorId()) ?: 'USD'))]);
                     $customer->save();
                     $attachments->store($customer, $request->file('attachments', []), $paths);
+                    UpdateCustomer::dispatch($request, $customer);
+
                     return $user;
                 });
             } catch (\Throwable $e) {
@@ -109,7 +113,6 @@ class CustomerController extends Controller
                 throw $e;
             }
 
-            UpdateCustomer::dispatch($request, $customer);
             $portalAccounts->sendAccessNotifications($user, $validated['password'] ?? null, $wasEnabled);
 
             return back()->with('success', __('The customer details are updated successfully.'));
@@ -120,7 +123,7 @@ class CustomerController extends Controller
     public function destroy(Customer $customer, PartyPortalAccountService $portalAccounts)
     {
         if(Auth::user()->can('delete-customers')){
-            DB::transaction(function () use ($customer, $portalAccounts) {
+            app(AuditTrail::class)->record($customer, 'deleted', function () use ($customer, $portalAccounts) {
                 $portalAccounts->disable($customer);
                 DestroyCustomer::dispatch($customer);
                 $customer->delete();

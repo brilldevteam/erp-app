@@ -2,7 +2,8 @@
 
 namespace Workdo\PurchaseOrder\Services;
 
-use Illuminate\Support\Facades\DB;
+use App\Services\Audit\AuditTrail;
+use Closure;
 use Illuminate\Support\Arr;
 use Workdo\PurchaseOrder\Models\PurchaseOrder;
 use Workdo\Account\Services\CurrencyConversionService;
@@ -14,9 +15,10 @@ class PurchaseOrderService
         private CurrencyConversionService $currency,
     ) {}
 
-    public function create(array $data, int $userId, int $companyId): PurchaseOrder
+    /** $attach saves the files of the order as part of the same change. */
+    public function create(array $data, int $userId, int $companyId, ?Closure $attach = null): PurchaseOrder
     {
-        return DB::transaction(function () use ($data, $userId, $companyId) {
+        return app(AuditTrail::class)->created(function () use ($data, $userId, $companyId, $attach) {
             $totals = $this->calculator->calculate($data);
             $attributes = $this->attributes($data, $totals);
             $attributes = array_merge($attributes, $this->currencyValues($data, $totals, $companyId));
@@ -31,15 +33,15 @@ class PurchaseOrderService
                 'action' => 'created',
                 'user_id' => $userId,
             ]);
+            $attach && $attach($order);
 
             return $order;
         });
     }
 
-    public function update(PurchaseOrder $order,array $data): PurchaseOrder
+    public function update(PurchaseOrder $order,array $data,?Closure $attach=null): PurchaseOrder
     {
-        abort_unless($order->isEditable(),422,__('Only draft purchase orders can be edited.'));
-        return DB::transaction(function()use($order,$data){$totals=$this->calculator->calculate($data);$attributes=$this->attributes($data,$totals);$attributes=array_merge($attributes,$this->currencyValues($data,$totals,$order->created_by));$order->update($attributes);$order->items()->delete();$this->replaceItems($order,$totals['items']);return $order;});
+        return app(AuditTrail::class)->record($order,'changed',function()use($order,$data,$attach){abort_unless($order->refresh()->isEditable(),422,__('Only draft purchase orders can be edited.'));$totals=$this->calculator->calculate($data);$attributes=$this->attributes($data,$totals);$attributes=array_merge($attributes,$this->currencyValues($data,$totals,$order->created_by));$order->update($attributes);$order->items()->delete();$this->replaceItems($order,$totals['items']);$attach&&$attach($order);return $order;});
     }
 
     private function attributes(array $d,array $t): array

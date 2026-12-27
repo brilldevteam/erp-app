@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Audit\AuditTrail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Workdo\Account\Models\ChartOfAccount;
@@ -188,6 +189,13 @@ class ImportPettyCashLedger extends Command
             }
 
             if ($this->option('apply')) {
+                $audit = app(AuditTrail::class);
+                $audit->withSource('import', fn () => $audit->summary('petty_cash_import', $companyId, $account->id, $account->account_code, 'imported', [
+                    'number_prefix' => $prefix,
+                    'money_in' => $added,
+                    'money_out' => $spent,
+                    'balance' => $closing,
+                ] + $summary));
                 DB::commit();
                 $this->info('Saved.');
             } else {
