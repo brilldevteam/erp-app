@@ -3,7 +3,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import html2pdf from 'html2pdf.js';
 import { formatCurrency, formatDate, getCompanySetting } from '@/utils/helpers';
-import { TrialBalanceData, formatAmount, formatBalance, groupBySection } from './trialBalanceRows';
+import { TrialBalanceData, formatAmount, formatBalance, groupBySection, partialLabel } from './trialBalanceRows';
 
 interface TrialBalanceProps {
     trialBalance: TrialBalanceData;
@@ -82,6 +82,7 @@ export default function Print() {
                         <h2 className="text-2xl font-bold mb-2">{t('TRIAL BALANCE')}</h2>
                         <div className="text-sm space-y-1">
                             <p>{t('Period')}: {formatDate(trialBalance.from_date)} - {formatDate(trialBalance.to_date)}</p>
+                            {trialBalance.account_range && <p className="font-semibold">{partialLabel(trialBalance.account_range, t)}</p>}
                         </div>
                     </div>
                 </div>

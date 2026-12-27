@@ -14,10 +14,12 @@ use Inertia\Inertia;
 use Workdo\DoubleEntry\Models\FinanceLoan;
 use Workdo\DoubleEntry\Models\FinanceLoanPayment;
 use Workdo\DoubleEntry\Services\FinanceLoans;
+use Workdo\DoubleEntry\Services\FinanceLoanPosting;
+use Workdo\Account\Exceptions\PeriodClosedException;
 
 /**
- * Shakir Step 5 stage S9 (PROVISIONAL): loan register. Data and preview only: there is no action that
- * posts a journal or changes a balance.
+ * Shakir Step 5 stage S9 (PROVISIONAL): loan register. D3b adds posting behind its own switch and permissions
+ * (FinanceLoanPosting); once a loan has a posting its terms and linked repayments are frozen.
  */
 class FinanceLoanController extends Controller
 {
@@ -61,6 +63,13 @@ class FinanceLoanController extends Controller
                 'liability_account' => $this->loans->accountLabel($company, $loan->liability_account_id),
                 'interest_account' => $this->loans->accountLabel($company, $loan->interest_account_id),
                 'bank_account' => $this->loans->accountLabel($company, $loan->bank_account_id),
+                'short_term_account' => $this->loans->accountLabel($company, $loan->short_term_account_id),
+            ],
+            'posting' => [
+                'enabled' => ProvisionalFeatures::on(FinanceLoanPosting::ENABLED, $company),
+                'can_post' => Auth::user()->can(FinanceLoanPosting::POST_PERMISSION),
+                'can_cancel' => Auth::user()->can(FinanceLoanPosting::CANCEL_PERMISSION),
+                'postings' => app(FinanceLoanPosting::class)->postings($loan),
             ],
             'detail' => $this->loans->detail($loan, $asOf),
             'options' => $this->options($company),
@@ -107,6 +116,7 @@ class FinanceLoanController extends Controller
         $this->authorizeManage(true);
         $this->own($loan);
         $this->active($loan);
+        $this->notPosted($loan);
         $values = $this->checked($request->validate($this->rules()), (int) $loan->created_by);
         app(AuditTrail::class)->record($loan, 'changed', fn () => $loan->update($values));
 
@@ -118,6 +128,7 @@ class FinanceLoanController extends Controller
         $this->authorizeManage(true);
         $this->own($loan);
         $this->active($loan);
+        $this->notPosted($loan);
         $data = $request->validate(['reason' => 'required|string|max:500']);
         app(AuditTrail::class)->record($loan, 'cancelled', fn () => $loan->update(['status' => 'cancelled', 'cancel_reason' => $data['reason'], 'cancelled_at' => now()]));
 
@@ -160,6 +171,9 @@ class FinanceLoanController extends Controller
         $this->authorizeManage(true);
         abort_unless((int) $payment->created_by === (int) creatorId(), 404);
         $this->active($payment->loan);
+        if (FinanceLoanPosting::paymentPosted((int) $payment->id)) {
+            throw ValidationException::withMessages(['payment' => __('This repayment is linked to a posted instalment. Cancel that posting first.')]);
+        }
         app(AuditTrail::class)->record($payment, 'deleted', fn () => $payment->delete());
 
         return back()->with('success', __('Repayment removed.'));
@@ -180,6 +194,7 @@ class FinanceLoanController extends Controller
             'liability_account_id' => 'nullable|integer',
             'interest_account_id' => 'nullable|integer',
             'bank_account_id' => 'nullable|integer',
+            'short_term_account_id' => 'nullable|integer',
             'drawdown_journal_number' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:500',
         ];
@@ -200,6 +215,16 @@ class FinanceLoanController extends Controller
                 $errors[$field] = __('The selected account is not available.');
             } elseif ($account['category'] !== $category) {
                 $errors[$field] = __('Choose an account of the kind :kind.', ['kind' => __(ucfirst($category))]);
+            }
+        }
+        if (empty($data['short_term_account_id'])) {
+            $data['short_term_account_id'] = null;
+        } else {
+            $account = $accounts[(int) $data['short_term_account_id']] ?? null;
+            if (!$account || !$account['active']) {
+                $errors['short_term_account_id'] = __('The selected account is not available.');
+            } elseif ($account['category'] !== 'liabilities') {
+                $errors['short_term_account_id'] = __('Choose an account of the kind :kind.', ['kind' => __('Liabilities')]);
             }
         }
         $journal = null;
@@ -229,6 +254,74 @@ class FinanceLoanController extends Controller
             'frequencies' => collect(FinanceLoan::FREQUENCIES)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
             'methods' => collect(FinanceLoan::METHODS)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
         ];
+    }
+
+    /** D3b: switch loan posting on or off. */
+    public function postingSwitch(Request $request)
+    {
+        $this->authorizeManage(true);
+        abort_unless(Auth::user()->can(FinanceLoanPosting::POST_PERMISSION), 403);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['enabled']);
+        $company = creatorId();
+        $old = ProvisionalFeatures::on(FinanceLoanPosting::ENABLED, $company);
+        DB::transaction(function () use ($data, $company, $old) {
+            setSetting(FinanceLoanPosting::ENABLED, $data['enabled'] ? 'on' : 'off', $company);
+            if ($old !== (bool) $data['enabled']) {
+                app(AuditTrail::class)->summary('setting', $company, 0, 'Loan posting', 'changed', [FinanceLoanPosting::ENABLED => $data['enabled'] ? 'on' : 'off']);
+            }
+        });
+
+        return back()->with('success', $data['enabled'] ? __('Loan posting is switched on.') : __('Loan posting is switched off.'));
+    }
+
+    /** D3b: post the drawdown, an instalment or the month-end current portion. */
+    public function post(Request $request, FinanceLoan $loan, FinanceLoanPosting $posting)
+    {
+        $this->authorizeManage();
+        $this->own($loan);
+        $data = $request->validate([
+            'kind' => 'required|in:drawdown,instalment,reclass',
+            'instalment_no' => 'required_if:kind,instalment|nullable|integer|min:1',
+            'payment_id' => 'nullable|integer',
+            'month_end' => 'required_if:kind,reclass|nullable|date',
+        ]);
+        try {
+            $result = match ($data['kind']) {
+                'drawdown' => $posting->postDrawdown($loan),
+                'instalment' => $posting->postInstalment($loan, (int) $data['instalment_no'], isset($data['payment_id']) ? (int) $data['payment_id'] : null),
+                'reclass' => $posting->postCurrentPortion($loan, $data['month_end']),
+            };
+        } catch (PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        app(AuditTrail::class)->summary('finance_loan', (int) $loan->created_by, (int) $loan->id, $loan->number, 'posted', ['kind' => $result->kind, 'date' => $result->posting_date, 'amount' => $result->amount, 'linked' => (bool) $result->linked]);
+
+        return back()->with('success', $result->linked ? __('The repayment journal was checked and linked. No new journal was posted.') : __('Loan journal posted.'));
+    }
+
+    /** D3b: cancel a posting with a compensating journal on the same date(s). */
+    public function cancelPosting(Request $request, FinanceLoan $loan, int $posting, FinanceLoanPosting $service)
+    {
+        $this->authorizeManage();
+        $this->own($loan);
+        $data = $request->validate(['cancel_reason' => 'required|string|max:500']);
+        try {
+            $result = $service->cancel($loan, $posting, $data['cancel_reason']);
+        } catch (PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        app(AuditTrail::class)->summary('finance_loan', (int) $loan->created_by, (int) $loan->id, $loan->number, 'posting_cancelled', ['kind' => $result->kind, 'reason' => $result->cancel_reason]);
+
+        return back()->with('success', __('Loan posting cancelled.'));
+    }
+
+    /** Terms are frozen once a journal is posted from the loan. */
+    private function notPosted(FinanceLoan $loan): void
+    {
+        if (FinanceLoanPosting::hasPostings((int) $loan->id)) {
+            throw ValidationException::withMessages(['loan' => __('This loan has posted journals: cancel them before changing or cancelling the loan.')]);
+        }
     }
 
     private function own(FinanceLoan $loan): void

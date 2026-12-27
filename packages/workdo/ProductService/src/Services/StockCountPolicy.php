@@ -18,6 +18,8 @@ class StockCountPolicy
     public const INVENTORY_ACCOUNT = 'stock_count_inventory_account_id';
     public const GAIN_ACCOUNT = 'stock_count_gain_account_id';
     public const LOSS_ACCOUNT = 'stock_count_loss_account_id';
+    /** D4b: a user who submitted a count cannot approve it. Default: on when count journals post. */
+    public const SEPARATE_APPROVER = 'stock_count_separate_approver';
 
     /** Cost used to value a difference. Neither is a claim about the company's valuation policy. */
     public const METHODS = [
@@ -38,6 +40,14 @@ class StockCountPolicy
         return self::enabled($companyId) && ProvisionalFeatures::on(self::POSTING, $companyId);
     }
 
+    public static function separateApprover(?int $companyId = null): bool
+    {
+        $companyId ??= creatorId();
+        $value = company_setting(self::SEPARATE_APPROVER, $companyId);
+
+        return $value === null || $value === '' ? self::posting($companyId) : $value === 'on';
+    }
+
     public static function valuation(?int $companyId = null): string
     {
         $method = company_setting(self::VALUATION, $companyId ?? creatorId());
@@ -53,6 +63,13 @@ class StockCountPolicy
             $id = (int) company_setting($setting, $companyId);
             if (!$id || !ChartOfAccount::whereKey($id)->where('created_by', $companyId)->where('is_active', true)->exists()) {
                 throw ValidationException::withMessages(['accounts' => __('Choose the inventory, count gain and count loss accounts in Stock count settings before approving.')]);
+            }
+            // D4b: inventory must be an asset, the loss an expense, the gain income or an expense (contra) account; never COGS by default.
+            $category = (string) \Illuminate\Support\Facades\DB::table('chart_of_accounts as coa')->leftJoin('account_types as t', 't.id', '=', 'coa.account_type_id')
+                ->leftJoin('account_categories as c', 'c.id', '=', 't.category_id')->where('coa.id', $id)->value('c.type');
+            $allowed = ['inventory' => ['assets'], 'gain' => ['revenue', 'expenses'], 'loss' => ['expenses']][$key];
+            if (!in_array($category, $allowed, true)) {
+                throw ValidationException::withMessages(['accounts' => __('The :kind account in Stock count settings has the wrong type: inventory must be an asset, the loss an expense, the gain income or expense.', ['kind' => __(ucfirst($key))])]);
             }
             $accounts[$key] = $id;
         }

@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 class StockCount extends Model
 {
     protected $guarded = [];
-    protected $casts = ['count_date' => 'date:Y-m-d', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'reversed_at' => 'datetime', 'cancelled_at' => 'datetime'];
+
+    /** D4b: data values with the Zoho names shown to users. */
+    public const STATUS_LABELS = ['draft' => 'Yet to start', 'counting' => 'Counting', 'submitted' => 'Pending approval', 'approved' => 'Completed', 'reversed' => 'Reversed', 'cancelled' => 'Cancelled'];
+    protected $casts = ['count_date' => 'date:Y-m-d', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'reversed_at' => 'datetime', 'cancelled_at' => 'datetime', 'submitters' => 'array'];
 
     public function lines() { return $this->hasMany(StockCountLine::class); }
     public function warehouse() { return $this->belongsTo(Warehouse::class); }

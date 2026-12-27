@@ -104,6 +104,11 @@ class VendorController extends Controller
             $vendor->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
             $vendor->same_as_billing = $validated['same_as_billing'] ?? false;
             $vendor->notes = $validated['notes'] ?? null;
+            // D1b: only a user who may grant the exception can change it; others keep the saved value.
+            if (array_key_exists('allow_bill_before_receipt', $validated) && Auth::user()->can('allow-bill-before-receipt')
+                && \Illuminate\Support\Facades\Schema::hasColumn('vendors', 'allow_bill_before_receipt')) {
+                $vendor->allow_bill_before_receipt = (bool) $validated['allow_bill_before_receipt'];
+            }
             $wasEnabled = (bool) $vendor->user?->is_enable_login;
             $paths = [];
             try {

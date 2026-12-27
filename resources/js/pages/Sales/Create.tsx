@@ -39,6 +39,7 @@ interface CreateProps {
     };
     revenueAccounts?: RevenueAccountOption[];
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     auth: { user: { permissions?: string[] } };
     initialProducts?: Array<{
         id: number;
@@ -71,7 +72,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
-    const { customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], auth, initialInvoice, initialProducts = [], companyAllSetting, salespersons = [] } = usePage<CreateProps>().props;
+    const { customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], projects = [], auth, initialInvoice, initialProducts = [], companyAllSetting, salespersons = [] } = usePage<CreateProps>().props;
     const baseCurrency = companyAllSetting?.defaultCurrency || 'USD';
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(initialProducts);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
@@ -510,6 +511,7 @@ export default function Create() {
                         <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5" />{t('Sales Invoice Items')}</CardTitle></CardHeader>
                         <CardContent>
                             <InvoiceItemsTable
+                                projects={projects}
                                 items={data.items}
                                 onChange={(items) => setData('items', items)}
                                 errors={errors}

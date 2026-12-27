@@ -346,7 +346,8 @@ class CustomerPaymentController extends Controller
                                 // Read again after the lock, so two payments cleared together both count.
                                 $invoice = $allocation->invoice()->lockForUpdate()->first();
                                 $invoice->paid_amount += $allocation->allocated_amount;
-                                $invoice->balance_amount = $invoice->total_amount - $invoice->paid_amount;
+                                // A bad-debt write-off (finance phase 2 D2b) stays out of the balance as well.
+                                $invoice->balance_amount = $invoice->total_amount - $invoice->paid_amount - (float) ($invoice->written_off_amount ?? 0);
 
                                 if ($invoice->balance_amount == 0) {
                                     $invoice->status = 'paid';
@@ -472,7 +473,7 @@ class CustomerPaymentController extends Controller
 
                 app(AuditTrail::class)->record($invoice, 'payment_applied', function () use ($invoice, $amount) {
                     $invoice->paid_amount = (float) $invoice->paid_amount + $amount;
-                    $invoice->balance_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount);
+                    $invoice->balance_amount = max(0, (float) $invoice->total_amount - (float) $invoice->paid_amount - (float) ($invoice->written_off_amount ?? 0));
                     $invoice->status = $invoice->balance_amount <= 0 ? 'paid' : 'partial';
                     $invoice->save();
                 });

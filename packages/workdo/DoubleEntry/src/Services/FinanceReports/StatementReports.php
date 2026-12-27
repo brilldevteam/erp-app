@@ -6,6 +6,9 @@ use Carbon\Carbon;
 
 class StatementReports
 {
+    /** Project filter of the comparative income statement (C1b), used by drill(). */
+    private ?string $project = null;
+
     public function __construct(private LedgerHelper $ledger)
     {
     }
@@ -17,10 +20,20 @@ class StatementReports
     public function incomeStatementComparative(array $filters): array
     {
         $periods = LedgerHelper::comparisonPeriods($filters['from_date'], $filters['to_date']);
+        // B1c (Shakir #64): optional budget or forecast column for this period only, never chosen by default.
+        // Same amounts as Budget vs Actual (BudgetAmounts, all cost centres: this report has no cost-centre filter).
+        // C1b (#63): optional project on every period column and drill-down. Budget lines have no project, so a
+        // budget column cannot be combined with a project filter.
+        $this->project = ($filters['project'] ?? '') === '' ? null : $filters['project'];
+        if ($this->project !== null && !empty($filters['budget'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['project' => __('A budget column cannot be shown with a project filter: budget lines have no project.')]);
+        }
+        $budget = !empty($filters['budget']) ? app(BudgetReports::class)->budget($filters) : null;
+        $budgetMap = $budget ? app(BudgetAmounts::class)->forPeriod($budget, $filters['from_date'], $filters['to_date']) : null;
 
         $movements = [];
         foreach ($periods as $name => [$start, $end]) {
-            $movements[$name] = $this->ledger->movements($start, $end);
+            $movements[$name] = $this->ledger->movements($start, $end, $this->project);
         }
 
         $groups = [
@@ -36,7 +49,7 @@ class StatementReports
         $ids = array_fill_keys(array_keys($groups), []);
         $totals = [];
         foreach (array_keys($groups) as $group) {
-            $totals[$group] = array_fill_keys(array_keys($periods), 0.0);
+            $totals[$group] = array_fill_keys(array_keys($periods), 0.0) + ($budgetMap !== null ? ['budget' => 0.0] : []);
         }
 
         foreach ($this->ledger->accounts() as $id => $account) {
@@ -52,6 +65,11 @@ class StatementReports
                 $values[$name] = round($amount, 2);
                 $totals[$group][$name] += $amount;
                 $hasValue = $hasValue || abs($amount) >= 0.005;
+            }
+            if ($budgetMap !== null) {
+                $values['budget'] = round($budgetMap[$id] ?? 0.0, 2);
+                $totals[$group]['budget'] += $values['budget'];
+                $hasValue = $hasValue || abs($values['budget']) >= 0.005;
             }
             if ($hasValue) {
                 $ids[$group][] = $id;
@@ -84,10 +102,16 @@ class StatementReports
 
         $label = fn (array $period) => $period[0].' - '.$period[1];
 
+        $budgetColumns = $budget ? [
+            ['key' => 'budget', 'label' => $budget->kind === 'forecast' ? __('Forecast') : __('Budget'), 'hint' => $budget->name, 'type' => 'money'],
+            ['key' => 'budget_variance', 'label' => __('Variance to budget'), 'type' => 'money'],
+        ] : [];
+
         return [
             'columns' => [
                 ['key' => 'account', 'label' => __('Account'), 'type' => 'text'],
                 ['key' => 'current', 'label' => __('This Period'), 'hint' => $label($periods['current']), 'type' => 'money'],
+                ...$budgetColumns,
                 ['key' => 'prior_period', 'label' => __('Prior Period'), 'hint' => $label($periods['prior_period']), 'type' => 'money'],
                 ['key' => 'prior_year', 'label' => __('Same Period Last Year'), 'hint' => $label($periods['prior_year']), 'type' => 'money'],
                 ['key' => 'change', 'label' => __('Change vs Last Year'), 'type' => 'money'],
@@ -100,10 +124,13 @@ class StatementReports
                 ['label' => __('Net Profit This Period'), 'value' => $net['current'], 'type' => 'money'],
                 ['label' => __('Same Period Last Year'), 'value' => $net['prior_year'], 'type' => 'money'],
                 ['label' => __('Net Profit Year to Date'), 'value' => $net['ytd'], 'type' => 'money'],
+                ...($budget ? [['label' => $budget->kind === 'forecast' ? __('Forecast Net Profit') : __('Budgeted Net Profit'), 'value' => round($net['budget'], 2), 'type' => 'money']] : []),
             ],
             'notes' => [
                 __('Prior period = the same number of days just before the selected period.'),
                 __('Only posted journals are counted.'),
+                ...($this->project !== null ? [__('Project filter: only income and expense lines carry a project; every column uses the same filter.')] : []),
+                ...($budget ? [__('Budget column: :name, every month the period touches, all cost centres. Variance to budget = This Period - Budget. The same figures as Budget vs Actual.', ['name' => $budget->name])] : []),
             ],
         ];
     }
@@ -322,7 +349,9 @@ class StatementReports
             'ytd' => round($values['ytd'], 2),
             'prior_ytd' => round($values['prior_ytd'], 2),
             '_style' => $style,
-        ];
+        ] + (array_key_exists('budget', $values)
+            ? ['budget' => round($values['budget'], 2), 'budget_variance' => round($values['current'] - $values['budget'], 2)]
+            : []);
     }
 
     private function appendGroup(array &$rows, string $label, array $lines, array $total, array $drill = []): void
@@ -344,13 +373,14 @@ class StatementReports
             return [];
         }
 
-        return ['_drill' => array_map(fn ($period) => DrillDown::ledger($ids, $period[0], $period[1], $sign), $periods)];
+        return ['_drill' => array_map(fn ($period) => DrillDown::ledger($ids, $period[0], $period[1], $sign, 'net', null, $this->project), $periods)];
     }
 
     private function combine(array $totals, array $periods, array $add, array $subtract): array
     {
         $result = [];
-        foreach (array_keys($periods) as $name) {
+        // Every compared period, plus the budget column when there is one.
+        foreach (array_keys(reset($totals)) as $name) {
             $value = 0.0;
             foreach ($add as $group) {
                 $value += $totals[$group][$name];

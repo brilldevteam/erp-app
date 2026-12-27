@@ -87,12 +87,19 @@ class StripeService
                     $checkoutSession = $stripe->checkout->sessions->retrieve($session['session_id'], []);
                     $request->merge($session);
 
+                    // Only a checkout Stripe reports as paid counts (security update: an open or unpaid session is refused).
+                    if (($checkoutSession->payment_status ?? null) !== 'paid') {
+                        return false;
+                    }
+
                     if (isset($checkoutSession->payment_intent)) {
                         $paymentIntents = $stripe->paymentIntents->retrieve($checkoutSession->payment_intent, []);
 
                         if (! empty($paymentIntents->latest_charge)) {
                             $charge = $stripe->charges->retrieve($paymentIntents->latest_charge, []);
                             $request->merge(['receipt_url' => $charge->receipt_url ?? '', 'session_id' => $checkoutSession->id]);
+                            // One use only: opening the same return link again finds no session and is refused.
+                            FacadesSession::forget($request->order_id);
 
                             return true;
                         }

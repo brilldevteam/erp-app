@@ -13,17 +13,19 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Workdo\DoubleEntry\Models\IfrsAccountMapping;
 use Workdo\DoubleEntry\Models\IfrsLine;
+use Workdo\DoubleEntry\Models\IfrsMappingRule;
 use Workdo\DoubleEntry\Services\FinanceReports\LedgerHelper;
 use Workdo\DoubleEntry\Services\IfrsMapping;
 
 /** Shakir Step 5 stage S1 (PROVISIONAL): statement lines and the manual account-to-line mapping. */
 class IfrsMappingController extends Controller
 {
-    public function index(LedgerHelper $ledger)
+    public function index(LedgerHelper $ledger, IfrsMapping $mapping)
     {
         $this->authorizeManage();
         $company = creatorId();
         $mapped = IfrsAccountMapping::where('created_by', $company)->pluck('ifrs_line_id', 'account_id');
+        $resolved = $mapping->resolve($company);
         $categories = ['assets' => 'sfp', 'liabilities' => 'sfp', 'equity' => 'sfp', 'revenue' => 'pl', 'expenses' => 'pl'];
 
         return Inertia::render('DoubleEntry/IfrsMapping/Index', [
@@ -32,7 +34,13 @@ class IfrsMappingController extends Controller
             'accounts' => collect($ledger->accounts())->map(fn ($a) => [
                 'id' => $a['id'], 'code' => $a['code'], 'name' => $a['name'], 'category' => $a['category'],
                 'statement' => $categories[$a['category']] ?? null, 'line_id' => isset($mapped[$a['id']]) ? (int) $mapped[$a['id']] : null,
+                'resolved_line_id' => $resolved[$a['id']]['line'] ?? null, 'source' => $resolved[$a['id']]['source'] ?? 'unmapped',
             ])->values(),
+            'rules' => IfrsMappingRule::where('created_by', $company)->with('line:id,code,name')->orderBy('priority')->orderBy('id')->get()
+                ->map(fn ($r) => ['id' => $r->id, 'category' => $r->category, 'code_prefix' => $r->code_prefix, 'priority' => $r->priority,
+                    'line' => $r->line ? $r->line->code.' - '.$r->line->name : null,
+                    'accounts' => count(array_filter($resolved, fn ($x) => $x['rule'] === $r->id))]),
+            'categories' => collect(IfrsMappingRule::CATEGORIES)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
             'statements' => collect(IfrsLine::STATEMENTS)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
             'presentations' => collect(IfrsLine::PRESENTATIONS)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
         ]);
@@ -104,6 +112,30 @@ class IfrsMappingController extends Controller
         $mapping->map(creatorId(), (int) $data['account_id'], isset($data['ifrs_line_id']) ? (int) $data['ifrs_line_id'] : null);
 
         return back()->with('success', __('Mapping saved.'));
+    }
+
+    /** D4d: adds a default mapping rule. */
+    public function storeRule(Request $request, IfrsMapping $mapping)
+    {
+        $this->authorizeManage(true);
+        $data = $request->validate([
+            'category' => ['nullable', Rule::in(array_keys(IfrsMappingRule::CATEGORIES))],
+            'code_prefix' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9.\-]+$/'],
+            'ifrs_line_id' => 'required|integer',
+            'priority' => 'nullable|integer|min:1|max:100000',
+        ]);
+        $mapping->storeRule(creatorId(), $data);
+
+        return back()->with('success', __('Rule added. Accounts with a manual mapping are not affected.'));
+    }
+
+    public function destroyRule(IfrsMappingRule $rule)
+    {
+        $this->authorizeManage(true);
+        abort_unless((int) $rule->created_by === (int) creatorId(), 404);
+        app(AuditTrail::class)->affecting([$rule], fn () => $rule->delete());
+
+        return back()->with('success', __('Rule deleted.'));
     }
 
     private function validateLine(Request $request, ?IfrsLine $line = null): array

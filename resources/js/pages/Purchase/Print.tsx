@@ -182,6 +182,7 @@ export default function Print() {
                                     <td className="py-4">
                                         <div className="font-semibold">{item.product?.name || item.item_name}</div>
                                         {item.cost_centre && <div className="text-xs">{t('Cost Centre')}: {item.cost_centre.code} - {item.cost_centre.name}</div>}
+                                        {item.project && <div className="text-xs">{t('Project')}: {item.project.code}</div>}
                                         {item.product?.sku && (
                                             <div className="text-xs text-gray-500 dark:text-slate-400">{t('SKU')}: {item.product.sku}</div>
                                         )}

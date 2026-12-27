@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import html2pdf from 'html2pdf.js';
 import { formatCurrency, formatDate, getCompanySetting } from '@/utils/helpers';
 
-type ColumnKey = 'account_code' | 'customer' | 'invoice_number' | 'current' | '1_30_days' | '31_60_days' | '61_90_days' | 'over_90_days' | 'total';
+type ColumnKey = 'account_code' | 'customer' | 'invoice_number' | 'salesperson' | 'credit_limit' | 'document_amount' | 'current' | '1_30_days' | '31_60_days' | '61_90_days' | 'over_90_days' | 'total';
 const amountColumns: ColumnKey[] = ['current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
 
 export default function Print() {
@@ -15,6 +15,9 @@ export default function Print() {
         { key: 'account_code', label: t('Account Code'), align: 'left' },
         { key: 'customer', label: t('Customer'), align: 'left' },
         { key: 'invoice_number', label: t('Invoice Number'), align: 'left' },
+        { key: 'salesperson', label: t('Salesperson'), align: 'left' },
+        { key: 'credit_limit', label: t('Credit Limit'), align: 'right' },
+        { key: 'document_amount', label: t('Document Amount'), align: 'right' },
         { key: 'current', label: t('Current'), align: 'right' },
         { key: '1_30_days', label: `1-30 ${t('Days')}`, align: 'right' },
         { key: '31_60_days', label: `31-60 ${t('Days')}`, align: 'right' },
@@ -52,6 +55,9 @@ export default function Print() {
         if (key === 'account_code') return customer.account_code || '-';
         if (key === 'customer') return customer.customer_name;
         if (key === 'invoice_number') return invoice.invoice_number;
+        if (key === 'salesperson') return invoice.salesperson || '-';
+        if (key === 'credit_limit') return '';
+        if (key === 'document_amount') return invoice.document_balance === null || invoice.document_balance === undefined ? t('Unknown') : `${invoice.currency_code || ''} ${Number(invoice.document_balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();
         return formatCurrency(invoice[key]);
     };
 
@@ -86,7 +92,7 @@ export default function Print() {
                                     </tr>
                                 ))}
                                 <tr className="border-b border-gray-400 bg-gray-50 dark:bg-white/5 font-semibold">
-                                    {activeColumns.map(column => <td key={column.key} className={`py-2 px-2 text-xs ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : amountColumns.includes(column.key) ? formatCurrency(customer[column.key]) : ''}</td>)}
+                                    {activeColumns.map(column => <td key={column.key} className={`py-2 px-2 text-xs ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : column.key === 'credit_limit' ? (customer.credit_limit === null || customer.credit_limit === undefined ? t('Not set') : formatCurrency(customer.credit_limit)) : amountColumns.includes(column.key) ? formatCurrency(customer[column.key]) : ''}</td>)}
                                 </tr>
                                 <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-1.5 border-y border-gray-300 dark:border-white/10 bg-gray-200 dark:bg-white/10 p-0" /></tr>
                             </Fragment>

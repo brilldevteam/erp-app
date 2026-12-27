@@ -71,28 +71,7 @@ class CreditLimitPreview
             ->get(['id', 'user_id', 'customer_code', 'company_name', 'credit_limit'])->keyBy('user_id');
         $ids = $customers->keys()->filter()->all();
 
-        $docs = [];
-        foreach (DB::table('sales_invoices')->where('created_by', $company)->whereIn('customer_id', $ids)->whereIn('status', ['posted', 'partial', 'overdue'])
-            ->where('balance_amount', '>', 0)->orderBy('invoice_date')->orderBy('id')
-            ->get(['id', 'customer_id', 'invoice_number as number', 'invoice_date as date', 'currency_code', 'base_currency_code', 'exchange_rate', 'balance_amount as balance']) as $d) {
-            $docs[$d->customer_id][] = $this->document('sales_invoice', __('Invoice'), $d, 1, $base);
-        }
-        foreach (DB::table('credit_notes')->where('created_by', $company)->whereIn('customer_id', $ids)->whereIn('status', ['approved', 'partial'])
-            ->where('balance_amount', '>', 0)->orderBy('credit_note_date')->orderBy('id')
-            ->get(['id', 'customer_id', 'credit_note_number as number', 'credit_note_date as date', 'currency_code', 'base_currency_code', 'exchange_rate', 'balance_amount as balance']) as $d) {
-            $docs[$d->customer_id][] = $this->document('credit_note', __('Credit note not applied'), $d, -1, $base);
-        }
-        // Allocations are matched through their payment's company, not their own created_by:
-        // allocations brought in by the Zoho import have no created_by.
-        $allocated = DB::table('customer_payment_allocations as pa')->join('customer_payments as pp', 'pp.id', '=', 'pa.payment_id')
-            ->where('pp.created_by', $company)->groupBy('pa.payment_id')->select('pa.payment_id', DB::raw('SUM(pa.allocated_amount) as allocated'));
-        foreach (DB::table('customer_payments as p')->leftJoinSub($allocated, 'a', 'a.payment_id', '=', 'p.id')
-            ->where('p.created_by', $company)->whereIn('p.customer_id', $ids)->where('p.status', 'cleared')
-            ->whereRaw('p.payment_amount - COALESCE(a.allocated, 0) > 0.004')->orderBy('p.payment_date')->orderBy('p.id')
-            ->get(['p.id', 'p.customer_id', 'p.payment_number as number', 'p.payment_date as date', 'p.currency_code', 'p.base_currency_code', 'p.exchange_rate',
-                DB::raw('ROUND(p.payment_amount - COALESCE(a.allocated, 0), 2) as balance')]) as $d) {
-            $docs[$d->customer_id][] = $this->document('customer_payment', __('Payment not allocated'), $d, -1, $base);
-        }
+        $docs = $this->documentsFor($company, $ids, $base);
 
         $customerLink = \Illuminate\Support\Facades\Route::has('account.customers.workspace');
         $rows = [];
@@ -189,6 +168,49 @@ class CreditLimitPreview
                 $access === 'own' ? __('Only the customers you may see are listed.') : null,
             ])),
         ];
+    }
+
+    /**
+     * The exposure documents per customer user id: open posted invoices (+), credit notes not applied (-) and
+     * cleared payments not allocated (-), each converted at its saved rate (amount null = Unknown). Applied
+     * credit notes and allocated payments are already inside the invoice balance, so they are not taken off again.
+     * Shared by the S8 preview and the D2a credit limit check.
+     */
+    public function documentsFor(int $company, array $ids, string $base): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $docs = [];
+        foreach (DB::table('sales_invoices')->where('created_by', $company)->whereIn('customer_id', $ids)->whereIn('status', ['posted', 'partial', 'overdue'])
+            ->where('balance_amount', '>', 0)->orderBy('invoice_date')->orderBy('id')
+            ->get(['id', 'customer_id', 'invoice_number as number', 'invoice_date as date', 'currency_code', 'base_currency_code', 'exchange_rate', 'balance_amount as balance']) as $d) {
+            $docs[$d->customer_id][] = $this->document('sales_invoice', __('Invoice'), $d, 1, $base);
+        }
+        foreach (DB::table('credit_notes')->where('created_by', $company)->whereIn('customer_id', $ids)->whereIn('status', ['approved', 'partial'])
+            ->where('balance_amount', '>', 0)->orderBy('credit_note_date')->orderBy('id')
+            ->get(['id', 'customer_id', 'credit_note_number as number', 'credit_note_date as date', 'currency_code', 'base_currency_code', 'exchange_rate', 'balance_amount as balance']) as $d) {
+            $docs[$d->customer_id][] = $this->document('credit_note', __('Credit note not applied'), $d, -1, $base);
+        }
+        // Allocations are matched through their payment's company, not their own created_by:
+        // allocations brought in by the Zoho import have no created_by.
+        $allocated = DB::table('customer_payment_allocations as pa')->join('customer_payments as pp', 'pp.id', '=', 'pa.payment_id')
+            ->where('pp.created_by', $company)->groupBy('pa.payment_id')->select('pa.payment_id', DB::raw('SUM(pa.allocated_amount) as allocated'));
+        foreach (DB::table('customer_payments as p')->leftJoinSub($allocated, 'a', 'a.payment_id', '=', 'p.id')
+            ->where('p.created_by', $company)->whereIn('p.customer_id', $ids)->where('p.status', 'cleared')
+            ->whereRaw('p.payment_amount - COALESCE(a.allocated, 0) > 0.004')->orderBy('p.payment_date')->orderBy('p.id')
+            ->get(['p.id', 'p.customer_id', 'p.payment_number as number', 'p.payment_date as date', 'p.currency_code', 'p.base_currency_code', 'p.exchange_rate',
+                DB::raw('ROUND(p.payment_amount - COALESCE(a.allocated, 0), 2) as balance')]) as $d) {
+            $docs[$d->customer_id][] = $this->document('customer_payment', __('Payment not allocated'), $d, -1, $base);
+        }
+
+        return $docs;
+    }
+
+    /** The base-currency amount of one document at its saved rate, or null when the rate is not confirmed. */
+    public function documentAmount(string $type, object $d, string $base): ?float
+    {
+        return $this->document($type, '', $d, 1, $base)['amount'];
     }
 
     /** One source document of the exposure: sign +1 adds, -1 takes off. Amount null = cannot be converted with confidence. */

@@ -31,6 +31,7 @@ interface ChartOfAccount {
 
 interface CreateExpenseProps {
     costCentres: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     categories: Category[];
     bankAccounts: BankAccount[];
     chartOfAccounts: ChartOfAccount[];
@@ -39,6 +40,7 @@ interface CreateExpenseProps {
 
 interface CreateExpenseFormData {
     cost_centre_id: string;
+    project_id: string;
     expense_date: string;
     category_id: string;
     bank_account_id: string;
@@ -50,13 +52,14 @@ interface CreateExpenseFormData {
     exchange_rate: string;
 }
 
-export default function Create({ categories, bankAccounts, chartOfAccounts, costCentres, onSuccess }: CreateExpenseProps) {
+export default function Create({ categories, bankAccounts, chartOfAccounts, costCentres, projects = [], onSuccess }: CreateExpenseProps) {
     const { t } = useTranslation();
 
     const { data, setData, post, processing, errors } = useForm<CreateExpenseFormData>({
         expense_date: new Date().toISOString().split('T')[0],
         category_id: '',
         cost_centre_id: '',
+        project_id: '',
         bank_account_id: '',
         chart_of_account_id: '',
         amount: '',
@@ -161,6 +164,23 @@ export default function Create({ categories, bankAccounts, chartOfAccounts, cost
                             </div>
 
                             <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
+                            {projects.length > 0 && (
+                                <div>
+                                    <Label>{t('Project')}</Label>
+                                    <Select value={data.project_id || 'none'} onValueChange={(value) => setData('project_id', value === 'none' ? '' : value)}>
+                                        <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                        <SelectContent searchable>
+                                            <SelectItem value="none">{t('No project')}</SelectItem>
+                                            {projects.map((project) => (
+                                                <SelectItem key={project.id} value={String(project.id)}>
+                                                    {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.project_id} />
+                                </div>
+                            )}
                             <div>
                                 <CurrencyInput
                                     label={t('Amount')}

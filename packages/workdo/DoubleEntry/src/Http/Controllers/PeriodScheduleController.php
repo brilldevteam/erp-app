@@ -64,6 +64,12 @@ class PeriodScheduleController extends Controller
             'accounts' => array_values(array_filter($this->schedules->accounts($company), fn ($a) => $a['active'])),
             'methods' => collect(PeriodSchedule::METHODS)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
             'categories' => PeriodSchedules::ACCOUNT_CATEGORIES[$schedule->type],
+            // Finance phase 2 D2c (provisional): posting.
+            'posting' => [
+                'enabled' => \Workdo\DoubleEntry\Services\PeriodSchedulePosting::enabled($company),
+                'can_post' => Auth::user()->can(\Workdo\DoubleEntry\Services\PeriodSchedulePosting::PERMISSION),
+                'postings' => app(\Workdo\DoubleEntry\Services\PeriodSchedulePosting::class)->postings($schedule),
+            ],
         ]);
     }
 
@@ -126,6 +132,9 @@ class PeriodScheduleController extends Controller
         if ($schedule->status !== 'active') {
             throw ValidationException::withMessages(['schedule' => __('A cancelled schedule cannot be changed.')]);
         }
+        if ($schedule->activated_at) {
+            throw ValidationException::withMessages(['schedule' => __('This schedule is active for posting. It can no longer be changed.')]);
+        }
         $data = $request->validate($this->rules() + ['refresh_source' => 'nullable|boolean']);
         $source = $this->schedules->sourceLine((int) $schedule->created_by, $schedule->source_type, (int) $schedule->source_line_id);
         $this->checkValues($data, $schedule->type, $source['amount'] ?? null);
@@ -147,9 +156,47 @@ class PeriodScheduleController extends Controller
         if ($schedule->status !== 'active') {
             throw ValidationException::withMessages(['schedule' => __('This schedule is already cancelled.')]);
         }
+        if ($schedule->activated_at && !$schedule->settled_at) {
+            throw ValidationException::withMessages(['schedule' => __('Settle the schedule before cancelling it.')]);
+        }
         app(AuditTrail::class)->record($schedule, 'cancelled', fn () => $schedule->update(['status' => 'cancelled', 'cancel_reason' => $data['reason'], 'cancelled_at' => now()]));
 
         return back()->with('success', __('Schedule cancelled. It stays in the list for the record.'));
+    }
+
+    public function activate(PeriodSchedule $schedule, \Workdo\DoubleEntry\Services\PeriodSchedulePosting $posting)
+    {
+        try {
+            $posting->activate($schedule);
+        } catch (\Workdo\Account\Exceptions\PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', __('Schedule activated for posting.'));
+    }
+
+    public function run(Request $request, \Workdo\DoubleEntry\Services\PeriodSchedulePosting $posting)
+    {
+        $data = $request->validate(['month' => 'required|date_format:Y-m']);
+        try {
+            $count = $posting->run((int) creatorId(), $data['month']);
+        } catch (\Workdo\Account\Exceptions\PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', __(':count recognition journal(s) posted.', ['count' => $count]));
+    }
+
+    public function settle(Request $request, PeriodSchedule $schedule, \Workdo\DoubleEntry\Services\PeriodSchedulePosting $posting)
+    {
+        $data = $request->validate(['reason' => 'required|string|max:500']);
+        try {
+            $rest = $posting->settle($schedule, $data['reason']);
+        } catch (\Workdo\Account\Exceptions\PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', __('Schedule settled: :amount posted.', ['amount' => number_format($rest, 2)]));
     }
 
     private function rules(): array

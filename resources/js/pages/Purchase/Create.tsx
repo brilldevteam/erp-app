@@ -31,6 +31,7 @@ interface CreateProps {
     projectContracts: ProjectContractOption[];
     billAccounts: BillAccountOption[];
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     productCatalog: {
         categories: Array<{ id: number; name: string }>;
         units: Array<{ id: number; unit_name: string }>;
@@ -42,7 +43,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
-    const { vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], productCatalog, auth, companyAllSetting } = usePage<CreateProps>().props;
+    const { vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], projects = [], productCatalog, auth, companyAllSetting } = usePage<CreateProps>().props;
     const baseCurrency = companyAllSetting?.defaultCurrency || 'USD';
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(products);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
@@ -355,6 +356,7 @@ export default function Create() {
                                 products={availableProducts}
                                 accounts={billAccounts || []}
                                 costCentres={costCentres}
+                                projects={projects}
                                 defaultCostCentreId={data.cost_centre_id}
                                 taxTypes={productCatalog?.taxes || []}
                                 showAddButton

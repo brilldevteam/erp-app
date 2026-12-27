@@ -82,6 +82,12 @@ export default function VendorDetail() {
                                     {t('Download PDF')}
                                 </Button>
                             )}
+                            {(auth.user?.permissions?.includes('print-vendor-detail-report') || auth.user?.permissions?.includes('view-vendor-detail-report')) && (
+                                <Button variant="outline" size="sm" onClick={() => window.open(route('account.reports.vendor-statement', vendorData.vendor.id) + `?start_date=${startDate}&end_date=${endDate}&download=pdf`, '_blank')} className="gap-2">
+                                    <FileText className="h-4 w-4" />
+                                    {t('Statement PDF')}
+                                </Button>
+                            )}
                         </div>
                     </div>
 

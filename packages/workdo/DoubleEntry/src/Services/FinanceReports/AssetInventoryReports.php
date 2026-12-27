@@ -22,6 +22,26 @@ class AssetInventoryReports
      */
     public function depreciationSchedule(array $filters): array
     {
+        return $this->schedule($filters, fn ($asset) => $asset->category ?: __('Uncategorised'));
+    }
+
+    /** The same depreciation figures, grouped by the cost centre set on each asset. */
+    public function depreciationByCostCentre(array $filters): array
+    {
+        $centres = DB::table('cost_centres')->where('created_by', creatorId())->get(['id', 'code', 'name', 'is_active'])->keyBy('id');
+
+        $report = $this->schedule($filters, function ($asset) use ($centres) {
+            $centre = $asset->cost_centre_id ? ($centres[$asset->cost_centre_id] ?? null) : null;
+
+            return $centre ? $centre->code.' - '.$centre->name.($centre->is_active ? '' : ' ('.__('Inactive').')') : __('No cost centre');
+        });
+        $report['notes'][] = __('Each asset counts under the cost centre set on the asset. Set it on the asset\'s edit page.');
+
+        return $report;
+    }
+
+    private function schedule(array $filters, callable $groupOf): array
+    {
         $from = Carbon::parse($filters['from_date']);
         $to = Carbon::parse($filters['to_date']);
         $dayBefore = $from->copy()->subDay();
@@ -38,7 +58,7 @@ class AssetInventoryReports
             $opening = $this->accumulatedAt($asset, $dayBefore);
             $reached = $this->accumulatedAt($asset, $disposed ? Carbon::parse($disposal) : $to);
             $closing = $disposed ? 0.0 : $reached;
-            $byCategory[$asset->category ?: __('Uncategorised')][] = [
+            $byCategory[$groupOf($asset)][] = [
                 'asset' => $asset->name.($disposed ? ' ('.__('disposed').' '.$disposal.')' : ''),
                 'method' => ucwords(str_replace('_', ' ', (string) $asset->depreciation_method)),
                 'start' => substr((string) $asset->depreciation_start_date, 0, 10),
@@ -149,8 +169,22 @@ class AssetInventoryReports
             ],
             'rows' => $rows,
             'summary' => $summary,
-            'notes' => [__('Unit cost = the latest recorded stock cost for the item, or its purchase price when no stock cost is recorded.')],
+            'notes' => $this->valuationNotes($stock),
         ];
+    }
+
+    /** Valuation notes; with the cost history authoritative (E1d) they say so and flag an incomplete total. */
+    private function valuationNotes(array $stock): array
+    {
+        if (!(class_exists(\Workdo\ProductService\Services\StockCosting::class) && \Workdo\ProductService\Services\StockCosting::authoritative((int) creatorId()))) {
+            return [__('Unit cost = the latest recorded stock cost for the item, or its purchase price when no stock cost is recorded.')];
+        }
+        $notes = [__('Unit cost = the company moving average from the cost history (the cost history is the valuation basis).')];
+        if (collect($stock)->contains(fn ($item) => !str_starts_with((string) $item['basis'], __('Cost history (average)')))) {
+            $notes[] = __('Incomplete: some items have units of unknown cost, so the stock value is not a complete total.');
+        }
+
+        return $notes;
     }
 
     /** Value of all stock on hand today: the same figure as the Inventory Valuation total. */
@@ -445,7 +479,7 @@ class AssetInventoryReports
             ->whereBetween('i.invoice_date', [$filters['from_date'], $filters['to_date']])
             ->groupBy('it.product_id', 'p.name', 'p.type', 'p.purchase_price')
             ->selectRaw('it.product_id, p.name, p.type, p.purchase_price, MAX(it.item_name) as item_name,
-                SUM(it.quantity) as quantity, SUM(it.quantity * it.unit_price - COALESCE(it.discount_amount, 0)) as revenue')
+                SUM(it.quantity) as quantity, SUM((it.quantity * it.unit_price - COALESCE(it.discount_amount, 0)) * COALESCE(NULLIF(i.exchange_rate, 0), 1)) as revenue')
             ->get();
 
         $rows = [];
@@ -493,8 +527,97 @@ class AssetInventoryReports
             'notes' => [
                 __('Cost = quantity sold x the item\'s current purchase price. Services without a purchase price show no cost.'),
                 __('Sales invoices only; POS sales have their own COGS report under POS.'),
-            ],
+                __('Revenue is in the company currency, converted at each invoice\'s exchange rate.'),
+            ] + $this->marginHistoryNote(),
         ];
+    }
+
+    /** Revenue less estimated cost per customer, on the same basis as Gross Margin by Product. */
+    public function grossMarginByCustomer(array $filters): array
+    {
+        $groups = $this->marginLines($filters)->groupBy(fn ($line) => (int) $line->customer_id);
+        $names = app(PartyNames::class)->customers($groups->keys()->all());
+
+        return $this->marginReport($groups, fn ($id) => $names[$id] ?? __('Unknown'), __('Customer'), $filters);
+    }
+
+    /** Revenue less estimated cost per cost centre (branch = cost centre). */
+    public function grossMarginByCostCentre(array $filters): array
+    {
+        $groups = $this->marginLines($filters)->groupBy(fn ($line) => (int) ($line->cost_centre_id ?? 0));
+        $centres = DB::table('cost_centres')->where('created_by', creatorId())
+            ->whereIn('id', $groups->keys()->filter()->all())->get(['id', 'code', 'name'])->keyBy('id');
+
+        return $this->marginReport($groups, function ($id) use ($centres) {
+            $centre = $centres[$id] ?? null;
+
+            return $centre ? trim($centre->code.' - '.$centre->name, ' -') : __('No cost centre');
+        }, __('Cost Centre'), $filters);
+    }
+
+    /** Issued sales invoice lines with revenue in the company currency and an estimated cost. */
+    private function marginLines(array $filters)
+    {
+        return DB::table('sales_invoice_items as it')
+            ->join('sales_invoices as i', 'i.id', '=', 'it.invoice_id')
+            ->leftJoin('product_service_items as p', 'p.id', '=', 'it.product_id')
+            ->where('i.created_by', creatorId())
+            ->whereIn('i.status', ['posted', 'partial', 'overdue', 'paid'])
+            ->whereBetween('i.invoice_date', [$filters['from_date'], $filters['to_date']])
+            ->selectRaw('i.customer_id, i.cost_centre_id, it.quantity, p.purchase_price,
+                (it.quantity * it.unit_price - COALESCE(it.discount_amount, 0)) * COALESCE(NULLIF(i.exchange_rate, 0), 1) as revenue')
+            ->get();
+    }
+
+    private function marginReport($groups, callable $label, string $heading, array $filters): array
+    {
+        $rows = [];
+        $sum = ['revenue' => 0.0, 'cost' => 0.0, 'margin' => 0.0];
+        foreach ($groups as $id => $lines) {
+            $revenue = (float) $lines->sum('revenue');
+            $cost = (float) $lines->sum(fn ($line) => (float) $line->quantity * (float) ($line->purchase_price ?? 0));
+            $row = [
+                'name' => $label($id),
+                'revenue' => round($revenue, 2),
+                'cost' => round($cost, 2),
+                'margin' => round($revenue - $cost, 2),
+                'margin_percent' => abs($revenue) >= 0.005 ? round(($revenue - $cost) / $revenue * 100, 1) : null,
+            ];
+            $rows[] = $row;
+            foreach ($sum as $key => $value) {
+                $sum[$key] += $row[$key];
+            }
+        }
+        usort($rows, fn ($a, $b) => $b['revenue'] <=> $a['revenue']);
+        $percent = abs($sum['revenue']) >= 0.005 ? round($sum['margin'] / $sum['revenue'] * 100, 1) : null;
+        $rows[] = ['name' => __('Total')] + array_map(fn ($v) => round($v, 2), $sum) + ['margin_percent' => $percent, '_style' => 'total'];
+
+        return [
+            'columns' => [
+                ['key' => 'name', 'label' => $heading, 'type' => 'text'],
+                ['key' => 'revenue', 'label' => __('Revenue (excl. tax)'), 'type' => 'money'],
+                ['key' => 'cost', 'label' => __('Estimated Cost'), 'type' => 'money'],
+                ['key' => 'margin', 'label' => __('Gross Margin'), 'type' => 'money'],
+                ['key' => 'margin_percent', 'label' => __('Margin %'), 'type' => 'percent'],
+            ],
+            'rows' => $rows,
+            'summary' => [
+                ['label' => __('Revenue'), 'value' => round($sum['revenue'], 2), 'type' => 'money'],
+                ['label' => __('Gross Margin'), 'value' => round($sum['margin'], 2), 'type' => 'money'],
+                ['label' => __('Margin %'), 'value' => $percent, 'type' => 'percent'],
+            ],
+            'notes' => [
+                __('Same basis as Gross Margin by Product: cost = quantity sold x the item\'s current purchase price.'),
+                __('Revenue is in the company currency, converted at each invoice\'s exchange rate. Sales invoices only.'),
+            ] + $this->marginHistoryNote(),
+        ];
+    }
+
+    /** E1d: with the cost history authoritative, the GL cost of sales no longer equals these purchase-price estimates. */
+    private function marginHistoryNote(): array
+    {
+        return class_exists(\Workdo\ProductService\Services\StockCosting::class) && \Workdo\ProductService\Services\StockCosting::authoritative((int) creatorId())
+            ? [__('The cost history is on: cost of sales in the GL uses the stored cost of each sale, so it can differ from this estimate.')] : [];
     }
 
     private function assets(): array
@@ -509,7 +632,7 @@ class AssetInventoryReports
             })
             ->where('a.created_by', creatorId())
             ->orderBy('c.name')->orderBy('a.name')
-            ->get(['a.id', 'a.name', 'a.serial_code', 'a.purchase_date', 'a.quantity', 'a.unit_price', 'a.purchase_cost',
+            ->get(['a.id', 'a.name', 'a.serial_code', 'a.purchase_date', 'a.quantity', 'a.unit_price', 'a.purchase_cost', 'a.cost_centre_id',
                 'c.name as category', 'l.name as location',
                 'd.id as depreciation_id', 'd.depreciation_method', 'd.useful_life_years', 'd.salvage_value', 'd.annual_depreciation',
                 'd.accumulated_depreciation', 'd.book_value', 'd.depreciation_start_date', 'd.last_calculated_date'])
@@ -560,6 +683,31 @@ class AssetInventoryReports
                     ->groupBy('product_id')->selectRaw('MAX(id)');
             })
             ->pluck('m.unit_cost', 'm.product_id');
+
+        // Finance phase 2 E1d (PROVISIONAL, off unless switched on): with the cost history authoritative, stock is valued
+        // at the company moving average. A product with units of unknown cost is labelled; one with no known cost is not
+        // valued and says so, so an incomplete total is never shown as a complete one.
+        $company = (int) creatorId();
+        if (class_exists(\Workdo\ProductService\Services\StockCosting::class) && \Workdo\ProductService\Services\StockCosting::authoritative($company)) {
+            $costing = DB::table('stock_costing_products')->where('created_by', $company)->get()->keyBy('product_id');
+
+            return $rows->map(function ($row) use ($costing) {
+                $c = $costing[$row->product_id] ?? null;
+                $known = $c && (float) $c->known_quantity > 0;
+                $unknown = $c ? max((float) $c->unknown_quantity, 0) : 0.0;
+
+                return [
+                    'product_id' => (int) $row->product_id,
+                    'name' => $row->name,
+                    'sku' => $row->sku,
+                    'warehouse' => $row->warehouse ?? '',
+                    'quantity' => (float) $row->quantity,
+                    'unit_cost' => $known ? round((float) $c->known_value / (float) $c->known_quantity, 6) : 0.0,
+                    'basis' => !$known ? __('Unknown cost (not valued)')
+                        : ($unknown > 0 ? __('Cost history; :qty unit(s) Unknown (value incomplete)', ['qty' => round($unknown, 4)]) : __('Cost history (average)')),
+                ];
+            })->all();
+        }
 
         return $rows->map(function ($row) use ($latestCost) {
             $recorded = isset($latestCost[$row->product_id]);

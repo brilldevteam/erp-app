@@ -15,7 +15,7 @@ export default function Index({ enabled, loans, options }: { enabled: boolean; l
     const { t } = useTranslation();
     useFlashMessages();
     const form = useForm<any>({ lender: '', reference: '', principal: '', annual_rate: '', start_date: '', first_payment_date: '', instalments: '12', frequency: 'monthly', method: 'annuity',
-        liability_account_id: '', interest_account_id: '', bank_account_id: '', drawdown_journal_number: '', notes: '' });
+        liability_account_id: '', interest_account_id: '', bank_account_id: '', short_term_account_id: '', drawdown_journal_number: '', notes: '' });
 
     return <AuthenticatedLayout breadcrumbs={[{ label: t('Reports') }, { label: t('Loans') }]} pageTitle={t('Loans')}>
         <Head title={t('Loans')} />

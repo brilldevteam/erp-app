@@ -99,6 +99,7 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::put('/{id}', [ManualJournalEntryController::class, 'update'])->name('update');
         Route::delete('/{id}', [ManualJournalEntryController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/post', [ManualJournalEntryController::class, 'post'])->name('post'); 
+        Route::post('/{id}/cancel-reversing', [ManualJournalEntryController::class, 'cancelReversing'])->name('cancel-reversing');
     });
     // Shakir Step 5 stage S1 (PROVISIONAL): statement lines and the manual account mapping.
     Route::prefix('double-entry/ifrs-mapping')->name('double-entry.ifrs-mapping.')->group(function () {
@@ -109,6 +110,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::put('/lines/{line}', [IfrsMappingController::class, 'updateLine'])->whereNumber('line')->name('lines.update');
         Route::delete('/lines/{line}', [IfrsMappingController::class, 'destroyLine'])->whereNumber('line')->name('lines.destroy');
         Route::put('/accounts', [IfrsMappingController::class, 'map'])->name('accounts.map');
+        Route::post('/rules', [IfrsMappingController::class, 'storeRule'])->name('rules.store');
+        Route::delete('/rules/{rule}', [IfrsMappingController::class, 'destroyRule'])->whereNumber('rule')->name('rules.destroy');
     });
     // Shakir Step 5 stage S2 (PROVISIONAL): accrual, prepayment and deferred-revenue schedules. Preview only.
     Route::prefix('double-entry/period-schedules')->name('double-entry.period-schedules.')->group(function () {
@@ -118,6 +121,9 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::get('/{schedule}', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'show'])->whereNumber('schedule')->name('show');
         Route::put('/{schedule}', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'update'])->whereNumber('schedule')->name('update');
         Route::post('/{schedule}/cancel', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'cancel'])->whereNumber('schedule')->name('cancel');
+        Route::post('/{schedule}/activate', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'activate'])->whereNumber('schedule')->name('activate');
+        Route::post('/{schedule}/settle', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'settle'])->whereNumber('schedule')->name('settle');
+        Route::post('/run', [\Workdo\DoubleEntry\Http\Controllers\PeriodScheduleController::class, 'run'])->name('run');
     });
     // Shakir Step 5 stage S3 (PROVISIONAL): closing rates for the FX revaluation preview. Nothing is posted.
     Route::prefix('double-entry/gratuity')->name('double-entry.gratuity.')->group(function () {
@@ -140,9 +146,30 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
     Route::prefix('double-entry/credit-limits')->name('double-entry.credit-limits.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\CreditLimitController::class, 'index'])->name('index');
         Route::put('/switch', [\Workdo\DoubleEntry\Http\Controllers\CreditLimitController::class, 'toggle'])->name('switch');
+        Route::put('/control', [\Workdo\DoubleEntry\Http\Controllers\CreditLimitController::class, 'control'])->name('control');
         Route::put('/customers/{customer}', [\Workdo\DoubleEntry\Http\Controllers\CreditLimitController::class, 'update'])->name('update');
     });
+    // Finance phase 2 stage C4 (Shakir #25): customer Responsible user (collector) and monthly collection targets.
+    Route::prefix('double-entry/collection-targets')->name('double-entry.collection-targets.')->group(function () {
+        Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\CollectionTargetController::class, 'index'])->name('index');
+        Route::put('/customers/{customer}', [\Workdo\DoubleEntry\Http\Controllers\CollectionTargetController::class, 'responsible'])->name('responsible');
+        Route::put('/targets', [\Workdo\DoubleEntry\Http\Controllers\CollectionTargetController::class, 'target'])->name('target');
+    });
     // Shakir Step 5 stage S9 (PROVISIONAL): loan register and CWIP projects. Previews only: nothing posts or capitalises.
+    // Finance phase 2, Planning B1a (Shakir #47): GL budgets. Read-only for the ledger; nothing posts.
+    Route::prefix('double-entry/budgets')->name('double-entry.budgets.')->group(function () {
+        Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'index'])->name('index');
+        Route::post('/', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'store'])->name('store');
+        Route::post('/copy-legacy', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'copyLegacy'])->name('copy-legacy');
+        Route::get('/{budget}', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'edit'])->whereNumber('budget')->name('edit');
+        Route::put('/{budget}/lines', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'saveLines'])->whereNumber('budget')->name('lines');
+        Route::post('/{budget}/approve', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'approve'])->whereNumber('budget')->name('approve');
+        // B1b (Shakir #48): a forecast version made from an approved budget or forecast.
+        Route::post('/{budget}/forecast', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'makeForecast'])->whereNumber('budget')->name('forecast');
+        Route::put('/{budget}/status', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'status'])->whereNumber('budget')->name('status');
+        Route::delete('/{budget}', [\Workdo\DoubleEntry\Http\Controllers\GlBudgetController::class, 'destroy'])->whereNumber('budget')->name('destroy');
+    });
+
     Route::prefix('double-entry/loans')->name('double-entry.loans.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'index'])->name('index');
         Route::put('/switch', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'toggle'])->name('switch');
@@ -152,6 +179,9 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::post('/{loan}/cancel', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'cancel'])->whereNumber('loan')->name('cancel');
         Route::post('/{loan}/payments', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'storePayment'])->whereNumber('loan')->name('payments.store');
         Route::delete('/payments/{payment}', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'destroyPayment'])->whereNumber('payment')->name('payments.destroy');
+        Route::put('/posting-switch', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'postingSwitch'])->name('posting-switch');
+        Route::post('/{loan}/postings', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'post'])->whereNumber('loan')->name('postings.store');
+        Route::post('/{loan}/postings/{posting}/cancel', [\Workdo\DoubleEntry\Http\Controllers\FinanceLoanController::class, 'cancelPosting'])->whereNumber(['loan', 'posting'])->name('postings.cancel');
     });
     Route::prefix('double-entry/cwip')->name('double-entry.cwip.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'index'])->name('index');
@@ -162,14 +192,21 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::post('/{project}/cancel', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'cancel'])->whereNumber('project')->name('cancel');
         Route::post('/{project}/costs', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'storeCost'])->whereNumber('project')->name('costs.store');
         Route::delete('/costs/{cost}', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'destroyCost'])->whereNumber('cost')->name('costs.destroy');
+        // Finance phase 2 D4a (PROVISIONAL): capitalisation posting behind its own switch.
+        Route::put('/capitalisation-switch', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'capitalisationSwitch'])->name('capitalisation-switch');
+        Route::post('/{project}/capitalise', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'capitalise'])->whereNumber('project')->name('capitalise');
+        Route::post('/{project}/undo-capitalisation', [\Workdo\DoubleEntry\Http\Controllers\CwipController::class, 'undoCapitalisation'])->whereNumber('project')->name('undo-capitalisation');
     });
     // Shakir Step 5 stage S12 (PROVISIONAL): cash-flow forecast switch and scheduled report emails (preview only, nothing is sent).
     Route::prefix('double-entry/report-schedules')->name('double-entry.report-schedules.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'index'])->name('index');
         Route::put('/forecast-switch', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'toggleForecast'])->name('forecast-switch');
+        Route::post('/assumptions', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'storeAssumption'])->name('assumptions.store');
+        Route::delete('/assumptions/{assumption}', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'destroyAssumption'])->whereNumber('assumption')->name('assumptions.destroy');
         Route::put('/switch', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'toggleSchedules'])->name('switch');
         Route::post('/', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'store'])->name('store');
         Route::put('/{schedule}', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'update'])->whereNumber('schedule')->name('update');
+        Route::post('/{schedule}/test', [\Workdo\DoubleEntry\Http\Controllers\ReportScheduleController::class, 'testSend'])->whereNumber('schedule')->middleware('throttle:5,1')->name('test');
     });
     // Shakir Step 5 stage S11 (PROVISIONAL): month-end close checklist. Records tasks only; never closes or reopens a month.
     Route::prefix('double-entry/close-checklist')->name('double-entry.close-checklist.')->group(function () {
@@ -179,6 +216,10 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::put('/tasks/{task}', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'updateTask'])->whereNumber('task')->name('tasks.update');
         Route::post('/tasks/{task}/complete', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'complete'])->whereNumber('task')->name('tasks.complete');
         Route::post('/items/{item}/undo', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'undo'])->whereNumber('item')->name('items.undo');
+        // Finance phase 2 D4c (PROVISIONAL): module locks.
+        Route::put('/module-locks/switch', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'moduleLockSwitch'])->name('module-locks.switch');
+        Route::post('/module-locks', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'lockModule'])->name('module-locks.store');
+        Route::post('/module-locks/{module}/unlock', [\Workdo\DoubleEntry\Http\Controllers\CloseChecklistController::class, 'unlockModule'])->where('module', '[a-z]+')->name('module-locks.unlock');
     });
     // Shakir Step 5 stage S10 (PROVISIONAL): read-only group report. Selection and sharing grants only; no eliminations.
     Route::prefix('double-entry/group-reporting')->name('double-entry.group-reporting.')->group(function () {
@@ -187,11 +228,46 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::put('/companies', [\Workdo\DoubleEntry\Http\Controllers\GroupReportingController::class, 'saveSelection'])->name('companies');
         Route::post('/grants', [\Workdo\DoubleEntry\Http\Controllers\GroupReportingController::class, 'storeGrant'])->middleware('throttle:10,1')->name('grants.store');
         Route::post('/grants/{grant}/revoke', [\Workdo\DoubleEntry\Http\Controllers\GroupReportingController::class, 'revokeGrant'])->whereNumber('grant')->name('grants.revoke');
+        // Finance phase 2 E2a (PROVISIONAL): intercompany tags, account flag and confirmed document links.
+        Route::put('/contacts', [\Workdo\DoubleEntry\Http\Controllers\IntercompanyController::class, 'tagContact'])->name('contacts');
+        Route::put('/intercompany-accounts', [\Workdo\DoubleEntry\Http\Controllers\IntercompanyController::class, 'flagAccount'])->name('intercompany-accounts');
+        Route::get('/intercompany/{member}', [\Workdo\DoubleEntry\Http\Controllers\IntercompanyController::class, 'documents'])->whereNumber('member')->name('intercompany');
+        Route::post('/intercompany/{member}/links', [\Workdo\DoubleEntry\Http\Controllers\IntercompanyController::class, 'confirm'])->whereNumber('member')->name('intercompany.links');
+        Route::post('/intercompany/{member}/links/{link}/cancel', [\Workdo\DoubleEntry\Http\Controllers\IntercompanyController::class, 'cancel'])->whereNumber('member')->whereNumber('link')->name('intercompany.links.cancel');
+        // Finance phase 2 E2b (PROVISIONAL): translation switch, CTA account and account maps.
+        Route::put('/translation', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'settings'])->name('translation.settings');
+        Route::get('/translation/{member}/maps', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'maps'])->whereNumber('member')->name('translation.maps');
+        Route::put('/translation/{member}/maps', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'saveMap'])->whereNumber('member')->name('translation.maps.save');
+        Route::get('/translation/{member}', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'setup'])->whereNumber('member')->name('translation.setup');
+        Route::post('/translation/{member}/rates', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'storeRate'])->whereNumber('member')->name('translation.rates.store');
+        Route::post('/translation/{member}/rates/{rate}/approve', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'approveRate'])->whereNumber('member')->whereNumber('rate')->name('translation.rates.approve');
+        Route::post('/translation/{member}/rates/{rate}/discard', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'discardRate'])->whereNumber('member')->whereNumber('rate')->name('translation.rates.discard');
+        Route::post('/translation/{member}/openings', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'storeOpening'])->whereNumber('member')->name('translation.openings.store');
+        Route::post('/translation/{member}/openings/{opening}/approve', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'approveOpening'])->whereNumber('member')->whereNumber('opening')->name('translation.openings.approve');
+        Route::post('/translation/{member}/closes', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'prepareClose'])->whereNumber('member')->name('translation.closes.store');
+        Route::post('/translation/{member}/closes/{close}/approve', [\Workdo\DoubleEntry\Http\Controllers\GroupTranslationController::class, 'approveClose'])->whereNumber('member')->whereNumber('close')->name('translation.closes.approve');
+        // Finance phase 2 E2c (PROVISIONAL): group adjustments, ownership and the group period lock.
+        Route::get('/consolidation', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'index'])->name('consolidation');
+        Route::post('/consolidation/lock', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'closePeriod'])->name('consolidation.lock');
+        Route::post('/consolidation/lock/reopen', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'reopenPeriod'])->name('consolidation.lock.reopen');
+        Route::post('/consolidation/ownership', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'confirmOwnership'])->name('consolidation.ownership');
+        Route::post('/consolidation/adjustments', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'storeAdjustment'])->name('consolidation.adjustments.store');
+        Route::post('/consolidation/proposals', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'propose'])->name('consolidation.proposals');
+        Route::post('/consolidation/adjustments/{adjustment}/post', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'postAdjustment'])->whereNumber('adjustment')->name('consolidation.adjustments.post');
+        Route::post('/consolidation/adjustments/{adjustment}/discard', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'discardAdjustment'])->whereNumber('adjustment')->name('consolidation.adjustments.discard');
+        Route::post('/consolidation/adjustments/{adjustment}/cancel', [\Workdo\DoubleEntry\Http\Controllers\GroupConsolidationController::class, 'cancelAdjustment'])->whereNumber('adjustment')->name('consolidation.adjustments.cancel');
     });
     Route::prefix('double-entry/expected-credit-loss')->name('double-entry.ecl.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\ExpectedCreditLossController::class, 'index'])->name('index');
         Route::put('/switch', [\Workdo\DoubleEntry\Http\Controllers\ExpectedCreditLossController::class, 'toggle'])->name('switch');
         Route::put('/rates', [\Workdo\DoubleEntry\Http\Controllers\ExpectedCreditLossController::class, 'saveRates'])->name('rates');
+        Route::put('/draft-settings', [\Workdo\DoubleEntry\Http\Controllers\ExpectedCreditLossController::class, 'draftSettings'])->name('draft-settings');
+        Route::post('/drafts', [\Workdo\DoubleEntry\Http\Controllers\ExpectedCreditLossController::class, 'createDraft'])->name('drafts.store');
+    });
+    Route::prefix('double-entry/write-offs')->name('double-entry.write-offs.')->group(function () {
+        Route::put('/settings', [\Workdo\DoubleEntry\Http\Controllers\InvoiceWriteOffController::class, 'settings'])->name('settings');
+        Route::post('/invoices/{salesInvoice}', [\Workdo\DoubleEntry\Http\Controllers\InvoiceWriteOffController::class, 'store'])->whereNumber('salesInvoice')->name('store');
+        Route::post('/{writeOff}/cancel', [\Workdo\DoubleEntry\Http\Controllers\InvoiceWriteOffController::class, 'cancel'])->whereNumber('writeOff')->name('cancel');
     });
     Route::prefix('double-entry/fx-revaluation')->name('double-entry.fx-revaluation.')->group(function () {
         Route::get('/', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'index'])->name('index');
@@ -201,5 +277,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:DoubleEntry'])->g
         Route::delete('/rates/{rate}', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'destroyRate'])->whereNumber('rate')->name('rates.destroy');
         Route::post('/reviews', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'storeReview'])->name('reviews.store');
         Route::delete('/reviews/{review}', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'destroyReview'])->whereNumber('review')->name('reviews.destroy');
+        Route::put('/posting-switch', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'postingSwitch'])->name('posting-switch');
+        Route::post('/runs', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'post'])->name('runs.store');
+        Route::post('/runs/{run}/cancel', [\Workdo\DoubleEntry\Http\Controllers\FxRevaluationController::class, 'cancelRun'])->whereNumber('run')->name('runs.cancel');
     });
 });

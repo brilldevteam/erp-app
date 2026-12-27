@@ -17,6 +17,7 @@ class StoreExpenseRequest extends FormRequest
             'expense_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
             'cost_centre_id' => 'nullable|integer',
+            'project_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('finance_projects', 'id')->where('created_by', creatorId())],
             'bank_account_id' => 'required|exists:bank_accounts,id',
             'chart_of_account_id' => 'required|exists:chart_of_accounts,id',
             'amount' => 'required|numeric|min:0',

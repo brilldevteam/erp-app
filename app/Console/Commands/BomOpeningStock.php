@@ -30,6 +30,13 @@ class BomOpeningStock extends Command
             return self::FAILURE;
         }
 
+        // Finance phase 2 E1b (PROVISIONAL): this command sets quantities outside the cost history, so it is refused while
+        // inventory costing records costs for the company. Run it before switching costing on.
+        if (\Workdo\ProductService\Services\StockCosting::enabled($company)) {
+            $this->error('Inventory costing is on for this company. Set opening stock before switching it on, or use stock adjustments.');
+            return self::FAILURE;
+        }
+
         $ingredients = RecipeItem::with('ingredient.unitRelation')
             ->whereHas('recipe', fn ($q) => $q->where('created_by', $company))
             ->get()->pluck('ingredient')->unique('id');

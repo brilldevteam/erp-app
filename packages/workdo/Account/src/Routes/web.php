@@ -10,6 +10,7 @@ use Workdo\Account\Http\Controllers\BankAccountController;
 use Illuminate\Support\Facades\Route;
 use Workdo\Account\Http\Controllers\AccountTypeController;
 use Workdo\Account\Http\Controllers\CostCentreController;
+use Workdo\Account\Http\Controllers\FinanceProjectController;
 use Workdo\Account\Http\Controllers\DashboardController;
 use Workdo\Account\Http\Controllers\SystemSetupController;
 use Workdo\Account\Http\Controllers\VendorController;
@@ -41,11 +42,21 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
     Route::resource('account/vendors', VendorController::class, ['as' => 'account']);
     Route::get('account/customers/{customer}/workspace/statement.csv', [CustomerWorkspaceController::class, 'statementCsv'])->name('account.customers.workspace.statement-csv');
     Route::get('account/customers/{customer}/workspace/statement.pdf', [CustomerWorkspaceController::class, 'statementPdf'])->name('account.customers.workspace.statement-pdf');
+    Route::post('account/customers/{customer}/workspace/statement-email', [CustomerWorkspaceController::class, 'statementEmail'])->name('account.customers.workspace.statement-email');
+    Route::put('account/customers/statement-email-switch', [CustomerWorkspaceController::class, 'statementEmailSwitch'])->name('account.customers.statement-email-switch');
     Route::get('account/customers/{customer}/workspace', [CustomerWorkspaceController::class, 'show'])->name('account.customers.workspace');
     Route::resource('account/customers', CustomerController::class, ['as' => 'account']);
     Route::post('account/customers/{customer}/attachments', [PartyAttachmentController::class, 'storeCustomer'])->name('account.customers.attachments.store');
     Route::get('account/customers/{customer}/attachments/{attachment}', [PartyAttachmentController::class, 'downloadCustomer'])->name('account.customers.attachments.download');
     Route::delete('account/customers/{customer}/attachments/{attachment}', [PartyAttachmentController::class, 'destroyCustomer'])->name('account.customers.attachments.destroy');
+    // Finance phase 2 stage C2 (Shakir #20): vendor bank accounts with a trust step.
+    Route::prefix('account/vendor-bank-accounts')->name('account.vendor-bank-accounts.')->group(function () {
+        Route::get('/', [\Workdo\Account\Http\Controllers\VendorBankAccountController::class, 'index'])->name('index');
+        Route::post('/vendors/{vendor}', [\Workdo\Account\Http\Controllers\VendorBankAccountController::class, 'store'])->name('store');
+        Route::put('/{account}', [\Workdo\Account\Http\Controllers\VendorBankAccountController::class, 'update'])->name('update');
+        Route::post('/{account}/trust', [\Workdo\Account\Http\Controllers\VendorBankAccountController::class, 'trust'])->name('trust');
+        Route::put('/{account}/active', [\Workdo\Account\Http\Controllers\VendorBankAccountController::class, 'active'])->name('active');
+    });
     Route::post('account/vendors/{vendor}/attachments', [PartyAttachmentController::class, 'storeVendor'])->name('account.vendors.attachments.store');
     Route::get('account/vendors/{vendor}/attachments/{attachment}', [PartyAttachmentController::class, 'downloadVendor'])->name('account.vendors.attachments.download');
     Route::delete('account/vendors/{vendor}/attachments/{attachment}', [PartyAttachmentController::class, 'destroyVendor'])->name('account.vendors.attachments.destroy');
@@ -71,6 +82,14 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::post('/', [CostCentreController::class, 'store'])->name('store');
         Route::put('/{costCentre}', [CostCentreController::class, 'update'])->name('update');
         Route::delete('/{costCentre}', [CostCentreController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('account/finance-projects')->name('account.finance-projects.')->group(function () {
+        Route::get('/', [FinanceProjectController::class, 'index'])->name('index');
+        Route::post('/', [FinanceProjectController::class, 'store'])->name('store');
+        Route::post('/import-taskly', [FinanceProjectController::class, 'importTaskly'])->name('import-taskly');
+        Route::put('/{financeProject}', [FinanceProjectController::class, 'update'])->name('update');
+        Route::delete('/{financeProject}', [FinanceProjectController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('account/chart-of-accounts')->name('account.chart-of-accounts.')->group(function () {
@@ -151,6 +170,8 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::get('/{journalEntry}', [JournalEntryController::class, 'show'])->name('show');
         Route::delete('/{journalEntry}', [JournalEntryController::class, 'destroy'])->name('destroy');
         Route::post('/{journalEntry}/reverse', [JournalEntryController::class, 'reverse'])->name('reverse');
+        Route::post('/{journalEntry}/approve', [JournalEntryController::class, 'approve'])->name('approve');
+        Route::put('/approval-setting', [JournalEntryController::class, 'approvalSetting'])->name('approval-setting');
     });
 
     Route::prefix('account/customer-payments')->name('account.customer-payments.')->group(function () {
@@ -215,5 +236,6 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Account'])->group
         Route::get('/customer/{customer}/print', [ReportsController::class, 'printCustomerDetail'])->name('customer-detail.print');
         Route::get('/vendor/{vendor}', [ReportsController::class, 'vendorDetail'])->name('vendor-detail');
         Route::get('/vendor/{vendor}/print', [ReportsController::class, 'printVendorDetail'])->name('vendor-detail.print');
+        Route::get('/vendor/{vendor}/statement', [ReportsController::class, 'vendorStatement'])->name('vendor-statement');
     });
 });

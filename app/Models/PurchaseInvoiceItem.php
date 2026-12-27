@@ -14,12 +14,19 @@ class PurchaseInvoiceItem extends Model
         return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
     }
 
+    /** Shakir #51 (C1a): the finance project of this line, if any. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\FinanceProject::class, 'project_id');
+    }
+
     protected $fillable = [
         'invoice_id',
         'product_id',
         'item_name',
         'account_id',
         'cost_centre_id',
+        'project_id',
         'unit',
         'description',
         'quantity',

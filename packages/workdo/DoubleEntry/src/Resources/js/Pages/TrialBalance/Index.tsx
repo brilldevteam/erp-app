@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label';
 import { FileText, Search } from "lucide-react";
 import { AccountingReportDownloadMenu } from '@/components/accounting-report-download-menu';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
 import { formatDate, formatCurrency } from '@/utils/helpers';
 import NoRecordsFound from '@/components/no-records-found';
 import { AccountTransactionsLink } from '@/components/account-transactions-link';
-import { TrialBalanceData, formatAmount, formatBalance, groupBySection } from './trialBalanceRows';
+import { TrialBalanceData, formatAmount, formatBalance, groupBySection, partialLabel } from './trialBalanceRows';
 
 interface TrialBalanceProps {
     trialBalance: TrialBalanceData;
@@ -30,6 +31,9 @@ export default function Index() {
 
     const [fromDate, setFromDate] = useState(urlParams.get('from_date') || trialBalance.from_date);
     const [toDate, setToDate] = useState(urlParams.get('to_date') || trialBalance.to_date);
+    const [accountFrom, setAccountFrom] = useState(urlParams.get('account_from') || '');
+    const [accountTo, setAccountTo] = useState(urlParams.get('account_to') || '');
+    const rangeQuery = `${accountFrom ? `&account_from=${encodeURIComponent(accountFrom)}` : ''}${accountTo ? `&account_to=${encodeURIComponent(accountTo)}` : ''}`;
 
     useFlashMessages();
 
@@ -37,7 +41,9 @@ export default function Index() {
         if (!fromDate || !toDate) return;
         router.get(route('double-entry.trial-balance.index'), {
             from_date: fromDate,
-            to_date: toDate
+            to_date: toDate,
+            ...(accountFrom ? { account_from: accountFrom } : {}),
+            ...(accountTo ? { account_to: accountTo } : {}),
         }, {
             preserveState: true,
             replace: true
@@ -88,14 +94,22 @@ export default function Index() {
                                         placeholder={t('Select to date')}
                                     />
                                 </div>
+                                <div>
+                                    <Label className="text-xs">{t('From account')}</Label>
+                                    <Input className="w-24 h-9" value={accountFrom} onChange={(e) => setAccountFrom(e.target.value.trim())} placeholder="1000" dir="ltr" />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">{t('To account')}</Label>
+                                    <Input className="w-24 h-9" value={accountTo} onChange={(e) => setAccountTo(e.target.value.trim())} placeholder="5999" dir="ltr" />
+                                </div>
                                 <Button onClick={handleGenerate} disabled={!fromDate || !toDate} size="sm">
                                     <Search className="h-4 w-4 mr-2" />
                                     {t('Generate')}
                                 </Button>
                                 {auth.user?.permissions?.includes('print-trial-balance') && (
                                     <AccountingReportDownloadMenu
-                                        onPdf={() => window.open(route('double-entry.trial-balance.print') + `?from_date=${fromDate}&to_date=${toDate}&download=pdf`, '_blank')}
-                                        onExcel={() => { window.location.href = route('double-entry.trial-balance.excel') + `?from_date=${fromDate}&to_date=${toDate}`; }}
+                                        onPdf={() => window.open(route('double-entry.trial-balance.print') + `?from_date=${fromDate}&to_date=${toDate}${rangeQuery}&download=pdf`, '_blank')}
+                                        onExcel={() => { window.location.href = route('double-entry.trial-balance.excel') + `?from_date=${fromDate}&to_date=${toDate}${rangeQuery}`; }}
                                     />
                                 )}
                             </div>
@@ -118,7 +132,14 @@ export default function Index() {
                             </div>
                         </div>
 
-                        {!trialBalance.is_balanced && (
+                        {trialBalance.account_range && (
+                            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-sm text-amber-900 dark:text-amber-300">
+                                <p className="font-medium">{partialLabel(trialBalance.account_range, t)}</p>
+                                <p>{t('Only these accounts are shown, so the totals do not cover the whole ledger and are not checked for balance.')}</p>
+                            </div>
+                        )}
+
+                        {trialBalance.is_balanced === false && (
                             <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2">
                                 
                                 <p className="text-red-800 dark:text-red-300 font-medium text-left rtl:text-right">

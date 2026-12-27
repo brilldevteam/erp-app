@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 
 interface Line { id: number; statement: 'sfp' | 'pl'; section: string; code: string; name: string; presentation: 'debit' | 'credit'; sort_order: number; mappings_count: number }
-interface Account { id: number; code: string; name: string; category: string; statement: 'sfp' | 'pl' | null; line_id: number | null }
+interface Account { id: number; code: string; name: string; category: string; statement: 'sfp' | 'pl' | null; line_id: number | null; resolved_line_id: number | null; source: string }
+interface MappingRule { id: number; category: string | null; code_prefix: string | null; priority: number; line: string | null; accounts: number }
 interface Option { value: string; label: string }
 
 const blank = { statement: 'sfp', section: '', code: '', name: '', presentation: 'debit', sort_order: '' };
 
 /** Shakir Step 5 stage S1 (PROVISIONAL): statement lines and the manual account-to-line mapping. Preview only. */
-export default function Index({ enabled, lines, accounts, statements, presentations }: { enabled: boolean; lines: Line[]; accounts: Account[]; statements: Option[]; presentations: Option[] }) {
+export default function Index({ enabled, lines, accounts, statements, presentations, rules, categories }: { enabled: boolean; lines: Line[]; accounts: Account[]; statements: Option[]; presentations: Option[]; rules: MappingRule[]; categories: Option[] }) {
     const { t } = useTranslation();
     useFlashMessages();
     const { errors } = usePage().props as any;
@@ -24,9 +25,12 @@ export default function Index({ enabled, lines, accounts, statements, presentati
     const formErrors: any = form.errors;
     const error = (key: string) => formErrors[key] && <span className="block text-xs text-red-600 dark:text-red-300">{formErrors[key]}</span>;
     const statementLabel = (value: string) => statements.find(s => s.value === value)?.label ?? value;
-    const unmapped = accounts.filter(a => a.statement && !a.line_id).length;
-    const shown = useMemo(() => accounts.filter(a => a.statement && (!onlyUnmapped || !a.line_id)), [accounts, onlyUnmapped]);
-    const pageErrors = Object.entries(errors || {}).filter(([key]) => ['account_id', 'ifrs_line_id', 'line', 'statement'].includes(key)).map(([, m]) => m as string);
+    const unmapped = accounts.filter(a => a.statement && !a.resolved_line_id).length;
+    const shown = useMemo(() => accounts.filter(a => a.statement && (!onlyUnmapped || !a.resolved_line_id)), [accounts, onlyUnmapped]);
+    const ruleForm = useForm<any>({ category: '', code_prefix: '', ifrs_line_id: '', priority: 100 });
+    const sourceText = (source: string) => ({ manual: t('Manual'), rule: t('Rule'), conflict: t('Rules conflict'), parent: t('Has sub-accounts') } as Record<string, string>)[source] ?? t('Not mapped');
+    const lineName = (id: number | null) => { const l = lines.find(x => x.id === id); return l ? `${l.code} - ${l.name}` : ''; };
+    const pageErrors = Object.entries(errors || {}).filter(([key]) => ['account_id', 'ifrs_line_id', 'line', 'statement', 'category', 'code_prefix', 'priority'].includes(key)).map(([, m]) => m as string);
 
     const save = (e: React.FormEvent) => {
         e.preventDefault();
@@ -97,6 +101,39 @@ export default function Index({ enabled, lines, accounts, statements, presentati
             </Card>
 
             <Card>
+                <CardHeader><CardTitle>{t('Default mapping rules')}</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                    <p className="text-sm text-muted-foreground">{t('A rule maps every account of a category and/or a code prefix to a line. A manual mapping always wins. The lowest priority number runs first; within one priority the longer prefix wins. Two rules tied on different lines leave the account unmapped.')}</p>
+                    <form className="grid gap-2 md:grid-cols-5" onSubmit={e => { e.preventDefault(); ruleForm.post(route('double-entry.ifrs-mapping.rules.store'), { preserveScroll: true, onSuccess: () => ruleForm.reset() }); }}>
+                        <select className={input} disabled={!enabled} aria-label={t('Category')} value={ruleForm.data.category} onChange={e => ruleForm.setData('category', e.target.value)}>
+                            <option value="">{t('Any category')}</option>
+                            {categories.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                        </select>
+                        <input className={input} disabled={!enabled} placeholder={t('Code prefix, e.g. 12')} aria-label={t('Code prefix')} value={ruleForm.data.code_prefix} onChange={e => ruleForm.setData('code_prefix', e.target.value)} />
+                        <select className={input} disabled={!enabled} aria-label={t('Line')} value={ruleForm.data.ifrs_line_id} onChange={e => ruleForm.setData('ifrs_line_id', e.target.value)}>
+                            <option value="">{t('Choose a line')}</option>
+                            {lines.map(l => <option key={l.id} value={l.id}>{l.code} - {l.name}</option>)}
+                        </select>
+                        <input type="number" min={1} className={input} disabled={!enabled} aria-label={t('Priority')} value={ruleForm.data.priority} onChange={e => ruleForm.setData('priority', e.target.value)} />
+                        <Button type="submit" disabled={!enabled || ruleForm.processing}>{t('Add rule')}</Button>
+                    </form>
+                    {rules.length > 0 && <div className="overflow-x-auto rounded-xl border">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/50"><tr>{[t('Priority'), t('Category'), t('Code prefix'), t('Line'), t('Accounts'), ''].map((h, i) => <th key={i} className="p-3 text-start font-medium">{h}</th>)}</tr></thead>
+                            <tbody>{rules.map(rule => <tr key={rule.id} className="border-t">
+                                <td className="p-3">{rule.priority}</td>
+                                <td className="p-3">{categories.find(c => c.value === rule.category)?.label ?? t('Any category')}</td>
+                                <td className="p-3">{rule.code_prefix ?? '-'}</td>
+                                <td className="p-3">{rule.line}</td>
+                                <td className="p-3">{rule.accounts}</td>
+                                <td className="p-3 text-end"><Button size="sm" variant="outline" disabled={!enabled} onClick={() => router.delete(route('double-entry.ifrs-mapping.rules.destroy', rule.id), { preserveScroll: true })}>{t('Delete')}</Button></td>
+                            </tr>)}</tbody>
+                        </table>
+                    </div>}
+                </CardContent>
+            </Card>
+
+            <Card>
                 <CardHeader><CardTitle>{t('Accounts')}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -105,8 +142,8 @@ export default function Index({ enabled, lines, accounts, statements, presentati
                     </div>
                     <div className="overflow-x-auto rounded-xl border">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50"><tr>{[t('Account'), t('Statement'), t('Line')].map(h => <th key={h} className="p-3 text-start font-medium">{h}</th>)}</tr></thead>
-                            <tbody>{shown.map(account => <tr key={account.id} className={`border-t ${account.line_id ? '' : 'bg-amber-50 dark:bg-amber-950/30'}`}>
+                            <thead className="bg-muted/50"><tr>{[t('Account'), t('Statement'), t('Line'), t('Mapped by')].map(h => <th key={h} className="p-3 text-start font-medium">{h}</th>)}</tr></thead>
+                            <tbody>{shown.map(account => <tr key={account.id} className={`border-t ${account.resolved_line_id ? '' : 'bg-amber-50 dark:bg-amber-950/30'}`}>
                                 <td className="p-3">{account.code} - {account.name}</td>
                                 <td className="p-3">{statementLabel(account.statement as string)}</td>
                                 <td className="p-3">
@@ -116,6 +153,7 @@ export default function Index({ enabled, lines, accounts, statements, presentati
                                         {lines.filter(l => l.statement === account.statement).map(l => <option key={l.id} value={l.id}>{l.code} - {l.name}</option>)}
                                     </select>
                                 </td>
+                                <td className="p-3">{sourceText(account.source)}{account.source === 'rule' && <span className="block text-xs text-muted-foreground">{lineName(account.resolved_line_id)}</span>}</td>
                             </tr>)}</tbody>
                         </table>
                     </div>

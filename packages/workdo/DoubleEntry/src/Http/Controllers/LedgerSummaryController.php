@@ -52,7 +52,8 @@ class LedgerSummaryController extends Controller
     /** The same books as whole journals, drafts included. */
     private function journals(Request $request)
     {
-        $entries = JournalEntry::with('items.account:id,account_code,account_name')
+        $approvalOn = \Workdo\Account\Services\JournalApproval::enabled();
+        $entries = JournalEntry::with(['items.account:id,account_code,account_name', 'approver:id,name'])
             ->where('created_by', creatorId())
             ->when($request->search, fn ($q, $search) => $q->where(fn ($q) => $q
                 ->where('journal_number', 'like', "%{$search}%")
@@ -75,9 +76,13 @@ class LedgerSummaryController extends Controller
                 'debit_amount' => $item->debit_amount,
                 'credit_amount' => $item->credit_amount,
             ])->all(),
+            // Stage C3: approval of manual journals.
+            'approved_by_name' => $entry->approver?->name,
+            'can_approve' => $approvalOn && \Workdo\Account\Services\JournalApproval::refusal($entry, Auth::user()) === null,
         ] + $entry->only(['id', 'journal_number', 'entry_type', 'reference_type', 'description', 'total_debit', 'total_credit', 'status']));
 
         return Inertia::render('DoubleEntry/LedgerSummary/Journals', [
+            'approvalEnabled' => $approvalOn,
             'entries' => $entries,
             'accounts' => ChartOfAccount::where('created_by', creatorId())->orderBy('account_code')->get(['id', 'account_code', 'account_name']),
         ]);

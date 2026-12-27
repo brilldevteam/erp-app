@@ -17,6 +17,7 @@ use Workdo\ProductService\Models\StockCount;
 use Workdo\ProductService\Models\WarehouseStock;
 use Workdo\ProductService\Services\StockCountPolicy;
 use Workdo\ProductService\Services\StockCountService;
+use Workdo\ProductService\Services\StockCosting;
 
 /** Stock counts (Shakir Part C stage C4, PROVISIONAL; every action needs the company switch on). */
 class StockCountController extends Controller
@@ -35,6 +36,10 @@ class StockCountController extends Controller
             'posting' => StockCountPolicy::posting(),
             'canCreate' => Auth::user()->can('create-stock-counts'),
             'canSettings' => $this->canSettings(),
+            'costing' => Auth::user()->can(StockCosting::PERMISSION) ? ['enabled' => StockCosting::enabled((int) creatorId()),
+                'authoritative' => StockCosting::authoritative((int) creatorId()),
+                'parts_warehouse_id' => (int) (company_setting(StockCosting::PARTS_WAREHOUSE, creatorId()) ?: 0) ?: null,
+                'warehouses' => DB::table('warehouses')->where('created_by', creatorId())->orderBy('name')->get(['id', 'name'])] : null,
         ]);
     }
 
@@ -71,7 +76,7 @@ class StockCountController extends Controller
     {
         $this->authorizeCount($stockCount, 'manage-stock-counts');
         $stockCount->load(['warehouse:id,name', 'lines.product:id,name,sku,unit', 'creator:id,name', 'approver:id,name']);
-        $open = in_array($stockCount->status, ['draft', 'submitted'], true);
+        $open = in_array($stockCount->status, ['draft', 'counting', 'submitted'], true);
         $preview = $open ? $service->preview($stockCount) : null;
         $accounts = ChartOfAccount::whereIn('id', collect($preview['journal'] ?? [])->pluck('account_id'))->get(['id', 'account_code', 'account_name'])->keyBy('id');
         $journals = JournalEntry::whereIn('id', array_filter([$stockCount->journal_entry_id, $stockCount->reversal_journal_id]))->get(['id', 'journal_number', 'journal_date', 'status']);
@@ -236,6 +241,81 @@ class StockCountController extends Controller
     {
         abort_unless((int) $count->created_by === (int) creatorId(), 404);
         abort_unless(Auth::user()->can($permission), 403);
+    }
+
+    /** Finance phase 2 E1a (PROVISIONAL): inventory costing in shadow mode, off by default and locked on live. */
+    public function costingSwitch(Request $request)
+    {
+        abort_unless(Auth::user()->can(StockCosting::PERMISSION), 403);
+        $company = (int) creatorId();
+        $data = $request->validate([
+            'enabled' => 'required|boolean',
+            // Finance phase 2 E1b: where repair and maintenance parts come from while costing is on (one of this company's warehouses).
+            'parts_warehouse_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('warehouses', 'id')->where('created_by', $company)],
+        ]);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['enabled']);
+        $old = StockCosting::enabled($company);
+        $oldParts = (int) (company_setting(StockCosting::PARTS_WAREHOUSE, $company) ?: 0);
+        $parts = array_key_exists('parts_warehouse_id', $data) ? (int) ($data['parts_warehouse_id'] ?? 0) : $oldParts;
+        DB::transaction(function () use ($data, $company, $old, $oldParts, $parts) {
+            setSetting(StockCosting::ENABLED, $data['enabled'] ? 'on' : 'off', $company);
+            setSetting(StockCosting::PARTS_WAREHOUSE, $parts ? (string) $parts : '', $company);
+            $changes = [];
+            if ($old !== (bool) $data['enabled']) {
+                $changes[StockCosting::ENABLED] = $data['enabled'] ? 'on' : 'off';
+            }
+            if ($oldParts !== $parts) {
+                $changes[StockCosting::PARTS_WAREHOUSE] = $parts ?: null;
+            }
+            // E1d: switching the cost history off also stops it driving cost of sales.
+            if (!$data['enabled'] && company_setting(StockCosting::AUTHORITATIVE, $company) === 'on') {
+                setSetting(StockCosting::AUTHORITATIVE, 'off', $company);
+                $changes[StockCosting::AUTHORITATIVE] = 'off';
+            }
+            if ($changes) {
+                app(\App\Services\Audit\AuditTrail::class)->summary('setting', $company, 0, 'Inventory costing', 'changed', $changes);
+            }
+        });
+        \Illuminate\Support\Facades\Cache::forget('company_settings_'.$company);
+
+        return back()->with('success', $data['enabled'] ? __('Inventory costing is recording costs (shadow mode).') : __('Inventory costing is switched off.'));
+    }
+
+    /**
+     * Finance phase 2 E1d (PROVISIONAL): makes the cost history authoritative for cost of sales, the sold true-up, stock
+     * count values and inventory reports. Switching on needs the server lock, the cost history on and every opening
+     * readiness check passed (plan 13.5); switching off is always allowed and audited.
+     */
+    public function costingAuthoritative(Request $request)
+    {
+        abort_unless(Auth::user()->can(StockCosting::PERMISSION), 403);
+        $company = (int) creatorId();
+        $on = (bool) $request->validate(['authoritative' => 'required|boolean'])['authoritative'];
+        ProvisionalFeatures::refuseSwitchOn($on);
+        if ($on) {
+            if (!StockCosting::enabled($company)) {
+                return back()->with('error', __('Switch the cost history on first.'));
+            }
+            $readiness = app(\Workdo\ProductService\Services\StockOpening::class)->readiness($company);
+            if (!$readiness['ready']) {
+                $failed = collect($readiness['checks'])->filter(fn ($c) => !$c['ok'] && !$c['warning'])->pluck('label')->implode('; ');
+
+                return back()->with('error', __('The cost history is not ready: :checks', ['checks' => $failed]));
+            }
+        }
+        $old = StockCosting::authoritative($company);
+        DB::transaction(function () use ($company, $on, $old) {
+            setSetting(StockCosting::AUTHORITATIVE, $on ? 'on' : 'off', $company);
+            if ($on && !$old) {
+                setSetting(StockCosting::AUTHORITATIVE_AT, now()->toDateTimeString(), $company);
+            }
+            if ($old !== $on) {
+                app(\App\Services\Audit\AuditTrail::class)->summary('setting', $company, 0, 'Inventory costing', 'changed', [StockCosting::AUTHORITATIVE => $on ? 'on' : 'off']);
+            }
+        });
+        \Illuminate\Support\Facades\Cache::forget('company_settings_'.$company);
+
+        return back()->with('success', $on ? __('The cost history now drives cost of sales and inventory values.') : __('The cost history no longer drives cost of sales.'));
     }
 
     private function canSettings(): bool

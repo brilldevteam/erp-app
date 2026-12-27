@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
@@ -7,13 +7,23 @@ import { Button } from '@/components/ui/button';
 import { useFlashMessages } from '@/hooks/useFlashMessages';
 
 /** Shakir Step 5 stage S4 (PROVISIONAL): loss rates for the expected credit loss preview. Nothing is posted. */
-export default function Index({ enabled, buckets, rates }: {
+export default function Index({ enabled, buckets, rates, writeOff, draft }: {
     enabled: boolean; buckets: { key: string; label: string }[]; rates: Record<string, number | null>;
+    writeOff?: { enabled: boolean; account_id: number | null; accounts: { id: number; label: string }[] };
+    draft?: { enabled: boolean; can_create: boolean; expense_account_id: number | null; allowance_account_id: number | null;
+        expense_accounts: { id: number; label: string }[]; asset_accounts: { id: number; label: string }[]; date: string;
+        figures: { target: number; unknown_balance: number; allowance: number; adjustment: number; pending_id: number | null } | null };
 }) {
     const { t } = useTranslation();
     useFlashMessages();
     const form = useForm<any>({ rates: Object.fromEntries(buckets.map(b => [b.key, rates[b.key] ?? ''])) });
     const [previewDate, setPreviewDate] = useState('');
+    const [eclExpense, setEclExpense] = useState<string>(draft?.expense_account_id ? String(draft.expense_account_id) : '');
+    const [eclAllowance, setEclAllowance] = useState<string>(draft?.allowance_account_id ? String(draft.allowance_account_id) : '');
+    const [draftDate, setDraftDate] = useState<string>(draft?.date ?? '');
+    const pageErrors: any = (usePage().props as any).errors ?? {};
+    const money = (v: number) => Number(v).toFixed(2);
+    const [badDebtAccount, setBadDebtAccount] = useState<string>(writeOff?.account_id ? String(writeOff.account_id) : '');
     const errors: any = form.errors;
     const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -31,6 +41,61 @@ export default function Index({ enabled, buckets, rates }: {
                     {enabled ? t('Switch off') : t('Switch on')}
                 </Button>
             </CardContent></Card>
+
+            {draft && <Card><CardContent className="space-y-3 p-5">
+                <p className="font-medium">{draft.enabled ? t('Provision drafts are switched on.') : t('Provision drafts are switched off.')}</p>
+                <p className="text-sm text-muted-foreground">{t('A provision draft is a manual journal for the difference between the provision and the posted allowance balance. It is posted from Journal Entries, with approval when that is on. Provisional: waiting for approval by the accounts team.')}</p>
+                <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-sm">{t('Expected credit loss expense account')}
+                        <select id="ecl_expense_account" className={input} value={eclExpense} onChange={e => setEclExpense(e.target.value)}>
+                            <option value="">{t('Not set')}</option>
+                            {draft.expense_accounts.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+                        </select>
+                        {pageErrors.expense_account_id && <span className="block text-xs text-red-600 dark:text-red-300">{pageErrors.expense_account_id}</span>}
+                    </label>
+                    <label className="text-sm">{t('Allowance account')}
+                        <select id="ecl_allowance_account" className={input} value={eclAllowance} onChange={e => setEclAllowance(e.target.value)}>
+                            <option value="">{t('Not set')}</option>
+                            {draft.asset_accounts.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+                        </select>
+                        {pageErrors.allowance_account_id && <span className="block text-xs text-red-600 dark:text-red-300">{pageErrors.allowance_account_id}</span>}
+                    </label>
+                    <Button variant="outline" onClick={() => router.put(route('double-entry.ecl.draft-settings'), { enabled: draft.enabled, expense_account_id: eclExpense || null, allowance_account_id: eclAllowance || null }, { preserveScroll: true })}>{t('Save accounts')}</Button>
+                    <Button variant={draft.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.ecl.draft-settings'), { enabled: !draft.enabled, expense_account_id: eclExpense || null, allowance_account_id: eclAllowance || null }, { preserveScroll: true })}>
+                        {draft.enabled ? t('Switch off') : t('Switch on')}
+                    </Button>
+                </div>
+                {draft.enabled && <div className="space-y-2 text-sm">
+                    <div className="flex flex-wrap items-end gap-3">
+                        <label>{t('Provision date')}
+                            <input id="ecl_draft_date" type="date" className={input} value={draftDate} onChange={e => setDraftDate(e.target.value)}
+                                onBlur={() => router.get(route('double-entry.ecl.index'), { draft_date: draftDate }, { preserveState: true, preserveScroll: true })} />
+                        </label>
+                        {draft.can_create && <Button disabled={!draftDate} onClick={() => router.post(route('double-entry.ecl.drafts.store'), { draft_date: draftDate }, { preserveScroll: true })}>{t('Create provision draft')}</Button>}
+                    </div>
+                    {draft.figures && <p>{t('Provision')}: {draft.figures.unknown_balance !== 0 ? t('Unknown') : money(draft.figures.target)} · {t('Posted allowance')}: {money(draft.figures.allowance)} · {t('Adjustment')}: {draft.figures.unknown_balance !== 0 ? t('Unknown') : money(draft.figures.adjustment)}
+                        {draft.figures.pending_id ? ` · ${t('A provision draft is already waiting. Post or delete it first.')}` : ''}</p>}
+                    {pageErrors.draft_date && <p className="text-xs text-red-600 dark:text-red-300">{pageErrors.draft_date}</p>}
+                </div>}
+            </CardContent></Card>}
+
+            {writeOff && <Card><CardContent className="space-y-3 p-5">
+                <p className="font-medium">{writeOff.enabled ? t('Bad-debt write-off is switched on.') : t('Bad-debt write-off is switched off.')}</p>
+                <p className="text-sm text-muted-foreground">{t('A write-off is posted from the sales invoice page: Dr the bad debt account / Cr Accounts receivable, and the invoice balance goes down. Provisional: the write-off policy is waiting for approval by the accounts team.')}</p>
+                <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-sm">{t('Bad debt account')}
+                        <select id="bad_debt_account" className={input} value={badDebtAccount} onChange={e => setBadDebtAccount(e.target.value)}>
+                            <option value="">{t('Not set')}</option>
+                            {writeOff.accounts.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+                        </select>
+                        {pageErrors.account_id && <span className="block text-xs text-red-600 dark:text-red-300">{pageErrors.account_id}</span>}
+                    </label>
+                    <Button variant="outline" onClick={() => router.put(route('double-entry.write-offs.settings'), { enabled: writeOff.enabled, account_id: badDebtAccount || null }, { preserveScroll: true })}>{t('Save account')}</Button>
+                    <Button variant={writeOff.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.write-offs.settings'), { enabled: !writeOff.enabled, account_id: badDebtAccount || null }, { preserveScroll: true })}>
+                        {writeOff.enabled ? t('Switch off') : t('Switch on')}
+                    </Button>
+                </div>
+            </CardContent></Card>}
 
             <Card>
                 <CardHeader><CardTitle>{t('Loss rates by overdue bucket')}</CardTitle></CardHeader>

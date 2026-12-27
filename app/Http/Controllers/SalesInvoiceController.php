@@ -221,6 +221,7 @@ class SalesInvoiceController extends Controller
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
                 'costCentres' => \Workdo\Account\Services\CostCentres::options(),
+                'projects' => \Workdo\Account\Services\Projects::options(),
             ]);
         }
         else{
@@ -291,12 +292,22 @@ class SalesInvoiceController extends Controller
                 return redirect()->route('sales-invoices.index')->with('error', __('Permission denied'));
             }
 
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'quotation', 'costCentre:id,code,name', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'items.project:id,code,name', 'warehouse', 'quotation', 'costCentre:id,code,name', 'revenueAccount:id,account_code,account_name', 'statusHistory.actor:id,name']);
 
             $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
 
             return Inertia::render('Sales/View', [
                 'invoice' => $salesInvoice,
+                // Finance phase 2 D2a (provisional): the credit limit check of a draft, shown before posting.
+                'creditCheck' => $salesInvoice->status === 'draft' && class_exists(\Workdo\DoubleEntry\Services\CreditLimitControl::class)
+                    ? app(\Workdo\DoubleEntry\Services\CreditLimitControl::class)->check($salesInvoice) : null,
+                // Finance phase 2 D2b (provisional): bad-debt write-offs of this invoice.
+                'writeOff' => class_exists(\Workdo\DoubleEntry\Services\InvoiceWriteOffs::class) ? [
+                    'enabled' => \Workdo\DoubleEntry\Services\InvoiceWriteOffs::enabled((int) $salesInvoice->created_by),
+                    'can_write_off' => Auth::user()->can(\Workdo\DoubleEntry\Services\InvoiceWriteOffs::PERMISSION),
+                    'can_cancel' => Auth::user()->can(\Workdo\DoubleEntry\Services\InvoiceWriteOffs::CANCEL_PERMISSION),
+                    'rows' => app(\Workdo\DoubleEntry\Services\InvoiceWriteOffs::class)->forInvoice($salesInvoice),
+                ] : null,
                 'closedThrough' => $closedThrough,
                 // An invoice of a closed month is cancelled with a credit note; it cannot go back to draft.
                 'monthClosed' => $closedThrough !== null && $salesInvoice->invoice_date->toDateString() <= $closedThrough,
@@ -341,6 +352,7 @@ class SalesInvoiceController extends Controller
                 'productCatalog' => $this->productCatalog(),
                 'revenueAccounts' => $this->revenueAccounts(),
                 'costCentres' => \Workdo\Account\Services\CostCentres::options($salesInvoice->cost_centre_id),
+                'projects' => \Workdo\Account\Services\Projects::options($salesInvoice->items()->whereNotNull('project_id')->pluck('project_id')->all()),
             ]);
         }
         else{
@@ -392,9 +404,15 @@ class SalesInvoiceController extends Controller
             $salesInvoice->balance_amount = $totals['total_amount'];
             $salesInvoice->save();
 
-            // Delete existing items and recreate
+            // Delete existing items and recreate. A closed project may stay only on the same line it was on.
+            $originalProjects = $salesInvoice->items()->pluck('project_id', 'id')->all();
+            // Each original line id may be sent once and must belong to this invoice, so a kept project cannot spread.
+            $sentIds = array_map('intval', array_filter(array_column(array_values($items), 'id'), fn ($id) => $id !== null && $id !== ''));
+            if (count($sentIds) !== count(array_unique($sentIds)) || array_diff($sentIds, array_keys($originalProjects))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected invoice line is not available.')]);
+            }
             $salesInvoice->items()->delete();
-            $this->createInvoiceItems($salesInvoice->id, $items);
+            $this->createInvoiceItems($salesInvoice->id, $items, $originalProjects);
             }, status: 'draft');
             if ($updated === false) {
                 return redirect()->route('sales-invoices.index')->with('error', __('Cannot update posted invoice.'));
@@ -444,9 +462,9 @@ class SalesInvoiceController extends Controller
         return \App\Services\SalesLineAmounts::totals($items);
     }
 
-    private function createInvoiceItems($invoiceId, $items)
+    private function createInvoiceItems($invoiceId, $items, array $originalProjects = [])
     {
-        foreach ($items as $itemData) {
+        foreach (array_values($items) as $index => $itemData) {
             $item = new SalesInvoiceItem();
             $item->invoice_id = $invoiceId;
             $item->product_id = $itemData['product_id'] ?? null;
@@ -458,6 +476,9 @@ class SalesInvoiceController extends Controller
             $item->unit_price = $itemData['unit_price'];
             $item->discount_percentage = $itemData['discount_percentage'] ?? 0;
             $item->tax_percentage = $itemData['tax_percentage'] ?? 0;
+            $lineId = isset($itemData['id']) ? (int) $itemData['id'] : 0;
+            $keep = $lineId && !empty($originalProjects[$lineId]) ? [(int) $originalProjects[$lineId]] : [];
+            $item->project_id = \Workdo\Account\Services\Projects::resolve($itemData['project_id'] ?? null, $keep, "items.$index.project_id");
             $item->save();
 
             if (!empty($itemData['product_id']) && array_key_exists('description', $itemData)) {
@@ -494,14 +515,19 @@ class SalesInvoiceController extends Controller
             ->get(['id', 'name', 'is_default']);
     }
 
-    public function post(SalesInvoice $salesInvoice)
+    public function post(Request $request, SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('post-sales-invoices')){
+        $creditWarning = null;
         try {
-            app(AuditTrail::class)->record($salesInvoice, 'posted', function () use ($salesInvoice) {
+            app(AuditTrail::class)->record($salesInvoice, 'posted', function () use ($salesInvoice, $request, &$creditWarning) {
                 $lockedInvoice = SalesInvoice::whereKey($salesInvoice->id)->lockForUpdate()->firstOrFail();
                 if ($lockedInvoice->status !== 'draft') {
                     throw new \RuntimeException(__('Only draft invoices can be posted.'));
+                }
+                // Finance phase 2 D2a (provisional, off unless switched on): customer credit limit, checked under lock.
+                if (class_exists(\Workdo\DoubleEntry\Services\CreditLimitControl::class)) {
+                    $creditWarning = app(\Workdo\DoubleEntry\Services\CreditLimitControl::class)->assertCanPost($lockedInvoice, $request->input('credit_limit_override_reason'));
                 }
 
                 PostSalesInvoice::dispatch($lockedInvoice);
@@ -522,7 +548,7 @@ class SalesInvoiceController extends Controller
             return back()->with('error', $th->getMessage());
         }
 
-        return back()->with('success', __('The sales invoice has been posted successfully.'));
+        return back()->with('success', trim(__('The sales invoice has been posted successfully.').' '.($creditWarning ?? '')));
         }
         else{
             return back()->with('error', __('Permission denied'));
@@ -686,6 +712,13 @@ class SalesInvoiceController extends Controller
             return back()->with('error', __('Permission denied'));
         }
 
+        // Shakir #51 (C1a 8b): a copy is a new choice, so it may not take a closed project.
+        $closedProjects = \Workdo\Account\Models\FinanceProject::forCompany()->where('status', 'closed')
+            ->whereIn('id', $salesInvoice->items()->whereNotNull('project_id')->pluck('project_id'))->pluck('code');
+        if ($closedProjects->isNotEmpty()) {
+            return back()->with('error', __('This invoice cannot be duplicated because its lines use closed project :projects. Change those lines first.', ['projects' => $closedProjects->implode(', ')]));
+        }
+
         $duplicate = app(AuditTrail::class)->created(function () use ($salesInvoice) {
             // Copy from a freshly loaded record so only real columns are replicated.
             $salesInvoice = SalesInvoice::with('items.taxes')->findOrFail($salesInvoice->id);
@@ -726,7 +759,7 @@ class SalesInvoiceController extends Controller
     public function print(SalesInvoice $salesInvoice)
     {
         if(Auth::user()->can('download-sales-invoices') && $salesInvoice->created_by == creatorId() && $this->checkInvoiceAccess($salesInvoice)){
-            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'warehouse', 'costCentre:id,code,name']);
+            $salesInvoice->load(['customer', 'customerDetails', 'items.product', 'items.taxes', 'items.project:id,code,name', 'warehouse', 'costCentre:id,code,name']);
             $templateService = app(DocumentTemplateService::class);
             $template = $templateService->resolveForDocument(
                 DocumentTemplate::TYPE_INVOICE,

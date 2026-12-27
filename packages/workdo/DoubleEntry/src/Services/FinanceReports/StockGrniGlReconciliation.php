@@ -64,7 +64,18 @@ class StockGrniGlReconciliation
             'detail' => $manualUnknown ? __(':count adjustment(s) have no unit cost; their value is Unknown and is not included.', ['count' => $manualUnknown]) : '',
             '_style' => $manualUnknown ? 'warning' : null,
         ];
-        $unexplained = round($inventoryDifference - $manualValue, 2);
+        // Finance phase 2 D1a: goods received but not billed are in stock but reach the inventory account only with
+        // the bill (or the month-end accrual), so the open GRNI value less any accrual still in the ledger is a known cause.
+        $grni = $this->grni->report([]);
+        $grniSummary = collect($grni['summary'] ?? []);
+        $grniOpen = round((float) ($grniSummary[0]['value'] ?? 0), 2);
+        $grniGl = $grniSummary->count() >= 2 ? round((float) $grniSummary[1]['value'], 2) : 0.0;
+        $notBilled = round($grniOpen - $grniGl, 2);
+        $rows[] = [
+            'check' => __('Known cause: goods received, not yet billed'), 'difference' => $notBilled,
+            'detail' => __('Received stock not yet on a posted bill, at the order price, less any month-end accrual still in the ledger.'),
+        ];
+        $unexplained = round($inventoryDifference - $manualValue - $notBilled, 2);
         $rows[] = [
             'check' => __('Not explained by the causes above'), 'difference' => $unexplained,
             'detail' => abs($unexplained) >= 0.01 ? __('Check stock cost changes, journals posted to inventory by hand, and stock changed by other documents.') : '',
@@ -72,13 +83,10 @@ class StockGrniGlReconciliation
         ];
 
         // 2. GRNI: subledger against the GRNI account (same figures as the GRNI Reconciliation report).
-        $grni = $this->grni->report([]);
-        $grniSummary = collect($grni['summary'] ?? []);
-        if ($grniSummary->count() >= 3) {
-            $difference = (float) $grniSummary[2]['value'];
+        if ($grniSummary->count() >= 2) {
             $rows[] = [
-                'check' => __('GRNI: received not billed against GL'), 'subledger' => (float) $grniSummary[0]['value'], 'gl' => (float) $grniSummary[1]['value'],
-                'difference' => $difference, 'detail' => $grniSummary[1]['label'], '_style' => abs($difference) >= 0.01 ? 'warning' : null,
+                'check' => __('GRNI: received not billed against GL'), 'subledger' => $grniOpen, 'gl' => $grniGl,
+                'detail' => $grniSummary[1]['label'].'. '.__('The ledger holds GRNI only from month-end accruals, so the two are not expected to match during the month.'),
                 '_drill' => ($id = $this->grniAccountId($company)) ? ['gl' => DrillDown::ledger([$id], null, $today, -1)] : null,
             ];
         } else {
@@ -110,7 +118,7 @@ class StockGrniGlReconciliation
             'summary' => [
                 ['label' => __('Inventory difference'), 'value' => $inventoryDifference, 'type' => 'money', 'warning' => abs($inventoryDifference) >= 0.01],
                 ['label' => __('Inventory difference not explained'), 'value' => $unexplained, 'type' => 'money', 'warning' => abs($unexplained) >= 0.01],
-                ['label' => __('GRNI difference'), 'value' => $grniSummary->count() >= 3 ? (float) $grniSummary[2]['value'] : null, 'type' => 'money', 'warning' => $grniSummary->count() >= 3 && abs((float) $grniSummary[2]['value']) >= 0.01],
+                ['label' => __('GRNI received not billed'), 'value' => $grniOpen, 'type' => 'money'],
                 ['label' => __('Receipt lines missing history'), 'value' => count($missing), 'type' => 'number', 'warning' => $missing !== []],
             ],
             'notes' => $notes,
@@ -148,7 +156,7 @@ class StockGrniGlReconciliation
         }
 
         return DB::table('goods_receipt_items as gri')->join('goods_receipts as gr', 'gr.id', '=', 'gri.goods_receipt_id')
-            ->where('gr.created_by', $company)->where('gr.posting_mode', 'posted')->where('gri.valued_quantity', '>', 0)
+            ->where('gr.created_by', $company)->where('gr.stock_moved', true)->where('gri.valued_quantity', '>', 0)
             ->whereNotExists(fn ($q) => $q->from('stock_movements as m')->whereColumn('m.reference_id', 'gr.id')
                 ->where('m.reference_type', 'goods_receipt')->whereColumn('m.product_id', 'gri.product_id')->where('m.created_by', $company))
             ->orderBy('gr.receipt_number')

@@ -20,7 +20,7 @@ use Workdo\PurchaseOrder\Models\PurchaseOrderItem;
  *   billed on the order line; goods already billed go back through the bill's purchase return (debit note).
  * - A received document is cancelled, never edited or deleted; only drafts are deleted.
  * - The receipt date must be in an open month to receive or cancel.
- * - Stage 1 records quantities only. Stage 2 (GrniPosting, behind its own switch) moves stock and posts GRNI.
+ * - Stage 1 records quantities only. With goods receipts on, receiving moves stock only (GrniPosting, finance phase 2 D1a); the bill posts the value.
  * Every check is repeated under row locks, so two users or a double click cannot receive twice.
  */
 class GoodsReceiptService
@@ -171,6 +171,7 @@ class GoodsReceiptService
             }
             $order = PurchaseOrder::whereKey($receipt->purchase_order_id)->lockForUpdate()->firstOrFail();
             $this->periods->assertOpen((int) $receipt->created_by, $receipt->receipt_date);
+            app(\Workdo\Account\Services\ModuleLock::class)->assertOpen((int) $receipt->created_by, ['inventory', 'purchases'], $receipt->receipt_date);
             $items = PurchaseOrderItem::where('purchase_order_id', $order->id)->lockForUpdate()->get()->keyBy('id');
             $received = $this->netReceived($items->keys()->all());
 
@@ -199,7 +200,7 @@ class GoodsReceiptService
                 }
             }
 
-            // Stage C2: stock and the GRNI journal, in this transaction (a failure leaves neither). Off = quantities only.
+            // D1a: stock and its history, in this transaction (a failure leaves neither). No journal. Off = quantities only.
             app(GrniPosting::class)->postReceipt($receipt);
             $receipt->update(['status' => 'received', 'received_by' => $userId, 'received_at' => now()]);
             $this->refreshReceiptStatus($order);
@@ -218,6 +219,7 @@ class GoodsReceiptService
             }
             $order = PurchaseOrder::whereKey($receipt->purchase_order_id)->lockForUpdate()->firstOrFail();
             $this->periods->assertOpen((int) $receipt->created_by, $receipt->receipt_date, true);
+            app(\Workdo\Account\Services\ModuleLock::class)->assertOpen((int) $receipt->created_by, ['inventory', 'purchases'], $receipt->receipt_date, true);
             if ($receipt->type === 'receipt' && $receipt->returns()->where('status', '!=', 'cancelled')->exists()) {
                 throw ValidationException::withMessages(['status' => __('Cancel or delete the returns of this goods receipt first.')]);
             }

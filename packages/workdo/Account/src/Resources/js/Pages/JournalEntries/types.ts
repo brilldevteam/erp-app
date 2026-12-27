@@ -3,6 +3,7 @@ export interface JournalEntryItem {
     account_id: number | string;
     contact_id?: number | string | null;
     cost_centre_id?: number | string | null;
+    project_id?: number | string | null;
     cost_centre?: { code: string; name: string } | null;
     description?: string;
     debit_amount: number | string;
@@ -30,6 +31,8 @@ export interface JournalEntry {
     items: JournalEntryItem[];
     can_reverse?: boolean;
     month_closed?: boolean;
+    approved_by_name?: string | null;
+    waiting_approval?: boolean;
     day?: string;
     reversal?: { id: number; journal_number: string; journal_date?: string } | null;
     reversal_of?: { id: number; journal_number: string; journal_date?: string } | null;

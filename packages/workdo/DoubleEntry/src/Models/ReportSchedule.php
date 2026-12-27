@@ -4,7 +4,7 @@ namespace Workdo\DoubleEntry\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Shakir Step 5 stage S12 (PROVISIONAL): a scheduled report email, configuration only. Nothing is sent. */
+/** Shakir Step 5 stage S12 (PROVISIONAL): a scheduled report email. Sent by finance:send-report-schedules only while switched on. */
 class ReportSchedule extends Model
 {
     public const PERIODS = [

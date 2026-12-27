@@ -127,7 +127,7 @@ class SalesInvoiceService
 
     private function createItems(int $invoiceId, array $items, int $creatorId): void
     {
-        foreach ($items as $itemData) {
+        foreach (array_values($items) as $index => $itemData) {
             $item = new SalesInvoiceItem();
             $item->invoice_id = $invoiceId;
             $item->product_id = $itemData['product_id'] ?? null;
@@ -139,6 +139,8 @@ class SalesInvoiceService
             $item->unit_price = $itemData['unit_price'];
             $item->discount_percentage = $itemData['discount_percentage'] ?? 0;
             $item->tax_percentage = $itemData['tax_percentage'] ?? 0;
+            // Shakir #51 (C1a 8b): a new line takes only an active project of this company.
+            $item->project_id = \Workdo\Account\Services\Projects::resolve($itemData['project_id'] ?? null, [], "items.$index.project_id");
             $item->save();
 
             if (!empty($itemData['product_id']) && array_key_exists('description', $itemData)) {

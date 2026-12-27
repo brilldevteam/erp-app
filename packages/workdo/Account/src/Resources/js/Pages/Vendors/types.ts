@@ -19,6 +19,7 @@ export interface Vendor {
     tax_number?: string;
     cr_number?: string;
     payment_terms?: string;
+    allow_bill_before_receipt?: boolean;
     preferred_currency_code?: string;
     currency_code: string;
     credit_limit?: number;
@@ -57,6 +58,7 @@ export interface VendorFormData {
     tax_number?: string;
     cr_number?: string;
     payment_terms?: string;
+    allow_bill_before_receipt?: boolean;
     billing_address: Address;
     shipping_address: Address;
     same_as_billing: boolean;

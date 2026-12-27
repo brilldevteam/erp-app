@@ -215,7 +215,7 @@ class PeriodSchedules
             if ((float) $schedule->amount - $source['amount'] >= 0.005) {
                 $flags[] = ['source_changed', __('The schedule amount is more than the source line amount.')];
             }
-            if ($schedule->type !== 'accrual' && $source['account_id'] && $schedule->balance_account_id && $source['account_id'] !== (int) $schedule->balance_account_id) {
+            if ($schedule->type !== 'accrual' && $source['account_id'] && $schedule->balance_account_id && !in_array($source['account_id'], [(int) $schedule->balance_account_id, (int) $schedule->pl_account_id], true)) {
                 $flags[] = ['source_account', __('The source line is posted to :account, not to the balance sheet account. Spreading it would count it twice.', ['account' => $this->accountLabel($company, $source['account_id'])])];
             }
         }

@@ -18,8 +18,9 @@ use Workdo\PurchaseOrder\Services\GrniPosting;
 use Workdo\PurchaseOrder\Services\PurchaseOrderToInvoiceService;
 
 /**
- * Shakir Part C stage C2 (PROVISIONAL): goods receipts move stock and post GRNI; bills linked to the order clear it.
- * Every case checks the journal lines, the stock and the GRNI subledger against the GL.
+ * Finance phase 2 D1a (PROVISIONAL, replaces the C2 receipt journal): a goods receipt moves stock only and posts
+ * no journal; the bill posts the value as usual and adds stock only for what was not received. Matches are
+ * quantities per receipt line, oldest receipt first, in the bill's warehouse. Every case checks the journals and stock.
  */
 class GrniPostingTest extends TestCase
 {
@@ -30,7 +31,6 @@ class GrniPostingTest extends TestCase
     private const WAREHOUSE = 9;    // Brill Main Warehouse
 
     private ChartOfAccount $grni;
-    private ChartOfAccount $variance;
     private ChartOfAccount $inventory;
 
     protected function setUp(): void
@@ -40,13 +40,10 @@ class GrniPostingTest extends TestCase
         $this->actingAs($user)->withSession([AuthSessionService::SESSION_KEY => max(1, (int) ($user->security_version ?? 1))]);
         DB::table('accounting_period_locks')->where('company_id', self::COMPANY)->update(['closed_from' => null, 'closed_through' => null]);
         $liability = ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '2100')->firstOrFail();
-        $expense = ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '5100')->firstOrFail();
         $this->grni = $liability->replicate(['current_balance'])->fill(['account_code' => '2199', 'account_name' => 'QA GRNI', 'current_balance' => 0]);
         $this->grni->save();
-        $this->variance = $expense->replicate(['current_balance'])->fill(['account_code' => '5199', 'account_name' => 'QA Price Variance', 'current_balance' => 0]);
-        $this->variance->save();
         $this->inventory = ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '1200')->firstOrFail();
-        $this->settings(['on', 'on', $this->grni->id, $this->inventory->id, $this->variance->id]);
+        $this->settings(['on', $this->grni->id, $this->inventory->id]);
     }
 
     protected function tearDown(): void
@@ -58,7 +55,7 @@ class GrniPostingTest extends TestCase
 
     private function settings(array $values): void
     {
-        foreach ([GoodsReceiptPolicy::ENABLED, GrniPosting::POSTING, GrniPosting::GRNI_ACCOUNT, GrniPosting::INVENTORY_ACCOUNT, GrniPosting::VARIANCE_ACCOUNT] as $i => $key) {
+        foreach ([GoodsReceiptPolicy::ENABLED, GrniPosting::GRNI_ACCOUNT, GrniPosting::INVENTORY_ACCOUNT] as $i => $key) {
             setSetting($key, (string) $values[$i], self::COMPANY);
         }
     }
@@ -92,7 +89,7 @@ class GrniPostingTest extends TestCase
     }
 
     /** A draft bill from the order, then priced as the vendor billed it; posted on the real route. */
-    private function bill(PurchaseOrder $order, array $quantities, ?float $price = null, float $taxRate = 0, float $billRate = 1): PurchaseInvoice
+    private function bill(PurchaseOrder $order, array $quantities, ?float $price = null, float $taxRate = 0, float $billRate = 1, int $warehouse = self::WAREHOUSE): PurchaseInvoice
     {
         $bill = app(PurchaseOrderToInvoiceService::class)->convert($order->fresh(), $quantities, self::COMPANY);
         $item = $bill->items()->where('product_id', self::PRODUCT)->firstOrFail();
@@ -102,7 +99,7 @@ class GrniPostingTest extends TestCase
         $item->forceFill(['unit_price' => $unit, 'discount_amount' => 0, 'tax_amount' => $tax, 'total_amount' => $net + $tax])->save();
         $others = $bill->items()->where('id', '!=', $item->id)->get();
         $subtotal = $net + $others->sum(fn ($line) => (float) $line->quantity * (float) $line->unit_price);
-        $bill->forceFill(['invoice_date' => '2026-12-15', 'due_date' => '2027-01-15', 'warehouse_id' => self::WAREHOUSE, 'subtotal' => $subtotal, 'discount_amount' => 0,
+        $bill->forceFill(['invoice_date' => '2026-12-15', 'due_date' => '2027-01-15', 'warehouse_id' => $warehouse, 'subtotal' => $subtotal, 'discount_amount' => 0,
             'tax_amount' => $tax, 'total_amount' => $subtotal + $tax, 'exchange_rate' => $billRate])->save();
         foreach ($others as $line) {
             $line->forceFill(['account_id' => ChartOfAccount::billAccountOptions(self::COMPANY)->first(fn ($a) => str_starts_with($a->account_code, '5'))->id])->save();
@@ -140,98 +137,139 @@ class GrniPostingTest extends TestCase
         return JournalEntry::where('reference_type', 'purchase_invoice')->where('reference_id', $bill->id)->where('status', 'posted')->value('id');
     }
 
-    /** The GRNI account in the GL equals the open receipts not yet billed (the subledger). */
-    private function assertGrniReconciles(PurchaseOrder $order): void
+    private function receiptJournals(PurchaseOrder $order): int
     {
-        $open = app(GrniPosting::class)->openByLine($order->items()->pluck('id')->all());
-        $this->assertEquals(round(array_sum(array_column($open, 'value')), 2), $this->gl($this->grni), 'GRNI GL = open receipts');
+        return JournalEntry::where('reference_type', 'goods_receipt')->whereIn('reference_id', GoodsReceipt::where('purchase_order_id', $order->id)->pluck('id'))->count();
     }
 
-    public function test_receipt_posts_stock_and_grni_and_matches_its_preview(): void
+    private function billMatchRows(PurchaseInvoice $bill): array
+    {
+        return DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $bill->id)->where('status', 'active')->orderBy('id')
+            ->get(['goods_receipt_item_id', 'quantity', 'grni_amount'])->map(fn ($m) => [(int) $m->goods_receipt_item_id, (float) $m->quantity, $m->grni_amount])->all();
+    }
+
+    public function test_receipt_moves_stock_only_and_posts_no_journal(): void
     {
         [$order, $stockLine, $typedLine] = $this->order();
         $before = $this->stock();
+        $journals = JournalEntry::where('created_by', self::COMPANY)->count();
         $this->post(route('goods-receipts.store', $order), ['receipt_date' => '2026-12-10', 'warehouse_id' => self::WAREHOUSE, 'quantities' => [$stockLine => 6, $typedLine => 1]]);
         $draft = $this->latest($order);
-        $preview = app(GrniPosting::class)->previewReceipt($draft);
-        $this->assertSame([[1200, 30.0, 0.0], [2199, 0.0, 30.0]], array_map(fn ($l) => [(int) $l['account'], $l['debit'], $l['credit']], $preview['lines']));
+        $this->assertSame([], app(GrniPosting::class)->previewReceipt($draft)['lines'], 'a receipt previews no journal');
         $this->assertEquals($before, $this->stock(), 'a draft moves nothing');
 
         $this->post(route('goods-receipts.receive', $draft))->assertSessionHasNoErrors();
         $receipt = $draft->fresh();
-        $this->assertSame('posted', $receipt->posting_mode);
-        $this->assertSame(['1200 D 30.00', '2199 C 30.00'], $this->lines($receipt->journal_entry_id));
+        $this->assertTrue($receipt->stock_moved);
+        $this->assertNull($receipt->journal_entry_id);
+        $this->assertSame($journals, JournalEntry::where('created_by', self::COMPANY)->count(), 'no journal at all');
         $this->assertEquals($before + 6, $this->stock(), 'only the stock line moves stock');
-        $this->assertGrniReconciles($order);
         $this->assertEquals([6.0, 0.0], $receipt->items->pluck('valued_quantity')->map(fn ($v) => (float) $v)->all(), 'the typed line is not valued');
+        $this->assertEquals(5.0, (float) $receipt->items->first()->unit_cost, 'kept at the order price for the month-end accrual');
+        $this->assertEquals(['quantity' => 6.0, 'value' => 30.0], app(GrniPosting::class)->openByLine([$stockLine])[$stockLine]);
     }
 
-    public function test_partial_bill_with_price_difference_and_tax_clears_grni(): void
+    public function test_partial_bill_with_price_difference_and_tax_posts_the_normal_journal(): void
     {
         [$order, $stockLine] = $this->order();
         $this->receive($order, [$stockLine => 6]);
+        $receipt = $this->latest($order);
         $stock = $this->stock();
         $bill = $this->bill($order, [$stockLine => 4], 5.5, 0.05);
-        // 4 x 5.50 = 22.00: GRNI 4 x 5.00 = 20.00, variance 2.00, tax 1.10, A/P 23.10. No stock added.
-        $this->assertSame(['1500 D 1.10', '2000 C 23.10', '2199 D 20.00', '5199 D 2.00'], $this->lines($this->billJournal($bill)));
+        // 4 x 5.50 = 22.00 to Inventory at the bill price, tax 1.10, A/P 23.10. No GRNI, no variance, no stock added.
+        $this->assertSame(['1200 D 22.00', '1500 D 1.10', '2000 C 23.10'], $this->lines($this->billJournal($bill)));
         $this->assertEquals($stock, $this->stock(), 'received goods are not stocked twice');
-        $this->assertEquals(10.0, $this->gl($this->grni), '2 received not billed = 10.00');
-        $this->assertGrniReconciles($order);
-    }
-
-    public function test_bill_cheaper_than_receipt_credits_the_variance(): void
-    {
-        [$order, $stockLine] = $this->order();
-        $this->receive($order, [$stockLine => 4]);
-        $bill = $this->bill($order, [$stockLine => 4], 4.5);
-        $this->assertSame(['2000 C 18.00', '2199 D 20.00', '5199 C 2.00'], $this->lines($this->billJournal($bill)));
-        $this->assertEquals(0.0, $this->gl($this->grni));
+        $this->assertSame([[$receipt->items->first()->id, 4.0, null]], $this->billMatchRows($bill), 'quantity only, on the receipt line');
+        $this->assertEquals(['quantity' => 2.0, 'value' => 10.0], app(GrniPosting::class)->openByLine([$stockLine])[$stockLine]);
     }
 
     public function test_billed_more_than_received_then_received_later_is_not_stocked_twice(): void
     {
+        $this->allowBillBeforeReceipt();
         [$order, $stockLine] = $this->order();
         $start = $this->stock();
         $this->receive($order, [$stockLine => 6]);
         $bill = $this->bill($order, [$stockLine => 8]);
-        // 6 clear GRNI (30.00); the 2 not received post to Inventory as before and are stocked by the bill.
-        $this->assertSame(['1200 D 10.00', '2000 C 40.00', '2199 D 30.00'], $this->lines($this->billJournal($bill)));
-        $this->assertEquals($start + 8, $this->stock());
+        $this->assertSame(['1200 D 40.00', '2000 C 40.00'], $this->lines($this->billJournal($bill)));
+        $this->assertEquals($start + 8, $this->stock(), 'the 2 not received are stocked by the bill');
 
         $this->receive($order, [$stockLine => 4], ['receipt_date' => '2026-12-20']);
         $late = $this->latest($order);
         // Of the 4 that arrive, 2 were stocked by the bill already: only 2 are valued and stocked.
         $this->assertEquals(2.0, (float) $late->items->first()->valued_quantity);
-        $this->assertSame(['1200 D 10.00', '2199 C 10.00'], $this->lines($late->journal_entry_id));
+        $this->assertNull($late->journal_entry_id);
         $this->assertEquals($start + 10, $this->stock(), 'stock ends at the ordered 10');
-        $this->assertGrniReconciles($order);
     }
 
-    public function test_return_and_cancellations_reverse_stock_and_journal(): void
+    public function test_bill_takes_the_oldest_receipt_first(): void
+    {
+        [$order, $stockLine] = $this->order();
+        $this->receive($order, [$stockLine => 2], ['receipt_date' => '2026-12-12']);
+        $newer = $this->latest($order);
+        $this->receive($order, [$stockLine => 3], ['receipt_date' => '2026-12-05']);
+        $older = $this->latest($order);
+        $bill = $this->bill($order, [$stockLine => 4]);
+        $this->assertSame([[$older->items->first()->id, 3.0, null], [$newer->items->first()->id, 1.0, null]], $this->billMatchRows($bill));
+        // The older receipt is fully billed and cannot be cancelled; the newer one still has 1 unbilled but 2 received.
+        $this->post(route('goods-receipts.cancel', $older), ['reason' => 'x'])->assertSessionHasErrors('status');
+        $this->post(route('goods-receipts.cancel', $newer), ['reason' => 'x'])->assertSessionHasErrors('status');
+    }
+
+    public function test_goods_received_into_another_warehouse_cannot_be_billed_from_this_one(): void
+    {
+        $other = DB::table('warehouses')->insertGetId(['name' => 'QA Second Warehouse', 'address' => '-', 'city' => '-', 'zip_code' => '-', 'is_active' => 1,
+            'creator_id' => self::COMPANY, 'created_by' => self::COMPANY, 'created_at' => now(), 'updated_at' => now()]);
+        [$order, $stockLine] = $this->order();
+        $this->receive($order, [$stockLine => 3], ['warehouse_id' => $other]);
+        $start = $this->stock();
+        $journals = JournalEntry::where('created_by', self::COMPANY)->count();
+
+        $bill = app(PurchaseOrderToInvoiceService::class)->convert($order->fresh(), [$stockLine => 3], self::COMPANY);
+        $bill->forceFill(['invoice_date' => '2026-12-15', 'due_date' => '2027-01-15', 'warehouse_id' => self::WAREHOUSE])->save();
+        $this->post(route('purchase-invoices.post', $bill));
+        $this->assertSame('draft', $bill->fresh()->status, 'refused: the goods are in the other warehouse');
+        $this->assertSame($journals, JournalEntry::where('created_by', self::COMPANY)->count());
+        $this->assertEquals($start, $this->stock());
+
+        $posted = $this->bill($order, [$stockLine => 3], null, 0, 1, $other);
+        $this->assertCount(1, $this->billMatchRows($posted), 'billed from the receiving warehouse it matches');
+    }
+
+    public function test_return_and_cancellations_reverse_stock_only(): void
     {
         [$order, $stockLine] = $this->order();
         $start = $this->stock();
+        $journals = JournalEntry::where('created_by', self::COMPANY)->count();
         $this->receive($order, [$stockLine => 6]);
         $receipt = $this->latest($order);
         $this->post(route('goods-receipts.return.store', $receipt), ['receipt_date' => '2026-12-11', 'quantities' => [$receipt->items->first()->id => 2], 'receive' => 1])->assertSessionHasNoErrors();
         $return = $this->latest($order, 'return');
-        $this->assertSame(['1200 C 10.00', '2199 D 10.00'], $this->lines($return->journal_entry_id));
+        $this->assertTrue($return->stock_moved);
         $this->assertEquals($start + 4, $this->stock());
-        $this->assertGrniReconciles($order);
+        $this->assertEquals(4.0, app(GrniPosting::class)->openByLine([$stockLine])[$stockLine]['quantity']);
 
         $this->post(route('goods-receipts.cancel', $return), ['reason' => 'Vendor kept them'])->assertSessionHasNoErrors();
         $this->assertEquals($start + 6, $this->stock(), 'cancelling the return brings the goods back');
-        $this->assertSame('reversed', JournalEntry::find($return->journal_entry_id)->status);
-        $this->assertEquals(30.0, $this->gl($this->grni));
-
         $this->post(route('goods-receipts.cancel', $receipt), ['reason' => 'Wrong order'])->assertSessionHasNoErrors();
         $this->assertEquals($start, $this->stock());
-        $this->assertEquals(0.0, $this->gl($this->grni));
-        $this->assertSame('reversed', JournalEntry::find($receipt->journal_entry_id)->status);
+        $this->assertSame($journals, JournalEntry::where('created_by', self::COMPANY)->count(), 'no journal anywhere');
+    }
+
+    public function test_return_after_partial_billing_takes_back_only_the_unbilled_part(): void
+    {
+        [$order, $stockLine] = $this->order();
+        $this->receive($order, [$stockLine => 6]);
+        $receipt = $this->latest($order);
+        $this->bill($order, [$stockLine => 4]);
+        $line = $receipt->items->first()->id;
+        $this->post(route('goods-receipts.return.store', $receipt), ['receipt_date' => '2026-12-16', 'quantities' => [$line => 3], 'receive' => 1])->assertSessionHasErrors("quantities.$line");
+        $this->post(route('goods-receipts.return.store', $receipt), ['receipt_date' => '2026-12-16', 'quantities' => [$line => 2], 'receive' => 1])->assertSessionHasNoErrors();
+        $this->assertEquals(0.0, app(GrniPosting::class)->openByLine([$stockLine])[$stockLine]['quantity']);
     }
 
     public function test_billed_receipt_cannot_be_cancelled_until_the_bill_is_reverted(): void
     {
+        $this->allowBillBeforeReceipt();
         [$order, $stockLine] = $this->order();
         $start = $this->stock();
         $this->receive($order, [$stockLine => 5]);
@@ -244,37 +282,57 @@ class GrniPostingTest extends TestCase
         $this->post(route('purchase-invoices.revert-to-draft', $bill), ['reason' => 'Wrong price'])->assertSessionHasNoErrors();
         $this->assertSame('draft', $bill->fresh()->status);
         $this->assertEquals($start + 5, $this->stock(), 'reverting the bill keeps the received stock');
-        $this->assertEquals(25.0, $this->gl($this->grni), 'GRNI is open again');
         $this->assertSame(0, DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $bill->id)->where('status', 'active')->count());
 
         $this->post(route('goods-receipts.cancel', $receipt), ['reason' => 'Goods rejected'])->assertSessionHasNoErrors();
         $this->assertEquals($start, $this->stock());
-        $this->assertEquals(0.0, $this->gl($this->grni));
+
+        // Posted again with nothing received: the bill stocks the goods itself.
+        $this->post(route('purchase-invoices.post', $bill))->assertSessionHasNoErrors();
+        $this->assertEquals($start + 5, $this->stock());
+        $this->assertSame([], $this->billMatchRows($bill->fresh()));
     }
 
-    public function test_a_failure_leaves_neither_stock_nor_journal(): void
+    public function test_cancelling_a_matched_bill_keeps_the_received_stock_and_frees_the_receipt(): void
+    {
+        // Cancel is for a bill in a closed month: everything happens in November, then November is closed.
+        [$order, $stockLine] = $this->order();
+        DB::table('purchase_orders')->where('id', $order->id)->update(['order_date' => '2026-11-01']);
+        $start = $this->stock();
+        $this->receive($order, [$stockLine => 5], ['receipt_date' => '2026-11-10']);
+        $bill = app(PurchaseOrderToInvoiceService::class)->convert($order->fresh(), [$stockLine => 5], self::COMPANY);
+        $bill->forceFill(['invoice_date' => '2026-11-15', 'due_date' => '2026-12-15', 'warehouse_id' => self::WAREHOUSE])->save();
+        $this->post(route('purchase-invoices.post', $bill))->assertSessionHasNoErrors();
+        $this->assertSame('posted', $bill->fresh()->status);
+        $this->assertCount(1, $this->billMatchRows($bill->fresh()));
+        DB::table('accounting_period_locks')->where('company_id', self::COMPANY)->update(['closed_through' => '2026-11-30']);
+
+        $this->post(route('purchase-invoices.cancel', $bill), ['reason' => 'Wrong vendor'])->assertSessionHas('success');
+        $this->assertNull(session('error'), (string) session('error'));
+        $this->assertEquals($start + 5, $this->stock(), 'the received stock stays: the receipt brought it in');
+        $this->assertSame([], $this->billMatchRows($bill->fresh()));
+        $this->assertEquals(5.0, app(GrniPosting::class)->openByLine([$stockLine])[$stockLine]['quantity'], 'received not billed again');
+    }
+
+    public function test_a_failure_saves_nothing(): void
     {
         [$order, $stockLine] = $this->order();
         $start = $this->stock();
-        $journals = JournalEntry::where('created_by', self::COMPANY)->count();
 
-        // Missing variance account: the receive is refused and nothing is saved, not even the draft.
-        setSetting(GrniPosting::VARIANCE_ACCOUNT, '', self::COMPANY);
-        $this->receive($order, [$stockLine => 3])->assertSessionHasErrors('accounts');
+        // No warehouse for a stock item (none on the order either): the receive is refused and nothing is saved, not even the draft.
+        DB::table('purchase_orders')->where('id', $order->id)->update(['warehouse_id' => null]);
+        $this->receive($order, [$stockLine => 3], ['warehouse_id' => null])->assertSessionHasErrors('warehouse_id');
         $this->assertSame(0, GoodsReceipt::where('purchase_order_id', $order->id)->count());
         $this->assertEquals($start, $this->stock());
-        $this->assertSame($journals, JournalEntry::where('created_by', self::COMPANY)->count());
 
-        // Stock already used: the return is refused, no journal, the stock is untouched.
-        setSetting(GrniPosting::VARIANCE_ACCOUNT, (string) $this->variance->id, self::COMPANY);
+        // Stock already used: the return is refused and the stock is untouched.
+        DB::table('purchase_orders')->where('id', $order->id)->update(['warehouse_id' => self::WAREHOUSE]);
         $this->receive($order, [$stockLine => 3]);
         $receipt = $this->latest($order);
         DB::table('warehouse_stocks')->where('warehouse_id', self::WAREHOUSE)->where('product_id', self::PRODUCT)->update(['quantity' => 1]);
-        $count = JournalEntry::where('created_by', self::COMPANY)->count();
         $this->post(route('goods-receipts.return.store', $receipt), ['receipt_date' => '2026-12-11', 'quantities' => [$receipt->items->first()->id => 2], 'receive' => 1])
             ->assertSessionHasErrors('stock');
         $this->assertEquals(1.0, $this->stock());
-        $this->assertSame($count, JournalEntry::where('created_by', self::COMPANY)->count());
         $this->assertSame(0, GoodsReceipt::where('purchase_order_id', $order->id)->where('type', 'return')->count());
     }
 
@@ -286,7 +344,7 @@ class GrniPostingTest extends TestCase
         $this->receive($order, [$stockLine => 2], ['request_token' => $token]);
         $this->receive($order, [$stockLine => 2], ['request_token' => $token]);
         $this->assertSame(1, GoodsReceipt::where('purchase_order_id', $order->id)->count());
-        $this->assertSame(1, JournalEntry::where('reference_type', 'goods_receipt')->whereIn('reference_id', GoodsReceipt::where('purchase_order_id', $order->id)->pluck('id'))->count());
+        $this->assertSame(0, $this->receiptJournals($order));
         $this->assertEquals($start + 2, $this->stock());
 
         DB::table('accounting_period_locks')->where('company_id', self::COMPANY)->update(['closed_through' => '2026-12-31']);
@@ -297,35 +355,33 @@ class GrniPostingTest extends TestCase
         $this->assertEquals($start + 2, $this->stock());
     }
 
-    public function test_foreign_order_is_valued_at_the_order_rate_and_bill_rate_difference_goes_to_variance(): void
+    public function test_foreign_order_keeps_the_order_rate_cost_and_the_bill_posts_at_its_own_rate(): void
     {
         [$order, $stockLine] = $this->order(3.64, 'USD');
         $this->receive($order, [$stockLine => 2]);
-        // 2 x 5.00 USD x 3.64 = 36.40
-        $this->assertSame(['1200 D 36.40', '2199 C 36.40'], $this->lines($this->latest($order)->journal_entry_id));
-        $bill = $this->bill($order, [$stockLine => 2], 5, 0, 3.65);
-        // Bill 10.00 USD x 3.65 = 36.50: GRNI 36.40, variance 0.10.
-        $this->assertSame(['2000 C 36.50', '2199 D 36.40', '5199 D 0.10'], $this->lines($this->billJournal($bill)));
-    }
-
-    public function test_with_posting_off_receipts_record_quantities_and_bills_post_as_before(): void
-    {
-        $this->settings(['on', 'off', $this->grni->id, $this->inventory->id, $this->variance->id]);
-        [$order, $stockLine] = $this->order();
-        $start = $this->stock();
-        $this->receive($order, [$stockLine => 4]);
         $receipt = $this->latest($order);
-        $this->assertSame(['quantity', null], [$receipt->posting_mode, $receipt->journal_entry_id]);
-        $this->assertEquals($start, $this->stock());
+        // 5.00 USD x 3.64 = 18.20 per unit, 36.40 for the accrual; no journal.
+        $this->assertEquals([18.2, 36.4], [(float) $receipt->items->first()->unit_cost, (float) $receipt->items->first()->value]);
+        $this->assertNull($receipt->journal_entry_id);
+        $bill = $this->bill($order, [$stockLine => 2], 5, 0, 3.65);
+        $this->assertSame(['1200 D 36.50', '2000 C 36.50'], $this->lines($this->billJournal($bill)));
+    }
 
+    public function test_with_goods_receipts_off_bills_post_as_before(): void
+    {
+        $this->settings(['off', $this->grni->id, $this->inventory->id]);
+        [$order, $stockLine] = $this->order();
+        $start = $this->stock();
+        $this->receive($order, [$stockLine => 4])->assertForbidden();
         $bill = $this->bill($order, [$stockLine => 4]);
         $this->assertSame(['1200 D 20.00', '2000 C 20.00'], $this->lines($this->billJournal($bill)));
         $this->assertEquals($start + 4, $this->stock());
         $this->assertSame(0, DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $bill->id)->count());
     }
 
-    public function test_an_order_bill_without_receipts_posts_as_before_when_posting_is_on(): void
+    public function test_an_order_bill_without_receipts_posts_as_before(): void
     {
+        $this->allowBillBeforeReceipt();
         [$order, $stockLine] = $this->order();
         $start = $this->stock();
         $bill = $this->bill($order, [$stockLine => 4]);
@@ -334,7 +390,29 @@ class GrniPostingTest extends TestCase
         $this->assertSame(0, DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $bill->id)->count());
     }
 
-    public function test_grni_report_matches_the_gl_on_screen_print_and_excel(): void
+    public function test_an_old_c2_receipt_with_a_journal_is_reversed_when_cancelled(): void
+    {
+        [$order, $stockLine] = $this->order();
+        $start = $this->stock();
+        $this->receive($order, [$stockLine => 3]);
+        $receipt = $this->latest($order);
+        // History kept from C2: a posted Dr Inventory / Cr GRNI journal on the receipt.
+        $journal = DB::table('journal_entries')->insertGetId(['journal_number' => 'JE-QA-C2-'.uniqid(), 'journal_date' => '2026-12-10', 'entry_type' => 'automatic',
+            'reference_type' => 'goods_receipt', 'reference_id' => $receipt->id, 'description' => 'C2 receipt', 'total_debit' => 15, 'total_credit' => 15,
+            'status' => 'posted', 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY, 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([[$this->inventory->id, 15, 0], [$this->grni->id, 0, 15]] as [$account, $debit, $credit]) {
+            DB::table('journal_entry_items')->insert(['journal_entry_id' => $journal, 'account_id' => $account, 'debit_amount' => $debit, 'credit_amount' => $credit,
+                'description' => 'C2 receipt', 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        DB::table('goods_receipts')->where('id', $receipt->id)->update(['journal_entry_id' => $journal, 'posting_mode' => 'posted']);
+
+        $this->post(route('goods-receipts.cancel', $receipt), ['reason' => 'Old receipt'])->assertSessionHasNoErrors();
+        $this->assertEquals($start, $this->stock());
+        $this->assertSame(0.0, $this->gl($this->grni), 'the old GRNI credit is reversed');
+        $this->assertSame(1, JournalEntry::where('reference_type', 'goods_receipt_reversal')->where('reference_id', $receipt->id)->count());
+    }
+
+    public function test_grni_report_shows_received_not_billed_on_screen_print_and_excel(): void
     {
         [$order, $stockLine] = $this->order();
         $this->receive($order, [$stockLine => 6]);
@@ -343,8 +421,8 @@ class GrniPostingTest extends TestCase
         $row = collect($report['rows'])->firstWhere('po', $order->purchase_order_number);
         $this->assertEquals([6, 4, 2, 10], [$row['received'], $row['billed'], $row['open_qty'], $row['open_value']]);
         $summary = collect($report['summary'])->pluck('value', 'label');
-        $this->assertEquals($this->gl($this->grni), $summary->first(fn ($v, $k) => str_starts_with($k, 'GL balance')));
-        $this->assertEquals(0.0, (float) $summary['Difference'], 'subledger = GL');
+        $this->assertEquals($this->gl($this->grni), $summary->first(fn ($v, $k) => str_starts_with($k, 'GL balance')), 'shown, not compared');
+        $this->assertFalse($summary->has('Difference'));
 
         $print = $this->get(route('double-entry.reports.finance.print', ['report' => 'grni-reconciliation']))->assertOk()->getContent();
         $this->assertStringContainsString($order->purchase_order_number, $print);
@@ -363,16 +441,16 @@ class GrniPostingTest extends TestCase
 
     public function test_settings_page_validates_and_saves_and_only_the_company_may_change_it(): void
     {
-        $this->get(route('goods-receipts.settings'))->assertOk();
-        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'posting' => true, 'grni_account_id' => $this->grni->id,
-            'inventory_account_id' => $this->grni->id, 'variance_account_id' => $this->variance->id])->assertSessionHasErrors('inventory_account_id');
-        $this->put(route('goods-receipts.settings.update'), ['enabled' => false, 'posting' => true, 'grni_account_id' => $this->grni->id,
-            'inventory_account_id' => $this->inventory->id, 'variance_account_id' => $this->variance->id])->assertSessionHasErrors('posting');
-        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'posting' => true, 'grni_account_id' => $this->inventory->id,
-            'inventory_account_id' => $this->grni->id, 'variance_account_id' => $this->variance->id])->assertSessionHasErrors('grni_account_id');
-        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'posting' => false])->assertSessionHasNoErrors();
-        $this->assertFalse(GrniPosting::enabled(self::COMPANY));
-        $this->assertSame('off', company_setting(GrniPosting::POSTING, self::COMPANY));
+        $posting = company_setting(GrniPosting::POSTING, self::COMPANY);
+        $this->get(route('goods-receipts.settings'))->assertOk()->assertInertia(fn ($page) => $page->missing('settings.posting')->missing('settings.variance_account_id'));
+        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'grni_account_id' => $this->grni->id, 'inventory_account_id' => $this->grni->id])
+            ->assertSessionHasErrors('inventory_account_id');
+        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'grni_account_id' => $this->inventory->id, 'inventory_account_id' => $this->grni->id])
+            ->assertSessionHasErrors('grni_account_id');
+        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'grni_account_id' => $this->grni->id, 'inventory_account_id' => $this->inventory->id])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(GrniPosting::enabled(self::COMPANY));
+        $this->assertSame($posting, company_setting(GrniPosting::POSTING, self::COMPANY), 'the old posting switch row is left as it was');
 
         $staffId = DB::table('users')->insertGetId(['name' => 'GRNI Staff', 'email' => 'grni-'.uniqid().'@import.local', 'password' => bcrypt(uniqid()),
             'type' => 'staff', 'is_enable_login' => 1, 'email_verified_at' => now(), 'lang' => 'en', 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY,
@@ -380,6 +458,37 @@ class GrniPostingTest extends TestCase
         $staff = User::findOrFail($staffId);
         $this->actingAs($staff)->withSession([AuthSessionService::SESSION_KEY => 1]);
         $this->get(route('goods-receipts.settings'))->assertForbidden();
-        $this->put(route('goods-receipts.settings.update'), ['enabled' => true, 'posting' => true])->assertForbidden();
+        $this->put(route('goods-receipts.settings.update'), ['enabled' => true])->assertForbidden();
+    }
+
+    /** Shakir #51 (C1a 8c): with no GRNI lines on the bill, a tagged expense line keeps its project in full. */
+    public function test_a_tagged_bill_matched_to_a_receipt_keeps_its_project_on_the_whole_line(): void
+    {
+        $this->allowBillBeforeReceipt();
+        $project = \Workdo\Account\Models\FinanceProject::forceCreate(['code' => 'PRJ-GRNI', 'name' => 'PRJ-GRNI', 'status' => 'active', 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
+        $expense = ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '5100')->firstOrFail();
+        [$order, $stockLine] = $this->order();
+        $this->receive($order, [$stockLine => 4]);
+        $bill = app(PurchaseOrderToInvoiceService::class)->convert($order->fresh(), [$stockLine => 6], self::COMPANY);
+        $item = $bill->items()->where('product_id', self::PRODUCT)->firstOrFail();
+        $this->assertNull($item->project_id, 'PO conversion gives no project');
+        $item->forceFill(['unit_price' => 5.5, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 33, 'account_id' => $expense->id, 'project_id' => $project->id])->save();
+        $bill->items()->where('id', '!=', $item->id)->delete();
+        $bill->forceFill(['invoice_date' => '2026-12-15', 'due_date' => '2027-01-15', 'warehouse_id' => self::WAREHOUSE, 'subtotal' => 33, 'discount_amount' => 0,
+            'tax_amount' => 0, 'total_amount' => 33, 'exchange_rate' => 1])->save();
+        $this->post(route('purchase-invoices.post', $bill));
+        $this->assertNull(session('error'), (string) session('error'));
+
+        $lines = DB::table('journal_entry_items as i')->join('chart_of_accounts as a', 'a.id', '=', 'i.account_id')->where('i.journal_entry_id', $this->billJournal($bill))
+            ->orderBy('i.id')->get(['a.account_code', 'i.project_id', 'i.debit_amount', 'i.credit_amount'])
+            ->map(fn ($l) => [$l->account_code, $l->project_id ? 'P' : null, (float) $l->debit_amount, (float) $l->credit_amount])->all();
+        $this->assertSame([['5100', 'P', 33.0, 0.0], ['2000', null, 0.0, 33.0]], $lines);
+    }
+
+    /** D1b: lets the test vendor bill stocked goods before they are received. */
+    private function allowBillBeforeReceipt(): void
+    {
+        $vendor = (int) DB::table('purchase_invoices')->where('created_by', self::COMPANY)->value('vendor_id');
+        DB::table('vendors')->where('created_by', self::COMPANY)->where('user_id', $vendor)->update(['allow_bill_before_receipt' => true]);
     }
 }

@@ -16,7 +16,7 @@ class FinanceLoan extends Model
 
     protected $fillable = [
         'number', 'lender', 'reference', 'principal', 'annual_rate', 'start_date', 'first_payment_date', 'instalments', 'frequency',
-        'method', 'liability_account_id', 'interest_account_id', 'bank_account_id', 'drawdown_journal_id', 'status', 'cancel_reason',
+        'method', 'liability_account_id', 'short_term_account_id', 'interest_account_id', 'bank_account_id', 'drawdown_journal_id', 'status', 'cancel_reason',
         'cancelled_at', 'notes', 'creator_id', 'created_by',
     ];
 

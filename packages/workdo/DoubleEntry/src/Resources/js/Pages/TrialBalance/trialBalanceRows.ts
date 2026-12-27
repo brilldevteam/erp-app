@@ -29,7 +29,9 @@ export interface TrialBalanceData {
     totals: TrialBalanceTotals;
     total_debit: number;
     total_credit: number;
-    is_balanced: boolean;
+    /** null when an account range is chosen: a partial report has no balance check. */
+    is_balanced: boolean | null;
+    account_range?: { from: string | null; to: string | null } | null;
     from_date: string;
     to_date: string;
     diagnostics?: {
@@ -38,6 +40,11 @@ export interface TrialBalanceData {
         has_accounts: boolean;
         has_period_journals: boolean;
     };
+}
+
+/** C1b (#63): label for a trial balance limited to an account-code range. */
+export function partialLabel(range: { from: string | null; to: string | null }, t: (key: string, options?: Record<string, string>) => string): string {
+    return t('Partial: accounts {{from}} to {{to}}', { from: range.from ?? t('first'), to: range.to ?? t('last') });
 }
 
 const SECTION_ORDER: Array<[TrialBalanceSection, string]> = [

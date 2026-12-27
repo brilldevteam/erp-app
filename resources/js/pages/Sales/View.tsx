@@ -21,6 +21,7 @@ import DualCurrencyAmount from '@/components/dual-currency-amount';
 import RevertInvoiceDialog from '@/components/revert-invoice-dialog';
 import CancelInvoiceDialog from '@/components/cancel-invoice-dialog';
 import InvoiceStatusHistory from '@/components/invoice-status-history';
+import InvoiceWriteOffPanel from '@/components/invoice-write-off-panel';
 
 interface ViewProps {
     invoice: SalesInvoice;
@@ -33,6 +34,10 @@ interface ViewProps {
 export default function View() {
     const { t } = useTranslation();
     const { invoice, customers, bankAccounts, auth, closedThrough, monthClosed } = usePage<ViewProps>().props;
+    const creditCheck = (usePage().props as any).creditCheck as any;
+    const writeOffInfo = (usePage().props as any).writeOff ?? null;
+    const [creditReason, setCreditReason] = useState('');
+    const canOverrideCredit = Boolean(auth.user?.permissions?.includes('override-credit-limit'));
     const cancellation = (invoice as any).status_history?.find((item: any) => item.action === 'cancelled')?.metadata;
     const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
 
@@ -72,6 +77,21 @@ export default function View() {
             <Head title={`${t('Sales Invoice')} #${invoice.invoice_number}`} />
 
             <div className="space-y-6">
+                {creditCheck && (creditCheck.over || creditCheck.unknown) && (
+                    <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2">
+                        <p className="font-medium">{creditCheck.unknown
+                            ? t('Credit limit :limit: the exposure is Unknown because an amount in another currency has no confirmed rate.').replace(':limit', Number(creditCheck.limit).toFixed(2))
+                            : t('Credit limit :limit exceeded by :excess: exposure after this invoice is :after.').replace(':limit', Number(creditCheck.limit).toFixed(2)).replace(':excess', Number(creditCheck.excess).toFixed(2)).replace(':after', Number(creditCheck.after).toFixed(2))}</p>
+                        <p>{creditCheck.restrict ? t('Posting is restricted: only a user who may override the credit limit can post it, with a reason.') : t('Posting is allowed; the excess is kept in the invoice history.')}</p>
+                        {creditCheck.restrict && canOverrideCredit && auth.user?.permissions?.includes('post-sales-invoices') && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input className="h-9 min-w-64 rounded-md border bg-background px-3 text-sm" value={creditReason} onChange={e => setCreditReason(e.target.value)} placeholder={t('Reason for posting over the credit limit')} />
+                                <Button size="sm" variant="destructive" disabled={!creditReason.trim()} onClick={() => router.post(route('sales-invoices.post', invoice.id), { credit_limit_override_reason: creditReason }, { onSuccess: () => router.reload() })}>{t('Post with override')}</Button>
+                            </div>
+                        )}
+                    </div>
+                )}
+                <InvoiceWriteOffPanel invoice={invoice} writeOff={writeOffInfo} />
                 <Card>
                     <CardContent className="p-6">
                         <div className="flex justify-between items-center mb-6">
@@ -302,6 +322,7 @@ export default function View() {
                                         <tr key={index}>
                                             <td className="px-4 py-4">
                                                 <div className="font-medium">{item.product?.name || item.item_name}</div>
+                                                {item.project && <div className="text-xs text-muted-foreground">{t('Project')}: {item.project.code}</div>}
                                                 {item.product?.sku && (
                                                     <div className="text-sm text-muted-foreground">SKU: {item.product.sku}</div>
                                                 )}

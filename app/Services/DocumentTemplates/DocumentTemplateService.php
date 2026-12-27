@@ -365,6 +365,28 @@ class DocumentTemplateService
         ];
     }
 
+    /**
+     * Supplier statement in the statement template. The template's party block
+     * is keyed "customer"; for this document it holds the supplier.
+     */
+    public function vendorStatementDocument(array $statement, DocumentTemplate $template, int $companyId, ?string $startDate, ?string $endDate): array
+    {
+        $vendor = (array) ($statement['vendor'] ?? []);
+        $details = (array) ($statement['details'] ?? []);
+        $document = $this->customerStatementDocument([
+            'company_name' => $details['company_name'] ?? null,
+            'contact_person_name' => $details['contact_person_name'] ?? ($vendor['name'] ?? null),
+            'contact_person_email' => $details['contact_person_email'] ?? ($vendor['email'] ?? null),
+            'billing_address' => $details['billing_address'] ?? [],
+            'customer_code' => $details['vendor_code'] ?? null,
+        ], $statement, $template, $companyId, $startDate, $endDate);
+        $document['customer']['name'] = ($details['company_name'] ?? null) ?: ($vendor['name'] ?? __('Supplier'));
+        $document['number'] = ($details['vendor_code'] ?? null) ?: __('Statement');
+        $document['title'] = __('Supplier Statement');
+
+        return $document;
+    }
+
     public function documentFromModel(string $type, Model $document, DocumentTemplate $template): array
     {
         $companyId = (int) creatorId();

@@ -24,6 +24,8 @@ interface Account {
 
 interface LineItem {
     cost_centre_id: string;
+    project_id?: string;
+    counterparty_company_id?: string;
     account_id: string;
     description: string;
     debit_amount: string;
@@ -32,18 +34,22 @@ interface LineItem {
 
 interface CreateManualJournalEntryProps {
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
+    groupCompanies?: Array<{ id: number; name: string }>;
     accounts: Account[];
     [key: string]: any;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { accounts, costCentres = [] } = usePage<CreateManualJournalEntryProps>().props;
+    const { accounts, costCentres = [], projects = [], groupCompanies = [] } = usePage<CreateManualJournalEntryProps>().props;
+    const canReverse = Boolean((usePage().props as any).canReverse);
 
     useFlashMessages();
 
     const { data, setData, post, processing, errors } = useForm({
         journal_date: new Date().toLocaleDateString('en-CA'),
+        reverses_on: '',
         description: '',
         reference_type: '',
         items: [
@@ -127,6 +133,14 @@ export default function Create() {
                                     />
                                     <InputError message={errors.journal_date} />
                                 </div>
+
+                                {canReverse && <div>
+                                    <Label htmlFor="reverses_on">{t('Reverse on')}</Label>
+                                    <input id="reverses_on" type="date" className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={data.reverses_on} onChange={(e) => setData('reverses_on', e.target.value)} />
+                                    <p className="text-xs text-muted-foreground">{t('Optional. Posting this journal also posts its reversal on this date (for example day 1 of next month). Provisional.')}</p>
+                                    <InputError message={(errors as any).reverses_on} />
+                                </div>}
 
                                 <div>
                                     <Label htmlFor="reference_type">
@@ -214,6 +228,34 @@ export default function Create() {
                                                 <td className="px-4 py-3 min-w-[180px]">
                                                     {accounts.find((option) => String(option.id) === item.account_id)?.can_cost_centre &&
                                                         <CostCentreSelect id={`draft-centre-${index}`} value={item.cost_centre_id} onChange={(value) => handleItemChange(index, 'cost_centre_id', value)} options={costCentres} error={(errors as any)[`items.${index}.cost_centre_id`]} showLabel={false} />}
+                                                    {projects.length > 0 && accounts.find((option) => String(option.id) === String(item.account_id))?.can_cost_centre && (
+                                                        <div className="mt-2">
+                                                            <Select value={item.project_id || 'none'} onValueChange={(value) => handleItemChange(index, 'project_id', value === 'none' ? '' : value)}>
+                                                                <SelectTrigger id={`draft-project-${index}`} aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                                <SelectContent searchable>
+                                                                    <SelectItem value="none">{t('No project')}</SelectItem>
+                                                                    {projects.map((project) => (
+                                                                        <SelectItem key={project.id} value={String(project.id)}>
+                                                                            {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {(errors as any)[`items.${index}.project_id`] && <p className="text-sm text-red-600">{(errors as any)[`items.${index}.project_id`]}</p>}
+                                                        </div>
+                                                    )}
+                                                    {groupCompanies.length > 0 && (accounts.find((option) => String(option.id) === String(item.account_id)) as any)?.is_intercompany && (
+                                                        <div className="mt-2">
+                                                            <Select value={item.counterparty_company_id || 'none'} onValueChange={(value) => handleItemChange(index, 'counterparty_company_id', value === 'none' ? '' : value)}>
+                                                                <SelectTrigger id={`draft-group-${index}`} aria-label={t('Group company')}><SelectValue /></SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="none">{t('No group company')}</SelectItem>
+                                                                    {groupCompanies.map((company: any) => <SelectItem key={company.id} value={String(company.id)}>{company.name}</SelectItem>)}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {(errors as any)[`items.${index}.counterparty_company_id`] && <p className="text-sm text-red-600">{(errors as any)[`items.${index}.counterparty_company_id`]}</p>}
+                                                        </div>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <Input

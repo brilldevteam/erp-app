@@ -38,6 +38,7 @@ class Vendor extends Model
             'shipping_address' => 'array',
             'same_as_billing' => 'boolean',
             'credit_limit' => 'decimal:2',
+            'allow_bill_before_receipt' => 'boolean',
         ];
     }
 

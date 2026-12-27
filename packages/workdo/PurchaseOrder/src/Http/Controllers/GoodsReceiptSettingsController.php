@@ -28,14 +28,13 @@ class GoodsReceiptSettingsController extends Controller
         return Inertia::render('PurchaseOrder/GoodsReceipts/Settings', [
             'settings' => [
                 'enabled' => GoodsReceiptPolicy::enabled($company),
-                'posting' => ProvisionalFeatures::on(GrniPosting::POSTING, $company),
                 'grni_account_id' => (string) (company_setting(GrniPosting::GRNI_ACCOUNT, $company) ?: ''),
                 'inventory_account_id' => (string) (company_setting(GrniPosting::INVENTORY_ACCOUNT, $company) ?: ''),
-                'variance_account_id' => (string) (company_setting(GrniPosting::VARIANCE_ACCOUNT, $company) ?: ''),
                 'accept_inventory_difference' => false,
                 'qty_tolerance' => (string) (company_setting(ThreeWayMatch::QTY_TOLERANCE, $company) ?: '0'),
                 'price_tolerance' => (string) (company_setting(ThreeWayMatch::PRICE_TOLERANCE, $company) ?: '0'),
                 'block' => ProvisionalFeatures::on(ThreeWayMatch::BLOCK, $company),
+                'goods_control' => ThreeWayMatch::goodsControl($company),
             ],
             // Bills post stock lines without an account to this account; GRNI should use the same one.
             'billInventoryAccountId' => (string) (GrniPosting::billInventoryAccountId($company) ?? ''),
@@ -48,48 +47,43 @@ class GoodsReceiptSettingsController extends Controller
     {
         $this->authorizeSettings();
         $ids = ChartOfAccount::where('created_by', creatorId())->where('is_active', true)->pluck('id')->all();
-        $posting = $request->boolean('posting');
+        // Finance phase 2 D1a: receipts post no journal, so there is no GRNI posting switch or price variance account
+        // any more (their old setting rows are kept, not deleted). The two accounts are for the month-end accrual (D1c).
         $data = $request->validate([
             'enabled' => ['boolean'],
-            'posting' => ['boolean'],
-            // Posting needs all three accounts, each a different one; switched off they may stay empty.
-            'grni_account_id' => [Rule::requiredIf($posting), 'nullable', 'integer', Rule::in($ids)],
-            'inventory_account_id' => [Rule::requiredIf($posting), 'nullable', 'integer', Rule::in($ids), 'different:grni_account_id'],
-            'variance_account_id' => [Rule::requiredIf($posting), 'nullable', 'integer', Rule::in($ids), 'different:grni_account_id', 'different:inventory_account_id'],
+            'grni_account_id' => ['nullable', 'integer', Rule::in($ids)],
+            'inventory_account_id' => ['nullable', 'integer', Rule::in($ids), 'different:grni_account_id'],
             'accept_inventory_difference' => ['boolean'],
             'qty_tolerance' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'price_tolerance' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'block' => ['boolean'],
+            'goods_control' => ['nullable', Rule::in(['received', 'ordered'])],
         ]);
         if ($request->boolean('block') && !$request->boolean('enabled')) {
             return back()->withErrors(['block' => __('Switch goods receipts on before blocking bills that do not match.')]);
         }
-        if ($posting && !$request->boolean('enabled')) {
-            return back()->withErrors(['posting' => __('Switch goods receipts on before GRNI posting.')]);
-        }
-        if ($posting && ChartOfAccount::whereKey($data['grni_account_id'])->value('normal_balance') !== 'credit') {
+        if (!empty($data['grni_account_id']) && ChartOfAccount::whereKey($data['grni_account_id'])->value('normal_balance') !== 'credit') {
             return back()->withErrors(['grni_account_id' => __('The GRNI account must be a liability (credit) account.')]);
         }
-        if ($posting && ChartOfAccount::whereKey($data['inventory_account_id'])->value('normal_balance') !== 'debit') {
+        if (!empty($data['inventory_account_id']) && ChartOfAccount::whereKey($data['inventory_account_id'])->value('normal_balance') !== 'debit') {
             return back()->withErrors(['inventory_account_id' => __('The inventory account must be an asset (debit) account.')]);
         }
 
         // Checked last, so a wrong account type gets its own message first.
         $billInventory = GrniPosting::billInventoryAccountId(creatorId());
-        if ($posting && $billInventory && (int) $data['inventory_account_id'] !== $billInventory && !$request->boolean('accept_inventory_difference')) {
+        if (!empty($data['inventory_account_id']) && $billInventory && (int) $data['inventory_account_id'] !== $billInventory && !$request->boolean('accept_inventory_difference')) {
             return back()->withErrors(['inventory_account_id' => __('Bills post stock lines to a different inventory account. Receiving and billing would split inventory across two accounts. Choose the same account, or tick the box to accept the difference.')]);
         }
 
-        ProvisionalFeatures::refuseSwitchOn($request->boolean('enabled'), $request->boolean('posting'), $request->boolean('block'));
+        ProvisionalFeatures::refuseSwitchOn($request->boolean('enabled'), $request->boolean('block'));
         DB::transaction(function () use ($request, $data) {
             setSetting(GoodsReceiptPolicy::ENABLED, $request->boolean('enabled') ? 'on' : 'off');
-            setSetting(GrniPosting::POSTING, $request->boolean('posting') ? 'on' : 'off');
             setSetting(GrniPosting::GRNI_ACCOUNT, (string) ($data['grni_account_id'] ?? ''));
             setSetting(GrniPosting::INVENTORY_ACCOUNT, (string) ($data['inventory_account_id'] ?? ''));
-            setSetting(GrniPosting::VARIANCE_ACCOUNT, (string) ($data['variance_account_id'] ?? ''));
             setSetting(ThreeWayMatch::QTY_TOLERANCE, (string) round((float) ($data['qty_tolerance'] ?? 0), 4));
             setSetting(ThreeWayMatch::PRICE_TOLERANCE, (string) round((float) ($data['price_tolerance'] ?? 0), 4));
             setSetting(ThreeWayMatch::BLOCK, $request->boolean('block') ? 'on' : 'off');
+            setSetting(ThreeWayMatch::GOODS_CONTROL, ($data['goods_control'] ?? 'received') === 'ordered' ? 'ordered' : 'received');
         });
 
         return back()->with('success', __('Goods receipt settings saved.'));

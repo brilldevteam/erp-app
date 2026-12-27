@@ -151,6 +151,7 @@ class CreditNoteController extends Controller
                 'customers' => $customers,
                 'products' => $products,
                 'costCentres' => \Workdo\Account\Services\CostCentres::options(),
+                'projects' => \Workdo\Account\Services\Projects::options(),
             ]);
         }
         else{
@@ -169,6 +170,10 @@ class CreditNoteController extends Controller
                 ->whereIn('id', $productIds)
                 ->get()
                 ->keyBy('id');
+            // Shakir #51 (C1a 8d): a project the user picks must be active and of this company; credit notes post to revenue.
+            foreach ($validated['items'] as $index => $item) {
+                $validated['items'][$index]['project_id'] = \Workdo\Account\Services\Projects::resolve($item['project_id'] ?? null, [], "items.$index.project_id");
+            }
 
             $creditNote = app(AuditTrail::class)->created(function () use ($validated, $products, $tenantId) {
                 $subtotal = 0;
@@ -191,6 +196,7 @@ class CreditNoteController extends Controller
 
                     $lineData[] = [
                         'product_id' => $product->id,
+                        'project_id' => $item['project_id'] ?? null,
                         'quantity' => $item['quantity'],
                         'unit_price' => $item['unit_price'],
                         'tax_percentage' => $taxRate,
@@ -230,6 +236,7 @@ class CreditNoteController extends Controller
                     $creditNoteItem = CreditNoteItem::create([
                         'credit_note_id' => $creditNote->id,
                         'product_id' => $line['product_id'],
+                        'project_id' => $line['project_id'],
                         'quantity' => $line['quantity'],
                         'unit_price' => $line['unit_price'],
                         'tax_percentage' => $line['tax_percentage'],
@@ -293,6 +300,9 @@ class CreditNoteController extends Controller
                     // Create journal entries
                     $this->journalService->createCreditNoteJournal($locked);
                     $this->journalService->createCreditNoteCOGSJournal($locked);
+                    // Finance phase 2 E1b (PROVISIONAL, shadow): diagnostic only, for E1d. The cost comes from the linked
+                    // sales return; a credit note without one is flagged untraceable, with no invented cost.
+                    $this->recordCreditCogs($locked);
 
                     $locked->update([
                         'status' => 'approved',
@@ -360,6 +370,28 @@ class CreditNoteController extends Controller
         }
         else {
             return back()->with('error', __('Permission denied'));
+        }
+    }
+
+    /** Finance phase 2 E1b: one `credit_cogs` diagnostic per stocked line (no quantity, no value change). */
+    private function recordCreditCogs(CreditNote $note): void
+    {
+        $company = (int) $note->created_by;
+        if (!class_exists(\Workdo\ProductService\Services\StockCosting::class) || !\Workdo\ProductService\Services\StockCosting::enabled($company)) {
+            return;
+        }
+        $costing = app(\Workdo\ProductService\Services\StockCosting::class);
+        $return = $note->return_id ? $note->salesReturn : null;
+        $date = (string) ($note->credit_note_date ?? now()->toDateString());
+        foreach ($note->items()->whereNotNull('product_id')->get() as $item) {
+            $cost = null;
+            if ($return) {
+                $returnItem = $return->items()->where('product_id', $item->product_id)->first();
+                $cost = $returnItem ? $costing->inCost($company, 'sales_return', (int) $return->id, 'item:'.$returnItem->id) : null;
+            }
+            $costing->diagnostic($company, (int) $item->product_id, null, 'credit_cogs', 'credit_note', (int) $note->id, 'item:'.$item->id, $date, $cost,
+                $cost === null ? null : round($cost * (float) $item->quantity, 2),
+                $return ? ($cost === null ? 'Linked return has no costed line for this product.' : null) : 'Untraceable: no linked sales return, no original cost.');
         }
     }
 }

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Models\DocumentTemplate;
+use App\Services\DocumentTemplates\DocumentTemplateService;
 use Workdo\Account\Services\ReportService;
 
 class ReportsController extends Controller
@@ -91,7 +93,7 @@ class ReportsController extends Controller
     {
         if(Auth::user()->can('print-invoice-aging')){
             $filters = $this->invoiceAgingFilters($request);
-            $allowedColumns = ['account_code', 'customer', 'invoice_number', 'current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
+            $allowedColumns = ['account_code', 'customer', 'invoice_number', 'salesperson', 'credit_limit', 'document_amount', 'current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
             $columns = $request->filled('columns')
                 ? array_values(array_intersect(explode(',', (string) $request->get('columns')), $allowedColumns))
                 : $allowedColumns;
@@ -278,5 +280,26 @@ class ReportsController extends Controller
         else{
             return back()->with('error', __('Permission denied'));
         }
+    }
+
+    public function vendorStatement($vendorId, Request $request, DocumentTemplateService $templates)
+    {
+        abort_unless(Auth::user()->can('print-vendor-detail-report') || Auth::user()->can('view-vendor-detail-report'), 403);
+        $request->validate(['start_date' => 'nullable|date', 'end_date' => 'nullable|date']);
+        $start = $request->string('start_date')->value() ?: null;
+        $end = $request->string('end_date')->value() ?: null;
+
+        $statement = $this->reportService->getVendorStatement($vendorId, $start, $end);
+        abort_if(!$statement, 404);
+        $template = $templates->resolveForDocument(DocumentTemplate::TYPE_STATEMENT, creatorId(), null);
+
+        return Inertia::render('Account/Reports/Print/VendorStatement', [
+            'vendorCode' => ($statement['details']->vendor_code ?? null) ?: (string) $statement['vendor']->id,
+            'documentTemplate' => $template,
+            'templateDocument' => $templates->vendorStatementDocument(
+                ['vendor' => (array) $statement['vendor'], 'details' => (array) ($statement['details'] ?? [])] + $statement,
+                $template, creatorId(), $start, $end,
+            ),
+        ]);
     }
 }

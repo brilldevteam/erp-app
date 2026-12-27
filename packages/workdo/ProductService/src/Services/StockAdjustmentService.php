@@ -68,7 +68,7 @@ class StockAdjustmentService
 
             $unitCost = (float) $product->purchase_price;
 
-            return app(AuditTrail::class)->created(fn () => StockMovement::create([
+            $movement = app(AuditTrail::class)->created(fn () => StockMovement::create([
                 'product_id' => $product->id,
                 'warehouse_id' => $warehouseId,
                 'quantity' => $change,
@@ -81,6 +81,15 @@ class StockAdjustmentService
                 'creator_id' => Auth::id(),
                 'created_by' => $product->created_by,
             ]));
+            // Finance phase 2 E1a (PROVISIONAL, shadow): an increase has no real cost (the purchase price is a guess), so its
+            // units are unknown; a decrease leaves at the average.
+            $costing = app(StockCosting::class);
+            $day = $date ?: now()->toDateString();
+            $change > 0
+                ? $costing->in((int) $product->created_by, (int) $product->id, $warehouseId, $change, null, 'stock_adjustment', (int) $movement->id, null, $day)
+                : $costing->out((int) $product->created_by, (int) $product->id, $warehouseId, -$change, 'stock_adjustment', (int) $movement->id, null, $day);
+
+            return $movement;
         });
     }
 }

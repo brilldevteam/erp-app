@@ -50,6 +50,8 @@ class ThreeWayMatchTest extends TestCase
 
     private function set(array $settings): void
     {
+        // D1b: these tests check warnings and edits, not the received-quantity block, so bills follow the ordered quantity.
+        $settings += [\Workdo\PurchaseOrder\Services\ThreeWayMatch::GOODS_CONTROL => 'ordered'];
         foreach ($settings as $key => $value) {
             setSetting($key, $value, self::COMPANY);
         }

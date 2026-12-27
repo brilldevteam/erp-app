@@ -57,6 +57,9 @@ class PosVoidService
                 }
             }
 
+            // Finance phase 2 E1b (PROVISIONAL, shadow): the sale's own cost layers come back at their stored cost.
+            app(\Workdo\ProductService\Services\StockCosting::class)->reverseSource((int) $sale->created_by, 'pos', (int) $sale->id, now()->toDateString(), 'POS sale voided');
+
             // 2. Money and accounting.
             if (Module_is_active('Account')) {
                 if ($sale->bank_account_id) {

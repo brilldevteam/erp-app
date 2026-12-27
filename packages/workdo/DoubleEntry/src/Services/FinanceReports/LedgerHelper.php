@@ -94,10 +94,10 @@ class LedgerHelper
     }
 
     /** Net movement (debit - credit) per account between two dates, both inclusive. */
-    public function movements(string $from, string $to): array
+    public function movements(string $from, string $to, ?string $project = null): array
     {
         $result = [];
-        foreach ($this->periodTotals($from, $to) as $id => $totals) {
+        foreach ($this->periodTotals($from, $to, $project) as $id => $totals) {
             $result[$id] = $totals['debit'] - $totals['credit'];
         }
 
@@ -105,13 +105,16 @@ class LedgerHelper
     }
 
     /** Debit and credit totals per account between two dates, both inclusive. */
-    public function periodTotals(string $from, string $to): array
+    public function periodTotals(string $from, string $to, ?string $project = null): array
     {
+        // C1b: optional project ('none' = lines without one); null or '' keeps the full ledger.
         $rows = DB::table('journal_entry_items as jei')
             ->join('journal_entries as je', 'je.id', '=', 'jei.journal_entry_id')
             ->where('je.created_by', creatorId())
             ->where('je.status', 'posted')
             ->whereBetween('je.journal_date', [$from, $to])
+            ->when($project === 'none', fn ($q) => $q->whereNull('jei.project_id'))
+            ->when($project !== null && ctype_digit($project), fn ($q) => $q->where('jei.project_id', (int) $project))
             ->groupBy('jei.account_id')
             ->selectRaw('jei.account_id, SUM(jei.debit_amount) as debit, SUM(jei.credit_amount) as credit')
             ->get();

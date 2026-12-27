@@ -60,7 +60,7 @@ class AuditDocuments
 
     private const ALLOCATION_LINES = ['invoice_id', 'allocated_amount', 'carrying_base_amount', 'settlement_base_amount', 'exchange_difference'];
 
-    private const ENTRY_FIELDS = ['category_id', 'cost_centre_id', 'bank_account_id', 'chart_of_account_id', 'reference_number', 'amount', 'currency_code', 'exchange_rate',
+    private const ENTRY_FIELDS = ['category_id', 'cost_centre_id', 'project_id', 'bank_account_id', 'chart_of_account_id', 'reference_number', 'amount', 'currency_code', 'exchange_rate',
         'base_amount', 'status', 'description', 'approved_by'];
 
     private static function definitions(Model $document): array
@@ -72,7 +72,7 @@ class AuditDocuments
                 'fields' => ['invoice_number', 'quotation_id', 'sales_order_reference', 'invoice_date', 'due_date', 'customer_id', 'salesperson_id',
                     'warehouse_id', 'type', 'status', 'revenue_account_id', 'cost_centre_id', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount', 'tax_amount',
                     'total_amount', 'base_amount', 'paid_amount', 'balance_amount', 'payment_terms', 'subject', 'notes'],
-                'lines' => ['items' => ['product_id', 'item_name', 'description', 'quantity', 'unit_price', 'discount_type', 'discount_value',
+                'lines' => ['items' => ['product_id', 'item_name', 'project_id', 'description', 'quantity', 'unit_price', 'discount_type', 'discount_value',
                     'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
             ],
             SalesQuotation::class => [
@@ -119,7 +119,7 @@ class AuditDocuments
                 'fields' => ['invoice_number', 'supplier_invoice_number', 'purchase_order_number', 'purchase_order_reference', 'invoice_date', 'due_date',
                     'vendor_id', 'project_contract_id', 'warehouse_id', 'cost_centre_id', 'status', 'currency_code', 'exchange_rate', 'subtotal', 'discount_amount',
                     'tax_amount', 'total_amount', 'base_amount', 'paid_amount', 'debit_note_applied', 'balance_amount', 'payment_terms', 'notes'],
-                'lines' => ['items' => ['product_id', 'item_name', 'account_id', 'cost_centre_id', 'description', 'unit', 'quantity', 'unit_price', 'discount_type',
+                'lines' => ['items' => ['product_id', 'item_name', 'account_id', 'cost_centre_id', 'project_id', 'description', 'unit', 'quantity', 'unit_price', 'discount_type',
                     'discount_value', 'discount_amount', 'tax_percentage', 'tax_amount', 'total_amount']],
             ],
             SalesInvoiceReturn::class => [
@@ -138,13 +138,13 @@ class AuditDocuments
                 'type' => 'credit_note',
                 'number' => 'credit_note_number',
                 'fields' => ['credit_note_number', 'credit_note_date', 'customer_id', ...self::NOTE_FIELDS],
-                'lines' => ['items' => ['item_name', ...self::NOTE_LINES]],
+                'lines' => ['items' => ['item_name', 'project_id', ...self::NOTE_LINES]],
             ],
             DebitNote::class => [
                 'type' => 'debit_note',
                 'number' => 'debit_note_number',
                 'fields' => ['debit_note_number', 'debit_note_date', 'vendor_id', ...self::NOTE_FIELDS],
-                'lines' => ['items' => ['item_name', 'account_id', ...self::NOTE_LINES]],
+                'lines' => ['items' => ['item_name', 'account_id', 'project_id', ...self::NOTE_LINES]],
             ],
             CustomerPayment::class => [
                 'type' => 'customer_payment',
@@ -203,8 +203,8 @@ class AuditDocuments
                 'type' => 'journal_entry',
                 'number' => 'journal_number',
                 'fields' => ['journal_number', 'journal_date', 'entry_type', 'reference_type', 'reference_id', 'reversal_of_id', 'description', 'total_debit', 'total_credit',
-                    'status', 'currency_code', 'base_currency_code', 'exchange_rate', 'foreign_amount', 'base_amount'],
-                'lines' => ['items' => ['account_id', 'contact_id', 'cost_centre_id', 'description', 'debit_amount', 'credit_amount']],
+                    'status', 'approved_by', 'approved_at', 'last_edited_by', 'currency_code', 'base_currency_code', 'exchange_rate', 'foreign_amount', 'base_amount'],
+                'lines' => ['items' => ['account_id', 'contact_id', 'cost_centre_id', 'project_id', 'counterparty_company_id', 'description', 'debit_amount', 'credit_amount']],
                 // The journal of a paid salary shows one person's pay.
                 'restricted' => $document instanceof JournalEntry && $document->reference_type === 'payroll',
             ],

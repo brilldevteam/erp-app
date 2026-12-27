@@ -11,6 +11,9 @@ use App\Models\PurchaseReturn;
 
 class DebitNote extends Model
 {
+    // Finance phase 2 E2a: the contact's group-company tag is kept on the document when it is posted.
+    use \App\Models\Concerns\SnapshotsCounterparty;
+
     public function costCentre(): BelongsTo
     {
         return $this->belongsTo(CostCentre::class);
@@ -106,5 +109,10 @@ class DebitNote extends Model
     {
         // Each company has its own sequence, but the column is unique across all companies.
         return \App\Support\DocumentNumber::next(static::where('created_by', creatorId()), 'debit_note_number', 'DN-' . date('Y') . '-' . date('m') . '-', 3, static::query());
+    }
+
+    public function counterpartySide(): string
+    {
+        return 'vendor';
     }
 }

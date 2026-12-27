@@ -211,6 +211,12 @@ class PurchaseInvoiceController extends Controller
 
             return $invoice;
         });
+        // Finance phase 2 D1b: "To check" = a posted order bill with a three-way exception (computed, not stored).
+        $threeWay = \Workdo\PurchaseOrder\Services\ThreeWayMatch::class;
+        if (class_exists($threeWay) && $threeWay::active(creatorId())) {
+            $toCheck = array_flip(app($threeWay)->toCheckIds($invoices->getCollection()));
+            $invoices->getCollection()->each(fn ($invoice) => $invoice->setAttribute('to_check', isset($toCheck[$invoice->id])));
+        }
         $vendors = $this->invoiceVendors();
         $warehouses = Warehouse::where('is_active', true)->select('id', 'name')->where('created_by', creatorId())->get();
 
@@ -247,6 +253,7 @@ class PurchaseInvoiceController extends Controller
                 'warehouses' => $warehouses,
                 'projectContracts' => $this->projectContractOptions(),
                 'costCentres' => \Workdo\Account\Services\CostCentres::options(),
+                'projects' => \Workdo\Account\Services\Projects::options(),
             ]);
         }
         else{
@@ -342,7 +349,7 @@ class PurchaseInvoiceController extends Controller
                 return redirect()->route('purchase-invoices.index')->with('error', __('Permission denied'));
             }
 
-            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.account:id,account_code,account_name', 'items.costCentre:id,code,name', 'costCentre:id,code,name', 'warehouse', 'attachments.uploader', 'statusHistory.actor:id,name']);
+            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.account:id,account_code,account_name', 'items.costCentre:id,code,name', 'items.project:id,code,name', 'costCentre:id,code,name', 'warehouse', 'attachments.uploader', 'statusHistory.actor:id,name']);
 
             $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
 
@@ -390,6 +397,7 @@ class PurchaseInvoiceController extends Controller
                 'warehouses' => $warehouses,
                 'projectContracts' => $this->projectContractOptions(),
                 'costCentres' => \Workdo\Account\Services\CostCentres::options($purchaseInvoice->cost_centre_id, $purchaseInvoice->items->pluck('cost_centre_id')->filter()->all()),
+                'projects' => \Workdo\Account\Services\Projects::options($purchaseInvoice->items->pluck('project_id')->filter()->all()),
             ]);
         }
         else{
@@ -434,11 +442,12 @@ class PurchaseInvoiceController extends Controller
             $purchaseInvoice->balance_amount = $totals['total_amount'];
             $updated = app(AuditTrail::class)->record($purchaseInvoice, 'changed', function () use ($purchaseInvoice, $items, $request) {
                 $oldLines = $purchaseInvoice->items()->pluck('cost_centre_id', 'id')->all();
+                $oldProjects = $purchaseInvoice->items()->pluck('project_id', 'id')->all();
                 $purchaseInvoice->save();
 
                 // Lines are created again in the order of the form; links to purchase order lines and GRNI
                 // history move from each old line to its new line before the old lines are deleted.
-                $this->replaceInvoiceItems($purchaseInvoice, $items, $oldLines);
+                $this->replaceInvoiceItems($purchaseInvoice, $items, $oldLines, $oldProjects);
                 $this->storeAttachments($purchaseInvoice, $request);
             }, status: 'draft');
             if ($updated === false) {
@@ -508,14 +517,14 @@ class PurchaseInvoiceController extends Controller
      * line's new quantity) and its GRNI history. A removed line loses its order line link. A line linked to
      * an order may not change its product, and a line with GRNI history may not be removed.
      */
-    private function replaceInvoiceItems(PurchaseInvoice $invoice, $items, array $oldLines): void
+    private function replaceInvoiceItems(PurchaseInvoice $invoice, $items, array $oldLines, array $oldProjects = []): void
     {
         $ids = array_filter(array_map(fn ($item) => $item['id'] ?? null, $items), fn ($id) => $id !== null && $id !== '');
         if (count($ids) !== count(array_unique(array_map('intval', $ids)))) {
             throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected bill line is not available.')]);
         }
         $old = $invoice->items()->get(['id', 'product_id', 'quantity'])->keyBy('id');
-        $newIds = $this->createInvoiceItems($invoice->id, $items, $oldLines);
+        $newIds = $this->createInvoiceItems($invoice->id, $items, $oldLines, $oldProjects);
         $orderIds = $this->moveOrderLinks($invoice, $old, $newIds);
         PurchaseInvoiceItem::whereIn('id', $old->keys()->all())->delete();
         // Billed quantities may have changed, and removed lines took their links with them.
@@ -581,11 +590,11 @@ class PurchaseInvoiceController extends Controller
     }
 
     /** @return array<int, int> old line id => new line id, for lines sent with their id */
-    private function createInvoiceItems($invoiceId, $items, array $oldLines = []): array
+    private function createInvoiceItems($invoiceId, $items, array $oldLines = [], array $oldProjects = []): array
     {
         $newIds = [];
         $defaultCostCentreId = PurchaseInvoice::findOrFail($invoiceId)->cost_centre_id;
-        foreach ($items as $itemData) {
+        foreach (array_values($items) as $index => $itemData) {
             if (isset($itemData['id']) && !array_key_exists($itemData['id'], $oldLines)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['items' => __('The selected bill line is not available.')]);
             }
@@ -598,6 +607,18 @@ class PurchaseInvoiceController extends Controller
                 array_key_exists('cost_centre_id', $itemData) ? $itemData['cost_centre_id'] : $defaultCostCentreId,
                 isset($itemData['id']) ? $oldLines[$itemData['id']] : null
             );
+            // Shakir #51 (C1a 8c): a closed project is kept only on the same original line; it cannot move or be chosen anew.
+            $keep = isset($itemData['id']) && ($oldProjects[$itemData['id']] ?? null) ? [(int) $oldProjects[$itemData['id']]] : [];
+            $item->project_id = \Workdo\Account\Services\Projects::resolve($itemData['project_id'] ?? null, $keep, "items.$index.project_id");
+            // A project must sit on an income or expense line: refused (not dropped) on a balance-sheet account, and on a
+            // stock line without an account, which posts to Inventory.
+            if ($item->project_id) {
+                if ($item->account_id) {
+                    \Workdo\Account\Services\Projects::forEnteredLine((int) $item->account_id, $item->project_id, "items.$index.project_id");
+                } elseif ($item->product_id && \Workdo\ProductService\Models\ProductServiceItem::where('created_by', creatorId())->whereKey($item->product_id)->value('type') === 'product') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["items.$index.project_id" => __('A stock line posts to Inventory, so it cannot carry a project. Choose an expense account or remove the project.')]);
+                }
+            }
             $item->description = $itemData['description'] ?? null;
             $item->unit = $itemData['unit'] ?? null;
             $item->quantity = $itemData['quantity'];
@@ -765,7 +786,7 @@ class PurchaseInvoiceController extends Controller
     public function print(PurchaseInvoice $purchaseInvoice)
     {
         if(Auth::user()->can('download-purchase-invoices') && $purchaseInvoice->created_by == creatorId() && $this->checkInvoiceAccess($purchaseInvoice)){
-            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.costCentre:id,code,name', 'costCentre:id,code,name', 'warehouse']);
+            $purchaseInvoice->load(['vendor', 'vendorDetails', 'items.product', 'items.taxes', 'items.costCentre:id,code,name', 'items.project:id,code,name', 'costCentre:id,code,name', 'warehouse']);
 
             return Inertia::render('Purchase/Print', [
                 'invoice' => $purchaseInvoice

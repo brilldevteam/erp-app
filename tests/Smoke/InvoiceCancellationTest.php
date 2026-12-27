@@ -103,9 +103,11 @@ class InvoiceCancellationTest extends TestCase
         $reports = $this->reportsOf($this->from, $this->to);
         $register = json_decode($reports['sales-register'], true);
         array_walk_recursive($register, function (&$value, $key) {
-            $value = in_array($key, ['paid', 'balance', 'status'], true) ? null : $value;
+            $value = in_array($key, ['paid', 'balance', 'balance_base', 'status'], true) ? null : $value;
         });
         $reports['sales-register'] = json_encode(collect($register)->except('summary'));
+        // DSO by customer group uses today's unpaid balances (as its note says), so it moves when an old invoice is settled.
+        unset($reports['dso-by-customer-group']);
 
         return $reports;
     }

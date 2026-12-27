@@ -32,6 +32,8 @@ class StoreJournalEntryRequest extends FormRequest
             'items' => 'required|array|min:2',
             'items.*.account_id' => 'required|exists:chart_of_accounts,id',
             'items.*.cost_centre_id' => 'nullable|integer',
+            'items.*.project_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('finance_projects', 'id')->where('created_by', creatorId())],
+            'items.*.counterparty_company_id' => ['nullable', 'integer'],   // E2a: checked against the account flag and group grants on save
             'items.*.contact_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\Workdo\Account\Models\JournalEntryItem::contactOptions(creatorId())->pluck('id')->all())],
             'items.*.description' => 'nullable|string|max:1000',
             'items.*.debit_amount' => 'nullable|numeric|min:0',

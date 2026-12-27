@@ -11,6 +11,7 @@ use Workdo\Account\Http\Requests\StoreJournalEntryRequest;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
+use Workdo\Account\Services\JournalApproval;
 use Workdo\Account\Services\JournalReversal;
 use Workdo\Account\Services\PeriodLock;
 
@@ -58,12 +59,18 @@ class JournalEntryController extends Controller
         $journalEntries = $query->paginate(request('per_page', 10))->withQueryString();
         JournalEntryItem::attachContactNames($journalEntries->getCollection()->flatMap->items, creatorId());
         $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
+        $approvalOn = JournalApproval::enabled();
+        $journalEntries->getCollection()->load('approver:id,name');
         $journalEntries->getCollection()->each(fn (JournalEntry $entry) => $entry
             ->setAttribute('can_reverse', $entry->status === 'posted' && !$entry->reversal && !$entry->reversal_of_id && !JournalReversal::belongsToZohoDocument($entry))
             ->setAttribute('month_closed', $closedThrough !== null && $entry->journal_date->toDateString() <= $closedThrough)
-            ->setAttribute('day', $entry->journal_date->toDateString()));
+            ->setAttribute('day', $entry->journal_date->toDateString())
+            ->setAttribute('approved_by_name', $entry->approver?->name)
+            ->setAttribute('waiting_approval', $approvalOn && $entry->entry_type === 'manual' && $entry->isDraft() && !$entry->approved_by));
 
         return Inertia::render('Account/JournalEntries/Index', [
+            // Stage C3: optional approval of manual journals.
+            'approval' => ['enabled' => $approvalOn, 'canChange' => Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries')],
             'journalEntries' => $journalEntries,
             'closedThrough' => $closedThrough,
             'summary' => [
@@ -90,6 +97,7 @@ class JournalEntryController extends Controller
             'accounts' => $this->accountOptions(),
             'contacts' => JournalEntryItem::contactOptions(creatorId()),
             'costCentres' => \Workdo\Account\Services\CostCentres::options(),
+            'projects' => \Workdo\Account\Services\Projects::options(),
         ]);
     }
 
@@ -106,9 +114,15 @@ class JournalEntryController extends Controller
         );
         $rate = (float) $currency['exchange_rate'];
         $items = collect($validated['items'])
-            ->map(function ($item) use ($validated, $rate) {
+            ->values()
+            ->map(function ($item, $index) use ($validated, $rate) {
                 return [
                     'account_id' => $item['account_id'],
+                    // Shakir #51 (C1a 8d): a project only on an income or expense line, active and of this company.
+                    'project_id' => \Workdo\Account\Services\Projects::forEnteredLine((int) $item['account_id'],
+                        \Workdo\Account\Services\Projects::resolve($item['project_id'] ?? null, [], "items.$index.project_id"), "items.$index.project_id"),
+                    // Finance phase 2 E2a: a group company only on an account flagged as intercompany, linked by a grant.
+                    'counterparty_company_id' => \Workdo\Account\Services\Intercompany::forEnteredLine((int) $item['account_id'], $item['counterparty_company_id'] ?? null, "items.$index.counterparty_company_id"),
                     'cost_centre_id' => \Workdo\Account\Services\CostCentres::forLine(
                         (int) $item['account_id'],
                         \Workdo\Account\Services\CostCentres::resolve($item['cost_centre_id'] ?? null)
@@ -127,8 +141,10 @@ class JournalEntryController extends Controller
 
         $paths = [];
         $documents = new \Workdo\Account\Services\JournalAttachmentService();
+        // Stage C3: with journal approval on, a new manual journal waits as a draft until another user approves it.
+        $needsApproval = JournalApproval::enabled();
         try {
-            DB::transaction(function () use ($validated, $currency, $items, $totalDebit, $totalCredit, $request, $documents, &$paths) {
+            DB::transaction(function () use ($validated, $currency, $items, $totalDebit, $totalCredit, $request, $documents, &$paths, $needsApproval) {
                 $journalEntry = JournalEntry::create([
                     'journal_date' => $validated['journal_date'],
                     'entry_type' => 'manual',
@@ -141,7 +157,7 @@ class JournalEntryController extends Controller
                     'exchange_rate' => $currency['exchange_rate'],
                     'foreign_amount' => collect($validated['items'])->sum(fn ($item) => (float) ($item['debit_amount'] ?? 0)),
                     'base_amount' => $currency['base_amount'],
-                    'status' => 'posted',
+                    'status' => $needsApproval ? 'draft' : 'posted',
                     'creator_id' => Auth::id(),
                     'created_by' => creatorId(),
                 ]);
@@ -155,7 +171,45 @@ class JournalEntryController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('account.journal-entries.index')->with('success', __('Journal entry recorded successfully.'));
+        return redirect()->route('account.journal-entries.index')->with('success', $needsApproval
+            ? __('Journal entry saved as a draft. It needs approval by another user before it is posted.')
+            : __('Journal entry recorded successfully.'));
+    }
+
+    /** Stage C3: approve a draft manual journal. It still has to be posted; posting is a separate step. */
+    public function approve(JournalEntry $journalEntry)
+    {
+        abort_unless((int) $journalEntry->created_by === (int) creatorId(), 404);
+        $error = app(AuditTrail::class)->record($journalEntry, 'approved', function () use ($journalEntry) {
+            $entry = JournalEntry::where('created_by', creatorId())->lockForUpdate()->findOrFail($journalEntry->id);
+            if ($reason = JournalApproval::refusal($entry, Auth::user())) {
+                return $reason;
+            }
+            $entry->approved_by = Auth::id();
+            $entry->approved_at = now();
+            $entry->save();
+
+            return null;
+        }, status: 'draft');
+        if ($error === false) {
+            $error = __('Only draft manual journals can be approved.');
+        }
+
+        return $error ? back()->with('error', $error) : back()->with('success', __('Journal entry approved. It can now be posted.'));
+    }
+
+    /** Stage C3: the company switches journal approval on or off. Only the company owner. */
+    public function approvalSetting(\Illuminate\Http\Request $request)
+    {
+        abort_unless(Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries'), 403);
+        $on = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        \App\Support\ProvisionalFeatures::refuseSwitchOn((bool) $on);
+        $old = company_setting(JournalApproval::SETTING, (int) creatorId()) === 'on';
+        if ($old !== (bool) $on) {
+            setSetting(JournalApproval::SETTING, $on ? 'on' : 'off', (int) creatorId()); // audited: AuditSettings::KEYS
+        }
+
+        return back()->with('success', $on ? __('Journal approval switched on.') : __('Journal approval switched off.'));
     }
 
     public function show(JournalEntry $journalEntry)
@@ -172,6 +226,11 @@ class JournalEntryController extends Controller
             'journalEntry' => tap($journalEntry->load(['items.account', 'items.costCentre:id,code,name', 'attachments.uploader:id,name', 'reversal:id,journal_number,journal_date,reversal_of_id', 'reversalOf:id,journal_number,journal_date']), fn ($entry) => JournalEntryItem::attachContactNames($entry->items, creatorId())),
             'canAttach' => Auth::user()->can('create-journal-entries'),
             'canRemoveAttachment' => Auth::user()->can('delete-journal-entries'),
+            // Finance phase 2 D2d (provisional): a posted reversing journal can be cancelled as a pair.
+            'canCancelReversing' => class_exists(\Workdo\DoubleEntry\Services\ReversingJournals::class)
+                && $journalEntry->status === 'posted' && $journalEntry->reverses_on && !$journalEntry->reversing_cancelled_at
+                && \Workdo\DoubleEntry\Services\ReversingJournals::enabled((int) creatorId())
+                && Auth::user()->can(\Workdo\DoubleEntry\Services\ReversingJournals::PERMISSION),
         ]);
     }
 

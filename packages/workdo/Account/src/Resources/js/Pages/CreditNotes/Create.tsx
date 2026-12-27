@@ -29,6 +29,7 @@ interface Product {
 
 interface CreditNoteItem {
     product_id: string;
+    project_id?: string;
     quantity: number;
     unit_price: number;
     tax_amount: number;
@@ -37,13 +38,14 @@ interface CreditNoteItem {
 
 interface CreateProps {
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     customers: Array<{id: number; name: string; preferred_currency_code?: string | null}>;
     products: Product[];
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { customers, products, costCentres = [] } = usePage<CreateProps>().props;
+    const { customers, products, costCentres = [], projects = [] } = usePage<CreateProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         customer_id: '',
@@ -229,6 +231,21 @@ export default function Create() {
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
+                                                {projects.length > 0 && (
+                                                    <div className="mt-2">
+                                                        <Select value={item.project_id || 'none'} onValueChange={(value) => updateItem(index, 'project_id', value === 'none' ? '' : value)}>
+                                                            <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                            <SelectContent searchable>
+                                                                <SelectItem value="none">{t('No project')}</SelectItem>
+                                                                {projects.map((project) => (
+                                                                    <SelectItem key={project.id} value={String(project.id)}>{project.code} - {project.name}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {errors[`items.${index}.project_id` as keyof typeof errors] &&
+                                                            <p className="text-sm text-red-600">{errors[`items.${index}.project_id` as keyof typeof errors]}</p>}
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <div>

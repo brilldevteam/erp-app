@@ -58,9 +58,12 @@ class PeriodLock
     {
         if ($journal->exists && $journal->getOriginal('status') === 'posted') {
             $this->assertOpen((int) $journal->getOriginal('created_by'), $journal->getOriginal('journal_date'), true);
+            // D4c: module locks (provisional, no effect while switched off).
+            app(ModuleLock::class)->assertOpen((int) $journal->getOriginal('created_by'), ModuleLock::modulesFor($journal->getOriginal('reference_type')), $journal->getOriginal('journal_date'), true);
         }
         if (!$deleting && $journal->status === 'posted') {
             $this->assertOpen((int) $journal->created_by, $journal->journal_date);
+            app(ModuleLock::class)->assertOpen((int) $journal->created_by, ModuleLock::modulesFor($journal->reference_type), $journal->journal_date);
         }
     }
 
@@ -73,9 +76,10 @@ class PeriodLock
     /** Before a query changes the lines of journals, because such a query passes by the models. */
     public function checkLinesOf(array $journalIds): void
     {
-        $journals = DB::table('journal_entries')->whereIn('id', $journalIds)->where('status', 'posted')->get(['journal_date', 'created_by']);
+        $journals = DB::table('journal_entries')->whereIn('id', $journalIds)->where('status', 'posted')->get(['journal_date', 'created_by', 'reference_type']);
         foreach ($journals as $journal) {
             $this->assertOpen((int) $journal->created_by, $journal->journal_date, true);
+            app(ModuleLock::class)->assertOpen((int) $journal->created_by, ModuleLock::modulesFor($journal->reference_type), $journal->journal_date, true);
         }
     }
 

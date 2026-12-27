@@ -14,14 +14,16 @@ use Inertia\Inertia;
 use Workdo\DoubleEntry\Models\FxRevaluationRate;
 use Workdo\DoubleEntry\Models\FxRevaluationReview;
 use Workdo\DoubleEntry\Services\FxRevaluation;
+use Workdo\DoubleEntry\Services\FxRevaluationPosting;
+use Workdo\Account\Exceptions\PeriodClosedException;
 
 /**
  * Shakir Step 5 stage S3 (PROVISIONAL): closing rates and the unrealised gain/loss accounts for the FX
- * revaluation preview. There is no action that posts a journal.
+ * revaluation preview. Posting (D3a) is a separate switch and permission: see FxRevaluationPosting.
  */
 class FxRevaluationController extends Controller
 {
-    public function index(FxRevaluation $revaluation)
+    public function index(FxRevaluation $revaluation, FxRevaluationPosting $posting)
     {
         $this->authorizeManage();
         $company = creatorId();
@@ -36,6 +38,12 @@ class FxRevaluationController extends Controller
             'gainAccountId' => $accounts['gain'],
             'lossAccountId' => $accounts['loss'],
             'flagged' => $revaluation->flaggedDocuments($company),
+            'posting' => [
+                'enabled' => ProvisionalFeatures::on(FxRevaluationPosting::ENABLED, $company),
+                'can_post' => Auth::user()->can(FxRevaluationPosting::POST_PERMISSION),
+                'can_cancel' => Auth::user()->can(FxRevaluationPosting::CANCEL_PERMISSION),
+                'runs' => $posting->runs($company),
+            ],
             'accounts' => DB::table('chart_of_accounts as coa')
                 ->leftJoin('account_types as t', 't.id', '=', 'coa.account_type_id')
                 ->leftJoin('account_categories as c', 'c.id', '=', 't.category_id')
@@ -169,6 +177,53 @@ class FxRevaluationController extends Controller
         app(AuditTrail::class)->affecting([$review], fn () => $review->delete());
 
         return back()->with('success', __('Review removed.'));
+    }
+
+    /** D3a: switch FX revaluation posting on or off. Needs the S3 manage right and the post right. */
+    public function postingSwitch(Request $request)
+    {
+        $this->authorizeManage(true);
+        abort_unless(Auth::user()->can(FxRevaluationPosting::POST_PERMISSION), 403);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['enabled']);
+        $company = creatorId();
+        $old = ProvisionalFeatures::on(FxRevaluationPosting::ENABLED, $company);
+        DB::transaction(function () use ($data, $company, $old) {
+            setSetting(FxRevaluationPosting::ENABLED, $data['enabled'] ? 'on' : 'off', $company);
+            if ($old !== (bool) $data['enabled']) {
+                app(AuditTrail::class)->summary('setting', $company, 0, 'FX revaluation posting', 'changed', [FxRevaluationPosting::ENABLED => $data['enabled'] ? 'on' : 'off']);
+            }
+        });
+
+        return back()->with('success', $data['enabled'] ? __('FX revaluation posting is switched on.') : __('FX revaluation posting is switched off.'));
+    }
+
+    /** D3a: post the month-end revaluation and its reversal on day 1 of the next month. */
+    public function post(Request $request, FxRevaluationPosting $posting)
+    {
+        $data = $request->validate(['revaluation_date' => 'required|date']);
+        try {
+            $run = $posting->post(creatorId(), $data['revaluation_date']);
+        } catch (PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        app(AuditTrail::class)->summary('fx_revaluation', creatorId(), (int) $run->id, $run->revaluation_date, 'posted', ['gain' => $run->gain, 'loss' => $run->loss]);
+
+        return back()->with('success', __('FX revaluation for :date posted, with its reversal on :reversal.', ['date' => $run->revaluation_date, 'reversal' => $run->reversal_date]));
+    }
+
+    /** D3a: cancel a posted run with a compensating pair on the same two dates. */
+    public function cancelRun(Request $request, int $run, FxRevaluationPosting $posting)
+    {
+        $data = $request->validate(['cancel_reason' => 'required|string|max:500']);
+        try {
+            $result = $posting->cancel(creatorId(), $run, $data['cancel_reason']);
+        } catch (PeriodClosedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        app(AuditTrail::class)->summary('fx_revaluation', creatorId(), (int) $result->id, $result->revaluation_date, 'cancelled', ['reason' => $result->cancel_reason]);
+
+        return back()->with('success', __('FX revaluation cancelled.'));
     }
 
     /** Changes also need the switch on, so nothing is edited by accident while the feature is off. */

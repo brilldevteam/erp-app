@@ -30,6 +30,7 @@ interface Product {
 interface DebitNoteItem {
     product_id: string;
     account_id: string;
+    project_id?: string;
     quantity: number;
     unit_price: number;
     tax_amount: number;
@@ -38,6 +39,7 @@ interface DebitNoteItem {
 
 interface CreateProps {
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     vendors: Array<{id: number; name: string; preferred_currency_code?: string | null}>;
     products: Product[];
     accounts: Array<{ id: number; account_code: string; account_name: string }>;
@@ -45,7 +47,7 @@ interface CreateProps {
 
 export default function Create() {
     const { t } = useTranslation();
-    const { vendors, products, accounts, costCentres = [] } = usePage<CreateProps>().props;
+    const { vendors, products, accounts, costCentres = [], projects = [] } = usePage<CreateProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         vendor_id: '',
@@ -254,6 +256,21 @@ export default function Create() {
                                                 </Select>
                                                 {errors[`items.${index}.account_id` as keyof typeof errors] &&
                                                     <p className="text-sm text-red-600">{errors[`items.${index}.account_id` as keyof typeof errors]}</p>}
+                                                {projects.length > 0 && (
+                                                    <div className="mt-2">
+                                                        <Select value={item.project_id || 'none'} onValueChange={(value) => updateItem(index, 'project_id', value === 'none' ? '' : value)}>
+                                                            <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                            <SelectContent searchable>
+                                                                <SelectItem value="none">{t('No project')}</SelectItem>
+                                                                {projects.map((project) => (
+                                                                    <SelectItem key={project.id} value={String(project.id)}>{project.code} - {project.name}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {errors[`items.${index}.project_id` as keyof typeof errors] &&
+                                                            <p className="text-sm text-red-600">{errors[`items.${index}.project_id` as keyof typeof errors]}</p>}
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <div>

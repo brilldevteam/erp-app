@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from '@/lib/utils';
-import { FileText, TrendingUp, TrendingDown, CircleDollarSign, Layers } from "lucide-react";
+import { FileText, TrendingUp, TrendingDown, CircleDollarSign, Layers, FolderKanban } from "lucide-react";
 
 interface SidebarItem {
     key: string;
@@ -44,6 +44,13 @@ export default function SystemSetupSidebar({ activeItem, onSectionChange }: Syst
             icon: Layers,
             route: 'account.cost-centres.index',
             permission: 'manage-cost-centres'
+        },
+        {
+            key: 'finance-projects',
+            label: t('Projects'),
+            icon: FolderKanban,
+            route: 'account.finance-projects.index',
+            permission: 'manage-finance-projects'
         },
         {
             key: 'revenue-categories',

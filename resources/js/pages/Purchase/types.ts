@@ -61,6 +61,8 @@ export interface PurchaseInvoiceItem {
     account_id?: number | null;
     cost_centre_id?: number | null;
     cost_centre?: { id: number; code: string; name: string } | null;
+    project_id?: number | null;
+    project?: { id: number; code: string; name: string } | null;
     quantity: number;
     unit_price: number;
     discount_type?: 'percentage' | 'fixed';

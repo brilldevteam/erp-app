@@ -93,6 +93,18 @@ export const doubleentryCompanyMenu = (t: (key: string) => string) => [
                 order: 62
             },
             {
+                title: t('Collectors and Targets'),
+                href: route('double-entry.collection-targets.index'),
+                permission: 'manage-collection-targets',
+                order: 62
+            },
+            {
+                title: t('Budgets'),
+                href: route('double-entry.budgets.index'),
+                permission: 'manage-gl-budgets',
+                order: 62
+            },
+            {
                 title: t('Loans'),
                 href: route('double-entry.loans.index'),
                 permission: 'manage-loan-register',

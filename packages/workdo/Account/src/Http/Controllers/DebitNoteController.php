@@ -155,6 +155,7 @@ class DebitNoteController extends Controller
                 'products' => $products,
                 'accounts' => \Workdo\Account\Models\ChartOfAccount::billAccountOptions(creatorId()),
                 'costCentres' => \Workdo\Account\Services\CostCentres::options(),
+                'projects' => \Workdo\Account\Services\Projects::options(),
             ]);
         }
         else{
@@ -180,6 +181,12 @@ class DebitNoteController extends Controller
                         "items.$index.account_id" => __('Select an active purchase account for this line.'),
                     ]);
                 }
+                // Shakir #51 (C1a 8c): a project the user picks must be active, of this company, and on an expense account.
+                $validated['items'][$index]['project_id'] = \Workdo\Account\Services\Projects::forEnteredLine(
+                    $accounts->get((int) $item['account_id']),
+                    \Workdo\Account\Services\Projects::resolve($item['project_id'] ?? null, [], "items.$index.project_id"),
+                    "items.$index.project_id"
+                );
             }
 
             $debitNote = app(AuditTrail::class)->created(function () use ($validated, $products, $tenantId) {
@@ -204,6 +211,7 @@ class DebitNoteController extends Controller
                     $lineData[] = [
                         'product_id' => $product->id,
                         'account_id' => $item['account_id'],
+                        'project_id' => $item['project_id'] ?? null,
                         'quantity' => $item['quantity'],
                         'unit_price' => $item['unit_price'],
                         'tax_percentage' => $taxRate,
@@ -244,6 +252,7 @@ class DebitNoteController extends Controller
                         'debit_note_id' => $debitNote->id,
                         'product_id' => $line['product_id'],
                         'account_id' => $line['account_id'],
+                        'project_id' => $line['project_id'],
                         'quantity' => $line['quantity'],
                         'unit_price' => $line['unit_price'],
                         'tax_percentage' => $line['tax_percentage'],
@@ -316,6 +325,14 @@ class DebitNoteController extends Controller
         $lines = $debitNote->items()->pluck('id')->map(fn ($id) => (int) $id)->all();
         if (array_diff(array_map('intval', array_keys($data['accounts'])), $lines)) {
             return back()->with('error', __('A line is not on this debit note.'));
+        }
+        // Shakir #51 (C1a 8c): a line with a project cannot move to an account that carries none (such as Inventory 1200),
+        // or the project would be dropped silently at approval.
+        $projects = $debitNote->items()->whereNotNull('project_id')->pluck('project_id', 'id');
+        foreach ($data['accounts'] as $lineId => $accountId) {
+            if ($projects->has((int) $lineId) && !\Workdo\Account\Services\CostCentres::carries((int) $accountId)) {
+                return back()->with('error', __('This line has a project, so its account must be an income or expense account. Remove the project first.'));
+            }
         }
 
         $saved = app(AuditTrail::class)->record($debitNote, 'changed', function () use ($debitNote, $data) {

@@ -17,11 +17,11 @@ class JournalEntryDefinition implements EntityDefinition
     public function key(): string { return 'journal-entries'; }
     public function permission(): string { return 'import-journal-entries'; }
     public function createPermission(): string { return 'create-journal-entries'; }
-    public function headers(): array { return ['journal_number', 'journal_date', 'reference', 'description', 'debit_account', 'credit_account', 'amount', 'line_description', 'status']; }
+    public function headers(): array { return ['journal_number', 'journal_date', 'reference', 'description', 'debit_account', 'credit_account', 'amount', 'line_description', 'status', 'project_code']; }
     public function requiredFields(): array { return ['journal_number', 'journal_date', 'description', 'debit_account', 'credit_account', 'amount']; }
     public function aliases(): array { return ['journal_number' => ['journal no', 'transaction_id', 'entity_number'], 'journal_date' => ['date'], 'reference' => ['reference_number'], 'debit_account' => ['debit chart account'], 'credit_account' => ['credit chart account'], 'amount' => ['debit', 'credit', 'net_amount']]; }
-    public function example(): array { return ['JE-ZOHO-1001', date('Y-m-d'), 'BJV004', 'Imported manual journal from Zoho Books', '1020101', '5300', '423', 'Cash in hand adjustment', 'posted']; }
-    public function instructions(): array { return ['journal_number is the duplicate key.', 'Each row creates one balanced journal with one debit account and one credit account.', 'Debit and credit accounts must already exist in Chart Of Accounts.']; }
+    public function example(): array { return ['JE-ZOHO-1001', date('Y-m-d'), 'BJV004', 'Imported manual journal from Zoho Books', '1020101', '5300', '423', 'Cash in hand adjustment', 'posted', '']; }
+    public function instructions(): array { return ['journal_number is the duplicate key.', 'Each row creates one balanced journal with one debit account and one credit account.', 'Debit and credit accounts must already exist in Chart Of Accounts.', 'project_code is optional. It goes on the debit line when that is an income or expense account, otherwise on the credit line; a row where neither can carry a project is refused. Updating a journal keeps its project only when the same code is given; a blank code clears it.']; }
     public function prepare(array $row): array { $row['journal_number'] = $this->text($row['journal_number'] ?? ''); $row['status'] = strtolower($this->text($row['status'] ?? 'posted')) ?: 'posted'; return $row; }
     public function identity(array $row): string { return strtolower($this->text($row['journal_number'] ?? '')); }
 
@@ -37,7 +37,35 @@ class JournalEntryDefinition implements EntityDefinition
         if ($debit && $credit && $debit->id === $credit->id) $errors[] = 'Debit and credit accounts must be different.';
         if ($this->decimal($row['amount'] ?? 0) <= 0) $errors[] = 'Amount must be greater than zero.';
         if (!in_array($row['status'], ['draft', 'posted'], true)) $errors[] = 'Status is invalid.';
+        if ($row['status'] === 'posted' && \Workdo\Account\Services\JournalApproval::enabled($tenantId)) $errors[] = 'Journal approval is on: import journals as draft, then approve and post them.';
+        if (($code = $this->text($row['project_code'] ?? '')) !== '') {
+            $project = $this->project($code, $tenantId);
+            if (!$project) {
+                $errors[] = 'Project code was not found.';
+            } else {
+                if ($debit && $credit && !\Workdo\Account\Services\CostCentres::carries($debit) && !\Workdo\Account\Services\CostCentres::carries($credit)) {
+                    $errors[] = 'A project can only be set on an income or expense account, and neither account is one.';
+                }
+                if (!$project->isActive() && !$this->journalHasProject($row, $tenantId, (int) $project->id)) {
+                    $errors[] = 'Project '.$project->code.' is closed.';
+                }
+            }
+        }
         return $errors;
+    }
+
+    /** C1b (#63): finance project of this company by code (case ignored); never another company's. */
+    private function project(string $code, int $tenantId): ?\Workdo\Account\Models\FinanceProject
+    {
+        return \Workdo\Account\Models\FinanceProject::where('created_by', $tenantId)->whereRaw('LOWER(code) = ?', [mb_strtolower($code)])->first();
+    }
+
+    /** An existing journal of this number already carries the project, so a closed project may stay on it. */
+    private function journalHasProject(array $row, int $tenantId, int $projectId): bool
+    {
+        $journal = JournalEntry::where('created_by', $tenantId)->where('entry_type', 'manual')->whereRaw('LOWER(journal_number) = ?', [$this->identity($row)])->first();
+
+        return $journal !== null && $journal->items()->where('project_id', $projectId)->exists();
     }
 
     public function duplicate(array $row, int $tenantId): bool
@@ -65,8 +93,16 @@ class JournalEntryDefinition implements EntityDefinition
             'status' => $row['status'],
         ];
         $lineDescription = $this->nullableText($row['line_description'] ?? null) ?: $this->text($row['description']);
+        // C1b (#63): the project goes on the debit line if it can carry one, otherwise on the credit line (validate() refused rows where neither can).
+        $projectCode = $this->text($row['project_code'] ?? '');
+        $projectId = $projectCode !== '' ? (int) $this->project($projectCode, $tenantId)?->id : null;
+        $debitProject = $projectId && \Workdo\Account\Services\CostCentres::carries($debitAccount) ? $projectId : null;
+        $creditProject = $projectId && !$debitProject && \Workdo\Account\Services\CostCentres::carries($creditAccount) ? $projectId : null;
+        if ($projectId && !$debitProject && !$creditProject) {
+            throw new \RuntimeException('A project can only be set on an income or expense account, and neither account is one.');
+        }
 
-        return DB::transaction(function () use ($journal, $header, $strategy, $tenantId, $actorId, $debitAccount, $creditAccount, $amount, $lineDescription) {
+        return DB::transaction(function () use ($journal, $header, $strategy, $tenantId, $actorId, $debitAccount, $creditAccount, $amount, $lineDescription, $debitProject, $creditProject) {
             if ($journal) {
                 app(PeriodLock::class)->checkLinesOf([$journal->id]);
                 $journal->update($header);
@@ -78,8 +114,8 @@ class JournalEntryDefinition implements EntityDefinition
             }
 
             $journal->items()->createMany([
-                ['account_id' => $debitAccount->id, 'description' => $lineDescription, 'debit_amount' => $amount, 'credit_amount' => 0, 'creator_id' => $actorId, 'created_by' => $tenantId],
-                ['account_id' => $creditAccount->id, 'description' => $lineDescription, 'debit_amount' => 0, 'credit_amount' => $amount, 'creator_id' => $actorId, 'created_by' => $tenantId],
+                ['account_id' => $debitAccount->id, 'description' => $lineDescription, 'debit_amount' => $amount, 'credit_amount' => 0, 'project_id' => $debitProject, 'creator_id' => $actorId, 'created_by' => $tenantId],
+                ['account_id' => $creditAccount->id, 'description' => $lineDescription, 'debit_amount' => 0, 'credit_amount' => $amount, 'project_id' => $creditProject, 'creator_id' => $actorId, 'created_by' => $tenantId],
             ]);
 
             return $result;

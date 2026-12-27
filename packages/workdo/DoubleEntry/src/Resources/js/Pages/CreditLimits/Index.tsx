@@ -39,7 +39,7 @@ function LimitCell({ customer, editable, currency }: { customer: CustomerRow; ed
 }
 
 /** Shakir Step 5 stage S8 (PROVISIONAL): customer credit limits and the read-only over-limit preview. Nothing warns, blocks or posts. */
-export default function Index({ enabled, canEdit, customers, search, baseCurrency }: { enabled: boolean; canEdit: boolean; customers: Page | null; search: string; baseCurrency: string }) {
+export default function Index({ enabled, canEdit, customers, search, baseCurrency, checkEnabled, restrict }: { enabled: boolean; canEdit: boolean; customers: Page | null; search: string; baseCurrency: string; checkEnabled?: boolean; restrict?: boolean }) {
     const { t } = useTranslation();
     useFlashMessages();
     const [query, setQuery] = useState(search);
@@ -57,6 +57,16 @@ export default function Index({ enabled, canEdit, customers, search, baseCurrenc
                 <Button variant={enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.credit-limits.switch'), { enabled: !enabled }, { preserveScroll: true })}>
                     {enabled ? t('Switch off') : t('Switch on')}
                 </Button>
+            </CardContent></Card>
+
+            <Card><CardContent className="space-y-3 p-5">
+                <p className="font-medium">{t('Credit limit check on invoices')}</p>
+                <p className="text-sm text-muted-foreground">{t('When a sales invoice is posted, exposure plus the invoice is compared with the limit. A blank limit means no limit; 0 means no credit.')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant={checkEnabled && !restrict ? 'default' : 'outline'} onClick={() => router.put(route('double-entry.credit-limits.control'), { check: true, restrict: false }, { preserveScroll: true })}>{t('Warn only')}</Button>
+                    <Button size="sm" variant={checkEnabled && restrict ? 'default' : 'outline'} onClick={() => router.put(route('double-entry.credit-limits.control'), { check: true, restrict: true }, { preserveScroll: true })}>{t('Restrict posting')}</Button>
+                    <Button size="sm" variant={!checkEnabled ? 'default' : 'outline'} onClick={() => router.put(route('double-entry.credit-limits.control'), { check: false, restrict: false }, { preserveScroll: true })}>{t('Off')}</Button>
+                </div>
             </CardContent></Card>
 
             <Card>

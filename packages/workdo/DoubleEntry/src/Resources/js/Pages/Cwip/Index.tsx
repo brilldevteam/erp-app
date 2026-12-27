@@ -11,7 +11,7 @@ interface Row { id: number; number: string; name: string; status: string; status
 const money = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Shakir Step 5 stage S9 (PROVISIONAL): capital work in progress. Preview only: nothing is capitalised or depreciated. */
-export default function Index({ enabled, projects, options }: { enabled: boolean; projects: Row[]; options: CwipOptions }) {
+export default function Index({ enabled, posting, projects, options }: { enabled: boolean; posting?: { enabled: boolean; can: boolean }; projects: Row[]; options: CwipOptions }) {
     const { t } = useTranslation();
     useFlashMessages();
     const form = useForm<any>({ name: '', cwip_account_id: '', asset_account_id: '', asset_category_id: '', expected_completion_date: '', notes: '' });
@@ -30,6 +30,14 @@ export default function Index({ enabled, projects, options }: { enabled: boolean
                     {enabled ? t('Switch off') : t('Switch on')}
                 </Button>
             </CardContent></Card>
+
+            {enabled && posting?.can && <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <div><p className="font-medium">{posting.enabled ? t('CWIP capitalisation is switched on.') : t('CWIP capitalisation is switched off.')}</p>
+                    <p className="text-sm text-muted-foreground">{t('When on, a ready project can be capitalised: the journal is posted and the asset is created.')}</p></div>
+                <Button variant={posting.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.cwip.capitalisation-switch'), { enabled: !posting.enabled }, { preserveScroll: true })}>
+                    {posting.enabled ? t('Switch off') : t('Switch on')}
+                </Button>
+            </CardContent></Card>}
 
             {enabled && <Card>
                 <CardHeader><CardTitle>{t('New project')}</CardTitle></CardHeader>

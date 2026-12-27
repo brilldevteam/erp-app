@@ -1,4 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,9 @@ interface ViewProps {
 export default function View() {
     const { t } = useTranslation();
     const { journalEntry, canAttach, canRemoveAttachment } = usePage<ViewProps>().props;
+    const canCancelReversing = Boolean((usePage().props as any).canCancelReversing);
+    const [cancelReason, setCancelReason] = useState('');
+    const pageErrors: any = (usePage().props as any).errors ?? {};
 
     return (
         <AuthenticatedLayout
@@ -70,6 +74,16 @@ export default function View() {
                                 <span className="text-muted-foreground"> ({formatDate(other.journal_date)})</span>
                             </div>
                         ))}
+                        {(journalEntry as any).reverses_on && (
+                            <div className="mt-4 space-y-2 text-sm">
+                                <div><span className="text-muted-foreground">{t('Reverse on')} </span>{formatDate((journalEntry as any).reverses_on)}{(journalEntry as any).reversing_cancelled_at ? ` (${t('Cancelled')})` : ''}</div>
+                                {canCancelReversing && <div className="flex flex-wrap items-center gap-2">
+                                    <input className="h-9 min-w-64 rounded-md border bg-background px-3" value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder={t('Reason')} />
+                                    <Button size="sm" variant="destructive" disabled={!cancelReason.trim()} onClick={() => router.post(route('double-entry.manual-journal-entries.cancel-reversing', journalEntry.id), { reason: cancelReason }, { preserveScroll: true })}>{t('Cancel reversing journal')}</Button>
+                                    {pageErrors.reason && <span className="text-xs text-red-600">{pageErrors.reason}</span>}
+                                </div>}
+                            </div>
+                        )}
                         <div className="mt-4 border-t pt-4">
                             <div className="text-sm text-muted-foreground">{t('Description')}</div>
                             <div>{journalEntry.description}</div>

@@ -41,6 +41,13 @@ export const accountCompanyMenu = (t: (key: string) => string) => [
         order: 10,
     },
     {
+        title: t('Vendor Bank Accounts'),
+        href: route('account.vendor-bank-accounts.index'),
+        permission: 'manage-vendor-bank-accounts',
+        parent: 'purchase',
+        order: 11,
+    },
+    {
         title: t('Expenses'),
         href: route('account.expenses.index'),
         permission: 'manage-expenses',

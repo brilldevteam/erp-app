@@ -40,6 +40,7 @@ class UpdatePurchaseInvoiceRequest extends FormRequest
             'items.*.unit' => 'nullable|string|max:50',
             'items.*.account_id' => $this->lineAccountRule(),
             'items.*.cost_centre_id' => 'nullable|integer',
+            'items.*.project_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('finance_projects', 'id')->where('created_by', creatorId())],
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.discount_type' => 'nullable|in:percentage,fixed',

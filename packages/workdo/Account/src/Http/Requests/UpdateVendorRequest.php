@@ -37,6 +37,7 @@ class UpdateVendorRequest extends FormRequest
             'tax_number' => 'nullable|string|max:255',
             'cr_number' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
+            'allow_bill_before_receipt' => 'nullable|boolean',
             'preferred_currency_code' => 'nullable|string|size:3',
             'billing_address' => 'nullable|array',
             'same_as_billing' => 'boolean',

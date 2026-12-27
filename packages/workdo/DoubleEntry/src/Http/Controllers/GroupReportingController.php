@@ -58,7 +58,53 @@ class GroupReportingController extends Controller
                 'id' => $g->id, 'company' => (string) ($names[$g->grantee_company_id] ?? '#'.$g->grantee_company_id), 'notes' => $g->notes,
                 'granted_at' => $g->created_at?->format('Y-m-d'), 'revoked_at' => $g->revoked_at?->format('Y-m-d'),
             ]),
+            'intercompany' => $this->intercompany($home),
+            'translation' => $this->translation($home),
         ]);
+    }
+
+    /** Finance phase 2 E2b (PROVISIONAL): translation switch, CTA account and per-member map status. */
+    private function translation(int $home): ?array
+    {
+        if (!\Workdo\DoubleEntry\Services\GroupTranslation::ready()) {
+            return null;
+        }
+        $service = app(\Workdo\DoubleEntry\Services\GroupTranslation::class);
+        $members = [];
+        foreach ($service->members($home) as $id => $name) {
+            $m = $service->mapping($home, (int) $id, now()->toDateString());
+            $members[] = ['id' => (int) $id, 'name' => $name, 'currency' => \Workdo\DoubleEntry\Services\GroupReporting::currency((int) $id),
+                'unmapped' => $m['unmapped_with_balance'], 'excluded' => $m['excluded_with_balance'], 'chart_opening' => $m['chart_opening']];
+        }
+
+        return [
+            'enabled' => \Workdo\DoubleEntry\Services\GroupTranslation::on($home),
+            'cta_account_id' => (int) company_setting(\Workdo\DoubleEntry\Services\GroupTranslation::CTA_ACCOUNT, $home) ?: null,
+            'equity_accounts' => collect($service->accounts($home))->filter(fn ($a) => $a['category'] === 'equity' && !$a['parent'])
+                ->map(fn ($a) => ['id' => $a['id'], 'label' => $a['code'].' - '.$a['name']])->values(),
+            'members' => $members,
+        ];
+    }
+
+    /** Finance phase 2 E2a (PROVISIONAL): data for the intercompany section (tags, flagged accounts, members). */
+    private function intercompany(int $home): ?array
+    {
+        if (!\Workdo\DoubleEntry\Services\IntercompanyBalances::ready()) {
+            return null;
+        }
+        $contacts = fn (string $table) => DB::table($table.' as c')->join('users as u', 'u.id', '=', 'c.user_id')->where('c.created_by', $home)
+            ->orderBy('u.name')->limit(2000)->get(['c.user_id as id', 'u.name', 'c.group_company_id']);
+        $taggable = \Workdo\Account\Services\Intercompany::taggable($home);
+
+        return [
+            'taggable' => collect($taggable)->map(fn ($name, $id) => ['id' => (int) $id, 'name' => $name])->values(),
+            'customers' => $contacts('customers'),
+            'vendors' => $contacts('vendors'),
+            'accounts' => DB::table('chart_of_accounts as a')->join('account_types as t', 't.id', '=', 'a.account_type_id')->join('account_categories as k', 'k.id', '=', 't.category_id')
+                ->where('a.created_by', $home)->whereIn('k.type', ['assets', 'liabilities'])->whereNotIn('a.account_code', ['1100', '2000'])
+                ->orderBy('a.account_code')->get(['a.id', 'a.account_code', 'a.account_name', 'a.is_intercompany']),
+            'members' => collect(app(\Workdo\DoubleEntry\Services\IntercompanyBalances::class)->members($home))->map(fn ($name, $id) => ['id' => (int) $id, 'name' => $name])->values(),
+        ];
     }
 
     public function toggle(Request $request)

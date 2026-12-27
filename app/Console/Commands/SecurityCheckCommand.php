@@ -27,6 +27,7 @@ class SecurityCheckCommand extends Command
         $production = app()->environment('production');
         $this->report($production, 'APP_ENV is production', 'APP_ENV is "' . app()->environment() . '" (set APP_ENV=production on the live server)');
         $this->report(!config('app.debug'), 'APP_DEBUG is off', 'APP_DEBUG is on: error pages expose code and configuration (set APP_DEBUG=false)');
+        $this->report((bool) config('session.secure'), 'Session cookie is HTTPS-only (SESSION_SECURE_COOKIE=true)', 'SESSION_SECURE_COOKIE is not true: the session cookie can travel over plain HTTP (set SESSION_SECURE_COOKIE=true on the live server)');
         $this->report(File::exists(storage_path('installed')), 'Installer is locked (storage/installed exists)', 'storage/installed is missing: the /install wizard is reachable and can reinstall the database');
 
         $this->newLine();

@@ -12,6 +12,8 @@ class JournalEntryItem extends Model
         'journal_entry_id',
         'account_id',
         'cost_centre_id',
+        'project_id',
+        'counterparty_company_id',
         'contact_id',
         'description',
         'debit_amount',

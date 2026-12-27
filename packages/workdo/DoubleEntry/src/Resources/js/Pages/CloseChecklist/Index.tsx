@@ -8,13 +8,52 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 
 interface Row {
     task_id: number; name: string; description: string | null; active: boolean; owner_id: number | null; owner: string | null; due: string | null;
-    status: 'done' | 'not_applicable' | 'open' | 'overdue'; item_id: number | null; evidence: string | null; evidence_link: string | null;
+    status: 'done' | 'not_applicable' | 'anomaly' | 'open' | 'overdue'; item_id: number | null; evidence: string | null; evidence_link: string | null;
     completed_by: string | null; completed_at: string | null; flags: string[];
 }
 interface Task { id: number; name: string; description: string | null; owner_id: number | null; due_days: number | null; sort: number; is_active: boolean }
 interface Props {
     enabled: boolean; month: string; state: { month: string; closed: boolean; rows: Row[]; open: number }; tasks: Task[];
     owners: { id: number; name: string }[]; canManage: boolean; canComplete: boolean; userId: number;
+    moduleLocks?: { enabled: boolean; modules: ModuleLockRow[] } | null;
+}
+
+interface ModuleLockRow { module: string; label: string; locked_through: string | null; reason: string | null; locked_by: string | null; unlock_reason: string | null }
+
+/** Finance phase 2 D4c (PROVISIONAL): module locks with a reason (Zoho). The checklist never blocks closing. */
+function ModuleLocksCard({ info }: { info: { enabled: boolean; modules: ModuleLockRow[] } }) {
+    const { t } = useTranslation();
+    const form = useForm<any>({ module: 'sales', locked_through: '', reason: '' });
+    const unlock = useForm<any>({ reason: '' });
+    const [unlocking, setUnlocking] = useState<string | null>(null);
+    return <Card>
+        <CardHeader><CardTitle>{t('Module locks')}</CardTitle></CardHeader>
+        <CardContent className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p>{info.enabled ? t('Module locks are switched on.') : t('Module locks are switched off.')} {t('A locked module refuses its transactions dated on or before the lock date, on top of the closed months.')}</p>
+                <Button variant={info.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.close-checklist.module-locks.switch'), { enabled: !info.enabled }, { preserveScroll: true })}>{info.enabled ? t('Switch off') : t('Switch on')}</Button>
+            </div>
+            <table className="w-full"><thead><tr className="text-start text-muted-foreground"><th className="py-1 text-start">{t('Module')}</th><th className="text-start">{t('Locked up to')}</th><th className="text-start">{t('Reason')}</th><th /></tr></thead>
+                <tbody>{info.modules.map(m => <tr key={m.module} className="border-t align-top">
+                    <td className="py-2">{m.label}</td>
+                    <td>{m.locked_through ?? t('Not locked')}</td>
+                    <td>{m.locked_through ? `${m.reason ?? ''}${m.locked_by ? ` (${m.locked_by})` : ''}` : (m.unlock_reason ? `${t('Unlocked')}: ${m.unlock_reason}` : '')}</td>
+                    <td className="text-end">{info.enabled && m.locked_through && (unlocking === m.module
+                        ? <form className="flex gap-2" onSubmit={e => { e.preventDefault(); unlock.post(route('double-entry.close-checklist.module-locks.unlock', m.module), { preserveScroll: true, onSuccess: () => { setUnlocking(null); unlock.reset(); } }); }}>
+                            <input className={input} placeholder={t('Reason')} value={unlock.data.reason} onChange={e => unlock.setData('reason', e.target.value)} />
+                            <Button size="sm" type="submit" disabled={unlock.processing}>{t('Unlock')}</Button></form>
+                        : <Button size="sm" variant="outline" onClick={() => setUnlocking(m.module)}>{t('Unlock')}</Button>)}
+                        {unlocking === m.module && unlock.errors.reason && <p className="text-xs text-red-600">{unlock.errors.reason}</p>}</td>
+                </tr>)}</tbody></table>
+            {info.enabled && <form className="grid gap-2 md:grid-cols-4" onSubmit={e => { e.preventDefault(); form.post(route('double-entry.close-checklist.module-locks.store'), { preserveScroll: true, onSuccess: () => form.reset('reason') }); }}>
+                <select className={input} value={form.data.module} onChange={e => form.setData('module', e.target.value)}>{info.modules.map(m => <option key={m.module} value={m.module}>{m.label}</option>)}</select>
+                <input type="date" className={input} value={form.data.locked_through} onChange={e => form.setData('locked_through', e.target.value)} />
+                <input className={input} placeholder={t('Reason')} value={form.data.reason} onChange={e => form.setData('reason', e.target.value)} />
+                <Button type="submit" disabled={form.processing}>{t('Lock module')}</Button>
+                {Object.values(form.errors).map((m, i) => <p key={i} className="text-xs text-red-600 md:col-span-4">{m as string}</p>)}
+            </form>}
+        </CardContent>
+    </Card>;
 }
 
 const input = 'w-full rounded-md border px-2 py-1 text-sm dark:bg-transparent';
@@ -49,7 +88,7 @@ function CompleteForm({ row, month, onDone }: { row: Row; month: string; onDone:
     const form = useForm<any>({ month, status: 'done', evidence: '', evidence_link: '' });
     return <form className="mt-2 space-y-2" onSubmit={e => { e.preventDefault(); form.post(route('double-entry.close-checklist.tasks.complete', row.task_id), { preserveScroll: true, onSuccess: onDone }); }}>
         <select className={input} value={form.data.status} onChange={e => form.setData('status', e.target.value)}>
-            <option value="done">{t('Done')}</option><option value="not_applicable">{t('Not applicable this month')}</option>
+            <option value="done">{t('Done')}</option><option value="not_applicable">{t('Not applicable this month')}</option><option value="anomaly">{t('Anomaly')}</option>
         </select>
         <textarea className={input} rows={2} placeholder={t('Evidence: what was checked, and where it is')} value={form.data.evidence} onChange={e => form.setData('evidence', e.target.value)} />
         {form.errors.evidence && <p className="text-xs text-red-600">{form.errors.evidence}</p>}
@@ -72,12 +111,12 @@ function UndoForm({ row, onDone }: { row: Row; onDone: () => void }) {
 }
 
 /** Shakir Step 5 stage S11 (PROVISIONAL): month-end close checklist. It never closes or reopens a month. */
-export default function Index({ enabled, month, state, tasks, owners, canManage, canComplete, userId }: Props) {
+export default function Index({ enabled, month, state, tasks, owners, canManage, canComplete, userId, moduleLocks }: Props) {
     const { t } = useTranslation();
     useFlashMessages();
     const [editing, setEditing] = useState<number | null>(null);
     const [open, setOpen] = useState<{ id: number; kind: 'complete' | 'undo' } | null>(null);
-    const statusText = (s: Row['status']) => ({ done: t('Done'), not_applicable: t('Not applicable this month'), overdue: t('Overdue'), open: t('Not done') }[s]);
+    const statusText = (s: Row['status']) => ({ done: t('Done'), not_applicable: t('Not applicable this month'), anomaly: t('Anomaly'), overdue: t('Overdue'), open: t('Not done') }[s]);
     const canAct = (r: Row) => enabled && (canManage || (canComplete && r.owner_id === userId));
 
     return <AuthenticatedLayout breadcrumbs={[{ label: t('Reports') }, { label: t('Close Checklist') }]} pageTitle={t('Close Checklist')}>
@@ -137,6 +176,8 @@ export default function Index({ enabled, month, state, tasks, owners, canManage,
                     </div>)}
                 </CardContent>
             </Card>}
+
+            {moduleLocks && <ModuleLocksCard info={moduleLocks} />}
         </div>
     </AuthenticatedLayout>;
 }

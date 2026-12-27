@@ -18,12 +18,15 @@ class StoreManualJournalEntryRequest extends FormRequest
     {
         return [
             'journal_date' => 'required|date',
+            'reverses_on' => 'nullable|date',
             'description' => 'required|string|min:5|max:2000',
             'reference_type' => 'nullable|string|max:50',
             'items' => 'required|array|min:2|max:200',
             'items.*.id' => 'nullable|integer',
             'items.*.account_id' => ['required', 'integer', Rule::exists('chart_of_accounts', 'id')->where('created_by', creatorId())->where('is_active', 1)],
             'items.*.cost_centre_id' => 'nullable|integer',
+            'items.*.project_id' => ['nullable', 'integer', Rule::exists('finance_projects', 'id')->where('created_by', creatorId())],
+            'items.*.counterparty_company_id' => ['nullable', 'integer'],   // E2a: checked against the account flag and group grants on save
             'items.*.contact_id' => ['nullable', 'integer', Rule::in(JournalEntryItem::contactOptions(creatorId())->pluck('id')->all())],
             'items.*.description' => 'nullable|string|max:255',
             'items.*.debit_amount' => 'nullable|numeric|min:0|max:9999999999',

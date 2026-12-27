@@ -15,6 +15,7 @@ class AuditSettings
         'company_name', 'registration_number', 'tax_number', 'tax_type', 'vat_gst_number_switch',
         'defaultCurrency', 'currencyName', 'currencySymbol',
         'pettyCashAccountId', 'exchangeGainAccountId', 'exchangeLossAccountId',
+        'journal_approval_enabled',
     ];
 
     public static function listed(string $key): bool

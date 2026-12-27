@@ -88,7 +88,8 @@ class ProvisionalLockTest extends TestCase
 
     private function lock(bool $open): void
     {
-        config(['provisional.finance' => $open]);
+        // The finance emails have their own server lock (G1); this test closes or opens both together.
+        config(['provisional.finance' => $open, 'provisional.email' => $open]);
     }
 
     private function setAll(string $value): void
@@ -190,8 +191,10 @@ class ProvisionalLockTest extends TestCase
             'double-entry.group-reporting.switch' => GroupReporting::ENABLED, 'double-entry.ifrs-mapping.switch' => IfrsMapping::ENABLED,
             'double-entry.loans.switch' => FinanceLoans::ENABLED, 'double-entry.pension.switch' => PensionPreview::ENABLED,
             'double-entry.period-schedules.switch' => PeriodSchedules::ENABLED, 'double-entry.report-schedules.forecast-switch' => CashFlowForecast::ENABLED,
-            'double-entry.report-schedules.switch' => ReportSchedules::ENABLED, 'double-entry.wps.switch' => WpsReconciliation::ENABLED,
+            'double-entry.wps.switch' => WpsReconciliation::ENABLED,
         ];
+        $this->put(route('double-entry.report-schedules.switch'), ['enabled' => true])->assertRedirect()->assertSessionHas('error', ProvisionalFeatures::emailLockedMessage());
+        $this->assertSame('off', $this->setting(ReportSchedules::ENABLED), 'scheduled report emails stay off while the email lock is closed');
         foreach ($toggles as $route => $key) {
             $this->put(route($route), ['enabled' => true])->assertRedirect()->assertSessionHas('error', ProvisionalFeatures::lockedMessage());
             $this->assertSame('off', $this->setting($key), "$route must not switch $key on while locked");

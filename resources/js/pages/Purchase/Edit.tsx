@@ -32,6 +32,7 @@ interface EditProps {
     projectContracts: ProjectContractOption[];
     billAccounts: BillAccountOption[];
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     productCatalog: {
         categories: Array<{ id: number; name: string }>;
         units: Array<{ id: number; unit_name: string }>;
@@ -44,7 +45,7 @@ interface EditProps {
 export default function Edit() {
     const { t } = useTranslation();
     const page = usePage<EditProps>().props;
-    const { invoice, vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], productCatalog, auth } = page;
+    const { invoice, vendors, products, warehouses, projectContracts, billAccounts, costCentres = [], projects = [], productCatalog, auth } = page;
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>(products);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
     const [productPickerView, setProductPickerView] = useState<'browse' | 'create'>('browse');
@@ -381,6 +382,7 @@ export default function Edit() {
                                 products={availableProducts}
                                 accounts={billAccounts || []}
                                 costCentres={costCentres}
+                                projects={projects}
                                 defaultCostCentreId={data.cost_centre_id}
                                 taxTypes={productCatalog?.taxes || []}
                                 showAddButton

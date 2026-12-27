@@ -11,6 +11,9 @@ use App\Models\SalesInvoiceReturn;
 
 class CreditNote extends Model
 {
+    // Finance phase 2 E2a: the contact's group-company tag is kept on the document when it is posted.
+    use \App\Models\Concerns\SnapshotsCounterparty;
+
     public function costCentre(): BelongsTo
     {
         return $this->belongsTo(CostCentre::class);
@@ -105,5 +108,10 @@ class CreditNote extends Model
     public static function generateCreditNoteNumber(): string
     {
         return \App\Support\DocumentNumber::next(static::where('created_by', creatorId()), 'credit_note_number', 'CN-' . date('Y') . '-' . date('m') . '-', 3);
+    }
+
+    public function counterpartySide(): string
+    {
+        return 'customer';
     }
 }

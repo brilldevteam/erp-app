@@ -14,6 +14,7 @@ class DebitNoteItem extends Model
         'item_name',
         'description',
         'account_id',
+        'project_id',
         'quantity',
         'unit_price',
         'discount_percentage',

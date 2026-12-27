@@ -13,11 +13,13 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Workdo\DoubleEntry\Models\CwipCost;
 use Workdo\DoubleEntry\Models\CwipProject;
+use Workdo\Account\Exceptions\PeriodClosedException;
+use Workdo\DoubleEntry\Services\CwipCapitalisation;
 use Workdo\DoubleEntry\Services\CwipPreview;
 
 /**
- * Shakir Step 5 stage S9 (PROVISIONAL): capital work in progress. Data and preview only: there is no action
- * that capitalises, posts a journal, creates an asset or starts depreciation.
+ * Shakir Step 5 stage S9 (PROVISIONAL): capital work in progress. Data and preview; capitalisation posting (D4a)
+ * is in CwipCapitalisation, behind its own switch and permission.
  */
 class CwipController extends Controller
 {
@@ -32,6 +34,7 @@ class CwipController extends Controller
 
         return Inertia::render('DoubleEntry/Cwip/Index', [
             'enabled' => CwipPreview::enabled($company),
+            'posting' => ['enabled' => ProvisionalFeatures::on(CwipCapitalisation::ENABLED, $company), 'can' => (bool) Auth::user()->can(CwipCapitalisation::PERMISSION)],
             'projects' => CwipProject::where('created_by', $company)->orderByDesc('id')->get()->map(function (CwipProject $p) {
                 $d = $this->cwip->detail($p);
 
@@ -64,6 +67,7 @@ class CwipController extends Controller
                 'asset_category' => $project->asset_category_id ? DB::table('assets_categories')->where('created_by', $company)->where('id', $project->asset_category_id)->value('name') : null,
             ],
             'detail' => $this->cwip->detail($project),
+            'capitalisation' => $this->capitalisationInfo($project, $company),
             'lookup' => $lookup,
             'options' => $this->options($company),
         ]);
@@ -166,6 +170,82 @@ class CwipController extends Controller
         return back()->with('success', __('Cost line removed.'));
     }
 
+    /** D4a: switch for capitalisation posting (also needs the CWIP switch). */
+    public function capitalisationSwitch(Request $request)
+    {
+        $this->authorizeManage();
+        abort_unless(Auth::user()->can(CwipCapitalisation::PERMISSION), 403);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['enabled']);
+        $company = creatorId();
+        $old = ProvisionalFeatures::on(CwipCapitalisation::ENABLED, $company);
+        DB::transaction(function () use ($data, $company, $old) {
+            setSetting(CwipCapitalisation::ENABLED, $data['enabled'] ? 'on' : 'off', $company);
+            if ($old !== (bool) $data['enabled']) {
+                app(AuditTrail::class)->summary('setting', $company, 0, 'CWIP capitalisation', 'changed', [CwipCapitalisation::ENABLED => $data['enabled'] ? 'on' : 'off']);
+            }
+        });
+
+        return back()->with('success', $data['enabled'] ? __('CWIP capitalisation is switched on.') : __('CWIP capitalisation is switched off.'));
+    }
+
+    public function capitalise(Request $request, CwipProject $project, CwipCapitalisation $capitalisation)
+    {
+        $this->authorizeManage(true);
+        $this->own($project);
+        $data = $request->validate([
+            'in_service_date' => 'required|date_format:Y-m-d',
+            'depreciation_method' => ['required', Rule::in(array_keys(CwipCapitalisation::METHODS))],
+            'useful_life_years' => 'required|integer|min:1|max:100',
+            'salvage_value' => 'nullable|numeric|min:0',
+            'cost_centre_id' => 'nullable|integer',
+        ]);
+        try {
+            $project = $capitalisation->capitalise($project, $data, (int) Auth::id());
+        } catch (PeriodClosedException $e) {
+            return back()->withErrors(['in_service_date' => $e->getMessage()]);
+        }
+        app(AuditTrail::class)->summary('cwip_project', (int) $project->created_by, (int) $project->id, (string) $project->number, 'capitalised', [
+            'in_service_date' => $data['in_service_date'], 'amount' => (string) $project->capitalised_amount, 'asset_id' => $project->asset_id,
+            'journal_id' => $project->capitalisation_journal_id, 'depreciation_method' => $data['depreciation_method'], 'useful_life_years' => $data['useful_life_years'],
+        ]);
+
+        return back()->with('success', __('Project capitalised: the journal is posted and the asset is created.'));
+    }
+
+    public function undoCapitalisation(Request $request, CwipProject $project, CwipCapitalisation $capitalisation)
+    {
+        $this->authorizeManage(true);
+        $this->own($project);
+        $data = $request->validate(['reason' => 'required|string|max:500']);
+        try {
+            $project = $capitalisation->undo($project, $data['reason'], (int) Auth::id());
+        } catch (PeriodClosedException $e) {
+            return back()->withErrors(['reason' => $e->getMessage()]);
+        }
+        app(AuditTrail::class)->summary('cwip_project', (int) $project->created_by, (int) $project->id, (string) $project->number, 'capitalisation undone', [
+            'reason' => $data['reason'], 'undo_journal_id' => $project->undo_journal_id,
+        ]);
+
+        return back()->with('success', __('Capitalisation undone: a compensating journal is posted and the asset is removed.'));
+    }
+
+    private function capitalisationInfo(CwipProject $project, int $company): array
+    {
+        $journalNumber = fn ($id) => $id ? DB::table('journal_entries')->where('created_by', $company)->where('id', $id)->value('journal_number') : null;
+
+        return [
+            'enabled' => CwipCapitalisation::enabled($company),
+            'can' => (bool) Auth::user()->can(CwipCapitalisation::PERMISSION),
+            'blockers' => $project->status === 'capitalised' ? [] : app(CwipCapitalisation::class)->blockers($project),
+            'methods' => collect(CwipCapitalisation::METHODS)->map(fn ($label, $key) => ['value' => $key, 'label' => __($label)])->values(),
+            'cost_centres' => DB::table('cost_centres')->where('created_by', $company)->where('is_active', 1)->orderBy('code')->get(['id', 'code', 'name'])->map(fn ($c) => ['id' => (int) $c->id, 'label' => trim($c->code.' '.$c->name)])->all(),
+            'journal' => $project->capitalisation_journal_id ? ['id' => (int) $project->capitalisation_journal_id, 'number' => $journalNumber($project->capitalisation_journal_id)] : null,
+            'undo_journal' => $project->undo_journal_id ? ['id' => (int) $project->undo_journal_id, 'number' => $journalNumber($project->undo_journal_id)] : null,
+            'asset' => $project->asset_id ? ['id' => (int) $project->asset_id, 'name' => DB::table('assets')->where('created_by', $company)->where('id', $project->asset_id)->value('name')] : null,
+        ];
+    }
+
     private function rules(): array
     {
         return [
@@ -225,6 +305,9 @@ class CwipController extends Controller
     {
         if ($project->status === 'cancelled') {
             throw ValidationException::withMessages(['project' => __('A cancelled project cannot be changed.')]);
+        }
+        if ($project->status === 'capitalised') {
+            throw ValidationException::withMessages(['project' => __('A capitalised project cannot be changed. Undo the capitalisation first.')]);
         }
     }
 

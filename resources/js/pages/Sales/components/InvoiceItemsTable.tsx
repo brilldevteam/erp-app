@@ -13,6 +13,7 @@ import { ListPlus, Plus, Trash2 } from 'lucide-react';
 import { baseToTransactionAmount, formatTransactionMoney } from '@/utils/transaction-money';
 import { getCurrencySymbolForCode } from '@/utils/helpers';
 import TaxField, { TaxOption } from '@/components/tax-field';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Props {
     items: SalesInvoiceItem[];
@@ -33,9 +34,11 @@ interface Props {
     canCreateTaxes?: boolean;
     canEditTaxes?: boolean;
     canDeleteTaxes?: boolean;
+    /** Shakir #51 (C1a): finance projects a line can be tagged with; the picker is hidden when empty. */
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
 }
 
-export default function InvoiceItemsTable({ items, onChange, errors, products = [], taxTypes = [], showAddButton = true, invoiceType = 'product', onClearError, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false }: Props) {
+export default function InvoiceItemsTable({ items, onChange, errors, products = [], taxTypes = [], showAddButton = true, invoiceType = 'product', onClearError, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false, projects = [] }: Props) {
     const { t } = useTranslation();
     const currencySymbol = getCurrencySymbolForCode(currencyCode, usePage().props);
     const [availableTaxes, setAvailableTaxes] = React.useState<TaxOption[]>(taxTypes);
@@ -239,6 +242,23 @@ export default function InvoiceItemsTable({ items, onChange, errors, products = 
                                         value={item.description ?? ''}
                                         onChange={e => updateItem(index, 'description', e.target.value)} />
                                     <InputError message={errors[`items.${index}.description`]} />
+                                    {projects.length > 0 && (
+                                        <div className="mt-2 min-w-[260px]">
+                                            <Select value={item.project_id ? String(item.project_id) : 'none'}
+                                                onValueChange={(value) => updateItem(index, 'project_id', value === 'none' ? null : Number(value))}>
+                                                <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                <SelectContent searchable>
+                                                    <SelectItem value="none">{t('No project')}</SelectItem>
+                                                    {projects.map((project) => (
+                                                        <SelectItem key={project.id} value={String(project.id)}>
+                                                            {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors[`items.${index}.project_id`]} />
+                                        </div>
+                                    )}
                                 </td>
                                 {invoiceType === 'product' && (
                                     <td className="px-4 py-4">

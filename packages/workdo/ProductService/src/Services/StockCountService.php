@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
-use Workdo\Account\Services\JournalReversal;
 use Workdo\Account\Services\JournalService;
 use Workdo\Account\Services\PeriodLock;
 use Workdo\ProductService\Models\ProductServiceItem;
@@ -20,7 +19,9 @@ use Workdo\ProductService\Models\WarehouseStock;
 /**
  * Stock counts (Shakir Part C stage C4, PROVISIONAL policy, switched off unless stock_counts_enabled is on).
  *
- * draft -> submitted -> approved -> reversed; draft or submitted -> cancelled.
+ * draft (Yet to start) -> counting -> submitted (Pending approval) -> approved (Completed) -> reversed; draft, counting
+ * or submitted -> cancelled; submitted -> counting for a recount (D4b). With a separate approver required, no user who
+ * ever submitted the count can approve it.
  * Approval takes the stock on hand at that moment, sets the stock to the counted quantity, records one stock
  * movement per changed product and, when posting is on, one gain/loss journal. A difference whose cost is
  * unknown blocks approval: it is never valued as zero. Old manual adjustments are not touched.
@@ -73,7 +74,7 @@ class StockCountService
     public function saveCounts(StockCount $count, array $quantities): StockCount
     {
         return app(AuditTrail::class)->record($count, 'changed', function () use ($count, $quantities) {
-            $count = $this->locked($count, ['draft']);
+            $count = $this->locked($count, ['draft', 'counting']);
             $lines = $count->lines()->get()->keyBy('id');
             foreach ($quantities as $lineId => $quantity) {
                 $line = $lines->get((int) $lineId) ?? throw ValidationException::withMessages(['counts' => __('The selected count line is not available.')]);
@@ -81,6 +82,9 @@ class StockCountService
                     throw ValidationException::withMessages(['counts' => __('Counted quantities must be 0 or more.')]);
                 }
                 $line->update(['counted_quantity' => $quantity === null || $quantity === '' ? null : round((float) $quantity, 4)]);
+            }
+            if ($count->status === 'draft' && $count->lines()->whereNotNull('counted_quantity')->exists()) {
+                $count->update(['status' => 'counting']);
             }
 
             return $count;
@@ -90,11 +94,12 @@ class StockCountService
     public function submit(StockCount $count, int $userId): StockCount
     {
         return app(AuditTrail::class)->record($count, 'submitted', function () use ($count, $userId) {
-            $count = $this->locked($count, ['draft']);
+            $count = $this->locked($count, ['draft', 'counting']);
             if ($count->lines()->whereNull('counted_quantity')->exists()) {
                 throw ValidationException::withMessages(['counts' => __('Enter a counted quantity for every product before submitting.')]);
             }
-            $count->update(['status' => 'submitted', 'submitted_by' => $userId, 'submitted_at' => now()]);
+            $submitters = array_values(array_unique(array_merge(array_map('intval', (array) $count->submitters), [$userId])));
+            $count->update(['status' => 'submitted', 'submitted_by' => $userId, 'submitted_at' => now(), 'submitters' => $submitters]);
 
             return $count;
         });
@@ -105,7 +110,7 @@ class StockCountService
     {
         return app(AuditTrail::class)->record($count, 'reverted_to_draft', function () use ($count) {
             $count = $this->locked($count, ['submitted']);
-            $count->update(['status' => 'draft', 'submitted_by' => null, 'submitted_at' => null]);
+            $count->update(['status' => 'counting', 'submitted_by' => null, 'submitted_at' => null]);
 
             return $count;
         });
@@ -114,7 +119,7 @@ class StockCountService
     public function cancel(StockCount $count, int $userId, ?string $reason): StockCount
     {
         return app(AuditTrail::class)->record($count, 'cancelled', function () use ($count, $userId, $reason) {
-            $count = $this->locked($count, ['draft', 'submitted']);
+            $count = $this->locked($count, ['draft', 'counting', 'submitted']);
             $count->update(['status' => 'cancelled', 'cancelled_by' => $userId, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
 
             return $count;
@@ -144,7 +149,12 @@ class StockCountService
         return app(AuditTrail::class)->record($count, 'approved', function () use ($count, $userId) {
             $count = $this->locked($count, ['submitted']);
             $companyId = (int) $count->created_by;
+            $submitters = array_map('intval', array_filter(array_merge((array) $count->submitters, [$count->submitted_by])));
+            if (StockCountPolicy::separateApprover($companyId) && in_array($userId, $submitters, true)) {
+                throw ValidationException::withMessages(['approve' => __('You submitted this count, so another user must approve it.')]);
+            }
             $this->periods->assertOpen($companyId, $count->count_date);
+            app(\Workdo\Account\Services\ModuleLock::class)->assertOpen($companyId, ['inventory'], $count->count_date);
             $method = StockCountPolicy::valuation($companyId);
             $posting = StockCountPolicy::posting($companyId);
             $accounts = $posting ? StockCountPolicy::accounts($companyId) : null;
@@ -167,6 +177,13 @@ class StockCountService
                     $this->setStock($row['stock'], (int) $count->warehouse_id, (int) $row['line']->product_id, (float) $row['line']->counted_quantity);
                     $movementId = $this->movement($count, (int) $row['line']->product_id, $row['difference'], (float) $row['unit_cost'],
                         'Stock count correction', $count->count_date->toDateString(), $userId)->id;
+                    // Finance phase 2 E1a (PROVISIONAL, shadow): a gain comes in at the count's cost, a loss leaves at the average.
+                    $costing = app(StockCosting::class);
+                    $line = 'line:'.$row['line']->id;
+                    $row['difference'] > 0
+                        ? $costing->in($companyId, (int) $row['line']->product_id, (int) $count->warehouse_id, (float) $row['difference'], $row['unit_cost'] === null ? null : (float) $row['unit_cost'],
+                            'stock_count', (int) $count->id, $line, $count->count_date->toDateString())
+                        : $costing->out($companyId, (int) $row['line']->product_id, (int) $count->warehouse_id, -(float) $row['difference'], 'stock_count', (int) $count->id, $line, $count->count_date->toDateString());
                 }
                 $row['line']->update(['system_quantity' => $row['system'], 'difference' => $row['difference'], 'unit_cost' => $row['unit_cost'],
                     'value' => $row['value'], 'stock_movement_id' => $movementId]);
@@ -180,12 +197,19 @@ class StockCountService
         });
     }
 
-    /** Takes the approved differences back out of stock and reverses the journal (dated today if the month is closed). */
+    /**
+     * Takes the approved differences back out of stock and posts a compensating journal. Both are dated on the count
+     * date while its month is open, otherwise both today (D4b): stock and GL history never diverge.
+     */
     public function reverse(StockCount $count, int $userId, string $reason): StockCount
     {
         return app(AuditTrail::class)->record($count, 'reversed', function () use ($count, $userId, $reason) {
             $count = $this->locked($count, ['approved']);
-            $today = now()->toDateString();
+            $countDate = $count->count_date->toDateString();
+            $today = $this->periods->isClosed((int) $count->created_by, $countDate) ? now()->toDateString() : $countDate;
+            $this->periods->assertOpen((int) $count->created_by, $today, true);
+            app(\Workdo\Account\Services\ModuleLock::class)->assertOpen((int) $count->created_by, ['inventory'], $today, true);
+            app(StockCosting::class)->reverseSource((int) $count->created_by, 'stock_count', (int) $count->id, $today, 'Stock count reversed');
             foreach ($count->lines()->where('difference', '!=', 0)->orderBy('id')->get() as $line) {
                 $stock = WarehouseStock::where('warehouse_id', $count->warehouse_id)->where('product_id', $line->product_id)->lockForUpdate()->first();
                 $current = (float) ($stock->quantity ?? 0);
@@ -202,16 +226,21 @@ class StockCountService
 
             $reversalId = null;
             if ($count->journal_entry_id) {
-                $journal = JournalEntry::findOrFail($count->journal_entry_id);
-                $reversal = app(JournalReversal::class)->reverse($journal, [
-                    'reference_type' => 'stock_count_reversal',
-                    'reference_id' => $count->id,
-                    'description' => "Reversal of {$journal->journal_number} for {$count->count_number}: {$reason}",
-                ], true);
-                app(JournalService::class)->updateAccountBalances($reversal);
-                if ($reversal->status === 'reversed') {
-                    $journal->update(['status' => 'reversed']);
+                $journal = JournalEntry::where('created_by', $count->created_by)->findOrFail($count->journal_entry_id);
+                $lines = JournalEntryItem::where('journal_entry_id', $journal->id)->orderBy('id')->get();
+                $total = round((float) $lines->sum('debit_amount'), 2);
+                $currency = company_setting('defaultCurrency', $count->created_by) ?: 'QAR';
+                $reversal = JournalEntry::create([
+                    'journal_date' => $today, 'entry_type' => 'automatic', 'reference_type' => 'stock_count_reversal', 'reference_id' => $count->id,
+                    'description' => mb_substr("Reversal of {$journal->journal_number} for {$count->count_number}: {$reason}", 0, 500), 'total_debit' => $total, 'total_credit' => $total,
+                    'currency_code' => $currency, 'base_currency_code' => $currency, 'exchange_rate' => 1, 'foreign_amount' => $total, 'base_amount' => $total,
+                    'status' => 'posted', 'creator_id' => $userId, 'created_by' => $count->created_by,
+                ]);
+                foreach ($lines as $line) {
+                    JournalEntryItem::create(['journal_entry_id' => $reversal->id, 'account_id' => $line->account_id, 'description' => mb_substr('Reversal: '.$line->description, 0, 255),
+                        'debit_amount' => $line->credit_amount, 'credit_amount' => $line->debit_amount, 'creator_id' => $userId, 'created_by' => $count->created_by]);
                 }
+                app(JournalService::class)->updateAccountBalances($reversal);
                 $reversalId = $reversal->id;
             }
             $count->update(['status' => 'reversed', 'reversed_by' => $userId, 'reversed_at' => now(), 'reverse_reason' => $reason, 'reversal_journal_id' => $reversalId]);
@@ -223,6 +252,11 @@ class StockCountService
     /** The cost of one unit, in the company currency, or null when it is unknown. */
     public function unitCost(int $productId, string $method, int $companyId): ?float
     {
+        // Finance phase 2 E1d (PROVISIONAL): with the cost history authoritative, a count is valued at the company
+        // moving average whatever the chosen method; no known cost stays Unknown (null), never 0.
+        if (StockCosting::authoritative($companyId)) {
+            return app(StockCosting::class)->averageCost($companyId, $productId);
+        }
         if ($method === 'last_bill_price') {
             $row = DB::table('purchase_invoice_items as i')->join('purchase_invoices as b', 'b.id', '=', 'i.invoice_id')
                 ->where('b.created_by', $companyId)->where('i.product_id', $productId)->whereIn('b.status', ['posted', 'partial', 'paid', 'overdue'])

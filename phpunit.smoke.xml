@@ -21,6 +21,7 @@
         <!-- The provisional finance features are locked by default (config/provisional.php). Their tests open the lock;
              tests/Smoke/ProvisionalLockTest.php closes it again. Live keeps it closed. -->
         <env name="FINANCE_PROVISIONAL_FEATURES" value="true"/>
+        <env name="FINANCE_EMAIL_DELIVERY" value="true"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

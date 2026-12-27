@@ -11,6 +11,7 @@ use Workdo\ProductService\Http\Controllers\WarehouseStockController;
 use Workdo\ProductService\Http\Controllers\RecipeController;
 use Workdo\ProductService\Http\Controllers\StockMovementController;
 use Workdo\ProductService\Http\Controllers\StockCountController;
+use Workdo\ProductService\Http\Controllers\StockOpeningController;
 
 Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])->group(function () {
 
@@ -59,6 +60,19 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:ProductService'])
         Route::post('/', [StockCountController::class, 'store'])->name('store');
         Route::get('/settings', [StockCountController::class, 'settings'])->name('settings');
         Route::put('/settings', [StockCountController::class, 'updateSettings'])->name('settings.update');
+        Route::put('/costing-switch', [StockCountController::class, 'costingSwitch'])->name('costing-switch');
+        // Finance phase 2 E1d (PROVISIONAL): make the cost history drive cost of sales and reports.
+        Route::put('/costing-authoritative', [StockCountController::class, 'costingAuthoritative'])->name('costing-authoritative');
+        // Finance phase 2 E1c (PROVISIONAL): opening valuation of stock outside the cost history.
+        Route::get('/opening', [StockOpeningController::class, 'index'])->name('opening.index');
+        Route::post('/opening', [StockOpeningController::class, 'store'])->name('opening.store');
+        Route::put('/opening/account', [StockOpeningController::class, 'account'])->name('opening.account');
+        Route::put('/opening/{snapshot}/confirm', [StockOpeningController::class, 'confirm'])->whereNumber('snapshot')->name('opening.confirm');
+        Route::post('/opening/{snapshot}/suggestions', [StockOpeningController::class, 'suggestions'])->whereNumber('snapshot')->name('opening.suggestions');
+        Route::post('/opening/{snapshot}/unknown', [StockOpeningController::class, 'unknown'])->whereNumber('snapshot')->name('opening.unknown');
+        Route::post('/opening/{snapshot}/approve', [StockOpeningController::class, 'approve'])->whereNumber('snapshot')->name('opening.approve');
+        Route::post('/opening/{snapshot}/cancel', [StockOpeningController::class, 'cancel'])->whereNumber('snapshot')->name('opening.cancel');
+        Route::post('/opening/{snapshot}/difference', [StockOpeningController::class, 'difference'])->whereNumber('snapshot')->name('opening.difference');
         Route::get('/{stockCount}', [StockCountController::class, 'show'])->name('show');
         Route::put('/{stockCount}/counts', [StockCountController::class, 'saveCounts'])->name('counts');
         Route::post('/{stockCount}/submit', [StockCountController::class, 'submit'])->name('submit');

@@ -48,7 +48,9 @@ class StockCountsTest extends TestCase
         DB::table('warehouse_stocks')->updateOrInsert(['warehouse_id' => self::WAREHOUSE, 'product_id' => self::SECOND], ['quantity' => 0]);
         $this->set([StockCountPolicy::ENABLED => 'on', StockCountPolicy::POSTING => 'on', StockCountPolicy::VALUATION => 'purchase_price',
             StockCountPolicy::INVENTORY_ACCOUNT => (string) $this->inventory->id, StockCountPolicy::GAIN_ACCOUNT => (string) $this->gain->id,
-            StockCountPolicy::LOSS_ACCOUNT => (string) $this->loss->id]);
+            StockCountPolicy::LOSS_ACCOUNT => (string) $this->loss->id,
+            // D4b's separate-approver rule is tested in StockCountControlsTest; here one user submits and approves.
+            StockCountPolicy::SEPARATE_APPROVER => 'off']);
     }
 
     protected function tearDown(): void
@@ -226,7 +228,7 @@ class StockCountsTest extends TestCase
         // Recount sends a submitted count back; cancel ends a draft.
         $counted = $this->submitted(8, 0);
         $this->post(route('product-service.stock-counts.recount', $counted))->assertSessionHasNoErrors();
-        $this->assertSame('draft', $counted->fresh()->status);
+        $this->assertSame('counting', $counted->fresh()->status);
         $this->post(route('product-service.stock-counts.cancel', $counted), ['reason' => 'Not needed'])->assertSessionHasNoErrors();
         $this->assertSame('cancelled', $counted->fresh()->status);
         $this->post(route('product-service.stock-counts.approve', $counted))->assertSessionHasErrors('status');

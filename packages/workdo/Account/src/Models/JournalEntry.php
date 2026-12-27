@@ -17,6 +17,8 @@ class JournalEntry extends Model
         'reference_type',
         'reference_id',
         'reversal_of_id',
+        'reverses_on',
+        'reversing_cancelled_at',
         'description',
         'total_debit',
         'total_credit',
@@ -32,6 +34,9 @@ class JournalEntry extends Model
 
     protected $casts = [
         'journal_date' => 'date',
+        'reverses_on' => 'date',
+        'reversing_cancelled_at' => 'datetime',
+        'approved_at' => 'datetime',
         'total_debit' => 'decimal:2',
         'total_credit' => 'decimal:2',
         'exchange_rate' => 'decimal:8',
@@ -69,6 +74,12 @@ class JournalEntry extends Model
     public function isPosted(): bool
     {
         return $this->status === 'posted';
+    }
+
+    /** Stage C3: who approved this manual journal, when journal approval is on. */
+    public function approver()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'approved_by');
     }
 
     public function isDraft(): bool

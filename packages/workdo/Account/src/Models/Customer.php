@@ -20,6 +20,7 @@ class Customer extends Model
         'contact_person_mobile',
         'tax_number',
         'cr_number',
+        'customer_group',
         'payment_terms',
         'billing_address',
         'shipping_address',

@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
@@ -18,8 +18,9 @@ interface Detail {
 const money = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Shakir Step 5 stage S2 (PROVISIONAL): one schedule, its months and the journals it would post. Nothing is posted. */
-export default function Show({ enabled, schedule, detail, accounts, methods, categories }: {
+export default function Show({ enabled, schedule, detail, accounts, methods, categories, posting }: {
     enabled: boolean; schedule: any; detail: Detail; accounts: Account[]; methods: Option[]; categories: [string, string];
+    posting?: { enabled: boolean; can_post: boolean; postings: Record<string, { date: string; amount: number; journal_number: string | null }> };
 }) {
     const { t } = useTranslation();
     useFlashMessages();
@@ -30,10 +31,16 @@ export default function Show({ enabled, schedule, detail, accounts, methods, cat
         balance_account_id: schedule.balance_account_id ?? '', pl_account_id: schedule.pl_account_id ?? '', notes: schedule.notes ?? '', refresh_source: false,
     });
     const cancelForm = useForm<any>({ reason: '' });
-    const errors: any = { ...form.errors, ...cancelForm.errors };
+    const pageErrors: any = (usePage().props as any).errors ?? {};
+    const errors: any = { ...pageErrors, ...form.errors, ...cancelForm.errors };
     const error = (key: string) => errors[key] && <span className="block text-xs text-red-600 dark:text-red-300">{errors[key]}</span>;
     const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
     const sourceChanged = detail.flags.some(f => f[0] === 'source_changed');
+    // Finance phase 2 D2c (provisional): posting of the schedule.
+    const [settleReason, setSettleReason] = useState('');
+    const [runMonth, setRunMonth] = useState(new Date().toISOString().slice(0, 7));
+    const activated = Boolean(schedule.activated_at);
+    const canPost = Boolean(posting?.enabled && posting?.can_post) && ['prepayment', 'deferred_revenue'].includes(schedule.type);
 
     return <AuthenticatedLayout breadcrumbs={[{ label: t('Reports') }, { label: t('Accrual and Deferral Schedules'), url: route('double-entry.period-schedules.index') }, { label: schedule.number }]} pageTitle={schedule.number}>
         <Head title={schedule.number} />
@@ -63,7 +70,32 @@ export default function Show({ enabled, schedule, detail, accounts, methods, cat
                 </CardContent>
             </Card>
 
-            {active && enabled && <Card>
+            {posting && ['prepayment', 'deferred_revenue'].includes(schedule.type) && <Card>
+                <CardHeader><CardTitle>{t('Posting')}</CardTitle></CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                    <p className="text-muted-foreground">{activated
+                        ? (schedule.settled_at ? t('This schedule is settled: everything is posted.') : t('This schedule is active for posting. It can no longer be changed.'))
+                        : t('Activate posts the deferral entry (when the source line is posted to the profit or loss account) and locks the schedule. Each month is then posted with a recognition run. Provisional: waiting for approval by the accounts team.')}</p>
+                    {!posting.enabled && <p className="text-muted-foreground">{t('Schedule posting is switched off.')}</p>}
+                    {canPost && !activated && active && <Button onClick={() => router.post(route('double-entry.period-schedules.activate', schedule.id), {}, { preserveScroll: true })}>{t('Activate posting')}</Button>}
+                    {canPost && activated && !schedule.settled_at && <div className="flex flex-wrap items-end gap-2">
+                        <label>{t('Post months up to')}<input type="month" className={input} value={runMonth} onChange={e => setRunMonth(e.target.value)} /></label>
+                        <Button variant="outline" onClick={() => router.post(route('double-entry.period-schedules.run'), { month: runMonth }, { preserveScroll: true })}>{t('Post recognition')}</Button>
+                        <input className={input + ' max-w-64'} value={settleReason} onChange={e => setSettleReason(e.target.value)} placeholder={t('Reason')} />
+                        <Button variant="destructive" disabled={!settleReason.trim()} onClick={() => router.post(route('double-entry.period-schedules.settle', schedule.id), { reason: settleReason }, { preserveScroll: true })}>{t('Settle the rest now')}</Button>
+                    </div>}
+                    {error('schedule')}{error('month')}{error('reason')}
+                    {Object.keys(posting.postings).length > 0 && <table className="w-full">
+                        <thead><tr className="text-left text-muted-foreground"><th className="py-1">{t('Period')}</th><th>{t('Date')}</th><th className="text-right">{t('Amount')}</th><th>{t('Journal')}</th></tr></thead>
+                        <tbody>{Object.entries(posting.postings).map(([period, row]) => <tr key={period} className="border-t">
+                            <td className="py-1">{period === 'deferral' ? t('Deferral entry') : period === 'settle' ? t('Settlement') : period}</td>
+                            <td>{String(row.date).slice(0, 10)}</td><td className="text-right">{money(row.amount)}</td><td>{row.journal_number ?? '-'}</td>
+                        </tr>)}</tbody>
+                    </table>}
+                </CardContent>
+            </Card>}
+
+            {active && enabled && !activated && <Card>
                 <CardHeader><CardTitle>{t('Change or cancel')}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     {!editing ? <Button variant="outline" onClick={() => setEditing(true)}>{t('Edit schedule')}</Button> :

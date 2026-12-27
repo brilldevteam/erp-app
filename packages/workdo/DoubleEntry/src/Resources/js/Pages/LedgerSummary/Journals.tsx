@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { FileText, Plus, ChevronDown, ChevronRight, Edit, Trash2, CheckCircle } from "lucide-react";
+import { FileText, Plus, ChevronDown, ChevronRight, Edit, Trash2, CheckCircle, ShieldCheck } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import NoRecordsFound from '@/components/no-records-found';
@@ -23,6 +23,8 @@ import LedgerTabs from './LedgerTabs';
 export default function Index() {
     const { t } = useTranslation();
     const { entries, accounts, auth } = usePage<LedgerSummaryProps>().props;
+    // Stage C3: approval of manual journals (company setting, off by default).
+    const approvalEnabled = Boolean((usePage().props as any).approvalEnabled);
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState({
@@ -240,11 +242,23 @@ export default function Index() {
                                                         }`}>
                                                             {t(entry.status === 'posted' ? 'Posted' : entry.status === 'draft' ? 'Draft' : 'Reversed')}
                                                         </span>
+                                                        {(entry as any).approved_by_name ? <p className="mt-1 text-xs text-muted-foreground">{t('Approved by {{name}}', { name: (entry as any).approved_by_name })}</p>
+                                                            : approvalEnabled && entry.status === 'draft' && entry.entry_type === 'manual' && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Waiting for approval')}</p>}
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-center">
                                                         {entry.status === 'draft' && entry.entry_type === 'manual' ? (
                                                             <div className="flex items-center justify-center gap-1">
                                                                 <TooltipProvider>
+                                                                    {(entry as any).can_approve && <Tooltip delayDuration={0}>
+                                                                        <TooltipTrigger asChild>
+                                                                            <Button variant="ghost" size="sm" aria-label={t('Approve')}
+                                                                                onClick={(e) => { e.stopPropagation(); router.post(route('account.journal-entries.approve', entry.id), {}, { preserveScroll: true }); }}
+                                                                                className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400">
+                                                                                <ShieldCheck className="h-4 w-4" />
+                                                                            </Button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent><p>{t('Approve')}</p></TooltipContent>
+                                                                    </Tooltip>}
                                                                     {can('create-journal-entries') && <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
                                                                             <Button

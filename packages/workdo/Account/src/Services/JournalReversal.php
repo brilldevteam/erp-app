@@ -75,6 +75,8 @@ class JournalReversal
             $reversal->items()->createMany($original->items->map(fn ($item) => [
                 'account_id' => $item->account_id,
                 'cost_centre_id' => $item->cost_centre_id,
+                'project_id' => $item->project_id,
+                'counterparty_company_id' => $item->counterparty_company_id ?? null,
                 'contact_id' => $item->contact_id,
                 'description' => 'Reversal: '.$item->description,
                 'debit_amount' => $item->credit_amount,

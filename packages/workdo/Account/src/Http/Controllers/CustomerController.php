@@ -46,6 +46,7 @@ class CustomerController extends Controller
             $customer->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
             $customer->tax_number = $validated['tax_number'] ?? null;
             $customer->cr_number = $validated['cr_number'] ?? null;
+            $customer->customer_group = trim((string) ($validated['customer_group'] ?? '')) ?: null;
             $customer->payment_terms = $validated['payment_terms'] ?? null;
             $customer->billing_address = $validated['billing_address'];
             $customer->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : $validated['shipping_address'];
@@ -91,6 +92,7 @@ class CustomerController extends Controller
             $customer->contact_person_mobile = $validated['contact_person_mobile'] ?? null;
             $customer->tax_number = $validated['tax_number'] ?? null;
             $customer->cr_number = $validated['cr_number'] ?? null;
+            $customer->customer_group = trim((string) ($validated['customer_group'] ?? '')) ?: null;
             $customer->payment_terms = $validated['payment_terms'] ?? null;
             $customer->billing_address = $validated['billing_address'];
             $customer->shipping_address = $validated['same_as_billing'] ? $validated['billing_address'] : ($validated['shipping_address'] ?? null);

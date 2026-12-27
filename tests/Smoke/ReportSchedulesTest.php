@@ -73,7 +73,7 @@ class ReportSchedulesTest extends TestCase
 
     private function schedule(array $recipients, array $values = []): ReportSchedule
     {
-        $this->post(route('double-entry.report-schedules.store'), $values + ['name' => 'Weekly forecast', 'report' => 'cash-flow-forecast', 'period' => 'run_date',
+        $this->post(route('double-entry.report-schedules.store'), $values + ['name' => 'Weekly forecast', 'report' => 'cash-position', 'period' => 'run_date',
             'frequency' => 'weekly', 'run_day' => 1, 'recipient_ids' => $recipients])->assertSessionHasNoErrors();
 
         return ReportSchedule::where('created_by', self::COMPANY)->latest('id')->firstOrFail();
@@ -93,7 +93,7 @@ class ReportSchedulesTest extends TestCase
     {
         $this->login(self::COMPANY);
         $this->assertFalse(ReportSchedules::enabled(self::COMPANY));
-        $this->assertFalse(ReportSchedules::DELIVERY_BUILT);
+        $this->assertTrue(ReportSchedules::DELIVERY_BUILT);   // built, but only runs behind enabled()
         $this->get(route('double-entry.report-schedules.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulesEnabled', false)->where('forecastEnabled', false));
         $this->post(route('double-entry.report-schedules.store'), ['name' => 'x'])->assertForbidden();
 
@@ -114,15 +114,15 @@ class ReportSchedulesTest extends TestCase
         $audit = DB::table('audit_logs')->max('id');
         $client = User::where('created_by', self::COMPANY)->where('type', 'client')->value('id');
         foreach ([[self::OTHER], [$client], [999999999]] as $bad) {
-            $this->post(route('double-entry.report-schedules.store'), ['name' => 'Bad', 'report' => 'cash-flow-forecast', 'period' => 'run_date', 'frequency' => 'daily', 'recipient_ids' => $bad])
+            $this->post(route('double-entry.report-schedules.store'), ['name' => 'Bad', 'report' => 'cash-position', 'period' => 'run_date', 'frequency' => 'daily', 'recipient_ids' => $bad])
                 ->assertSessionHasErrors('recipient_ids');
         }
         $this->post(route('double-entry.report-schedules.store'), ['name' => 'Bad', 'report' => 'no-such-report', 'period' => 'run_date', 'frequency' => 'daily', 'recipient_ids' => [self::COMPANY]])
             ->assertSessionHasErrors('report');
-        $this->post(route('double-entry.report-schedules.store'), ['name' => 'Bad', 'report' => 'cash-flow-forecast', 'period' => 'run_date', 'frequency' => 'weekly', 'run_day' => 9, 'recipient_ids' => [self::COMPANY]])
+        $this->post(route('double-entry.report-schedules.store'), ['name' => 'Bad', 'report' => 'cash-position', 'period' => 'run_date', 'frequency' => 'weekly', 'run_day' => 9, 'recipient_ids' => [self::COMPANY]])
             ->assertSessionHasErrors('run_day');
         $schedule = $this->schedule([self::COMPANY]);
-        $this->put(route('double-entry.report-schedules.update', $schedule), ['name' => 'Monthly forecast', 'report' => 'cash-flow-forecast', 'period' => 'previous_month',
+        $this->put(route('double-entry.report-schedules.update', $schedule), ['name' => 'Monthly forecast', 'report' => 'cash-position', 'period' => 'previous_month',
             'frequency' => 'monthly', 'run_day' => 5, 'recipient_ids' => [self::COMPANY], 'is_active' => true])->assertSessionHasNoErrors();
         $this->assertSame(['monthly', 5, 'previous_month'], [$schedule->fresh()->frequency, $schedule->fresh()->run_day, $schedule->fresh()->period]);
         $actions = DB::table('audit_logs')->where('id', '>', $audit)->where('company_id', self::COMPANY)->where('document_type', 'report_schedule')->pluck('action')->all();
@@ -177,7 +177,11 @@ class ReportSchedulesTest extends TestCase
         Cache::forget('company_settings_'.self::COMPANY);
         $staff = $this->staff(['manage-double-entry-reports']);
         $this->login(self::COMPANY);
-        $schedule = $this->schedule([self::COMPANY, $staff->id], ['report' => 'close-checklist', 'period' => 'previous_month', 'frequency' => 'monthly', 'run_day' => 4]);
+        // Provisional reports can no longer be scheduled (G1); a schedule saved before that still previews as the recipient.
+        $this->post(route('double-entry.report-schedules.store'), ['name' => 'Checklist', 'report' => 'close-checklist', 'period' => 'previous_month', 'frequency' => 'monthly', 'run_day' => 4,
+            'recipient_ids' => [self::COMPANY]])->assertSessionHasErrors('report');
+        $schedule = ReportSchedule::create(['name' => 'Checklist', 'report' => 'close-checklist', 'period' => 'previous_month', 'frequency' => 'monthly', 'run_day' => 4,
+            'recipient_ids' => [self::COMPANY, $staff->id], 'is_active' => true, 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
         $preview = $this->preview($schedule);
         $this->assertSame('As of 2026-12-31', $preview['period']);
         $this->assertSame('close-checklist-2027-01-04.xlsx', $this->recipient($preview, self::COMPANY)['file']);

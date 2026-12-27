@@ -32,7 +32,10 @@ class CreatePosListener
             }
 
             $this->journalService->createPosJournal($event->posSale);
-            $this->journalService->createPosCOGSJournal($event->posSale);
+            // Finance phase 2 E1d: with the cost history authoritative, the stock listener posts cost of sales after the stock leaves.
+            if (!(class_exists(\Workdo\ProductService\Services\StockCosting::class) && \Workdo\ProductService\Services\StockCosting::authoritative((int) creatorId()))) {
+                $this->journalService->createPosCOGSJournal($event->posSale);
+            }
         }
     }
 }

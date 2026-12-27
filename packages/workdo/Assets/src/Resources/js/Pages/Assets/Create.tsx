@@ -16,9 +16,10 @@ import { useEffect } from 'react';
 import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
 import SupplierFields from './SupplierFields';
+import CostCentreSelect from '@/components/cost-centre-select';
 
 export default function Create({ onSuccess }: CreateAssetProps) {
-    const { categories, locations, vendors } = usePage<any>().props;
+    const { categories, locations, vendors, costCentres } = usePage<any>().props;
 
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<CreateAssetFormData>({
@@ -36,6 +37,7 @@ export default function Create({ onSuccess }: CreateAssetProps) {
         image: '',
         category_id: '',
         vendor_id: '',
+        cost_centre_id: '',
         purchase_voucher_no: '',
     });
 
@@ -127,6 +129,10 @@ export default function Create({ onSuccess }: CreateAssetProps) {
                     onVoucherChange={(value) => setData('purchase_voucher_no', value)}
                     errors={errors}
                 />
+
+                {costCentres?.length > 0 && (
+                    <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">

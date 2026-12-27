@@ -41,6 +41,10 @@ class ReportService
                 $join->on('sales_invoices.customer_id', '=', 'customers.user_id')
                     ->on('sales_invoices.created_by', '=', 'customers.created_by');
             })
+            ->leftJoin('quotation_salespersons as aging_sp', function ($join) {
+                $join->on('aging_sp.id', '=', 'sales_invoices.salesperson_id')
+                    ->on('aging_sp.created_by', '=', 'sales_invoices.created_by');
+            })
             ->where('users.type', 'client')
             ->where('sales_invoices.invoice_date', '<=', $asOfDate);
         $invoiceQuery = OutstandingDocumentService::apply(
@@ -65,7 +69,11 @@ class ReportService
                 $this->base('balance_amount', 'sales_invoices', 'balance'),
                 DB::raw('COALESCE(customers.company_name, users.name) as customer_name'),
                 'customers.customer_code as account_code',
+                'customers.credit_limit',
                 'users.id as customer_id',
+                'aging_sp.name as salesperson_name',
+                'sales_invoices.currency_code',
+                'sales_invoices.balance_amount as document_balance',
                 DB::raw('DATEDIFF("' . $asOfDate . '", sales_invoices.due_date) as days_overdue')
             )
             ->orderBy('customer_name')
@@ -111,6 +119,8 @@ class ReportService
                 $customerData[$invoice->customer_id] = [
                     'customer_name' => $invoice->customer_name,
                     'account_code' => $invoice->account_code,
+                    // Null means no limit is set; it is not a limit of 0.
+                    'credit_limit' => $invoice->credit_limit === null ? null : (float) $invoice->credit_limit,
                     'invoices' => [],
                     'current' => 0,
                     '1_30_days' => 0,
@@ -126,6 +136,9 @@ class ReportService
                 'invoice_number' => $invoice->invoice_number,
                 'invoice_date' => $invoice->invoice_date,
                 'due_date' => $invoice->due_date,
+                'salesperson' => $invoice->salesperson_name,
+                'currency_code' => $invoice->currency_code,
+                'document_balance' => $invoice->document_balance === null ? null : (float) $invoice->document_balance,
                 'current' => 0,
                 '1_30_days' => 0,
                 '31_60_days' => 0,
@@ -442,7 +455,7 @@ class ReportService
 
         $creditNotesQuery = DB::table('credit_notes')
             ->where('customer_id', $customerId)
-            ->whereIn('status', ['approved', 'completed'])
+            ->whereIn('status', ['approved', 'partial', 'applied'])
             ->select('credit_note_number', 'credit_note_date as date', $this->base('total_amount', 'credit_notes'), $this->base('applied_amount', 'credit_notes'), $this->base('balance_amount', 'credit_notes'), 'status');
 
         if ($startDate) $creditNotesQuery->where('credit_note_date', '>=', $startDate);
@@ -472,6 +485,57 @@ class ReportService
                 'total_payments' => round((float) $payments->sum('amount'), 2),
                 'balance' => round((float) $invoices->sum('balance_amount'), 2)
             ]
+        ];
+    }
+
+    /**
+     * Supplier statement in company currency: non-draft bills raise what we owe,
+     * cleared payments and non-draft debit notes lower it. A cancelled bill stays,
+     * offset by its debit note. Purchase returns are left out because each approved
+     * return already creates a debit note, and 0-value payments (which only apply
+     * a debit note) are left out because they move no money.
+     */
+    public function getVendorStatement($vendorId, ?string $startDate, ?string $endDate): ?array
+    {
+        $vendor = DB::table('users')->where('id', $vendorId)->where('created_by', creatorId())
+            ->where('type', 'vendor')->select('id', 'name', 'email')->first();
+        if (!$vendor) {
+            return null;
+        }
+        $details = DB::table('vendors')->where('user_id', $vendorId)->where('created_by', creatorId())->first();
+
+        $bills = DB::table('purchase_invoices')->where('vendor_id', $vendorId)->where('created_by', creatorId())
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->select('id', DB::raw("'bill' as type"), 'invoice_number as number', 'invoice_date as date', $this->base('total_amount', 'purchase_invoices', 'amount'));
+        $payments = DB::table('vendor_payments')->where('vendor_id', $vendorId)->where('created_by', creatorId())
+            ->where('status', 'cleared')->where('payment_amount', '!=', 0)
+            ->select('id', DB::raw("'payment' as type"), 'payment_number as number', 'payment_date as date', $this->base('payment_amount', 'vendor_payments', 'amount'));
+        $debitNotes = DB::table('debit_notes')->where('vendor_id', $vendorId)->where('created_by', creatorId())
+            ->where('status', '!=', 'draft')
+            ->select('id', DB::raw("'debit_note' as type"), 'debit_note_number as number', 'debit_note_date as date', $this->base('total_amount', 'debit_notes', 'amount'));
+        $all = DB::query()->fromSub($bills->unionAll($payments)->unionAll($debitNotes), 'vendor_statement');
+
+        $sign = fn ($row) => $row->type === 'bill' ? (float) $row->amount : -(float) $row->amount;
+        $opening = $startDate ? round((float) (clone $all)->whereDate('date', '<', $startDate)->get()->sum($sign), 2) : 0.0;
+        $rows = (clone $all)->when($startDate, fn ($q) => $q->whereDate('date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('date', '<=', $endDate))
+            ->orderBy('date')->orderByRaw("FIELD(type, 'bill', 'debit_note', 'payment')")->orderBy('id')->get();
+
+        $balance = $opening;
+        $entries = $rows->map(function ($row) use (&$balance) {
+            $credit = $row->type === 'bill' ? (float) $row->amount : 0.0;
+            $debit = $row->type === 'bill' ? 0.0 : (float) $row->amount;
+            $balance = round($balance + $credit - $debit, 2);
+            return ['date' => $row->date, 'type' => $row->type, 'number' => $row->number, 'debit' => $debit, 'credit' => $credit, 'running_balance' => $balance];
+        })->values()->all();
+
+        return [
+            'vendor' => $vendor,
+            'details' => $details,
+            'data' => $entries,
+            'opening_balance' => $opening,
+            'closing_balance' => round($balance, 2),
+            'base_currency' => app(CurrencyConversionService::class)->baseCurrency(creatorId()),
         ];
     }
 
@@ -511,7 +575,7 @@ class ReportService
 
         $debitNotesQuery = DB::table('debit_notes')
             ->where('vendor_id', $vendorId)
-            ->whereIn('status', ['approved', 'completed'])
+            ->whereIn('status', ['approved', 'partial', 'applied'])
             ->select('debit_note_number', 'debit_note_date as date', $this->base('total_amount', 'debit_notes'), $this->base('applied_amount', 'debit_notes'), $this->base('balance_amount', 'debit_notes'), 'status');
 
         if ($startDate) $debitNotesQuery->where('debit_note_date', '>=', $startDate);

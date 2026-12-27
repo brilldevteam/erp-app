@@ -147,6 +147,11 @@ class RecurringScheduleService
                 foreach ($original->items as $item) {
                     $newItem             = $item->replicate();
                     $newItem->invoice_id = $new->id;
+                    // Shakir #51 (C1a): a copy keeps a project only while it is active and of the same company.
+                    if (!empty($newItem->getAttributes()['project_id'] ?? null) && !\Workdo\Account\Models\FinanceProject::query()
+                        ->whereKey($newItem->project_id)->where('created_by', $new->created_by)->where('status', 'active')->exists()) {
+                        $newItem->project_id = null;
+                    }
                     $newItem->save();
 
                     foreach ($item->taxes as $tax) {

@@ -74,7 +74,10 @@ return new class extends Migration
             sort($columns);
             $expected = self::MATCH_COLUMNS;
             sort($expected);
-            if ($columns !== $expected) {
+            // Finance phase 2 D1a (2026_12_26_000501) adds goods_receipt_item_id later; that exact shape is also accepted.
+            $withReceiptLine = array_merge(self::MATCH_COLUMNS, ['goods_receipt_item_id']);
+            sort($withReceiptLine);
+            if ($columns !== $expected && $columns !== $withReceiptLine) {
                 throw new RuntimeException('goods_receipt_bill_matches already exists with other columns (found: '.implode(', ', $columns).'). Fix it by hand, then run the migration again.');
             }
 

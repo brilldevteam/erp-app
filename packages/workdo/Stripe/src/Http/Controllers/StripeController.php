@@ -243,6 +243,11 @@ class StripeController extends Controller
     {
         try {
             $Order = Order::where('order_id', $request->order_id)->first();
+            // Security update: an order already paid is never activated again (the plan details come from the buyer's
+            // own server session, which verifyPayment() uses once).
+            if ($Order && $Order->payment_status === 'succeeded') {
+                return redirect()->route('plans.index')->with('success', __('Plan activated Successfully!'));
+            }
             $service = new StripeService();
             if (
                 $Order
@@ -279,8 +284,10 @@ class StripeController extends Controller
                 }
             }
 
-            $Order->payment_status = 'failed';
-            $Order->save();
+            if ($Order) {
+                $Order->payment_status = 'failed';
+                $Order->save();
+            }
             return redirect()->route('plans.index')->with('error', __('Something went wrong, Please try again,'));
         } catch (\Exception $exception) {
             return redirect()->route('plans.index')->with('error', $exception->getMessage());

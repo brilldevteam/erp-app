@@ -62,6 +62,30 @@ class ExpectedCreditLoss
     }
 
     /** Finance report "Expected Credit Loss Preview (Provisional)". */
+    /**
+     * Finance phase 2 D2b: the provision total as of a date, on the same basis as the preview (open balance of each
+     * invoice x its bucket's rate, rounded per invoice). unknown_balance > 0 means a bucket with a balance has no rate.
+     */
+    public function provisionTotal(string $date, int $company): array
+    {
+        $rates = self::rates($company);
+        $data = $this->aging->getInvoiceAging(['as_of_date' => $date]);
+        $total = $unknown = 0.0;
+        foreach ($data['customers'] as $customer) {
+            foreach ($customer['invoices'] as $invoice) {
+                $key = collect(self::BUCKETS)->first(fn ($b) => abs((float) $invoice[$b]) >= 0.005) ?? 'current';
+                $balance = round((float) $invoice['total'], 2);
+                if ($rates[$key] === null) {
+                    $unknown += $balance;
+                } else {
+                    $total += round($balance * $rates[$key] / 100, 2);
+                }
+            }
+        }
+
+        return ['total' => round($total, 2), 'unknown_balance' => round($unknown, 2)];
+    }
+
     public function preview(array $filters): array
     {
         $company = creatorId();

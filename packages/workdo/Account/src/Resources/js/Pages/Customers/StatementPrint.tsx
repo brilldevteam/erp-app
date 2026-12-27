@@ -3,6 +3,7 @@ import { DocumentTemplate, TemplateSampleDocument } from '@/types/document-templ
 import { Head, usePage } from '@inertiajs/react';
 import html2pdf from 'html2pdf.js';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
     customer: { customer_code: string };
@@ -12,16 +13,26 @@ interface Props {
 }
 
 export default function StatementPrint() {
-    const { customer, documentTemplate, templateDocument } = usePage<Props>().props;
+    const { customer, documentTemplate, templateDocument , auth } = usePage<Props>().props;
+    const { i18n } = useTranslation();
+    const [ready, setReady] = useState(false);
     const content = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
 
+    // The layout of the normal pages sets the language; this page has no layout.
     useEffect(() => {
-        if (new URLSearchParams(window.location.search).get('download') !== 'pdf') return;
+        const lang = auth?.lang || auth?.user?.lang;
+        (lang ? i18n.changeLanguage(lang) : Promise.resolve()).finally(() => setReady(true));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (!ready || new URLSearchParams(window.location.search).get('download') !== 'pdf') return;
 
         const timer = window.setTimeout(() => void downloadPdf(), 500);
         return () => window.clearTimeout(timer);
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ready]);
 
     const downloadPdf = async () => {
         if (!content.current || isDownloading) return;

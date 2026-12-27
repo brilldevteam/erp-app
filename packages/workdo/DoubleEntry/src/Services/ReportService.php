@@ -7,6 +7,7 @@ use Workdo\Account\Models\OpeningBalance;
 use Workdo\Account\Models\JournalEntry;
 use Workdo\Account\Models\JournalEntryItem;
 use Illuminate\Support\Facades\DB;
+use Workdo\DoubleEntry\Services\FinanceReports\LedgerHelper;
 use Workdo\DoubleEntry\Services\FinanceReports\PartyNames;
 use Workdo\DoubleEntry\Services\FinanceReports\SourceDocuments;
 
@@ -244,13 +245,23 @@ class ReportService
         ];
     }
 
+    /** Debit-positive balances per account at the end of a date, cached per date for one request. */
+    private array $ledgerBalances = [];
+
+    /**
+     * Balance at the end of $asOfDate by the finance reports' rule: the account's opening
+     * balance plus every posted journal line up to that date. (The old code read debit/credit
+     * columns that opening_balances does not have, so it always started from 0.)
+     */
     private function calculateAccountBalance($accountId, $asOfDate)
     {
-        $openingBalance = OpeningBalance::where('account_id', $accountId)
-            ->where('created_by', creatorId())
-            ->first();
+        $balances = $this->ledgerBalances[$asOfDate] ??= app(LedgerHelper::class)->balancesAsOf($asOfDate);
+        if (array_key_exists((int) $accountId, $balances)) {
+            return $balances[(int) $accountId];
+        }
 
-        $balance = $openingBalance ? ($openingBalance->debit_amount - $openingBalance->credit_amount) : 0;
+        // Accounts the finance reports leave out (not reportable): posted lines only.
+        $balance = 0;
 
         $transactions = JournalEntryItem::join('journal_entries', 'journal_entry_items.journal_entry_id', '=', 'journal_entries.id')
             ->where('journal_entry_items.account_id', $accountId)
@@ -367,18 +378,18 @@ class ReportService
         $fromDate = $filters['from_date'] ?? date('Y') . '-01-01';
         $toDate = $filters['to_date'] ?? date('Y') . '-12-31';
 
-        $cashAccounts = ChartOfAccount::where('created_by', creatorId())
-            ->whereBetween('account_code', [1000, 1099])
-            ->get();
-
+        // Cash accounts as the finance reports and Cash Position find them; beginning cash is the
+        // balance at the end of the day before the period, so the first day is not counted twice.
+        $cashIds = collect(app(LedgerHelper::class)->accounts())->where('is_cash', true)->keys()->map(fn ($id) => (int) $id)->all();
+        $dayBefore = date('Y-m-d', strtotime($fromDate.' -1 day'));
         $beginningCash = 0;
-        foreach ($cashAccounts as $account) {
-            $beginningCash += $this->calculateAccountBalance($account->id, $fromDate);
+        foreach ($cashIds as $id) {
+            $beginningCash += $this->calculateAccountBalance($id, $dayBefore);
         }
 
-        $operating = $this->getCashFlowByCategory($fromDate, $toDate, 4000, 5999);
-        $investing = $this->getCashFlowByCategory($fromDate, $toDate, 1100, 1999);
-        $financing = $this->getCashFlowByCategory($fromDate, $toDate, 2000, 3999);
+        $operating = $this->getCashFlowByCategory($fromDate, $toDate, 4000, 5999, $cashIds);
+        $investing = $this->getCashFlowByCategory($fromDate, $toDate, 1000, 1999, $cashIds);
+        $financing = $this->getCashFlowByCategory($fromDate, $toDate, 2000, 3999, $cashIds);
 
         $netCashFlow = $operating + $investing + $financing;
         $endingCash = $beginningCash + $netCashFlow;
@@ -395,10 +406,11 @@ class ReportService
         ];
     }
 
-    private function getCashFlowByCategory($fromDate, $toDate, $codeStart, $codeEnd)
+    private function getCashFlowByCategory($fromDate, $toDate, $codeStart, $codeEnd, array $cashIds = [])
     {
         $accounts = ChartOfAccount::where('created_by', creatorId())
             ->whereBetween('account_code', [$codeStart, $codeEnd])
+            ->whereNotIn('id', $cashIds)
             ->get();
 
         $total = 0;

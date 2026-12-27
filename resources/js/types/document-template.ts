@@ -84,6 +84,7 @@ export interface TemplateSampleDocument {
         shipping_address?: string[];
     };
     number: string;
+    title?: string;
     date: string;
     due_date: string;
     payment_terms?: string;

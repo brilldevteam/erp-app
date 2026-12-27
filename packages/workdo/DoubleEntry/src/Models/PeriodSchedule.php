@@ -28,6 +28,7 @@ class PeriodSchedule extends Model
     protected $fillable = [
         'number', 'type', 'source_type', 'source_id', 'source_line_id', 'source_amount', 'amount', 'start_date', 'end_date',
         'method', 'balance_account_id', 'pl_account_id', 'status', 'cancel_reason', 'cancelled_at', 'notes', 'creator_id', 'created_by',
+        'activated_at', 'activated_by', 'settled_at',
     ];
 
     protected $casts = [
@@ -36,5 +37,7 @@ class PeriodSchedule extends Model
         'start_date' => 'date:Y-m-d',
         'end_date' => 'date:Y-m-d',
         'cancelled_at' => 'datetime',
+        'activated_at' => 'datetime',
+        'settled_at' => 'datetime',
     ];
 }

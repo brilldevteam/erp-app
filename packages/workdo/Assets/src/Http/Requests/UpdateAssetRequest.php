@@ -29,6 +29,7 @@ class UpdateAssetRequest extends FormRequest
             'category_id' => ['required', Rule::exists('assets_categories', 'id')->where('created_by', creatorId())],
             // Supplier must be a vendor of the same company; optional for older assets.
             'vendor_id' => ['nullable', 'integer', Rule::exists('vendors', 'id')->where('created_by', creatorId())],
+            'cost_centre_id' => ['nullable', 'integer'],
             'purchase_voucher_no' => 'nullable|string|max:100',
         ];
     }

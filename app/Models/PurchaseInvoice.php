@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PurchaseInvoice extends Model
 {
+    // Finance phase 2 E2a: the contact's group-company tag is kept on the document when it is posted.
+    use \App\Models\Concerns\SnapshotsCounterparty;
+
     public function costCentre(): BelongsTo
     {
         return $this->belongsTo(\Workdo\Account\Models\CostCentre::class);
@@ -157,5 +160,10 @@ class PurchaseInvoice extends Model
     public static function generateInvoiceNumber(): string
     {
         return \App\Support\DocumentNumber::next(static::where('created_by', creatorId()), 'invoice_number', 'PI-' . date('Y') . '-' . date('m') . '-', 3);
+    }
+
+    public function counterpartySide(): string
+    {
+        return 'vendor';
     }
 }

@@ -63,7 +63,7 @@ export default function CustomerForm({ mode, customer, onSuccess, returnToCurren
     const { data, setData, post, put, transform, processing, errors, setError, clearErrors } = useForm<CustomerFormData>({
         company_name: customer?.company_name || '', contact_person_name: customer?.contact_person_name || '',
         contact_person_email: customer?.contact_person_email || '', contact_person_mobile: customer?.contact_person_mobile || '',
-        tax_number: customer?.tax_number || '', cr_number: customer?.cr_number || '', payment_terms: customer?.payment_terms || 'Due on receipt',
+        tax_number: customer?.tax_number || '', cr_number: customer?.cr_number || '', customer_group: customer?.customer_group || '', payment_terms: customer?.payment_terms || 'Due on receipt',
         preferred_currency_code: customer?.user?.preferred_currency_code || customer?.preferred_currency_code || '',
         billing_address: addressFor(customer, 'billing'), shipping_address: addressFor(customer, 'shipping'),
         same_as_billing: customer?.same_as_billing ?? true, notes: customer?.notes || '', portal_access_enabled: portalWasEnabled,
@@ -97,7 +97,7 @@ export default function CustomerForm({ mode, customer, onSuccess, returnToCurren
     const errorStep = (serverErrors: Record<string, string>) => {
         const keys = Object.keys(serverErrors);
         if (keys.some(key => ['company_name', 'contact_person_name', 'contact_person_email', 'contact_person_mobile'].includes(key))) return 1;
-        if (keys.some(key => key.startsWith('billing_address') || key.startsWith('shipping_address') || ['tax_number', 'cr_number', 'payment_terms', 'preferred_currency_code'].includes(key))) return 2;
+        if (keys.some(key => key.startsWith('billing_address') || key.startsWith('shipping_address') || ['tax_number', 'cr_number', 'customer_group', 'payment_terms', 'preferred_currency_code'].includes(key))) return 2;
         return 3;
     };
     const submit = (event: React.FormEvent) => {
@@ -135,6 +135,7 @@ export default function CustomerForm({ mode, customer, onSuccess, returnToCurren
                 {step === 2 && <div className="mx-auto max-w-3xl"><Section icon={CircleDollarSign} title={t('Billing preferences')} description={t('These defaults will be used when creating customer documents.')}><div className="grid gap-5 sm:grid-cols-2">
                     <div><Label htmlFor="payment_terms">{t('Payment terms')}</Label><select id="payment_terms" value={customTerms ? 'Custom' : data.payment_terms} onChange={event => { const custom = event.target.value === 'Custom'; setCustomTermsMode(custom); setData('payment_terms', custom ? '' : event.target.value); }} className="mt-1 flex h-10 w-full rounded-lg border border-input bg-white dark:bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/10">{terms.map(term => <option key={term} value={term}>{t(term)}</option>)}<option value="Custom">{t('Custom terms')}</option></select>{customTerms && <Input className="mt-2" value={data.payment_terms || ''} onChange={event => setData('payment_terms', event.target.value)} placeholder={t('Enter custom payment terms')} />}<InputError message={errors.payment_terms} /></div>
                     <PreferredCurrencyField value={data.preferred_currency_code} onChange={value => setData('preferred_currency_code', value)} error={errors.preferred_currency_code} />
+                    <div><Label htmlFor="customer_group">{t('Customer group')}</Label><Input id="customer_group" value={data.customer_group || ''} onChange={event => setData('customer_group', event.target.value)} placeholder={t('For example Retail or Government')} maxLength={100} /><p className="mt-1 text-xs text-muted-foreground">{t('Optional. Used to split reports such as Days Sales Outstanding.')}</p><InputError message={errors.customer_group} /></div>
                 </div>
                     <Optional title={t('Tax and registration details')} summary={t('CR number and tax number')} open={taxOpen} onToggle={() => setTaxOpen(value => !value)}><div className="grid gap-5 sm:grid-cols-2"><div><Label htmlFor="cr_number">{t('CR number')}</Label><Input id="cr_number" value={data.cr_number || ''} onChange={event => setData('cr_number', event.target.value)} placeholder={t('Commercial registration number')} /><InputError message={errors.cr_number} /></div><div><Label htmlFor="tax_number">{t('Tax number')}</Label><Input id="tax_number" value={data.tax_number || ''} onChange={event => setData('tax_number', event.target.value)} placeholder={t('Tax identification number')} /><InputError message={errors.tax_number} /></div></div></Optional>
                     <Optional title={t('Billing address')} summary={t('Add only when needed for invoices')} open={addressOpen} onToggle={() => setAddressOpen(value => !value)}><CustomerAddressFields kind="billing" address={data.billing_address} onChange={value => setData('billing_address', value)} errors={errors} /></Optional>

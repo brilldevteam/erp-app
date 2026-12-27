@@ -37,6 +37,7 @@ class GoodsReceiptController extends Controller
             'enabled' => GoodsReceiptPolicy::enabled(),
             'posting' => GrniPosting::enabled(),
             'canSettings' => Auth::user()->type === 'company' || Auth::user()->can('manage-chart-of-accounts'),
+            'canAccrual' => Auth::user()->can('post-grni-accrual'),
         ]);
     }
 

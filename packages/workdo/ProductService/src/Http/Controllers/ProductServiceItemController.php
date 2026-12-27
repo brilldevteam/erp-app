@@ -308,7 +308,7 @@ class ProductServiceItemController extends Controller
             return;
         }
 
-        app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
+        $movement = app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
             'product_id' => $item->id,
             'warehouse_id' => $warehouseId,
             'quantity' => round($change, 4),
@@ -320,6 +320,13 @@ class ProductServiceItemController extends Controller
             'creator_id' => Auth::id(),
             'created_by' => creatorId(),
         ]));
+        // Finance phase 2 E1b (PROVISIONAL, shadow): a quantity typed on the product form has no real cost, so an increase
+        // is unknown; a decrease leaves at the average. Keyed by the movement row, so it is recorded once.
+        $costing = app(\Workdo\ProductService\Services\StockCosting::class);
+        $company = (int) creatorId();
+        $change > 0
+            ? $costing->in($company, (int) $item->id, $warehouseId, round($change, 4), null, 'product_stock', (int) $movement->id, null, now()->toDateString())
+            : $costing->out($company, (int) $item->id, $warehouseId, round(-$change, 4), 'product_stock', (int) $movement->id, null, now()->toDateString());
     }
 
     private function resolveStockWarehouseId(mixed $warehouseId, ?string $itemType): ?int
@@ -565,7 +572,7 @@ class ProductServiceItemController extends Controller
 
                 // Keep the stock history complete: record the stock that was added.
                 if ((float) $request->quantity > 0) {
-                    app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
+                    $movement = app(AuditTrail::class)->created(fn () => \Workdo\ProductService\Models\StockMovement::create([
                         'product_id' => $product->id,
                         'warehouse_id' => $warehouse->id,
                         'quantity' => $request->quantity,
@@ -577,6 +584,9 @@ class ProductServiceItemController extends Controller
                         'creator_id' => Auth::id(),
                         'created_by' => creatorId(),
                     ]));
+                    // Finance phase 2 E1b (PROVISIONAL, shadow): stock added here has no purchase cost, so it is unknown.
+                    app(\Workdo\ProductService\Services\StockCosting::class)->in((int) creatorId(), (int) $product->id, (int) $warehouse->id, (float) $request->quantity, null,
+                        'product_stock', (int) $movement->id, null, now()->toDateString());
                 }
             });
 

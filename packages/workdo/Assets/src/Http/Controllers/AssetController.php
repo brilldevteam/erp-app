@@ -78,6 +78,8 @@ class AssetController extends Controller
                 'locations' => AssetLocation::where('created_by', creatorId())->where('is_active', true)->select('id', 'name', 'code')->get(),
                 // Suppliers come from the company's vendors (Account module).
                 'vendors' => Module_is_active('Account') ? \Workdo\Account\Models\Vendor::where('created_by', creatorId())->orderBy('company_name')->get(['id', 'vendor_code', 'company_name']) : [],
+                // Optional cost centre per asset, for depreciation by cost centre. Inactive ones stay listed only where already used.
+                'costCentres' => Module_is_active('Account') ? \Workdo\Account\Services\CostCentres::options(null, $assets->getCollection()->pluck('cost_centre_id')->filter()->all()) : [],
                 'summary' => [
                     'totalAssets' => $totalAssets,
                     'availableAssets' => $availableAssets,
@@ -111,6 +113,7 @@ class AssetController extends Controller
             $asset->category_id = $validated['category_id'];
             $asset->vendor_id = $validated['vendor_id'] ?? null;
             $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
+            $asset->cost_centre_id = Module_is_active('Account') ? \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null) : null;
 
             $asset->creator_id = Auth::id();
             $asset->created_by = creatorId();
@@ -132,6 +135,14 @@ class AssetController extends Controller
             if ($message = AssetDisposalService::blockMessage($asset->id)) {
                 return back()->with('error', $message);
             }
+            // Posted depreciation froze these inputs (G2): reverse the posted months before changing them.
+            $newCentre = array_key_exists('cost_centre_id', $validated) ? ($validated['cost_centre_id'] ? (int) $validated['cost_centre_id'] : null) : ($asset->cost_centre_id ? (int) $asset->cost_centre_id : null);
+            $changesPosted = round((float) $validated['purchase_cost'], 2) !== round((float) $asset->purchase_cost, 2)
+                || (int) $validated['category_id'] !== (int) $asset->category_id
+                || $newCentre !== ($asset->cost_centre_id ? (int) $asset->cost_centre_id : null);
+            if ($changesPosted && ($message = \Workdo\Assets\Services\DepreciationPosting::editBlockMessage((int) $asset->id))) {
+                return back()->with('error', $message);
+            }
 
             $asset->name = $validated['name'];
             $asset->purchase_date = $validated['purchase_date'];
@@ -147,6 +158,7 @@ class AssetController extends Controller
             $asset->category_id = $validated['category_id'];
             $asset->vendor_id = $validated['vendor_id'] ?? null;
             $asset->purchase_voucher_no = $validated['purchase_voucher_no'] ?? null;
+            $asset->cost_centre_id = Module_is_active('Account') ? \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null, $asset->getOriginal('cost_centre_id') ? (int) $asset->getOriginal('cost_centre_id') : null) : $asset->cost_centre_id;
 
             app(AuditTrail::class)->record($asset, 'changed', fn () => $asset->save());
 
@@ -164,6 +176,9 @@ class AssetController extends Controller
         if(Auth::user()->can('delete-assets')){
             if ($message = AssetDisposalService::blockMessage($asset->id)) {
                 return back()->with('error', $message);
+            }
+            if (\Workdo\Assets\Services\DepreciationPosting::hasHistory((int) $asset->id)) {
+                return back()->with('error', __('Depreciation has been posted for this asset, so it cannot be deleted. Dispose of it instead.'));
             }
 
             app(AuditTrail::class)->record($asset, 'deleted', function () use ($asset) {

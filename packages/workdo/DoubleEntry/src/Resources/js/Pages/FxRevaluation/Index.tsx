@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
@@ -9,11 +9,13 @@ import { useFlashMessages } from '@/hooks/useFlashMessages';
 interface Account { id: number; code: string; name: string; category: string }
 interface Rate { id: number; rate_date: string; currency_code: string; rate: string; notes: string | null }
 interface Review { id: number; reason: string; reviewer: string; date: string; current: boolean }
+interface Run { id: number; revaluation_date: string; reversal_date: string; gain: number; loss: number; status: string; cancel_reason: string | null; documents: number; journal_id: number | null; journal_number: string | null; reversal_journal_id: number | null; reversal_journal_number: string | null }
+interface Posting { enabled: boolean; can_post: boolean; can_cancel: boolean; runs: Run[] }
 interface Flagged { type: string; type_label: string; id: number; number: string; party: string; currency: string; rate: number; open: number; reasons: string[]; url: string | null; review: Review | null }
 
-/** Shakir Step 5 stage S3 (PROVISIONAL): closing rates and accounts for the FX revaluation preview. Nothing is posted. */
-export default function Index({ enabled, baseCurrency, rates, currencies, gainAccountId, lossAccountId, accounts, flagged }: {
-    enabled: boolean; baseCurrency: string; rates: Rate[]; currencies: string[]; gainAccountId: number | null; lossAccountId: number | null; accounts: Account[]; flagged: Flagged[];
+/** Shakir Step 5 stage S3 (PROVISIONAL): closing rates and accounts for the FX revaluation preview. D3a adds month-end posting behind its own switch. */
+export default function Index({ enabled, baseCurrency, rates, currencies, gainAccountId, lossAccountId, accounts, flagged, posting }: {
+    enabled: boolean; baseCurrency: string; rates: Rate[]; currencies: string[]; gainAccountId: number | null; lossAccountId: number | null; accounts: Account[]; flagged: Flagged[]; posting: Posting;
 }) {
     const { t } = useTranslation();
     useFlashMessages();
@@ -21,7 +23,11 @@ export default function Index({ enabled, baseCurrency, rates, currencies, gainAc
     const accountForm = useForm<any>({ gain_account_id: gainAccountId ?? '', loss_account_id: lossAccountId ?? '' });
     const [previewDate, setPreviewDate] = useState('');
     const reviewForm = useForm<any>({ document_type: '', document_id: '', reason: '' });
-    const errors: any = { ...rateForm.errors, ...accountForm.errors, ...reviewForm.errors };
+    const pageErrors: any = (usePage().props as any).errors ?? {};
+    const [runDate, setRunDate] = useState('');
+    const [cancelId, setCancelId] = useState<number | null>(null);
+    const [cancelReason, setCancelReason] = useState('');
+    const errors: any = { ...pageErrors, ...rateForm.errors, ...accountForm.errors, ...reviewForm.errors };
     const error = (key: string) => errors[key] && <span className="block text-xs text-red-600 dark:text-red-300">{errors[key]}</span>;
     const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -109,6 +115,40 @@ export default function Index({ enabled, baseCurrency, rates, currencies, gainAc
                 <Button variant="outline" disabled={!previewDate} onClick={() => window.open(route('double-entry.reports.finance.print', { report: 'fx-revaluation-preview', as_of_date: previewDate }), '_blank')}>{t('Open the preview')}</Button>
                 <p className="text-sm text-muted-foreground">{t('The preview is also in Reports, Finance Reports, FX Revaluation Preview (Provisional).')}</p>
             </CardContent></Card>
+
+            <Card>
+                <CardHeader><CardTitle>{t('Month-end posting')}</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">{t('Posts the revaluation of open foreign-currency invoices and bills on a month end, and its reversal on day 1 of the next month. One receivables or payables line per document, with its customer or vendor. Documents whose payments and balance do not agree are never posted. Foreign-currency bank accounts are not revalued.')}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="font-medium">{posting.enabled ? t('FX revaluation posting is switched on.') : t('FX revaluation posting is switched off.')}</p>
+                        {enabled && posting.can_post && <Button variant={posting.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.fx-revaluation.posting-switch'), { enabled: !posting.enabled }, { preserveScroll: true })}>
+                            {posting.enabled ? t('Switch off') : t('Switch on')}</Button>}
+                    </div>
+                    {enabled && posting.enabled && posting.can_post && <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); router.post(route('double-entry.fx-revaluation.runs.store'), { revaluation_date: runDate }, { preserveScroll: true }); }}>
+                        <label className="text-sm">{t('Month end')}<input className={input} type="date" value={runDate} onChange={e => setRunDate(e.target.value)} aria-label={t('Month end')} />{error('revaluation_date')}</label>
+                        <Button type="submit" disabled={!runDate}>{t('Post revaluation')}</Button>
+                    </form>}
+                    {error('cancel_reason')}
+                    {posting.runs.length === 0 ? <p className="text-sm text-muted-foreground">{t('No revaluation posted yet.')}</p> :
+                        <table className="w-full text-sm"><thead><tr className="border-b">
+                            {[t('Month end'), t('Reversal'), t('Documents'), t('Gain'), t('Loss'), t('Journals'), t('Status'), ''].map((h, i) => <th key={i} className="p-2 text-start">{h}</th>)}
+                        </tr></thead><tbody>{posting.runs.map(r => <tr key={r.id} className="border-b align-top">
+                            <td className="p-2">{r.revaluation_date}</td><td className="p-2">{r.reversal_date}</td><td className="p-2">{r.documents}</td>
+                            <td className="p-2">{r.gain.toFixed(2)}</td><td className="p-2">{r.loss.toFixed(2)}</td>
+                            <td className="p-2">{[[r.journal_id, r.journal_number], [r.reversal_journal_id, r.reversal_journal_number]].filter(([id]) => id).map(([id, n]) =>
+                                <a key={String(id)} className="me-2 text-primary underline" href={route('account.journal-entries.show', id as number)}>{n ?? '#' + id}</a>)}</td>
+                            <td className="p-2">{r.status === 'posted' ? t('Posted') : t('Cancelled')}{r.cancel_reason ? ': ' + r.cancel_reason : ''}</td>
+                            <td className="p-2 text-end">{r.status === 'posted' && posting.can_cancel && (cancelId === r.id
+                                ? <form className="flex min-w-64 flex-col gap-2" onSubmit={e => { e.preventDefault(); router.post(route('double-entry.fx-revaluation.runs.cancel', r.id), { cancel_reason: cancelReason }, { preserveScroll: true, onSuccess: () => { setCancelId(null); setCancelReason(''); } }); }}>
+                                    <textarea className="rounded-md border bg-background px-2 py-1 text-sm" rows={2} value={cancelReason} onChange={e => setCancelReason(e.target.value)} aria-label={t('Reason for cancelling')} placeholder={t('Reason for cancelling')} />
+                                    <div className="flex gap-2"><Button size="sm" type="submit" variant="destructive">{t('Cancel revaluation')}</Button>
+                                        <Button size="sm" type="button" variant="ghost" onClick={() => setCancelId(null)}>{t('Keep')}</Button></div>
+                                </form>
+                                : <Button size="sm" variant="outline" onClick={() => { setCancelId(r.id); setCancelReason(''); }}>{t('Cancel')}</Button>)}</td>
+                        </tr>)}</tbody></table>}
+                </CardContent>
+            </Card>
         </div>
     </AuthenticatedLayout>;
 }

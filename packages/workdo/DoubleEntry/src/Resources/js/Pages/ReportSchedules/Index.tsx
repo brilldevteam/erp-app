@@ -11,17 +11,21 @@ interface Schedule { id: number; name: string; report: string; period: string; f
 interface UserOption { id: number; name: string; email: string }
 interface PreviewRecipient { user_id: number; name: string; email: string | null; would_receive: boolean; reasons: string[]; subject?: string; file?: string; rows?: number; summary?: { label: string; value: any }[]; notes?: string[]; figures_hidden?: string }
 interface Preview { id: number; run_date: string; period: string; title: string; recipients: PreviewRecipient[]; sent: boolean }
+interface Assumption { id: number; expected_date: string; direction: 'in' | 'out'; amount: number; label: string; notes: string | null }
 interface Props {
+    canAssumptions?: boolean; assumptions?: Assumption[];
     forecastEnabled: boolean; schedulesEnabled: boolean; canForecast: boolean; canSchedules: boolean; schedules: Schedule[];
     reports: Option[]; users: UserOption[]; periods: Option[]; frequencies: Option[]; preview: Preview | null;
+    emailLocked?: boolean; deliveries?: Delivery[];
 }
+interface Delivery { id: number; schedule: string | null; due_date: string; recipient: string | null; status: string; reason: string | null; attempts: number; sent_at: string | null }
 
 const input = 'w-full rounded-md border px-2 py-1 text-sm dark:bg-transparent';
 
 function ScheduleForm({ schedule, props, onDone }: { schedule?: Schedule; props: Props; onDone?: () => void }) {
     const { t } = useTranslation();
     const form = useForm<any>({
-        name: schedule?.name ?? '', report: schedule?.report ?? 'cash-flow-forecast', period: schedule?.period ?? 'run_date',
+        name: schedule?.name ?? '', report: schedule?.report ?? props.reports[0]?.key ?? '', period: schedule?.period ?? 'run_date',
         frequency: schedule?.frequency ?? 'weekly', run_day: schedule?.run_day ?? 1, recipient_ids: schedule?.recipient_ids ?? [], is_active: schedule?.is_active ?? true,
     });
     const toggle = (id: number) => form.setData('recipient_ids', form.data.recipient_ids.includes(id) ? form.data.recipient_ids.filter((x: number) => x !== id) : [...form.data.recipient_ids, id]);
@@ -50,7 +54,7 @@ function ScheduleForm({ schedule, props, onDone }: { schedule?: Schedule; props:
     </form>;
 }
 
-/** Shakir Step 5 stage S12 (PROVISIONAL): cash-flow forecast switch and scheduled report emails (preview only, nothing is sent). */
+/** Shakir Step 5 stage S12 (PROVISIONAL): cash-flow forecast switch and scheduled report emails (G1: sent by the server cron only while switched on and the email lock is open). */
 export default function Index(props: Props) {
     const { forecastEnabled, schedulesEnabled, canForecast, canSchedules, schedules, reports, users, preview } = props;
     const { t } = useTranslation();
@@ -63,7 +67,7 @@ export default function Index(props: Props) {
         <Head title={t('Cash Forecast and Report Emails')} />
         <div className="space-y-6">
             <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {t('Provisional: the forecast method and the report email rules are waiting for approval by the accounts team. Nothing here changes a document or a journal, and no email is sent or queued.')}
+                {t('Provisional: the forecast method and the report email rules are waiting for approval by the accounts team. Nothing here changes a document or a journal. Report emails are sent only while they are switched on and the server allows finance emails.')}
             </p>
 
             {canForecast && <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
@@ -74,10 +78,12 @@ export default function Index(props: Props) {
                     {forecastEnabled ? t('Switch off') : t('Switch on')}</Button>
             </CardContent></Card>}
 
+            {props.canAssumptions && forecastEnabled && <AssumptionsCard assumptions={props.assumptions ?? []} />}
+
             {canSchedules && <>
                 <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-                    <div><p className="font-medium">{schedulesEnabled ? t('Scheduled report emails are switched on (preview only, nothing is sent).') : t('Scheduled report emails are switched off.')}</p>
-                        <p className="text-sm text-muted-foreground">{t('Delivery is not built: there is no verified queue worker on live. Schedules can be set up and previewed only.')}</p></div>
+                    <div><p className="font-medium">{schedulesEnabled ? t('Scheduled report emails are switched on.') : t('Scheduled report emails are switched off.')}</p>
+                        <p className="text-sm text-muted-foreground">{props.emailLocked ? t('Finance emails are locked on this server until they have been approved.') : t('Due reports are sent by the server from 06:00 (Qatar time), every 5 minutes. Each recipient gets only the rows they may see.')}</p></div>
                     <Button variant={schedulesEnabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.report-schedules.switch'), { enabled: !schedulesEnabled }, { preserveScroll: true })}>
                         {schedulesEnabled ? t('Switch off') : t('Switch on')}</Button>
                 </CardContent></Card>
@@ -91,17 +97,26 @@ export default function Index(props: Props) {
                             {editing === s.id ? <ScheduleForm schedule={s} props={props} onDone={() => setEditing(null)} /> : <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div><p className="font-medium">{s.name}{!s.is_active && ` (${t('switched off')})`}</p>
                                     <p className="text-muted-foreground">{title(s.report)} · {props.periods.find(p => p.key === s.period)?.label} · {props.frequencies.find(f => f.key === s.frequency)?.label}{s.run_day ? ` (${s.run_day})` : ''}</p>
-                                    <p className="text-muted-foreground">{t('Recipients')}: {s.recipient_ids.map(userName).join(', ')} · {t('Allowed now')}: {s.deliverable} · {t('Would next be due')}: {s.next_due} ({t('not scheduled')})</p></div>
+                                    <p className="text-muted-foreground">{t('Recipients')}: {s.recipient_ids.map(userName).join(', ')} · {t('Allowed now')}: {s.deliverable} · {t('Next due')}: {s.next_due}</p></div>
                                 <div className="flex gap-2">
                                     <Button size="sm" variant="outline" onClick={() => router.get(route('double-entry.report-schedules.index'), { preview: s.id }, { preserveScroll: true, preserveState: true })}>{t('Preview what would be sent')}</Button>
+                                    {schedulesEnabled && <Button size="sm" variant="outline" onClick={() => router.post(route('double-entry.report-schedules.test', s.id), {}, { preserveScroll: true })}>{t('Send me a test email')}</Button>}
                                     {schedulesEnabled && <Button size="sm" variant="outline" onClick={() => setEditing(s.id)}>{t('Edit')}</Button>}
                                 </div></div>}
                         </div>)}
                     </CardContent>
                 </Card>
 
+                {(props.deliveries?.length ?? 0) > 0 && <Card>
+                    <CardHeader><CardTitle>{t('Sent and pending report emails')}</CardTitle></CardHeader>
+                    <CardContent><table className="w-full text-sm"><thead><tr className="text-left text-muted-foreground"><th className="py-1">{t('Due date')}</th><th>{t('Schedule')}</th><th>{t('Recipient')}</th><th>{t('Status')}</th><th>{t('Details')}</th></tr></thead>
+                        <tbody>{props.deliveries!.map(d => <tr key={d.id} className="border-t align-top"><td className="py-1">{d.due_date}</td><td>{d.schedule}</td><td>{d.recipient}</td>
+                            <td>{({ pending: t('Waiting'), sending: t('Sending'), sent: t('Sent'), retrying: t('Will try again'), failed: t('Failed'), skipped: t('Not sent'), unknown: t('Unknown: check before resending') } as Record<string, string>)[d.status] ?? d.status}{d.attempts > 1 ? ` (${d.attempts})` : ''}</td>
+                            <td className="text-muted-foreground">{d.sent_at ? t('Sent at {{time}}', { time: d.sent_at }) : d.reason}</td></tr>)}</tbody></table></CardContent>
+                </Card>}
+
                 {preview && <Card>
-                    <CardHeader><CardTitle>{t('Preview: nothing is sent')}</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>{t('Preview of the next email (this preview sends nothing)')}</CardTitle></CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <p>{preview.title} · {preview.period} · {t('Run date')}: {preview.run_date}</p>
                         {preview.recipients.map(r => <div key={r.user_id} className={`rounded-md border p-3 ${r.would_receive ? '' : 'bg-amber-50 dark:bg-amber-950/30'}`}>
@@ -115,4 +130,36 @@ export default function Index(props: Props) {
             </>}
         </div>
     </AuthenticatedLayout>;
+}
+
+/** Finance phase 2 D3c (PROVISIONAL): manual cash-forecast assumptions, shown in the forecast as estimates. */
+function AssumptionsCard({ assumptions }: { assumptions: Assumption[] }) {
+    const { t } = useTranslation();
+    const form = useForm<any>({ expected_date: '', direction: 'in', amount: '', label: '', notes: '' });
+    const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
+    const error = (key: string) => (form.errors as any)[key] && <span className="block text-xs text-red-600 dark:text-red-300">{(form.errors as any)[key]}</span>;
+
+    return <Card>
+        <CardHeader><CardTitle>{t('Forecast assumptions')}</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">{t('Expected receipts or payments that are not documents yet, such as a planned capital injection or a tax payment. They are shown in the forecast as estimates, apart from documents. Nothing is posted.')}</p>
+            <form className="grid gap-3 md:grid-cols-6 md:items-end" onSubmit={e => { e.preventDefault(); form.post(route('double-entry.report-schedules.assumptions.store'), { preserveScroll: true, onSuccess: () => form.reset() }); }}>
+                <label className="text-sm">{t('Expected date')}<input className={input} type="date" value={form.data.expected_date} onChange={e => form.setData('expected_date', e.target.value)} aria-label={t('Expected date')} />{error('expected_date')}</label>
+                <label className="text-sm">{t('Direction')}<select className={input} value={form.data.direction} onChange={e => form.setData('direction', e.target.value)} aria-label={t('Direction')}>
+                    <option value="in">{t('Money in')}</option><option value="out">{t('Money out')}</option></select></label>
+                <label className="text-sm">{t('Amount')}<input className={input} type="number" step="0.01" value={form.data.amount} onChange={e => form.setData('amount', e.target.value)} aria-label={t('Amount')} />{error('amount')}</label>
+                <label className="text-sm">{t('Label')}<input className={input} value={form.data.label} onChange={e => form.setData('label', e.target.value)} aria-label={t('Label')} />{error('label')}</label>
+                <label className="text-sm">{t('Notes')}<input className={input} value={form.data.notes} onChange={e => form.setData('notes', e.target.value)} aria-label={t('Notes')} /></label>
+                <Button type="submit" disabled={form.processing}>{t('Add assumption')}</Button>
+            </form>
+            {assumptions.length === 0 ? <p className="text-sm text-muted-foreground">{t('No assumptions yet.')}</p> :
+                <table className="w-full text-sm"><thead><tr className="border-b">
+                    {[t('Expected date'), t('Direction'), t('Amount'), t('Label'), t('Notes'), ''].map((h, i) => <th key={i} className="p-2 text-start">{h}</th>)}
+                </tr></thead><tbody>{assumptions.map(a => <tr key={a.id} className="border-b">
+                    <td className="p-2">{a.expected_date}</td><td className="p-2">{a.direction === 'in' ? t('Money in') : t('Money out')}</td>
+                    <td className="p-2 text-end">{a.amount.toFixed(2)}</td><td className="p-2">{a.label}</td><td className="p-2">{a.notes}</td>
+                    <td className="p-2 text-end"><Button size="sm" variant="outline" onClick={() => router.delete(route('double-entry.report-schedules.assumptions.destroy', a.id), { preserveScroll: true })}>{t('Delete')}</Button></td>
+                </tr>)}</tbody></table>}
+        </CardContent>
+    </Card>;
 }

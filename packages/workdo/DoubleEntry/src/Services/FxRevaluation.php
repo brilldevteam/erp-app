@@ -24,7 +24,8 @@ use Workdo\DoubleEntry\Services\FinanceReports\SourceDocuments;
  * - receivables (1100): value up = gain (Dr AR, Cr gain); value down = loss (Dr loss, Cr AR)
  * - payables (2000): value up = loss (Dr loss, Cr AP); value down = gain (Dr AP, Cr gain)
  * - each document is rounded to the cent on its own; the journal is the sum of those differences
- * - the open amount on the date = total less payments allocated with a payment date up to that date
+ * - the open amount on the date = total less payments allocated with a payment date up to that date, less (sales
+ *   invoices) bad-debt write-offs dated by then and not cancelled by then, less (bills) the old direct debit-note credit
  * - a document saved without a verified rate (rate 1 or none) or whose payments do not explain its balance is
  *   shown but left out of the proposed journal, unless an accountant recorded a review while the document
  *   still matches the values reviewed. A review never changes the document, its payments or its rate.
@@ -73,7 +74,8 @@ class FxRevaluation
                 ->whereDate('invoice_date', '<=', $date)
                 ->whereRaw('currency_code IS NOT NULL AND currency_code <> COALESCE(NULLIF(base_currency_code, \'\'), ?)', [$default])
                 ->orderBy('currency_code')->orderBy('invoice_date')->orderBy('id')
-                ->get(['id', 'invoice_number', 'invoice_date', 'currency_code', 'base_currency_code', 'exchange_rate', 'total_amount', 'balance_amount', $party.' as party_id']);
+                ->get(array_merge(['id', 'invoice_number', 'invoice_date', 'currency_code', 'base_currency_code', 'exchange_rate', 'total_amount', 'balance_amount', $party.' as party_id'],
+                    $type === 'sales_invoice' ? ['written_off_amount as other_now'] : ['debit_note_applied as other_now']));
             if ($documents->isEmpty()) {
                 continue;
             }
@@ -83,13 +85,22 @@ class FxRevaluation
                 ->groupBy('a.invoice_id')
                 ->selectRaw('a.invoice_id, SUM(CASE WHEN p.payment_date <= ? THEN a.allocated_amount ELSE 0 END) as to_date, SUM(a.allocated_amount) as all_time', [$date])
                 ->get()->keyBy('invoice_id');
+            // Bad-debt write-offs (D2b) dated by the date and not cancelled by then reduce the open amount on that date.
+            $writtenOff = $type === 'sales_invoice' && \Illuminate\Support\Facades\Schema::hasTable('invoice_write_offs')
+                ? DB::table('invoice_write_offs')->where('company_id', $company)->whereIn('sales_invoice_id', $documents->pluck('id'))
+                    ->whereDate('write_off_date', '<=', $date)
+                    ->where(fn ($q) => $q->where('status', 'posted')->orWhere(fn ($c) => $c->where('status', 'cancelled')->where('cancelled_at', '>', CarbonImmutable::parse($date)->endOfDay())))
+                    ->groupBy('sales_invoice_id')->selectRaw('sales_invoice_id, SUM(amount) as amount')->pluck('amount', 'sales_invoice_id')
+                : collect();
             $cancelled = DB::table('invoice_status_histories')->where('document_type', $type)->where('action', 'cancelled')
                 ->whereIn('document_id', $documents->pluck('id'))->whereDate('created_at', '<=', $date)->pluck('document_id')->flip();
             $names = $type === 'sales_invoice' ? $this->parties->customers($documents->pluck('party_id')->all()) : $this->parties->vendors($documents->pluck('party_id')->all());
             foreach ($documents as $document) {
                 $allocated = $paid->get($document->id);
-                $open = round((float) $document->total_amount - (float) ($allocated->to_date ?? 0), 2);
-                $explained = round((float) $document->total_amount - (float) ($allocated->all_time ?? 0), 2);
+                $otherNow = (float) ($document->other_now ?? 0);
+                $otherToDate = $type === 'sales_invoice' ? (float) ($writtenOff[$document->id] ?? 0) : $otherNow;
+                $open = round((float) $document->total_amount - (float) ($allocated->to_date ?? 0) - $otherToDate, 2);
+                $explained = round((float) $document->total_amount - (float) ($allocated->all_time ?? 0) - $otherNow, 2);
                 if (isset($cancelled[$document->id])) {
                     $open = 0.0;
                     $explained = round((float) $document->balance_amount, 2);
@@ -115,6 +126,8 @@ class FxRevaluation
                         'balance_amount' => number_format((float) $document->balance_amount, 2, '.', ''),
                         'allocated_amount' => number_format((float) ($allocated->all_time ?? 0), 2, '.', ''),
                     ],
+                    'party_id' => (int) $document->party_id,
+                    'written_off' => $otherToDate,
                 ];
             }
         }

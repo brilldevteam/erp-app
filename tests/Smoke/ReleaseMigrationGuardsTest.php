@@ -66,7 +66,8 @@ class ReleaseMigrationGuardsTest extends TestCase
             }
         });
         $migration->up();
-        $this->assertSame([], $statements, 'a rerun on the expected schema changes nothing');
+        $this->assertSame([], $statements, 'a rerun on the expected schema changes nothing (the match table may already have the D1a receipt line column)');
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('goods_receipt_bill_matches', 'goods_receipt_item_id'), 'D1a column present locally');
 
         // Only some columns, or another definition: an error.
         foreach ([['posting_mode' => 'varchar(20) NO quantity', 'missing_column' => 'int NO 0'], ['posting_mode' => 'varchar(30) NO quantity', 'journal_entry_id' => 'bigint unsigned YES -']] as $expected) {
@@ -77,5 +78,64 @@ class ReleaseMigrationGuardsTest extends TestCase
                 $this->assertStringContainsString('in another form', $e->getMessage());
             }
         }
+    }
+
+    /** Phase 2: every new migration, run again on the migrated database, runs no DDL (blocked before it executes). */
+    public function test_phase2_migrations_rerun_runs_no_ddl(): void
+    {
+        $files = glob(base_path('packages/workdo/*/src/Database/Migrations/2026_12_2[3-7]_*.php'));
+        $files = array_values(array_filter($files, fn ($f) => ! str_starts_with(basename($f), '2026_12_23_0000')));
+        $this->assertGreaterThanOrEqual(34, count($files));
+        DB::connection()->beforeExecuting(function ($sql) {
+            if (preg_match('/^\s*(alter|create|drop|rename|truncate)\b/i', $sql)) {
+                throw new RuntimeException('DDL on rerun: '.$sql);
+            }
+        });
+        DB::beginTransaction();
+        try {
+            foreach ($files as $file) {
+                $this->migration(substr($file, strlen(base_path()) + 1))->up();
+            }
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertTrue(true);
+    }
+
+    public function test_guard_expect_column_exact_absent_and_conflict(): void
+    {
+        $actual = \App\Support\MigrationGuard::column('customers', 'customer_group');
+        $this->assertSame('varchar(100) YES -', $actual);
+        $this->assertTrue(\App\Support\MigrationGuard::expectColumn('customers', 'customer_group', 'varchar(100) YES -'));
+        $this->assertFalse(\App\Support\MigrationGuard::expectColumn('customers', 'zz_not_a_column', 'varchar(100) YES -'));
+        $this->expectException(RuntimeException::class);
+        \App\Support\MigrationGuard::expectColumn('customers', 'customer_group', 'varchar(50) YES -');
+    }
+
+    public function test_guard_expect_column_wrong_foreign_key_stops(): void
+    {
+        $this->expectException(RuntimeException::class);
+        \App\Support\MigrationGuard::expectColumn('customers', 'responsible_user_id', 'bigint unsigned YES -', 'chart_of_accounts.id');
+    }
+
+    public function test_guard_expect_table_and_require_table(): void
+    {
+        $this->assertFalse(\App\Support\MigrationGuard::expectTable('zz_no_such_table', ['id']));
+        try {
+            \App\Support\MigrationGuard::expectTable('finance_projects', ['id']);
+            $this->fail('A table with other columns must stop the migration.');
+        } catch (RuntimeException) {
+        }
+        $this->expectException(RuntimeException::class);
+        \App\Support\MigrationGuard::requireTable('zz_no_such_table');
+    }
+
+    public function test_guard_refuses_rollback_with_data(): void
+    {
+        \App\Support\MigrationGuard::refuseDropWithData('zz_no_such_table');
+        \App\Support\MigrationGuard::refuseDropWithData('customers', 'zz_not_a_column');
+        $this->assertGreaterThan(0, DB::table('chart_of_accounts')->count());
+        $this->expectException(RuntimeException::class);
+        \App\Support\MigrationGuard::refuseDropWithData('chart_of_accounts');
     }
 }

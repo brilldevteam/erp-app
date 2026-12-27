@@ -72,6 +72,9 @@ class InvoiceCancellationService
             if ($bill->cancellation()->exists()) {
                 throw new \RuntimeException(__('This bill is already cancelled.'));
             }
+            if (class_exists(\Workdo\DoubleEntry\Services\PeriodSchedulePosting::class) && \Workdo\DoubleEntry\Services\PeriodSchedulePosting::blocksSource('purchase_invoice', $bill->id)) {
+                throw new \RuntimeException(__('Settle the active deferral schedule of this document first.'));
+            }
             if ($bill->status !== 'posted' || (float) $bill->paid_amount != 0 || (float) $bill->debit_note_applied != 0 || $bill->paymentAllocations()->exists()
                 || $bill->purchaseReturns()->exists() || DebitNote::where('invoice_id', $bill->id)->exists()) {
                 throw new \RuntimeException(__('Only a posted bill without a payment, debit note or return can be cancelled. Use a normal debit note instead.'));
@@ -143,6 +146,12 @@ class InvoiceCancellationService
         if ($invoice->cancellation()->exists()) {
             throw new \RuntimeException(__('This invoice is already cancelled.'));
         }
+        if (class_exists(\Workdo\DoubleEntry\Services\PeriodSchedulePosting::class) && \Workdo\DoubleEntry\Services\PeriodSchedulePosting::blocksSource('sales_invoice', $invoice->id)) {
+            throw new \RuntimeException(__('Settle the active deferral schedule of this document first.'));
+        }
+        if ((float) ($invoice->written_off_amount ?? 0) > 0) {
+            throw new \RuntimeException(__('Cancel the bad-debt write-off of this invoice first.'));
+        }
         if ($invoice->status !== 'posted' || (float) $invoice->paid_amount != 0 || $invoice->paymentAllocations()->exists()
             || $invoice->salesReturns()->exists() || CreditNote::where('invoice_id', $invoice->id)->exists()) {
             throw new \RuntimeException(__('Only a posted invoice without a payment, deposit, credit note or return can be cancelled. Use a normal credit note instead.'));
@@ -183,7 +192,7 @@ class InvoiceCancellationService
                     'created_by' => $invoice->created_by,
                 ]);
             foreach ($invoice->items()->with('taxes')->orderBy('id')->get() as $line) {
-                $note->items()->create($line->only(['product_id', 'item_name', 'description', 'quantity', 'unit_price', 'discount_amount',
+                $note->items()->create($line->only(['product_id', 'item_name', 'project_id', 'description', 'quantity', 'unit_price', 'discount_amount',
                     'tax_percentage', 'tax_amount', 'total_amount']) + [
                         'discount_percentage' => $line->discount_type === 'fixed' ? 0 : $line->discount_percentage,
                     ])->taxes()->createMany($line->taxes->map->only(['tax_name', 'tax_rate'])->all());
@@ -210,7 +219,7 @@ class InvoiceCancellationService
                     'created_by' => $bill->created_by,
                 ]);
             foreach ($bill->items()->with('taxes')->orderBy('id')->get() as $line) {
-                $note->items()->create($line->only(['product_id', 'item_name', 'description', 'account_id', 'quantity', 'unit_price', 'discount_amount',
+                $note->items()->create($line->only(['product_id', 'item_name', 'description', 'account_id', 'project_id', 'quantity', 'unit_price', 'discount_amount',
                     'tax_percentage', 'tax_amount', 'total_amount']) + [
                         'discount_percentage' => $line->discount_type === 'fixed' ? 0 : $line->discount_percentage,
                         'creator_id' => Auth::id(),

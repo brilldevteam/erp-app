@@ -133,6 +133,10 @@ class TransferController extends Controller
                     $toStock->quantity += $validated['quantity'];
                     $toStock->save();
 
+                    // Finance phase 2 E1a (PROVISIONAL, shadow): the units and their value move warehouse; the average does not change.
+                    app(\Workdo\ProductService\Services\StockCosting::class)->transfer((int) $transfer->created_by, (int) $transfer->product_id,
+                        (int) $transfer->from_warehouse, (int) $transfer->to_warehouse, (float) $transfer->quantity, (int) $transfer->id, (string) $transfer->date);
+
                     // Dispatch event for packages to handle their fields (posts the journal)
                     CreateTransfer::dispatch($request, $transfer);
 
@@ -197,6 +201,7 @@ class TransferController extends Controller
                         $toStock->save();
                     }
 
+                    app(\Workdo\ProductService\Services\StockCosting::class)->reverseSource((int) $transfer->created_by, 'transfer', (int) $transfer->id, now()->toDateString(), 'Transfer deleted');
                     DestroyTransfer::dispatch($transfer);
 
                     $transfer->delete();

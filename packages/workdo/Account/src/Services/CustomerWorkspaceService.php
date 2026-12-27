@@ -146,8 +146,24 @@ class CustomerWorkspaceService
             'available_actions' => $this->availableActions(),
             'transactions' => $tab === 'transactions' ? $this->transactions($customer, $request) : null,
             'statement' => $tab === 'statement' ? $this->statement($customer, $request) : null,
+            'statement_emails' => $tab === 'statement' ? $this->statementEmails($customer) : [],
             'activity' => in_array($tab, ['overview', 'activity'], true) ? $this->activity($customer, $tab === 'overview' ? 8 : 40) : null,
         ];
+    }
+
+    /** The last statement emails of this customer (G1): status, attempts and the cleaned error, newest first. */
+    private function statementEmails(Customer $customer): array
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('statement_email_logs')) {
+            return [];
+        }
+
+        return \Workdo\Account\Models\StatementEmailLog::where('created_by', $customer->created_by)->where('customer_id', $customer->user_id)
+            ->latest('id')->limit(10)->get()->map(fn ($log) => [
+                'id' => $log->id, 'requested_at' => $log->created_at?->toDateTimeString(), 'recipient' => $log->recipient,
+                'period' => trim(($log->start_date?->toDateString() ?? '').' – '.($log->end_date?->toDateString() ?? ''), ' –'),
+                'status' => $log->status, 'attempts' => (int) $log->attempts, 'error' => $log->last_error, 'sent_at' => $log->sent_at?->toDateTimeString(),
+            ])->all();
     }
 
     public function statementExport(Customer $customer, Request $request): array
@@ -265,6 +281,11 @@ class CustomerWorkspaceService
             'credit_note' => $user->can('create-credit-notes'),
             'retainer' => module_is_active('Retainer') && $user->can('create-retainer'),
             'statement' => $user->can('view-customer-detail-report'),
+            // Statement email (finance phase 2, item 22): shown only while the feature is on.
+            'statement_email' => StatementEmail::enabled() && ($user->can('view-customer-detail-report') || $user->can('print-customer-detail-report')),
+            // The company owner can switch it; switching on also needs the server lock open.
+            'statement_email_switch' => $user->type === 'company' && \App\Support\ProvisionalFeatures::emailAllowed(),
+            'statement_email_on' => StatementEmail::enabled(),
         ];
     }
 

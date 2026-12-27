@@ -12,16 +12,56 @@ interface Cost { id: number; type: string; number: string | null; date: string |
 interface SourceLine { line_id: number; number: string; date: string; status: string; label: string; amount: number; final: boolean; cancelled?: boolean; linked: boolean }
 interface Detail { costs: Cost[]; total: number; excluded: number; capitalisation: JournalLine[]; capitalisation_ready: boolean; capitalisation_blockers: string[]; flags: [string, string][] }
 
+interface Capitalisation {
+    enabled: boolean; can: boolean; blockers: string[]; methods: { value: string; label: string }[]; cost_centres: { id: number; label: string }[];
+    journal: { id: number; number: string | null } | null; undo_journal: { id: number; number: string | null } | null; asset: { id: number; name: string | null } | null;
+}
+
+/** Finance phase 2 D4a (PROVISIONAL): capitalise the whole project, or undo it before any depreciation. */
+function CapitalisationPanel({ project, info }: { project: any; info: Capitalisation }) {
+    const { t } = useTranslation();
+    const form = useForm<any>({ in_service_date: '', depreciation_method: 'straight_line', useful_life_years: '5', salvage_value: '0', cost_centre_id: '' });
+    const undo = useForm<any>({ reason: '' });
+    const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
+    const err = (f: any, key: string) => f.errors[key] && <span className="block text-xs text-red-600 dark:text-red-300">{f.errors[key]}</span>;
+    const journalLink = (j: { id: number; number: string | null }) => <Link className="underline" href={route('account.journal-entries.show', j.id)}>{j.number ?? `#${j.id}`}</Link>;
+
+    if (info.journal) {
+        return <div className="space-y-2 rounded-md border p-3">
+            <p>{t('Capitalised on :date. Journal:', { date: project.in_service_date })} {journalLink(info.journal)}. {t('Asset:')} {info.asset?.name ?? '-'}</p>
+            {info.enabled && info.can && <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); if (confirm(t('Undo this capitalisation? A compensating journal is posted and the asset is removed.'))) undo.post(route('double-entry.cwip.undo-capitalisation', project.id), { preserveScroll: true }); }}>
+                <label className="min-w-64 flex-1 text-sm">{t('Reason')}<input className={input} value={undo.data.reason} onChange={e => undo.setData('reason', e.target.value)} />{err(undo, 'reason')}{err(undo, 'project')}</label>
+                <Button type="submit" variant="outline" disabled={undo.processing}>{t('Undo capitalisation')}</Button>
+            </form>}
+        </div>;
+    }
+
+    return <form className="space-y-3 rounded-md border p-3" onSubmit={e => { e.preventDefault(); form.post(route('double-entry.cwip.capitalise', project.id), { preserveScroll: true }); }}>
+        <p className="text-muted-foreground">{t('Posts Dr fixed asset / Cr CWIP on the in-service date, creates the asset and starts its depreciation on that date.')}</p>
+        {info.undo_journal && <p className="text-muted-foreground">{t('An earlier capitalisation was undone:')} {journalLink(info.undo_journal)}</p>}
+        {info.blockers.length > 0 && <ul className="list-disc ps-5 text-amber-800 dark:text-amber-200">{info.blockers.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+        <div className="grid gap-3 md:grid-cols-5">
+            <label className="text-sm">{t('In-service date')}<input type="date" className={input} value={form.data.in_service_date} onChange={e => form.setData('in_service_date', e.target.value)} />{err(form, 'in_service_date')}</label>
+            <label className="text-sm">{t('Depreciation method')}<select className={input} value={form.data.depreciation_method} onChange={e => form.setData('depreciation_method', e.target.value)}>{info.methods.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select>{err(form, 'depreciation_method')}</label>
+            <label className="text-sm">{t('Useful life (years)')}<input type="number" min={1} max={100} className={input} value={form.data.useful_life_years} onChange={e => form.setData('useful_life_years', e.target.value)} />{err(form, 'useful_life_years')}</label>
+            <label className="text-sm">{t('Salvage value')}<input type="number" min={0} step="0.01" className={input} value={form.data.salvage_value} onChange={e => form.setData('salvage_value', e.target.value)} />{err(form, 'salvage_value')}</label>
+            <label className="text-sm">{t('Cost centre')}<select className={input} value={form.data.cost_centre_id} onChange={e => form.setData('cost_centre_id', e.target.value)}><option value="">{t('None')}</option>{info.cost_centres.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select>{err(form, 'cost_centre_id')}</label>
+        </div>
+        {err(form, 'project')}
+        <Button type="submit" disabled={form.processing || info.blockers.length > 0}>{t('Capitalise')}</Button>
+    </form>;
+}
+
 const money = (v: number | null, unknown: string) => v === null ? unknown : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Shakir Step 5 stage S9 (PROVISIONAL): one CWIP project, its cost lines and the capitalisation it would post. Nothing is posted. */
-export default function Show({ enabled, project, detail, lookup, options }: {
-    enabled: boolean; project: any; detail: Detail; lookup: { type: string; number: string; lines: SourceLine[] } | null; options: CwipOptions;
+export default function Show({ enabled, project, detail, capitalisation, lookup, options }: {
+    enabled: boolean; project: any; detail: Detail; capitalisation?: Capitalisation; lookup: { type: string; number: string; lines: SourceLine[] } | null; options: CwipOptions;
 }) {
     const { t } = useTranslation();
     useFlashMessages();
     const U = t('Not counted');
-    const open = project.status !== 'cancelled';
+    const open = project.status !== 'cancelled' && project.status !== 'capitalised';
     const [editing, setEditing] = useState(false);
     const [type, setType] = useState(lookup?.type ?? 'purchase_invoice');
     const [number, setNumber] = useState(lookup?.number ?? '');
@@ -68,7 +108,9 @@ export default function Show({ enabled, project, detail, lookup, options }: {
                             <p className="font-medium">{t('Not ready to post')}</p>
                             <ul className="list-disc ps-5">{detail.capitalisation_blockers.map((b, i) => <li key={i}>{b}</li>)}</ul></div>}
                     {detail.capitalisation.map((l, i) => <div key={i}>{l.side === 'credit' ? `${t('Cr')} ${l.account} ${money(l.credit, U)}` : `${t('Dr')} ${l.account} ${money(l.debit, U)}`}</div>)}
-                    <Button disabled variant="outline" title={t('Capitalisation is switched off until the accounts team approves the rule.')}>{t('Capitalise (switched off)')}</Button>
+                    {capitalisation?.journal || (capitalisation?.enabled && capitalisation.can)
+                        ? <CapitalisationPanel project={project} info={capitalisation} />
+                        : <Button disabled variant="outline" title={t('Capitalisation is switched off until the accounts team approves the rule.')}>{t('Capitalise (switched off)')}</Button>}
                 </CardContent>
             </Card>
 

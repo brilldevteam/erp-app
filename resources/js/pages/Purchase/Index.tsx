@@ -23,7 +23,7 @@ import { formatDate } from '@/utils/helpers';
 import { getStatusBadgeClasses } from './utils';
 import { InvoiceVendorOption, PurchaseInvoice } from './types';
 
-type ListedInvoice = PurchaseInvoice & { is_overdue: boolean };
+type ListedInvoice = PurchaseInvoice & { is_overdue: boolean; to_check?: boolean };
 
 interface PurchaseIndexProps {
     invoices: { data: ListedInvoice[]; current_page: number; last_page: number; per_page: number; total: number; from: number; to: number };
@@ -308,6 +308,7 @@ export default function Index() {
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <span className={getStatusBadgeClasses(invoice.status).replace('text-sm', 'text-xs')}>{t(invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1))}</span>
                                     {invoice.is_overdue && invoice.status !== 'overdue' && <span className="rounded-full bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-xs font-medium text-rose-600 dark:text-rose-300">{t('Overdue')}</span>}
+                                    {invoice.to_check && <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300" title={t('Posted with a three-way match exception')}>{t('To check')}</span>}
                                 </div>
 
                                 <div className="flex justify-between text-sm min-[1360px]:block min-[1360px]:text-right">

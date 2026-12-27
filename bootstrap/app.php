@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\UpdateUserActiveStatus::class,
             \App\Http\Middleware\EnsureAuthSessionIsCurrent::class,
             \App\Http\Middleware\PreventAuthenticatedResponseCaching::class,
+            \App\Http\Middleware\AddSecurityHeaders::class,
             \App\Http\Middleware\EnsureRouteModelsBelongToCompany::class,
             \App\Http\Middleware\EnforceIndustryPages::class,
         ]);

@@ -46,8 +46,8 @@ class BillEditOrderLinksTest extends TestCase
         $this->variance = $this->expense->replicate(['current_balance'])->fill(['account_code' => '5199', 'account_name' => 'QA Price Variance', 'current_balance' => 0]);
         $this->variance->save();
         $this->inventory = ChartOfAccount::where('created_by', self::COMPANY)->where('account_code', '1200')->firstOrFail();
-        $this->set([GoodsReceiptPolicy::ENABLED => 'on', GrniPosting::POSTING => 'off', GrniPosting::GRNI_ACCOUNT => (string) $this->grni->id,
-            GrniPosting::INVENTORY_ACCOUNT => (string) $this->inventory->id, GrniPosting::VARIANCE_ACCOUNT => (string) $this->variance->id,
+        $this->set([GoodsReceiptPolicy::ENABLED => 'on', GrniPosting::GRNI_ACCOUNT => (string) $this->grni->id,
+            GrniPosting::INVENTORY_ACCOUNT => (string) $this->inventory->id,
             ThreeWayMatch::QTY_TOLERANCE => '0', ThreeWayMatch::PRICE_TOLERANCE => '0', ThreeWayMatch::BLOCK => 'off']);
     }
 
@@ -65,6 +65,8 @@ class BillEditOrderLinksTest extends TestCase
 
     private function set(array $settings): void
     {
+        // D1b: these tests check warnings and edits, not the received-quantity block, so bills follow the ordered quantity.
+        $settings += [\Workdo\PurchaseOrder\Services\ThreeWayMatch::GOODS_CONTROL => 'ordered'];
         foreach ($settings as $key => $value) {
             setSetting($key, $value, self::COMPANY);
         }
@@ -228,7 +230,6 @@ class BillEditOrderLinksTest extends TestCase
 
     public function test_a_line_with_grni_history_cannot_be_removed_after_revert(): void
     {
-        $this->set([GrniPosting::POSTING => 'on']);
         [$order, $stockLine, $typedLine] = $this->order();
         $this->receive($order, [$stockLine => 6, $typedLine => 2]);
         $bill = $this->convert($order, [$stockLine => 6, $typedLine => 2]);
@@ -310,9 +311,9 @@ class BillEditOrderLinksTest extends TestCase
         $this->assertSame([$stockLine => [6.0, 6.0], $typedLine => [2.0, 2.0]], $this->links($bill));
     }
 
-    public function test_grni_on_edit_then_post_clears_grni_once_and_keeps_history_through_revert(): void
+    /** Finance phase 2 D1a: receipts move stock only; the bill posts its normal journal and matches the receipt once. */
+    public function test_receipts_on_edit_then_post_matches_once_and_keeps_history_through_revert(): void
     {
-        $this->set([GrniPosting::POSTING => 'on']);
         [$order, $stockLine, $typedLine] = $this->order();
         $start = $this->stock();
         $this->receive($order, [$stockLine => 6, $typedLine => 2]);
@@ -327,9 +328,9 @@ class BillEditOrderLinksTest extends TestCase
         $this->post(route('purchase-invoices.post', $bill))->assertSessionMissing('error');
         $this->assertEquals($start + 6, $this->stock(), 'the bill does not add the received stock again');
         $journal = $this->journal($bill);
-        $this->assertEquals(30.0, $journal[$this->grni->id]);
-        $this->assertEquals(3.0, $journal[$this->variance->id]);
-        $this->assertArrayNotHasKey($this->inventory->id, $journal);
+        $this->assertEquals(33.0, $journal[$this->inventory->id], '6 x 5.50 at the bill price');
+        $this->assertArrayNotHasKey($this->grni->id, $journal);
+        $this->assertArrayNotHasKey($this->variance->id, $journal);
         $this->assertEquals(0.0, round(array_sum($journal), 2), 'balanced');
 
         // Revert to draft, edit, post again: the old matches stay as history on the new lines, GRNI clears once.
@@ -350,11 +351,11 @@ class BillEditOrderLinksTest extends TestCase
         $this->post(route('purchase-invoices.post', $bill))->assertSessionMissing('error');
         $this->assertEquals($start + 6, $this->stock());
         $journal = $this->journal($bill);
-        $this->assertEquals(30.0, $journal[$this->grni->id]);
-        $this->assertArrayNotHasKey($this->variance->id, $journal);
+        $this->assertEquals(30.0, $journal[$this->inventory->id]);
+        $this->assertArrayNotHasKey($this->grni->id, $journal);
         $this->assertSame(1, DB::table('goods_receipt_bill_matches')->where('purchase_invoice_id', $bill->id)->where('status', 'active')->count());
         $grniBalance = DB::table('journal_entry_items as i')->join('journal_entries as j', 'j.id', '=', 'i.journal_entry_id')
             ->where('i.account_id', $this->grni->id)->whereIn('j.status', ['posted', 'reversed'])->selectRaw('SUM(i.credit_amount - i.debit_amount) b')->value('b');
-        $this->assertEquals(0.0, round((float) $grniBalance, 2), 'GRNI fully cleared');
+        $this->assertEquals(0.0, round((float) $grniBalance, 2), 'receipts and bills never touch GRNI');
     }
 }

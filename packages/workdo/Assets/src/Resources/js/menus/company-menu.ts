@@ -48,6 +48,12 @@ export const assetsCompanyMenu = (t: (key: string) => string) => [
                 permission: 'manage-asset-categories',
                 order: 30,
             },
+            {
+                title: t('Depreciation Posting'),
+                href: route('assets.depreciation-posting.index'),
+                permission: 'post-asset-depreciation',
+                order: 35,
+            },
         ],
     },
     {

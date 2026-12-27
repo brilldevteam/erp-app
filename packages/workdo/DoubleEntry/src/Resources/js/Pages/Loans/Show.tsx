@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
@@ -16,10 +16,13 @@ interface Detail {
     totals: { interest: number | null; principal: number | null; payments: number | null; paid: number; unapplied: number; scheduled_balance: number | null; current: number | null; non_current: number | null };
 }
 
+interface Posting { id: number; kind: string; instalment_no: number | null; posting_date: string; reversal_date: string | null; principal: number; interest: number; amount: number; linked: boolean; payment_id: number | null; status: string; cancel_reason: string | null; journals: { id: number; number: string; url: string | null }[] }
+interface PostingInfo { enabled: boolean; can_post: boolean; can_cancel: boolean; postings: Posting[] }
+
 const money = (v: number | null | undefined, unknown: string) => v === null || v === undefined ? unknown : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Shakir Step 5 stage S9 (PROVISIONAL): one loan, its schedule, repayments and the journals it would post. Nothing is posted. */
-export default function Show({ enabled, asOf, loan, detail, options }: { enabled: boolean; asOf: string; loan: any; detail: Detail; options: LoanOptions }) {
+/** Shakir Step 5 stage S9 (PROVISIONAL): one loan, its schedule, repayments and the journals it would post. D3b posts them behind its own switch. */
+export default function Show({ enabled, asOf, loan, detail, options, posting }: { enabled: boolean; asOf: string; loan: any; detail: Detail; options: LoanOptions; posting: PostingInfo }) {
     const { t } = useTranslation();
     useFlashMessages();
     const U = t('Unknown');
@@ -29,11 +32,22 @@ export default function Show({ enabled, asOf, loan, detail, options }: { enabled
         lender: loan.lender, reference: loan.reference ?? '', principal: String(loan.principal), annual_rate: loan.annual_rate ?? '', start_date: loan.start_date,
         first_payment_date: loan.first_payment_date, instalments: String(loan.instalments), frequency: loan.frequency, method: loan.method,
         liability_account_id: loan.liability_account_id ?? '', interest_account_id: loan.interest_account_id ?? '', bank_account_id: loan.bank_account_id ?? '',
-        drawdown_journal_number: detail.drawdown?.number ?? '', notes: loan.notes ?? '',
+        short_term_account_id: loan.short_term_account_id ?? '', drawdown_journal_number: detail.drawdown?.number ?? '', notes: loan.notes ?? '',
     });
     const payForm = useForm<any>({ payment_date: '', amount: '', reference: '', journal_number: '', notes: '' });
     const cancelForm = useForm<any>({ reason: '' });
-    const errors: any = { ...payForm.errors, ...cancelForm.errors, ...form.errors };
+    const pageErrors: any = (usePage().props as any).errors ?? {};
+    const errors: any = { ...pageErrors, ...payForm.errors, ...cancelForm.errors, ...form.errors };
+    const canPost = enabled && active && posting.enabled && posting.can_post;
+    const posted = posting.postings.filter(p => p.status === 'posted');
+    const postedNos = new Set(posted.filter(p => p.kind === 'instalment').map(p => p.instalment_no));
+    const linkedPayments = new Set(posted.map(p => p.payment_id).filter(Boolean));
+    const [paymentFor, setPaymentFor] = useState<Record<number, string>>({});
+    const [monthEnd, setMonthEnd] = useState('');
+    const [cancelId, setCancelId] = useState<number | null>(null);
+    const [cancelReason, setCancelReason] = useState('');
+    const postIt = (body: any) => router.post(route('double-entry.loans.postings.store', loan.id), body, { preserveScroll: true });
+    const kinds: Record<string, string> = { drawdown: t('Drawdown'), instalment: t('Instalment'), reclass: t('Current portion') };
     const error = (key: string) => errors[key] && <span className="block text-xs text-red-600 dark:text-red-300">{errors[key]}</span>;
     const input = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
     const states: Record<string, string> = { paid: t('Paid'), part_paid: t('Part paid'), overdue: t('Due, not paid'), not_due: t('Not due'), unknown: t('Unknown') };
@@ -66,6 +80,7 @@ export default function Show({ enabled, asOf, loan, detail, options }: { enabled
                     <p>{t('Loan liability account')}: {loan.liability_account}</p>
                     <p>{t('Interest expense account')}: {loan.interest_account}</p>
                     <p>{t('Bank account')}: {loan.bank_account}</p>
+                    <p>{t('Short-term loan account')}: {loan.short_term_account}</p>
                     {loan.notes && <p className="md:col-span-3">{t('Notes')}: {loan.notes}</p>}
                 </CardContent>
             </Card>
@@ -131,7 +146,7 @@ export default function Show({ enabled, asOf, loan, detail, options }: { enabled
                 <CardHeader><CardTitle>{t('Repayment schedule and journal preview')}</CardTitle></CardHeader>
                 <CardContent className="overflow-x-auto">
                     <table className="w-full text-sm"><thead><tr className="border-b">
-                        {[t('No.'), t('Due date'), t('Opening balance'), t('Interest'), t('Principal'), t('Instalment'), t('Paid (recorded)'), t('State'), t('Journal preview')].map(h => <th key={h} className="p-2 text-start">{h}</th>)}
+                        {[t('No.'), t('Due date'), t('Opening balance'), t('Interest'), t('Principal'), t('Instalment'), t('Paid (recorded)'), t('State'), t('Journal preview'), ...(canPost ? [''] : [])].map((h, i) => <th key={i} className="p-2 text-start">{h}</th>)}
                     </tr></thead>
                         <tbody>{detail.rows.map(r => <tr key={r.no} className={`border-b align-top ${['overdue', 'unknown'].includes(r.state) ? 'bg-amber-50 dark:bg-amber-950/30' : ''}`}>
                             <td className="p-2">{r.no}</td>
@@ -140,7 +155,50 @@ export default function Show({ enabled, asOf, loan, detail, options }: { enabled
                             <td className="p-2 text-end">{money(r.principal, U)}</td><td className="p-2 text-end">{money(r.payment, U)}</td>
                             <td className="p-2 text-end">{money(r.paid, U)}</td><td className="p-2">{states[r.state]}</td>
                             <td className="p-2 text-xs">{lines(r.journal)}</td>
+                            {canPost && <td className="p-2">{postedNos.has(r.no) ? <span className="text-xs text-green-700 dark:text-green-300">{t('Posted')}</span>
+                                : r.payment !== null && <div className="flex min-w-48 flex-col gap-1">
+                                    <select className="h-8 rounded-md border bg-background px-2 text-xs" value={paymentFor[r.no] ?? ''} onChange={e => setPaymentFor({ ...paymentFor, [r.no]: e.target.value })} aria-label={t('Repayment')}>
+                                        <option value="">{t('No repayment: date it on the due date')}</option>
+                                        {detail.payments.filter(p => !linkedPayments.has(p.id)).map(p => <option key={p.id} value={p.id}>{p.payment_date} - {money(p.amount, U)}{p.journal ? ` (${p.journal.number})` : ''}</option>)}
+                                    </select>
+                                    <Button size="sm" variant="outline" onClick={() => postIt({ kind: 'instalment', instalment_no: r.no, payment_id: paymentFor[r.no] || null })}>{t('Post instalment')}</Button>
+                                </div>}</td>}
                         </tr>)}</tbody></table>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader><CardTitle>{t('Loan postings')}</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">{t('Posts the drawdown, the instalments in order and the month-end current portion (reversed on day 1 of the next month). A repayment that already has a matching journal is linked, not posted again. Once a journal is posted, the loan terms and linked repayments cannot be changed.')}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="font-medium">{posting.enabled ? t('Loan posting is switched on.') : t('Loan posting is switched off.')}</p>
+                        {enabled && posting.can_post && <Button variant={posting.enabled ? 'outline' : 'default'} onClick={() => router.put(route('double-entry.loans.posting-switch'), { enabled: !posting.enabled }, { preserveScroll: true })}>
+                            {posting.enabled ? t('Switch off') : t('Switch on')}</Button>}
+                    </div>
+                    {error('loan')}{error('instalment')}{error('payment_id')}{error('cancel_reason')}
+                    {canPost && <div className="flex flex-wrap items-end gap-3">
+                        {!posted.some(p => p.kind === 'drawdown') && !detail.drawdown && <Button onClick={() => postIt({ kind: 'drawdown' })}>{t('Post drawdown')}</Button>}
+                        <label className="text-sm">{t('Month end')}<input className={input} type="date" value={monthEnd} onChange={e => setMonthEnd(e.target.value)} aria-label={t('Month end')} />{error('month_end')}</label>
+                        <Button variant="outline" disabled={!monthEnd} onClick={() => postIt({ kind: 'reclass', month_end: monthEnd })}>{t('Post current portion')}</Button>
+                    </div>}
+                    {posting.postings.length === 0 ? <p className="text-sm text-muted-foreground">{t('Nothing posted from this loan yet.')}</p> :
+                        <table className="w-full text-sm"><thead><tr className="border-b">
+                            {[t('Type'), t('Date'), t('Principal'), t('Interest'), t('Amount'), t('Journals'), t('Status'), ''].map((h, i) => <th key={i} className="p-2 text-start">{h}</th>)}
+                        </tr></thead><tbody>{posting.postings.map(p => <tr key={p.id} className="border-b align-top">
+                            <td className="p-2">{kinds[p.kind] ?? p.kind}{p.instalment_no ? ` ${p.instalment_no}` : ''}{p.linked ? ` (${t('linked')})` : ''}</td>
+                            <td className="p-2">{p.posting_date}{p.reversal_date ? ` / ${p.reversal_date}` : ''}</td>
+                            <td className="p-2 text-end">{money(p.principal, U)}</td><td className="p-2 text-end">{money(p.interest, U)}</td><td className="p-2 text-end">{money(p.amount, U)}</td>
+                            <td className="p-2">{p.journals.map(j => j.url ? <a key={j.id} className="me-2 text-primary underline" href={j.url}>{j.number}</a> : <span key={j.id} className="me-2">{j.number}</span>)}</td>
+                            <td className="p-2">{p.status === 'posted' ? t('Posted') : t('Cancelled')}{p.cancel_reason ? ': ' + p.cancel_reason : ''}</td>
+                            <td className="p-2 text-end">{p.status === 'posted' && posting.can_cancel && (cancelId === p.id
+                                ? <form className="flex min-w-56 flex-col gap-2" onSubmit={e => { e.preventDefault(); router.post(route('double-entry.loans.postings.cancel', [loan.id, p.id]), { cancel_reason: cancelReason }, { preserveScroll: true, onSuccess: () => { setCancelId(null); setCancelReason(''); } }); }}>
+                                    <textarea className="rounded-md border bg-background px-2 py-1 text-sm" rows={2} value={cancelReason} onChange={e => setCancelReason(e.target.value)} aria-label={t('Reason for cancelling')} placeholder={t('Reason for cancelling')} />
+                                    <div className="flex gap-2"><Button size="sm" type="submit" variant="destructive">{t('Cancel posting')}</Button>
+                                        <Button size="sm" type="button" variant="ghost" onClick={() => setCancelId(null)}>{t('Keep')}</Button></div>
+                                </form>
+                                : <Button size="sm" variant="outline" onClick={() => { setCancelId(p.id); setCancelReason(''); }}>{t('Cancel')}</Button>)}</td>
+                        </tr>)}</tbody></table>}
                 </CardContent>
             </Card>
             <Link className="text-sm text-primary underline" href={route('double-entry.loans.index')}>{t('Back to loans')}</Link>

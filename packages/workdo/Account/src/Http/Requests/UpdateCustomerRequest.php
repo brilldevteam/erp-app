@@ -36,6 +36,7 @@ class UpdateCustomerRequest extends FormRequest
             'contact_person_mobile' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:255',
             'cr_number' => 'nullable|string|max:255',
+            'customer_group' => 'nullable|string|max:100',
             'payment_terms' => 'nullable|string|max:255',
             'preferred_currency_code' => 'nullable|string|size:3',
             'billing_address' => 'nullable|array',

@@ -38,6 +38,7 @@ interface EditProps {
     };
     revenueAccounts?: RevenueAccountOption[];
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     auth: { user: { permissions?: string[] } };
     salespersons?: Array<{ id: number; name: string; is_active: boolean }>;
     [key: string]: any;
@@ -46,7 +47,7 @@ interface EditProps {
 export default function Edit() {
     const { t } = useTranslation();
     const page = usePage<EditProps>().props;
-    const { invoice, customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], auth, salespersons = [] } = page;
+    const { invoice, customers, taxes = [], warehouses, documentTemplates = [], productCatalog, revenueAccounts = [], costCentres = [], projects = [], auth, salespersons = [] } = page;
     const [availableProducts, setAvailableProducts] = useState<QuotationProduct[]>([]);
     const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
     const [productPickerView, setProductPickerView] = useState<'browse' | 'create'>('browse');
@@ -419,6 +420,7 @@ export default function Edit() {
                         <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5" />{t('Sales Invoice Items')}</CardTitle></CardHeader>
                         <CardContent>
                             <InvoiceItemsTable
+                                projects={projects}
                                 items={data.items}
                                 onChange={(items) => setData('items', items)}
                                 errors={errors}

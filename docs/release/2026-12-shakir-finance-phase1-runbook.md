@@ -6,7 +6,8 @@ the site user. erp.wazely.io and dasherp.brillcrew.com are the same folder and t
 
 - Site folder: `/home/brillcrew-dasherp/htdocs/dasherp.brillcrew.com`
 - Site user: `brillcrew-dasherp`
-- Release commit: `<fill in after the commit is approved>`
+- Release branch: `shakir-finance-phase1`
+- Release commit: `94efe3b9efad534644f4e5be4ce99fd5e82b3e4a` (pushed to origin 2026-12-23)
 - Live before release: `dc4e7bfdb`; the runbook records the exact commit as `PREV`.
 
 What goes live: steps 1-4 (finance reports, audit trail, period lock, cost centres), the QA fixes, the read-only
@@ -18,60 +19,41 @@ Expected downtime: about 5-10 minutes (maintenance page). Total work: about 45 m
 
 ## 0. Before the window (site still up; read-only)
 
-First prove which folder serves erp.wazely.io. The folder above comes from the server's nginx file as read on
-2026-11-19 (`/etc/nginx/sites-enabled/dasherp.brillcrew.com.conf` serves both names) and from the deploys of
-2026-12-05 to 2026-12-15; it was not re-read for this release. Stop if any answer differs, and correct this runbook
-before going on.
+Run as root and paste the output. Nothing is written: no folder is made, no file changes, no cache or database write. It prints no credentials: the git URL is shown with any user/token part replaced by `***`, the DB name and user are read into variables and not printed, and `mysql -p` asks for the password without echoing it. The data checks print counts only.
 
 ```bash
-grep -l 'erp.wazely.io' /etc/nginx/sites-enabled/*          # expect dasherp.brillcrew.com.conf
-grep -E '^\s*(server_name|root)\b' $(grep -l 'erp.wazely.io' /etc/nginx/sites-enabled/*)
-#   expect: server_name ... erp.wazely.io ...; root /home/brillcrew-dasherp/htdocs/dasherp.brillcrew.com/public;
-cd /home/brillcrew-dasherp/htdocs/dasherp.brillcrew.com
-git remote -v                     # expect the brilldevteam/erp-app repository (SSH key is under root)
-git branch --show-current         # last recorded: sithari-review-2026-12 at dc4e7bfdb (2026-12-15)
-stat -c '%U' . .git artisan       # expect brillcrew-dasherp for all three ('dubious ownership' = .git owned by root: chown it)
-ps -o user= -p $(pgrep -f 'php-fpm: pool' | head -1)    # expect brillcrew-dasherp
-```
-
-```bash
-cd /home/brillcrew-dasherp/htdocs/dasherp.brillcrew.com
-git status --short            # must be empty apart from known server files (package-lock.json was seen changed on
-                              # 2026-12-13: run `git checkout -- package-lock.json`); stop if code was changed on the server
-git rev-parse HEAD            # write this down as PREV
-grep -c '^FINANCE_PROVISIONAL_FEATURES' .env   # must print 0 (the lock stays closed)
-sudo -u brillcrew-dasherp php artisan migrate:status | grep -c Pending
-mysql --version
-```
-
-Read-only database checks (use the DB name and user from `.env`; `-p` asks for the password):
-
-```bash
-mysql -u <DB_USERNAME> -p <DB_DATABASE> -e "
-SELECT @@version, @@explicit_defaults_for_timestamp, @@sql_mode;
--- 1. Draft debit notes that would need a purchase account before approval (service or missing product lines)
-SELECT dn.created_by, dn.debit_note_number, i.id AS line_id, i.product_id, p.type
+cd /home/brillcrew-dasherp/htdocs/dasherp.brillcrew.com || exit 1
+echo "== 1 nginx";    F=$(grep -l 'erp.wazely.io' /etc/nginx/sites-enabled/*); echo "$F"; grep -E '^\s*(server_name|root)\b' $F
+echo "== 2 git";      git remote get-url origin | sed -E 's#//[^/@]*@#//***@#'; git branch --show-current; git rev-parse HEAD
+echo "== 3 owners";   stat -c '%U %n' . .git artisan storage bootstrap/cache
+echo "== 4 php";      ps -o user= -p "$(pgrep -f 'php-fpm: pool' | head -1)"; sudo -u brillcrew-dasherp php -v | head -1
+echo "== 5 worktree"; git status --short | head -20
+echo "== 6 lock";     grep -c '^FINANCE_PROVISIONAL_FEATURES' .env
+echo "== 7 remote release commit"; git ls-remote origin refs/heads/shakir-finance-phase1
+echo "== 8 migrations pending"; sudo -u brillcrew-dasherp php artisan migrate:status | grep -c Pending
+echo "== 9 space";    df -h /root /home/brillcrew-dasherp; ls /root/backups 2>/dev/null | tail -3
+DBN=$(grep '^DB_DATABASE=' .env | cut -d= -f2- | tr -d '"'); DBU=$(grep '^DB_USERNAME=' .env | cut -d= -f2- | tr -d '"')
+echo "== 10+11 db (asks for the DB password once; nothing is echoed)"
+mysql -u "$DBU" -p "$DBN" -e "
+SELECT @@version AS mysql, @@explicit_defaults_for_timestamp AS explicit_ts, @@sql_mode AS sql_mode;
+SELECT ROUND(SUM(data_length+index_length)/1024/1024) AS db_mb FROM information_schema.tables WHERE table_schema = DATABASE();
+SELECT COUNT(DISTINCT dn.id) AS draft_debit_notes_needing_account, COUNT(*) AS lines
   FROM debit_notes dn JOIN debit_note_items i ON i.debit_note_id = dn.id
   LEFT JOIN product_service_items p ON p.id = i.product_id
  WHERE dn.status = 'draft' AND (p.id IS NULL OR p.type <> 'product');
--- 2. Companies with a chart of accounts but without 5100 or 1200 (POS sales and credit notes need both)
-SELECT u.id, u.name FROM users u
+SELECT COUNT(*) AS companies_missing_5100_or_1200 FROM users u
  WHERE u.type = 'company' AND EXISTS (SELECT 1 FROM chart_of_accounts c WHERE c.created_by = u.id)
    AND (SELECT COUNT(DISTINCT account_code) FROM chart_of_accounts c WHERE c.created_by = u.id AND c.account_code IN ('5100','1200')) < 2;
--- 3. No provisional switch may be on
-SELECT \`key\`, created_by FROM settings WHERE value = 'on' AND \`key\` IN ('goods_receipts_enabled','goods_receipts_posting',
+SELECT COUNT(*) AS provisional_switches_on FROM settings WHERE value = 'on' AND \`key\` IN ('goods_receipts_enabled','goods_receipts_posting',
  'three_way_block_posting','stock_counts_enabled','stock_counts_posting','ifrs_mapping_enabled','period_schedules_enabled',
  'fx_revaluation_enabled','ecl_preview_enabled','gratuity_preview_enabled','pension_preview_enabled','wps_preview_enabled',
  'credit_limit_preview_enabled','loan_register_enabled','cwip_enabled','group_reporting_enabled','close_checklist_enabled',
  'cash_forecast_enabled','report_schedules_enabled');
--- 4. Staff roles that hold the finance-report right (they will see User Access and Cash Position)
-SELECT r.id, r.name, r.created_by FROM roles r JOIN role_has_permissions rp ON rp.role_id = r.id
+SELECT COUNT(DISTINCT r.id) AS staff_roles_with_report_right FROM roles r JOIN role_has_permissions rp ON rp.role_id = r.id
   JOIN permissions p ON p.id = rp.permission_id WHERE p.name = 'manage-double-entry-reports' AND r.name <> 'company';"
 ```
 
-Stop and report if: check 1 lists rows (they are repaired after the release in the debit note screen, "Save purchase
-accounts", before approval; note them), check 2 lists rows, check 3 lists rows, MySQL is not 8.x with
-`explicit_defaults_for_timestamp = 1`, or `git status` shows changes.
+Stop and report if: nginx root is not this folder's `public`, the remote commit is not the release commit, `lock` is not 0, `provisional_switches_on` or `companies_missing_5100_or_1200` is above 0, MySQL is not 8.x with `explicit_ts = 1`, `git status` shows code changes, or free space on `/root` is under 3x `db_mb`. `draft_debit_notes_needing_account` above 0 is not a stop: those drafts are repaired after the release on the debit note screen ("Save purchase accounts") before approval.
 
 ## 1. Backup (site still up)
 

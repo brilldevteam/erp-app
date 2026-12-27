@@ -45,6 +45,9 @@ class UpdateSalesInvoiceRequest extends FormRequest
             'items.*.taxes' => 'nullable|array',
             'items.*.taxes.*.tax_name' => 'required_with:items.*.taxes|string',
             'items.*.taxes.*.tax_rate' => 'required_with:items.*.taxes|numeric|min:0',
+            // Shakir #51 (C1a 8b): a line's project must belong to this company; active status is checked when the line is saved.
+            'items.*.project_id' => ['nullable', 'integer', Rule::exists('finance_projects', 'id')->where(fn ($query) => $query->where('created_by', creatorId()))],
+            'items.*.id' => ['nullable', 'integer'],
         ];
     }
 

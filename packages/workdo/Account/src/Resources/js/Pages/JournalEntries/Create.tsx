@@ -20,6 +20,7 @@ interface CreateProps {
     accounts: AccountOption[];
     contacts: ContactOption[];
     costCentres?: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     settings?: { defaultCurrency?: string };
 }
 
@@ -36,7 +37,7 @@ const amount = (value: number | string) => Number(value || 0);
 
 export default function Create() {
     const { t } = useTranslation();
-    const { accounts, contacts = [], costCentres = [], settings } = usePage<CreateProps>().props;
+    const { accounts, contacts = [], costCentres = [], projects = [], settings } = usePage<CreateProps>().props;
     const contactLabel = (contact: ContactOption) =>
         `${contact.company_name && contact.company_name !== contact.name ? `${contact.company_name} - ${contact.name}` : contact.name} (${contact.type === 'vendor' ? t('Vendor') : t('Customer')})`;
 
@@ -211,6 +212,22 @@ export default function Create() {
                                             <td className="px-3 py-3 align-top">
                                                 {accounts.find((option) => String(option.id) === String(item.account_id))?.can_cost_centre &&
                                                     <CostCentreSelect id={`journal-centre-${index}`} value={String(item.cost_centre_id || '')} onChange={(value) => updateLine(index, 'cost_centre_id', value)} options={costCentres} error={(errors as any)[`items.${index}.cost_centre_id`]} showLabel={false} />}
+                                                    {projects.length > 0 && accounts.find((option) => String(option.id) === String(item.account_id))?.can_cost_centre && (
+                                                        <div className="mt-2">
+                                                            <Select value={String(item.project_id || '') || 'none'} onValueChange={(value) => updateLine(index, 'project_id', value === 'none' ? '' : value)}>
+                                                                <SelectTrigger id={`journal-project-${index}`} aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                                <SelectContent searchable>
+                                                                    <SelectItem value="none">{t('No project')}</SelectItem>
+                                                                    {projects.map((project) => (
+                                                                        <SelectItem key={project.id} value={String(project.id)}>
+                                                                            {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            {(errors as any)[`items.${index}.project_id`] && <p className="text-sm text-red-600">{(errors as any)[`items.${index}.project_id`]}</p>}
+                                                        </div>
+                                                    )}
                                             </td>
                                             <td className="px-3 py-3 align-top">
                                                 <Input

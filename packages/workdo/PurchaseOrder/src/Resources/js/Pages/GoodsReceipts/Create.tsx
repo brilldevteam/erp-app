@@ -39,7 +39,7 @@ export default function Create({ mode, order, receipt, lines, warehouses, canRec
             <CardHeader><CardTitle>{order.purchase_order_number} · {order.vendor}{isReturn ? ` · ${receipt.receipt_number}` : ''}</CardTitle>
                 <p className="text-sm text-muted-foreground">{isReturn
                     ? t('Goods already billed go back through a purchase return on the bill, not here.')
-                    : posting ? t('Records what arrived. Stock items move into the warehouse and post Dr Inventory / Cr GRNI when saved as received.')
+                    : posting ? t('Records what arrived. Stock items move into the warehouse when saved as received. No journal is posted: the bill posts the value.')
                     : t('Records what arrived. This stage records quantities only: stock and the books are not changed.')}</p></CardHeader>
             <CardContent>
                 <form onSubmit={e => { e.preventDefault(); submit(true); }} className="space-y-6">

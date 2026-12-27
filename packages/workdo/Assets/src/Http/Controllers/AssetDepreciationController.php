@@ -140,7 +140,7 @@ class AssetDepreciationController extends Controller
     {
         if(Auth::user()->can('create-asset-depreciation')){
             $validated = $request->validated();
-            if ($message = AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+            if ($message = AssetDisposalService::blockMessage((int) $validated['asset_id']) ?? \Workdo\Assets\Services\DepreciationPosting::editBlockMessage((int) $validated['asset_id'])) {
                 return back()->withErrors(['asset_id' => $message]);
             }
             $asset = Asset::where('created_by', creatorId())->findOrFail($validated['asset_id']);
@@ -206,7 +206,9 @@ class AssetDepreciationController extends Controller
     {
         if(Auth::user()->can('edit-asset-depreciation')){
             $validated = $request->validated();
-            if ($message = AssetDisposalService::blockMessage($assetDepreciation->asset_id) ?? AssetDisposalService::blockMessage((int) $validated['asset_id'])) {
+            if ($message = AssetDisposalService::blockMessage($assetDepreciation->asset_id) ?? AssetDisposalService::blockMessage((int) $validated['asset_id'])
+                ?? \Workdo\Assets\Services\DepreciationPosting::editBlockMessage((int) $assetDepreciation->asset_id)
+                ?? \Workdo\Assets\Services\DepreciationPosting::editBlockMessage((int) $validated['asset_id'])) {
                 return back()->with('error', $message);
             }
             $asset = Asset::where('created_by', creatorId())->findOrFail($validated['asset_id']);
@@ -270,6 +272,10 @@ class AssetDepreciationController extends Controller
         if(Auth::user()->can('delete-asset-depreciation')){
             if ($message = AssetDisposalService::blockMessage($assetDepreciation->asset_id)) {
                 return back()->with('error', $message);
+            }
+            if (\Illuminate\Support\Facades\DB::table('asset_depreciation_postings')->where('depreciation_id', $assetDepreciation->id)->exists()
+                || ($message = \Workdo\Assets\Services\DepreciationPosting::editBlockMessage((int) $assetDepreciation->asset_id))) {
+                return back()->with('error', $message ?? __('Depreciation has been posted from this schedule, so it cannot be deleted.'));
             }
 
             app(AuditTrail::class)->record($assetDepreciation, 'deleted', function () use ($assetDepreciation) {

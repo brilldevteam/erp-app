@@ -35,6 +35,7 @@ export default function LoanFields({ form, options }: { form: any; options: Loan
         {account('liability_account_id', t('Loan liability account'), 'liabilities')}
         {account('interest_account_id', t('Interest expense account'), 'expenses')}
         {account('bank_account_id', t('Bank account'), 'assets')}
+        {account('short_term_account_id', t('Short-term loan account'), 'liabilities')}
         {text('drawdown_journal_number', t('Drawdown journal number'))}
         <div className="md:col-span-2">{text('notes', t('Notes'))}</div>
     </div>;

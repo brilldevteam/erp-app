@@ -16,9 +16,10 @@ import { useEffect } from 'react';
 import axios from 'axios';
 import { useFormFields } from '@/hooks/useFormFields';
 import SupplierFields from './SupplierFields';
+import CostCentreSelect from '@/components/cost-centre-select';
 
 export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
-    const { categories, locations, vendors } = usePage<any>().props;
+    const { categories, locations, vendors, costCentres } = usePage<any>().props;
 
     const { t } = useTranslation();
     const { data, setData, put, processing, errors } = useForm<EditAssetFormData>({
@@ -36,6 +37,7 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
         image: asset.image || '',
         category_id: asset.category_id?.toString() || '',
         vendor_id: asset.vendor_id?.toString() || '',
+        cost_centre_id: asset.cost_centre_id?.toString() || '',
         purchase_voucher_no: asset.purchase_voucher_no ?? '',
     });
 
@@ -124,6 +126,10 @@ export default function EditAsset({ asset, onSuccess }: EditAssetProps) {
                     onVoucherChange={(value) => setData('purchase_voucher_no', value)}
                     errors={errors}
                 />
+
+                {costCentres?.length > 0 && (
+                    <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="flex gap-2 items-end">

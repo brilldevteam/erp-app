@@ -24,6 +24,8 @@ use Workdo\PurchaseOrder\Services\PurchaseOrderToInvoiceService;
 /**
  * Shakir Part C stage C5 (PROVISIONAL): goods receipts write Stock Movements history (never a second stock
  * change), and the Stock, GRNI and GL Reconciliation report shows the differences and their known causes.
+ * Finance phase 2 D1a: receipts post no journal, so received goods not yet billed are a known cause of the
+ * inventory difference, and the GRNI account is shown but not compared.
  * Each case uses a new stock product, so its stock value is exactly quantity x receipt cost.
  */
 class StockGrniGlReconciliationTest extends TestCase
@@ -73,10 +75,9 @@ class StockGrniGlReconciliationTest extends TestCase
         $this->actingAs($user)->withSession([AuthSessionService::SESSION_KEY => max(1, (int) ($user->security_version ?? 1))]);
     }
 
-    private function settings(string $posting): void
+    private function settings(string $enabled): void
     {
-        $values = [GoodsReceiptPolicy::ENABLED => 'on', GrniPosting::POSTING => $posting, GrniPosting::GRNI_ACCOUNT => $this->grni->id,
-            GrniPosting::INVENTORY_ACCOUNT => $this->inventory->id, GrniPosting::VARIANCE_ACCOUNT => $this->variance->id];
+        $values = [GoodsReceiptPolicy::ENABLED => $enabled, GrniPosting::GRNI_ACCOUNT => $this->grni->id, GrniPosting::INVENTORY_ACCOUNT => $this->inventory->id];
         foreach ($values as $key => $value) {
             setSetting($key, (string) $value, self::COMPANY);
         }
@@ -160,14 +161,16 @@ class StockGrniGlReconciliationTest extends TestCase
         $this->assertEquals([5.0, 5.0], $rows->pluck('unit_cost')->map(fn ($v) => (float) $v)->all());
 
         $after = $this->report();
-        $this->assertEquals($this->summary($before, 'Inventory difference'), $this->summary($after, 'Inventory difference'), 'stock and GL both rose by 50.00');
-        $this->assertEquals(0.0, $this->summary($after, 'GRNI difference'));
+        $this->assertEquals(50.0, round($this->summary($after, 'Inventory difference') - $this->summary($before, 'Inventory difference'), 2), 'stock rose by 50.00, the GL waits for the bill');
+        $this->assertEquals(50.0, round($this->row($after, 'Known cause: goods received')['difference'] - $this->row($before, 'Known cause: goods received')['difference'], 2));
+        $this->assertEquals($this->summary($before, 'Inventory difference not explained'), $this->summary($after, 'Inventory difference not explained'));
         $this->assertEquals(50.0, $this->row($after, 'GRNI')['subledger'] - (float) ($this->row($before, 'GRNI')['subledger'] ?? 0));
         $this->assertEquals(0, $this->summary($after, 'Receipt lines missing history'));
     }
 
     public function test_a_bill_before_the_receipt_keeps_one_stock_change_per_unit(): void
     {
+        $this->allowBillBeforeReceipt();
         $before = $this->report();
         [$order, $line] = $this->order();
         $this->bill($order, $line, 4);
@@ -179,13 +182,14 @@ class StockGrniGlReconciliationTest extends TestCase
         $this->assertSame(['goods_receipt 6 Goods receipt'], $this->movements(), 'history shows the 6 the receipt moved, not the 10 received');
 
         $after = $this->report();
-        $this->assertEquals($this->summary($before, 'Inventory difference'), $this->summary($after, 'Inventory difference'));
-        $this->assertEquals(0.0, $this->summary($after, 'GRNI difference'));
+        $this->assertEquals(30.0, round($this->row($after, 'Known cause: goods received')['difference'] - $this->row($before, 'Known cause: goods received')['difference'], 2), 'the 6 received are not billed');
+        $this->assertEquals($this->summary($before, 'Inventory difference not explained'), $this->summary($after, 'Inventory difference not explained'));
         $this->assertEquals(0, $this->summary($after, 'Receipt lines missing history'));
     }
 
     public function test_returns_and_cancellations_stay_traceable(): void
     {
+        $before = $this->report();
         [$order, $line] = $this->order();
         $receipt = $this->receive($order, $line, 6);
         $this->post(route('goods-receipts.return.store', $receipt), ['receipt_date' => '2026-12-11', 'quantities' => [$receipt->items->first()->id => 2], 'receive' => 1])
@@ -209,14 +213,15 @@ class StockGrniGlReconciliationTest extends TestCase
         $this->assertStringContainsString('Vendor kept them', $rows[2]->notes);
         $this->assertStringContainsString('Wrong order', $rows[3]->notes);
         $this->assertEquals(0.0, (float) $rows->sum('quantity'), 'history adds up to the stock change');
-        $this->assertEquals(0.0, $this->summary($this->report(), 'GRNI difference'));
+        $this->assertEquals($this->summary($before, 'Inventory difference not explained'), $this->summary($this->report(), 'Inventory difference not explained'));
     }
 
-    public function test_grni_posting_off_writes_no_history_and_moves_no_stock(): void
+    public function test_goods_receipts_off_writes_no_history_and_moves_no_stock(): void
     {
         $this->settings('off');
         [$order, $line] = $this->order();
-        $this->receive($order, $line, 6);
+        $this->post(route('goods-receipts.store', $order), ['receipt_date' => '2026-12-10', 'warehouse_id' => self::WAREHOUSE, 'quantities' => [$line => 6], 'receive' => 1])
+            ->assertForbidden();
         $this->assertEquals(0.0, $this->stock());
         $this->assertSame([], $this->movements());
         $this->assertEquals(0, $this->summary($this->report(), 'Receipt lines missing history'));
@@ -236,14 +241,15 @@ class StockGrniGlReconciliationTest extends TestCase
         $this->assertEquals($baseKnown + 10, $this->row($data, 'Known cause')['difference']);
         $this->assertEquals($baseUnexplained, $this->summary($data, 'Inventory difference not explained'));
 
-        // A journal to the GRNI account by hand: the GRNI line no longer agrees.
+        // A journal to the GRNI account by hand: shown on the GRNI line, and it is no known cause, so "not explained" moves.
+        $grniGl = (float) $this->row($data, 'GRNI')['gl'];
         $journal = JournalEntry::create(['journal_date' => '2026-12-12', 'entry_type' => 'manual', 'reference_type' => 'manual', 'reference_id' => 0, 'description' => 'QA C5 manual GRNI', 'total_debit' => 7, 'total_credit' => 7, 'currency_code' => 'QAR', 'base_currency_code' => 'QAR', 'exchange_rate' => 1, 'foreign_amount' => 7, 'base_amount' => 7,
             'status' => 'posted', 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
         JournalEntryItem::create(['journal_entry_id' => $journal->id, 'account_id' => $this->variance->id, 'description' => 'QA', 'debit_amount' => 7, 'credit_amount' => 0, 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
         JournalEntryItem::create(['journal_entry_id' => $journal->id, 'account_id' => $this->grni->id, 'description' => 'QA', 'debit_amount' => 0, 'credit_amount' => 7, 'creator_id' => self::COMPANY, 'created_by' => self::COMPANY]);
         $data = $this->report();
-        $this->assertEquals(7.0, $this->summary($data, 'GRNI difference'));
-        $this->assertSame('warning', $this->row($data, 'GRNI')['_style']);
+        $this->assertEquals(7.0, round($this->row($data, 'GRNI')['gl'] - $grniGl, 2));
+        $this->assertEquals(7.0, round($this->summary($data, 'Inventory difference not explained') - $baseUnexplained, 2));
 
         // A receipt that moved stock but has no history row (as receipts posted before C5 would).
         DB::table('stock_movements')->where('reference_type', 'goods_receipt')->where('reference_id', $receipt->id)->delete();
@@ -258,7 +264,8 @@ class StockGrniGlReconciliationTest extends TestCase
         $response = $this->get(route('double-entry.reports.finance.excel', ['report' => self::REPORT]))->assertOk();
         $sheet = collect(\PhpOffice\PhpSpreadsheet\IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray(null, false, false));
         $grniRow = $sheet->first(fn ($r) => str_starts_with((string) $r[0], 'GRNI: received not billed'));
-        $this->assertEquals([$this->row($data, 'GRNI')['subledger'], $this->row($data, 'GRNI')['gl'], 7.0], [$grniRow[1], $grniRow[2], $grniRow[3]]);
+        $this->assertEquals([$this->row($data, 'GRNI')['subledger'], $this->row($data, 'GRNI')['gl']], [$grniRow[1], $grniRow[2]]);
+        $this->assertEmpty($grniRow[3], 'GRNI is shown, not compared');
         $historyRow = $sheet->first(fn ($r) => str_starts_with((string) $r[0], 'Goods receipt lines'));
         $this->assertEquals(1, $historyRow[4]);
         $this->assertDatabaseHas('journal_entries', ['id' => $journal->id, 'status' => 'posted']);
@@ -281,7 +288,8 @@ class StockGrniGlReconciliationTest extends TestCase
 
         $this->assertEquals(16.0, $this->stock());
         $this->assertEquals(80.0 - 0.0, $this->row($after, 'Inventory')['subledger'] - $this->row($before, 'Inventory')['subledger'], 'all 16 units are now valued at 5.00');
-        $this->assertEquals(30.0, $this->row($after, 'Inventory')['gl'] - $this->row($before, 'Inventory')['gl'], 'the GL moved by the receipt only');
+        $this->assertEquals(0.0, $this->row($after, 'Inventory')['gl'] - $this->row($before, 'Inventory')['gl'], 'a receipt posts no journal');
+        $this->assertEquals(30.0, round($this->row($after, 'Known cause: goods received')['difference'] - $this->row($before, 'Known cause: goods received')['difference'], 2));
         $this->assertEquals(50.0, round($this->summary($after, 'Inventory difference not explained') - $this->summary($before, 'Inventory difference not explained'), 2),
             'the 10 older units revalued at 5.00 = 50.00, with no journal');
     }
@@ -301,5 +309,12 @@ class StockGrniGlReconciliationTest extends TestCase
         $data = $this->report();
         $this->assertStringNotContainsString($receipt->receipt_number, json_encode($data));
         $this->assertStringNotContainsString('QA GRNI', json_encode($data));
+    }
+
+    /** D1b: lets the test vendor bill stocked goods before they are received. */
+    private function allowBillBeforeReceipt(): void
+    {
+        $vendor = (int) DB::table('purchase_invoices')->where('created_by', self::COMPANY)->value('vendor_id');
+        DB::table('vendors')->where('created_by', self::COMPANY)->where('user_id', $vendor)->update(['allow_bill_before_receipt' => true]);
     }
 }

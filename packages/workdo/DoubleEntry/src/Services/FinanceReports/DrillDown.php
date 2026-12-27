@@ -21,7 +21,7 @@ class DrillDown
     public const DOCUMENT_KINDS = [
         'vendor_bills', 'vendor_debit_notes', 'vendor_unallocated', 'bill_aging', 'purchase_bills',
         'customer_invoices', 'customer_credit_notes', 'customer_unallocated', 'customer_payments', 'sales_invoices',
-        'product_sales', 'petty_cash_requests', 'petty_cash_reimbursements',
+        'product_sales', 'petty_cash_requests', 'petty_cash_reimbursements', 'po_commitments',
     ];
 
     private const OPEN_STATUSES = ['posted', 'partial', 'overdue'];
@@ -37,14 +37,15 @@ class DrillDown
      * From null = a balance (master opening + everything up to the date). Sign -1 turns credits positive.
      * Side: net, debit or credit.
      */
-    public static function ledger(array $accountIds, ?string $from, string $to, int $sign = 1, string $side = 'net', ?string $costCentre = null): ?array
+    public static function ledger(array $accountIds, ?string $from, string $to, int $sign = 1, string $side = 'net', ?string $costCentre = null, ?string $project = null): ?array
     {
         if (!$accountIds) {
             return null;
         }
 
         return ['kind' => 'ledger', 'accounts' => implode(',', $accountIds), 'from' => $from, 'to' => $to, 'sign' => $sign, 'side' => $side]
-            + ($costCentre === null ? [] : ['cost_centre' => $costCentre]);
+            + ($costCentre === null ? [] : ['cost_centre' => $costCentre])
+            + ($project === null || $project === '' ? [] : ['project' => $project]);
     }
 
     /** Instruction for a figure that comes from documents (bills, invoices, payments). */
@@ -54,7 +55,7 @@ class DrillDown
     }
 
     /** Ledger lines behind a figure, newest first. The total always covers every line, not only the page. */
-    public function ledgerLines(array $accountIds, ?string $from, string $to, int $sign, string $side, int $page = 1, ?string $costCentre = null): array
+    public function ledgerLines(array $accountIds, ?string $from, string $to, int $sign, string $side, int $page = 1, ?string $costCentre = null, ?string $project = null): array
     {
         $accounts = array_intersect_key($this->ledger->accounts(), array_flip($accountIds));
         $amount = match ($side) {
@@ -74,9 +75,16 @@ class DrillDown
         if ($filter = \Workdo\Account\Services\CostCentres::filter($costCentre)) {
             $filter->apply($query, 'i');
         }
+        // C1b: optional project, checked as this company's project ('none' = lines without one).
+        $project = ProjectReports::projectFilter($project);
+        if ($project === 'none') {
+            $query->whereNull('i.project_id');
+        } elseif ($project !== '' && $project !== null) {
+            $query->where('i.project_id', (int) $project);
+        }
 
         $totals = (clone $query)->selectRaw("COUNT(*) as lines_count, COALESCE(SUM($amount), 0) as total")->first();
-        $opening = $from === null && !$filter ? $sign * array_sum(array_column($accounts, 'opening')) : 0.0;
+        $opening = $from === null && !$filter && ($project === '' || $project === null) ? $sign * array_sum(array_column($accounts, 'opening')) : 0.0;
 
         $lines = $query->orderByDesc('j.journal_date')->orderByDesc('i.id')
             ->forPage($page, self::PER_PAGE)
@@ -158,6 +166,7 @@ class DrillDown
             'product_sales' => $this->productSales($filters),
             'petty_cash_requests' => $this->pettyCashRequests($filters),
             'petty_cash_reimbursements' => $this->pettyCashReimbursements($filters),
+            'po_commitments' => $this->poCommitments($filters),
         };
 
         return [
@@ -315,6 +324,30 @@ class DrillDown
             ->get();
 
         return $this->present($rows, 'petty_cash_reimbursement', $this->parties->users($rows->pluck('party_id')->all()));
+    }
+
+    /** Outstanding PO lines behind a Budget vs Actual commitment figure. bucket: stock, none, unknown or all. */
+    private function poCommitments(array $filters): Collection
+    {
+        $lines = app(PoCommitments::class)->lines($filters['from'], $filters['to']);
+        $bucket = $filters['bucket'] ?? 'all';
+        $lines = match ($bucket) {
+            'stock', 'none' => $lines->where('account', $bucket)->whereNotNull('amount'),
+            'unknown' => $lines->whereNull('amount'),
+            default => $lines,
+        };
+        $names = $this->parties->vendors($lines->pluck('vendor_id')->filter()->unique()->all());
+
+        return $lines->values()->map(fn ($line) => [
+            'number' => $line['number'].' / '.$line['item'],
+            'date' => $line['date'],
+            'party' => $names[$line['vendor_id']] ?? '',
+            'status' => trim(__('Ordered :o, posted billed :b, outstanding :q', ['o' => $line['ordered'] + 0, 'b' => $line['posted_billed'] + 0, 'q' => $line['outstanding_qty'] + 0])
+                .($line['currency'] && $line['rate'] != 1.0 ? ' · '.$line['currency'].' @ '.$line['rate'] : '')
+                .($line['flags'] ? ' · '.implode(', ', $line['flags']) : '')),
+            'url' => $this->sources->url('purchase_order', $line['po_id'], $line['number']),
+            'amount' => $line['amount'] ?? 0.0,
+        ]);
     }
 
     private function names(string $partyType, Collection $rows): array

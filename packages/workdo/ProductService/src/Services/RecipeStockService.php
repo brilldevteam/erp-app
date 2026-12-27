@@ -96,7 +96,7 @@ class RecipeStockService
                 continue;
             }
 
-            foreach ($this->requirements($recipe, (float) $saleItem->quantity) as $line) {
+            foreach ($this->requirements($recipe, (float) $saleItem->quantity) as $position => $line) {
                 $stock = WarehouseStock::where('warehouse_id', $posSale->warehouse_id)
                     ->where('product_id', $line['ingredient']->id)
                     ->lockForUpdate()
@@ -113,6 +113,9 @@ class RecipeStockService
                 }
 
                 $stock->decrement('quantity', $line['quantity']);
+                // Finance phase 2 E1b (PROVISIONAL, shadow): each raw material leaves at the average, keyed by sale line and position.
+                app(\Workdo\ProductService\Services\StockCosting::class)->out((int) $posSale->created_by, (int) $line['ingredient']->id, (int) $posSale->warehouse_id, (float) $line['quantity'],
+                    'pos', (int) $posSale->id, 'ing:'.$saleItem->id.':'.$position, (string) ($posSale->pos_date ?? now()->toDateString()));
 
                 StockMovement::create([
                     'product_id' => $line['ingredient']->id,

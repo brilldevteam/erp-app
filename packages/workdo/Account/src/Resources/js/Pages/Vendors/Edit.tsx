@@ -1,5 +1,5 @@
 import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { router, useForm } from "@inertiajs/react";
+import { router, useForm, usePage } from "@inertiajs/react";
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,8 @@ import { CountryAddressFields } from '@/components/country-address-fields';
 
 export default function Edit({ vendor, onSuccess }: EditVendorProps) {
     const { t } = useTranslation();
+    const { auth } = usePage<any>().props;
+    const canAllowBillBeforeReceipt = Boolean(auth?.user?.permissions?.includes('allow-bill-before-receipt'));
     const contactEmail = (vendor.contact_person_email ?? '').trim().toLowerCase();
     const portalAccessEnabled = contactEmail !== ''
         && contactEmail === (vendor.user?.email ?? '').trim().toLowerCase()
@@ -146,6 +148,15 @@ export default function Edit({ vendor, onSuccess }: EditVendorProps) {
                         />
                         <InputError message={errors.payment_terms} />
                     </div>
+                    {canAllowBillBeforeReceipt && (
+                        <div className="md:col-span-2 flex items-start gap-2">
+                            <Checkbox id="allow_bill_before_receipt" checked={!!data.allow_bill_before_receipt} onCheckedChange={(checked) => setData('allow_bill_before_receipt', !!checked)} />
+                            <div>
+                                <Label htmlFor="allow_bill_before_receipt">{t('Allow bills before goods are received')}</Label>
+                                <p className="text-xs text-muted-foreground">{t('Stocked goods from this vendor can be billed before a goods receipt. The bill then adds the stock.')}</p>
+                            </div>
+                        </div>
+                    )}
                     <PreferredCurrencyField value={data.preferred_currency_code} onChange={(value) => setData('preferred_currency_code', value)} error={errors.preferred_currency_code} />
                 </div>
                 <div>

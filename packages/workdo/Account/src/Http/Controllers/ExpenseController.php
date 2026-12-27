@@ -36,7 +36,7 @@ class ExpenseController extends Controller
     {
         if(Auth::user()->can('manage-expenses')){
             $query = Expense::with(['category:id,category_name', 'bankAccount:id,account_name', 'chartOfAccount:id,account_code,account_name', 'costCentre:id,code,name', 'approvedBy:id,name'])
-                ->select('id', 'expense_number', 'expense_date', 'category_id', 'cost_centre_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
+                ->select('id', 'expense_number', 'expense_date', 'category_id', 'cost_centre_id', 'project_id', 'bank_account_id', 'chart_of_account_id', 'amount', 'currency_code', 'exchange_rate', 'base_amount', 'description', 'reference_number', 'status', 'approved_by', 'created_at')
                 ->where(function($q) {
                     if(Auth::user()->can('manage-any-expenses')) {
                         $q->where('created_by', creatorId());
@@ -126,6 +126,7 @@ class ExpenseController extends Controller
                 'bankAccounts' => $bankAccounts,
                 'chartOfAccounts' => $chartOfAccounts,
                 'costCentres' => \Workdo\Account\Services\CostCentres::options(null, $expenses->getCollection()->pluck('cost_centre_id')->filter()->all()),
+                'projects' => \Workdo\Account\Services\Projects::options($expenses->getCollection()->pluck('project_id')->filter()->all()),
                 'summary' => $summary,
                 'filters' => $request->only(['search', 'category_id', 'status', 'date_from', 'date_to', 'bank_account_id', 'chart_of_account_id'])
             ]);
@@ -145,6 +146,9 @@ class ExpenseController extends Controller
             $expense->expense_date = $validated['expense_date'];
             $expense->category_id = $validated['category_id'];
             $expense->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null);
+            // Shakir #51 (C1a 8d): an active project of this company, and only on an income or expense account.
+            $expense->project_id = \Workdo\Account\Services\Projects::forEnteredLine((int) $validated['chart_of_account_id'],
+                \Workdo\Account\Services\Projects::resolve($validated['project_id'] ?? null), 'project_id');
             $expense->bank_account_id = $validated['bank_account_id'];
             $expense->chart_of_account_id = $validated['chart_of_account_id'];
             $expense->amount = $validated['amount'];
@@ -180,6 +184,9 @@ class ExpenseController extends Controller
             $expense->expense_date = $validated['expense_date'];
             $expense->category_id = $validated['category_id'];
             $expense->cost_centre_id = \Workdo\Account\Services\CostCentres::resolve($validated['cost_centre_id'] ?? null, $expense->cost_centre_id);
+            // A closed project stays only on this same record.
+            $expense->project_id = \Workdo\Account\Services\Projects::forEnteredLine((int) $validated['chart_of_account_id'],
+                \Workdo\Account\Services\Projects::resolve($validated['project_id'] ?? null, array_filter([$expense->project_id])), 'project_id');
             $expense->bank_account_id = $validated['bank_account_id'];
             $expense->chart_of_account_id = $validated['chart_of_account_id'];
             $expense->amount = $validated['amount'];

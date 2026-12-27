@@ -59,6 +59,8 @@ export interface SalesInvoiceItem {
     total_amount: number;
     taxes?: Array<{id?: number; tax_name: string; tax_rate: number}>;
     product?: ProductServiceItem;
+    project_id?: number | null;
+    project?: { id: number; code: string; name: string } | null;
 }
 
 export interface User {

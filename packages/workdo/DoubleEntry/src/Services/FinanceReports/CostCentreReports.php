@@ -111,7 +111,7 @@ class CostCentreReports
                 'credit' => round($totals['credit'], 2), 'net' => round($totals['debit'] - $totals['credit'], 2),
                 '_drill' => ['debit' => $this->drill([$id], $filters, $key, 'debit'),
                     'credit' => $this->drill([$id], $filters, $key, 'credit'),
-                    'net' => DrillDown::ledger([$id], $filters['from_date'], $filters['to_date'], 1, 'net', $key === 'none' ? 'none' : substr($key, 3))]];
+                    'net' => DrillDown::ledger([$id], $filters['from_date'], $filters['to_date'], 1, 'net', $key === 'none' ? 'none' : substr($key, 3), $filters['project'] ?? null)]];
         }
         $rows[] = ['account' => __('Total'), 'debit' => round($debit, 2), 'credit' => round($credit, 2),
             'net' => round($debit - $credit, 2), '_style' => 'total'];
@@ -136,6 +136,8 @@ class CostCentreReports
             ->where('j.created_by', creatorId())->where('j.status', 'posted')
             ->whereBetween('j.journal_date', [$filters['from_date'], $filters['to_date']])
             ->whereIn('i.account_id', array_keys($accounts) ?: [0])
+            ->when(($filters['project'] ?? '') === 'none', fn ($q) => $q->whereNull('i.project_id'))
+            ->when(ctype_digit($filters['project'] ?? ''), fn ($q) => $q->where('i.project_id', (int) $filters['project']))
             ->groupBy('i.account_id', 'i.cost_centre_id')
             ->selectRaw('i.account_id, i.cost_centre_id, SUM(i.debit_amount) as debit, SUM(i.credit_amount) as credit')
             ->get();
@@ -176,6 +178,6 @@ class CostCentreReports
     private function drill(array $ids, array $filters, string $key, string $side = 'net'): ?array
     {
         return DrillDown::ledger($ids, $filters['from_date'], $filters['to_date'], -1, $side,
-            $key === 'total' ? null : ($key === 'none' ? 'none' : substr($key, 3)));
+            $key === 'total' ? null : ($key === 'none' ? 'none' : substr($key, 3)), $filters['project'] ?? null);
     }
 }

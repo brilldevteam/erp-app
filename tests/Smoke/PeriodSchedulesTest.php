@@ -200,9 +200,12 @@ class PeriodSchedulesTest extends TestCase
         DB::table('purchase_invoice_items')->where('id', $bill['line'])->delete();
         $this->assertContains('source_missing', $this->flags($second));
 
-        // A source line posted to another account than the balance account would be counted twice.
+        // A source line posted to neither of the schedule's accounts would be counted twice (finance phase 2 D2c:
+        // a line posted to the P&L account is fine, the posting moves it with a deferral entry).
         $other = $this->bill();
-        DB::table('purchase_invoice_items')->where('id', $other['line'])->update(['account_id' => $this->account('5100')]);
+        $third = (int) DB::table('chart_of_accounts')->where('created_by', self::COMPANY)->where('account_code', 'like', '5%')
+            ->whereNotIn('account_code', ['5100'])->orderBy('account_code')->value('id');
+        DB::table('purchase_invoice_items')->where('id', $other['line'])->update(['account_id' => $third]);
         $this->assertContains('source_account', $this->flags($this->store($other)));
     }
 

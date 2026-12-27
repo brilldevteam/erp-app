@@ -29,6 +29,7 @@ class AuditLabels
         'salesperson_id' => ['quotation_salespersons', 'name'],
         'account_id' => self::ACCOUNT, 'chart_of_account_id' => self::ACCOUNT, 'gl_account_id' => self::ACCOUNT, 'revenue_account_id' => self::ACCOUNT,
         'cost_centre_id' => ['cost_centres', 'code', 'name'],
+        'project_id' => ['finance_projects', 'code', 'name'],
         'parent_account_id' => self::ACCOUNT,
         'account_type_id' => ['account_types', 'name'],
         'period_id' => ['budget_periods', 'period_name'],
@@ -77,6 +78,8 @@ class AuditLabels
         // The employee_id of an employee is the code on the screen, not an id.
         'employee' => ['employee_id' => null, 'shift' => ['shifts', 'shift_name']],
         'petty_cash_request' => ['category_id' => self::PETTY_CATEGORY],
+        // CWIP costs point to their own CWIP project; finance lines point to finance_projects (the default).
+        'cwip_cost' => ['project_id' => ['cwip_projects', 'number', 'name']],
         'petty_cash_reimbursement' => ['category_id' => self::PETTY_CATEGORY],
     ];
 

@@ -18,6 +18,7 @@ class CreditNoteItem extends Model
         'discount_percentage',
         'discount_amount',
         'tax_percentage',
+        'project_id',
         'tax_amount',
         'total_amount'
     ];

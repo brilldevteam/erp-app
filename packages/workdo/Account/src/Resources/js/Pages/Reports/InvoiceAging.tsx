@@ -24,8 +24,8 @@ interface AgingAmounts {
     total: number;
 }
 
-interface AgingInvoice extends AgingAmounts { id: number; invoice_number: string; }
-interface AgingCustomer extends AgingAmounts { customer_name: string; account_code?: string | null; invoices: AgingInvoice[]; }
+interface AgingInvoice extends AgingAmounts { id: number; invoice_number: string; salesperson?: string | null; currency_code?: string | null; document_balance?: number | null; }
+interface AgingCustomer extends AgingAmounts { customer_name: string; account_code?: string | null; credit_limit?: number | null; invoices: AgingInvoice[]; }
 interface AgingData {
     aging_summary: AgingAmounts;
     customers: AgingCustomer[];
@@ -33,13 +33,14 @@ interface AgingData {
     filter_options: { customers: Array<{ id: number; name: string }> };
 }
 
-type ColumnKey = 'account_code' | 'customer' | 'invoice_number' | 'current' | '1_30_days' | '31_60_days' | '61_90_days' | 'over_90_days' | 'total';
-const defaultColumns: ColumnKey[] = ['account_code', 'customer', 'invoice_number', 'current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
+type ColumnKey = 'account_code' | 'customer' | 'invoice_number' | 'salesperson' | 'credit_limit' | 'document_amount' | 'current' | '1_30_days' | '31_60_days' | '61_90_days' | 'over_90_days' | 'total';
+const defaultColumns: ColumnKey[] = ['account_code', 'customer', 'invoice_number', 'salesperson', 'credit_limit', 'document_amount', 'current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
 const amountColumns: ColumnKey[] = ['current', '1_30_days', '31_60_days', '61_90_days', 'over_90_days', 'total'];
 
 export default function InvoiceAging({ financialYear }: any) {
     const { t } = useTranslation();
-    const { auth } = usePage<any>().props;
+    const pageProps = usePage<any>().props;
+    const { auth } = pageProps;
     const [asOfDate, setAsOfDate] = useState(financialYear?.year_end_date || '');
     const [customerId, setCustomerId] = useState('all');
     const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
@@ -54,6 +55,9 @@ export default function InvoiceAging({ financialYear }: any) {
         { key: 'account_code', label: t('Account Code'), align: 'left' },
         { key: 'customer', label: t('Customer'), align: 'left' },
         { key: 'invoice_number', label: t('Invoice Number'), align: 'left' },
+        { key: 'salesperson', label: t('Salesperson'), align: 'left' },
+        { key: 'credit_limit', label: t('Credit Limit'), align: 'right' },
+        { key: 'document_amount', label: t('Document Amount'), align: 'right' },
         { key: 'current', label: t('Current'), align: 'right' },
         { key: '1_30_days', label: `1-30 ${t('Days')}`, align: 'right' },
         { key: '31_60_days', label: `31-60 ${t('Days')}`, align: 'right' },
@@ -118,7 +122,10 @@ export default function InvoiceAging({ financialYear }: any) {
         if (key === 'account_code') return customer.account_code || '-';
         if (key === 'customer') return customer.customer_name;
         if (key === 'invoice_number') return invoice.invoice_number;
-        return formatCurrency(invoice[key]);
+        if (key === 'salesperson') return invoice.salesperson || '-';
+        if (key === 'credit_limit') return '';
+        if (key === 'document_amount') return invoice.document_balance === null || invoice.document_balance === undefined ? t('Unknown') : `${invoice.currency_code || ''} ${Number(invoice.document_balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();
+        return formatCurrency(invoice[key], pageProps);
     };
 
     return (
@@ -195,7 +202,7 @@ export default function InvoiceAging({ financialYear }: any) {
                         <div className="flex flex-col gap-3 border-b bg-gray-50 dark:bg-white/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:pr-[90px]">
                             <div>
                                 <h3 className="font-semibold text-lg">{t('Invoice Aging Report')}</h3>
-                                <p className="text-sm text-gray-600 dark:text-slate-300">{t('As of')} {formatDate(data.as_of_date)}</p>
+                                <p className="text-sm text-gray-600 dark:text-slate-300">{t('As of')} {formatDate(data.as_of_date, pageProps)}</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                                 <DropdownMenu>
@@ -227,13 +234,13 @@ export default function InvoiceAging({ financialYear }: any) {
                                                 </tr>
                                             ))}
                                             <tr className="border-t bg-gray-50 dark:bg-white/5 font-semibold">
-                                                {activeColumns.map(column => <td key={column.key} className={`px-4 py-3 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : amountColumns.includes(column.key) ? formatCurrency(customer[column.key as keyof AgingAmounts]) : ''}</td>)}
+                                                {activeColumns.map(column => <td key={column.key} className={`px-4 py-3 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? `${customer.customer_name} ${t('Subtotal')}` : column.key === 'credit_limit' ? (customer.credit_limit === null || customer.credit_limit === undefined ? t('Not set') : formatCurrency(customer.credit_limit, pageProps)) : amountColumns.includes(column.key) ? formatCurrency(customer[column.key as keyof AgingAmounts], pageProps) : ''}</td>)}
                                             </tr>
                                             <tr aria-hidden="true"><td colSpan={activeColumns.length} className="h-2 border-x-0 border-y border-gray-300 dark:border-white/10 bg-gray-200 dark:bg-white/10 p-0" /></tr>
                                         </Fragment>
                                     ))}
                                     <tr className="bg-gray-200 dark:bg-white/10 font-bold border-t-4">
-                                        {activeColumns.map(column => <td key={column.key} className={`px-4 py-4 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? t('Grand Total') : amountColumns.includes(column.key) ? formatCurrency(data.aging_summary[column.key as keyof AgingAmounts]) : ''}</td>)}
+                                        {activeColumns.map(column => <td key={column.key} className={`px-4 py-4 ${column.align === 'right' ? 'text-right' : 'text-left'}`}>{column.key === 'customer' ? t('Grand Total') : amountColumns.includes(column.key) ? formatCurrency(data.aging_summary[column.key as keyof AgingAmounts], pageProps) : ''}</td>)}
                                     </tr>
                                 </tbody>
                             </table>

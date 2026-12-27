@@ -246,24 +246,26 @@ export default function View() {
 
                 {grni && <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">{grni.preview ? t('GRNI preview') : t('Goods received not invoiced cleared')}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{grni.preview ? t('When this bill posts, these received quantities clear GRNI instead of adding stock again. The difference goes to the price variance account.') : t('These received quantities cleared GRNI when the bill posted.')}</p>
+                        <CardTitle className="text-lg">{grni.preview ? t('Goods received preview') : t('Goods received on this bill')}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{grni.preview ? t('These quantities were already received into stock, so posting this bill does not add them to stock again. The bill journal posts the value as usual.') : t('These quantities were already received into stock, so the bill did not add them again.')}</p>
                     </CardHeader>
                     <CardContent>
-                        <table className="w-full text-sm"><thead><tr className="text-muted-foreground"><th className="pb-2 text-start font-medium">{t('Item')}</th><th className="pb-2 text-end font-medium">{t('Quantity')}</th><th className="pb-2 text-end font-medium">{t('GRNI')}</th><th className="pb-2 text-end font-medium">{t('Bill amount')}</th><th className="pb-2 text-end font-medium">{t('Price variance')}</th></tr></thead>
-                            <tbody>{grni.rows.map((r: any, i: number) => <tr key={i} className="border-t"><td className="py-2">{r.item}</td><td className="py-2 text-end">{r.quantity}</td><td className="py-2 text-end">{formatCurrency(r.grni)}</td><td className="py-2 text-end">{formatCurrency(r.bill)}</td><td className="py-2 text-end">{formatCurrency(r.variance)}</td></tr>)}</tbody>
+                        <table className="w-full text-sm"><thead><tr className="text-muted-foreground"><th className="pb-2 text-start font-medium">{t('Item')}</th><th className="pb-2 text-end font-medium">{t('Quantity')}</th><th className="pb-2 text-start font-medium">{t('Receipt')}</th></tr></thead>
+                            <tbody>{grni.rows.map((r: any, i: number) => <tr key={i} className="border-t"><td className="py-2">{r.item}</td><td className="py-2 text-end">{r.quantity}</td><td className="py-2">{r.receipt || '-'}</td></tr>)}</tbody>
                         </table>
                     </CardContent>
                 </Card>}
 
                 {threeWay && <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">{t('Three-way match')}</CardTitle>
+                        <CardTitle className="text-lg">{t('Three-way match')}{threeWay.to_check && <span className="ms-2 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">{t('To check')}</span>}</CardTitle>
                         <p className="text-sm text-muted-foreground">{threeWay.exceptions === 0
                             ? t('Every order line on this bill matches the order and the goods received.')
                             : threeWay.blocking ? t('Blocking is on: this bill posts only with an override and a reason.') : t('Warning only: these differences do not stop posting.')}</p>
                     </CardHeader>
                     <CardContent className="space-y-3">
+                        {threeWay.vendor_bill_before_receipt && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{t('This vendor may bill goods before they are received.')}</p>}
+                        {threeWay.goods_control === 'received' && <p className="text-xs text-muted-foreground">{t('Goods lines can be billed only up to the quantity received and not yet billed, and never above the ordered quantity.')}</p>}
                         <table className="w-full text-sm"><thead><tr className="text-muted-foreground"><th className="pb-2 text-start font-medium">{t('Item')}</th><th className="pb-2 text-start font-medium">{t('Purchase Order')}</th><th className="pb-2 text-end font-medium">{t('Ordered')}</th><th className="pb-2 text-end font-medium">{t('Received')}</th><th className="pb-2 text-end font-medium">{t('Billed to date')}</th><th className="pb-2 text-end font-medium">{t('Order price')}</th><th className="pb-2 text-end font-medium">{t('Bill price')}</th><th className="pb-2 text-start font-medium">{t('Result')}</th></tr></thead>
                             <tbody>{threeWay.lines.map((l: any, i: number) => <tr key={i} className={`border-t ${l.states[0] === 'matched' ? '' : 'bg-amber-50 dark:bg-amber-950/40'}`}><td className="py-2">{l.item}</td><td className="py-2">{l.po || '-'}</td><td className="py-2 text-end">{l.ordered ?? '-'}</td><td className="py-2 text-end">{l.received ?? '-'}</td><td className="py-2 text-end">{l.billed_to_date}</td><td className="py-2 text-end">{l.order_price ?? '-'}</td><td className="py-2 text-end">{l.bill_price}</td><td className="py-2">{l.labels.join(', ')}</td></tr>)}</tbody>
                         </table>
@@ -365,6 +367,7 @@ export default function View() {
                                                 {item.description && (
                                                     <div className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.description}</div>
                                                 )}
+                                                {item.project && <div className="text-xs text-muted-foreground">{t('Project')}: {item.project.code}</div>}
                                             </td>
                                             <td className="px-4 py-4 text-sm">
                                                 {item.account ? `${item.account.account_code} - ${item.account.account_name}` : <span className="text-muted-foreground">{t('Inventory (default)')}</span>}

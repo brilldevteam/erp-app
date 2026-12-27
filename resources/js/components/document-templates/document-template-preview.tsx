@@ -4,6 +4,7 @@ import { formatCurrency, getImagePath } from '@/utils/helpers';
 import { formatTransactionMoney } from '@/utils/transaction-money';
 import { Globe2, Mail, MapPin, Phone } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/700.css';
 
@@ -208,6 +209,7 @@ function CustomerStatementTemplate({
     document: TemplateSampleDocument;
     compact: boolean;
 }) {
+    const { t } = useTranslation();
     const money = documentMoney(document);
     const [logoFailed, setLogoFailed] = useState(false);
     const config = template.config_json;
@@ -221,8 +223,8 @@ function CustomerStatementTemplate({
     const visibleColumns = columns.length ? columns : ['date', 'transaction', 'debit', 'credit', 'balance'];
     const pageStyle = compact ? { aspectRatio: '210 / 297' } : { minHeight: A4_PAGE_MIN_HEIGHT };
     const period = statement.period_start || statement.period_end
-        ? `${statement.period_start ? documentDate(statement.period_start) : 'Beginning'} - ${statement.period_end ? documentDate(statement.period_end) : 'Present'}`
-        : 'All transactions';
+        ? `${statement.period_start ? documentDate(statement.period_start) : t('Beginning')} - ${statement.period_end ? documentDate(statement.period_end) : t('Present')}`
+        : t('All transactions');
 
     return (
         <div className={`bg-white dark:bg-card font-['Noto_Sans'] text-[#252525] shadow-sm ${compact ? 'text-[9px]' : 'text-[9pt]'}`}>
@@ -234,35 +236,35 @@ function CustomerStatementTemplate({
                         {config.header.showCompanyAddress && address && <div className="mt-3 leading-relaxed text-[#666]">{address}</div>}
                     </div>
                     <div className="text-right">
-                        <div className={`${compact ? 'text-[24px]' : 'text-[26pt]'} font-bold leading-none`} style={{ color }}>Customer Statement</div>
+                        <div className={`${compact ? 'text-[24px]' : 'text-[26pt]'} font-bold leading-none`} style={{ color }}>{t(document.title || 'Customer Statement')}</div>
                         <div className="mt-3 font-semibold">{document.number}</div>
-                        <div className="mt-1 text-[#666]">Statement date: {documentDate(document.date)}</div>
+                        <div className="mt-1 text-[#666]">{t('Statement date')}: {documentDate(document.date)}</div>
                     </div>
                 </div>
 
                 <div className="relative z-10 mt-7 grid grid-cols-[1fr_auto] gap-8">
                     <div>
-                        <div className="text-[8pt] font-bold uppercase tracking-wide" style={{ color }}>Statement For</div>
+                        <div className="text-[8pt] font-bold uppercase tracking-wide" style={{ color }}>{t('Statement For')}</div>
                         <div className="mt-1 text-[13pt] font-bold">{document.customer.name}</div>
                         {config.customerBlock.showContactPerson && document.customer.contact_person && <div className="mt-1">{document.customer.contact_person}</div>}
                         {document.customer.email && <div className="text-[#666]">{document.customer.email}</div>}
                         {config.customerBlock.showBillingAddress && document.customer.billing_address?.map((line) => <div key={line} className="text-[#666]">{line}</div>)}
                     </div>
                     <div className="min-w-56 rounded border border-[#dedede] bg-[#f7f8f7] px-5 py-4 text-right">
-                        <div className="text-[8pt] font-bold uppercase text-[#777]">Statement Period</div>
+                        <div className="text-[8pt] font-bold uppercase text-[#777]">{t('Statement Period')}</div>
                         <div className="mt-1 font-semibold">{period}</div>
                     </div>
                 </div>
 
                 <div className="relative z-10 mt-7 flex items-center justify-between rounded px-5 py-4 text-white" style={{ backgroundColor: color }}>
-                    <span className="font-semibold">Opening Balance</span>
+                    <span className="font-semibold">{t('Opening Balance')}</span>
                     <span className="text-[13pt] font-bold">{money(statement.opening_balance)}</span>
                 </div>
 
                 <table className="relative z-10 mt-4 w-full table-fixed border-collapse">
                     <thead>
                         <tr className="border-b-2 text-[8pt] uppercase text-[#666]" style={{ borderColor: color }}>
-                            {visibleColumns.map(column => <th key={column} className={`${statementColumnClass(column)} px-3 py-3 font-bold`}>{labels[column]}</th>)}
+                            {visibleColumns.map(column => <th key={column} className={`${statementColumnClass(column)} px-3 py-3 font-bold`}>{t(labels[column])}</th>)}
                         </tr>
                     </thead>
                     <tbody>
@@ -271,19 +273,19 @@ function CustomerStatementTemplate({
                                 {visibleColumns.map(column => (
                                     <td key={column} className={`${statementColumnClass(column)} px-3 py-3 align-top`}>
                                         {column === 'date' ? documentDate(row.date || undefined)
-                                            : column === 'transaction' ? <><div className="font-semibold capitalize">{row.type.replaceAll('_', ' ')}</div><div className="text-[8pt] text-[#777]">{row.number}</div></>
+                                            : column === 'transaction' ? <><div className="font-semibold capitalize">{t(row.type.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '))}</div><div className="text-[8pt] text-[#777]">{row.number}</div></>
                                             : column === 'debit' ? Number(row.debit) ? money(row.debit) : '-'
                                             : column === 'credit' ? Number(row.credit) ? money(row.credit) : '-'
                                             : money(row.running_balance)}
                                     </td>
                                 ))}
                             </tr>
-                        )) : <tr><td colSpan={visibleColumns.length} className="px-3 py-12 text-center text-[#777]">No transactions in this period</td></tr>}
+                        )) : <tr><td colSpan={visibleColumns.length} className="px-3 py-12 text-center text-[#777]">{t('No transactions in this period')}</td></tr>}
                     </tbody>
                 </table>
 
                 <div className="relative z-10 ml-auto mt-6 w-[46%] rounded border border-[#dedede] bg-[#f7f8f7] px-5 py-4">
-                    <div className="flex items-center justify-between gap-6"><span className="font-semibold">Closing Balance</span><span className="text-[15pt] font-bold" style={{ color }}>{money(statement.closing_balance)}</span></div>
+                    <div className="flex items-center justify-between gap-6"><span className="font-semibold">{t('Closing Balance')}</span><span className="text-[15pt] font-bold" style={{ color }}>{money(statement.closing_balance)}</span></div>
                 </div>
 
                 {config.footer.showNotes && (template.notes || document.notes) && <div className="relative z-10 mt-8"><Section title="Notes" content={template.notes || document.notes || ''} /></div>}

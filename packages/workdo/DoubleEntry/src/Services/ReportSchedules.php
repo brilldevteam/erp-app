@@ -10,9 +10,11 @@ use Workdo\DoubleEntry\Models\ReportSchedule;
 use Workdo\DoubleEntry\Services\FinanceReports\FinanceReportRegistry;
 
 /**
- * Shakir Step 5 stage S12 (PROVISIONAL): scheduled report emails, configuration and preview only.
- * There is no code that sends mail or puts anything on a queue: live has no verified queue worker.
- * deliverable() is the check a future sender must use: it reads each recipient again at that moment
+ * Shakir Step 5 stage S12 (PROVISIONAL): scheduled report emails. The preview sends nothing; the command
+ * finance:send-report-schedules (finance phase 2, item 65; cron every 5 minutes) sends due reports directly
+ * through ScheduledReportSender, but only while this company's switch is on AND the finance email server lock
+ * (FINANCE_EMAIL_DELIVERY) is open. No queue worker is needed.
+ * deliverable() is the check the sender uses: it reads each recipient again at that moment
  * (still a user of the company, still active, still allowed to see finance reports), so a saved
  * schedule never outlives a later revoke.
  */
@@ -20,12 +22,30 @@ class ReportSchedules
 {
     public const ENABLED = 'report_schedules_enabled';
 
-    /** Sending is not built. Kept as a constant so nothing can switch it on from settings. */
-    public const DELIVERY_BUILT = false;
+    /** Sending is built (finance phase 2, item 65); it still runs only behind enabled(). */
+    public const DELIVERY_BUILT = true;
 
     public static function enabled(?int $company = null): bool
     {
-        return ProvisionalFeatures::on(self::ENABLED, $company ?? creatorId());
+        return ProvisionalFeatures::emailOn(self::ENABLED, $company ?? creatorId());
+    }
+
+    /**
+     * Reports that may not be emailed on a schedule: provisional previews, group reports across companies, payroll
+     * and user access. Finance reports have no rights of their own beyond manage-double-entry-reports, so the
+     * approved list is every other report.
+     */
+    public const NOT_SCHEDULABLE = [
+        'gratuity-preview', 'pension-preview', 'wps-reconciliation', 'loan-schedule-preview', 'cwip-preview', 'credit-limit-preview',
+        'period-schedules', 'cash-flow-forecast', 'close-checklist', 'group-report-preview', 'translated-trial-balance',
+        'consolidated-financial-position', 'consolidated-income-statement', 'intercompany-balances', 'ifrs-statements-preview',
+        'audit-lead-sheets', 'grni-reconciliation', 'three-way-match-exceptions', 'ecl-provision-preview', 'fx-revaluation-preview',
+        'inventory-costing-diagnostics', 'stock-grni-gl-reconciliation', 'payroll-cost-by-department', 'user-access',
+    ];
+
+    public static function schedulable(string $report): bool
+    {
+        return FinanceReportRegistry::exists($report) && !in_array($report, self::NOT_SCHEDULABLE, true);
     }
 
     /** Users of the company who may be chosen: the company and its staff, active, not clients or vendors. */

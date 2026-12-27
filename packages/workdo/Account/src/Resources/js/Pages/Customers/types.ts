@@ -13,6 +13,7 @@ export interface Customer {
   contact_person_mobile?: string;
   tax_number?: string;
   cr_number?: string;
+  customer_group?: string;
   payment_terms?: string;
   preferred_currency_code?: string;
   billing_address: Address;
@@ -74,6 +75,7 @@ export interface CustomerWorkspaceData {
   transactions?: PaginationData<WorkspaceTransaction> | null;
   statement?: { data: WorkspaceTransaction[]; current_page: number; last_page: number; total: number; opening_balance: number; closing_balance: number } | null;
   activity?: Array<{ id: string; type: string; title: string; detail?: string | null; occurred_at: string }> | null;
+  statement_emails?: Array<{ id: number; requested_at: string | null; recipient: string; period: string; status: string; attempts: number; error: string | null; sent_at: string | null }>;
 }
 
 export interface PaginationData<T> {
@@ -94,6 +96,7 @@ export interface CustomerFormData {
   contact_person_mobile?: string;
   tax_number?: string;
   cr_number?: string;
+  customer_group?: string;
   payment_terms?: string;
   billing_address: Address;
   shipping_address: Address;

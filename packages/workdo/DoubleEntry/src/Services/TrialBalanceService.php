@@ -19,9 +19,15 @@ class TrialBalanceService
      * - Income and expense accounts (4000-5999) start each calendar year at zero; their earlier-year
      *   results are added to the opening balance of Retained Earnings.
      * - Net debit / net credit is each account's net movement within the period.
+     * - C1b (#63): an optional account-code range shows only those accounts. Balances are still worked out
+     *   from the whole ledger, but the totals cover part of it, so a ranged report has no balance check
+     *   (is_balanced is null) and carries account_range for the "Partial" label.
      */
-    public function generateTrialBalance($fromDate, $toDate)
+    public function generateTrialBalance($fromDate, $toDate, ?string $codeFrom = null, ?string $codeTo = null)
     {
+        $codeFrom = ($codeFrom ?? '') === '' ? null : $codeFrom;
+        $codeTo = ($codeTo ?? '') === '' ? null : $codeTo;
+        $partial = $codeFrom !== null || $codeTo !== null;
         $yearStart = Carbon::parse($fromDate)->startOfYear()->toDateString();
 
         $accounts = DB::select("
@@ -102,6 +108,10 @@ class TrialBalanceService
             if (abs($opening) < 0.005 && abs($closing) < 0.005 && $row['period_lines'] === 0) {
                 continue;
             }
+            $code = (string) $row['account_code'];
+            if (($codeFrom !== null && strcmp($code, $codeFrom) < 0) || ($codeTo !== null && strcmp($code, $codeTo) > 0)) {
+                continue;
+            }
 
             $netDebit = max($periodNet, 0);
             $netCredit = max(-$periodNet, 0);
@@ -139,9 +149,10 @@ class TrialBalanceService
             'totals' => $totals,
             'total_debit' => $totals['net_debit'],
             'total_credit' => $totals['net_credit'],
-            'is_balanced' => abs($totals['net_debit'] - $totals['net_credit']) < 0.01
+            'is_balanced' => $partial ? null : (abs($totals['net_debit'] - $totals['net_credit']) < 0.01
                 && abs($totals['opening_debit'] - $totals['opening_credit']) < 0.01
-                && abs($totals['closing_debit'] - $totals['closing_credit']) < 0.01,
+                && abs($totals['closing_debit'] - $totals['closing_credit']) < 0.01),
+            'account_range' => $partial ? ['from' => $codeFrom, 'to' => $codeTo] : null,
             'from_date' => $fromDate,
             'to_date' => $toDate,
             'diagnostics' => [

@@ -35,7 +35,7 @@ function Pill({ value, t }: { value: string; t: (key: string) => string }) {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { journalEntries, summary, auth, closedThrough }: any = usePage().props;
+    const { journalEntries, summary, auth, closedThrough, approval }: any = usePage().props;
     const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
     const [search, setSearch] = useState(filters.search || '');
     const [isSearching, setIsSearching] = useState(false);
@@ -96,6 +96,16 @@ export default function Index() {
                 { label: t('Posted amount this month'), value: formatCurrency(summary?.this_month_amount ?? 0), icon: Scale, tone: 'emerald', show: Number(summary?.this_month_amount ?? 0) > 0 },
             ]} />
 
+            {(approval?.enabled || approval?.canChange) && <Card className="rounded-2xl border shadow-sm"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                <div><p className="text-sm font-medium">{approval.enabled ? t('Journal approval is on.') : t('Journal approval is off.')}</p>
+                    <p className="text-sm text-muted-foreground">{approval.enabled
+                        ? t('New manual journals are saved as drafts. Another user with the approve right must approve each one before it can be posted.')
+                        : t('When it is on, new manual journals are saved as drafts and need approval by another user before they are posted.')}</p></div>
+                {approval.canChange && <Button variant={approval.enabled ? 'outline' : 'default'} size="sm"
+                    onClick={() => router.put(route('account.journal-entries.approval-setting'), { enabled: !approval.enabled }, { preserveScroll: true })}>
+                    {approval.enabled ? t('Switch off') : t('Switch on')}</Button>}
+            </CardContent></Card>}
+
             <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
                 <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
                     <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">
@@ -127,7 +137,7 @@ export default function Index() {
                             <p className="flex min-w-0 items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="min-w-0 break-words">{contacts || t('No contact')}</span></p>
                             <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Debit')}</span><strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(entry.total_debit)}</strong></div>
                             <div className="flex justify-between text-sm xl:block xl:text-right"><span className="text-slate-500 dark:text-slate-400 xl:hidden">{t('Credit')}</span><strong className="whitespace-nowrap font-semibold tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(entry.total_credit)}</strong></div>
-                            <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} />{entry.status === 'posted' && entry.reversal && <p className="mt-1 text-xs text-muted-foreground">{t('Reversed by {{number}}', { number: entry.reversal.journal_number })}</p>}{entry.status === 'posted' && entry.reversal_of && <p className="mt-1 text-xs text-muted-foreground">{t('Reversal of {{number}}', { number: entry.reversal_of.journal_number })}</p>}</div>
+                            <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} />{entry.status === 'posted' && entry.reversal && <p className="mt-1 text-xs text-muted-foreground">{t('Reversed by {{number}}', { number: entry.reversal.journal_number })}</p>}{entry.status === 'posted' && entry.reversal_of && <p className="mt-1 text-xs text-muted-foreground">{t('Reversal of {{number}}', { number: entry.reversal_of.journal_number })}</p>}{entry.approved_by_name && <p className="mt-1 text-xs text-muted-foreground">{t('Approved by {{name}}', { name: entry.approved_by_name })}</p>}{entry.waiting_approval && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Waiting for approval')}</p>}</div>
                             <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
                                 {can('view-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View journal entry')} onClick={() => openEntry(entry)}><Eye className="h-4 w-4" /></Button>}
                                 {entry.can_reverse && can('reverse-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Reverse')} aria-label={t('Reverse journal entry')} onClick={() => setReverseEntry(entry)}><RotateCcw className="h-4 w-4 text-amber-600" /></Button>}

@@ -108,7 +108,7 @@ class CloseChecklist
             'month' => $month,
             'closed' => $through !== null && $month <= $through,
             'rows' => $rows,
-            'open' => count(array_filter($rows, fn ($r) => in_array($r['status'], ['open', 'overdue'], true))),
+            'open' => count(array_filter($rows, fn ($r) => in_array($r['status'], ['open', 'overdue', 'anomaly'], true))),
         ];
     }
 
@@ -122,8 +122,8 @@ class CloseChecklist
         foreach ($months as $month) {
             $state = $this->month($company, $month);
             foreach ($state['rows'] as $row) {
-                if (in_array($row['status'], ['open', 'overdue'], true)) {
-                    $out[] = ['month' => $month, 'task' => $row['name'], 'owner' => $row['owner'], 'overdue' => $row['status'] === 'overdue'];
+                if (in_array($row['status'], ['open', 'overdue', 'anomaly'], true)) {
+                    $out[] = ['month' => $month, 'task' => $row['name'].($row['status'] === 'anomaly' ? ' ('.__('Anomaly').')' : ''), 'owner' => $row['owner'], 'overdue' => $row['status'] === 'overdue'];
                 }
             }
         }
@@ -136,6 +136,7 @@ class CloseChecklist
         return match ($status) {
             'done' => __('Done'),
             'not_applicable' => __('Not applicable this month'),
+            'anomaly' => __('Anomaly'),
             'overdue' => __('Overdue'),
             default => __('Not done'),
         };
@@ -167,7 +168,7 @@ class CloseChecklist
         }
         $state = $this->month($company, $month);
         $rows = [];
-        $count = ['done' => 0, 'not_applicable' => 0, 'open' => 0, 'overdue' => 0];
+        $count = ['done' => 0, 'not_applicable' => 0, 'anomaly' => 0, 'open' => 0, 'overdue' => 0];
         $flagged = 0;
         foreach ($state['rows'] as $r) {
             $count[$r['status']]++;
@@ -181,7 +182,7 @@ class CloseChecklist
                 'at' => $r['completed_at'] ? CarbonImmutable::parse($r['completed_at'])->format('Y-m-d H:i') : '',
                 'evidence' => trim(($r['evidence'] ?? '').($r['evidence_link'] ? ' '.$r['evidence_link'] : '')),
                 'flags' => implode(' ', $r['flags']),
-                '_style' => $r['flags'] || $r['status'] === 'overdue' ? 'warning' : null,
+                '_style' => $r['flags'] || in_array($r['status'], ['overdue', 'anomaly'], true) ? 'warning' : null,
                 '_link' => array_filter(['task' => Route::has('double-entry.close-checklist.index') ? route('double-entry.close-checklist.index', ['month' => $month]) : null]),
             ];
         }
@@ -197,6 +198,7 @@ class CloseChecklist
                 ['label' => __('Not applicable this month'), 'value' => $count['not_applicable'], 'type' => 'number'],
                 ['label' => __('Not done'), 'value' => $count['open'] + $count['overdue'], 'type' => 'number', 'warning' => ($count['open'] + $count['overdue']) > 0],
                 ['label' => __('Of which overdue'), 'value' => $count['overdue'], 'type' => 'number', 'warning' => $count['overdue'] > 0],
+                ['label' => __('Anomaly'), 'value' => $count['anomaly'], 'type' => 'number', 'warning' => $count['anomaly'] > 0],
                 ['label' => __('Tasks that need a look'), 'value' => $flagged, 'type' => 'number', 'warning' => $flagged > 0],
             ],
             'notes' => $notes,

@@ -20,7 +20,10 @@ class PostSalesInvoiceListener
        {
            if ($event->salesInvoice->type === 'product') {
                $this->journalService->createSalesInvoiceJournal($event->salesInvoice);
-               $this->journalService->createSalesCOGSJournal($event->salesInvoice);
+               // Finance phase 2 E1d: with the cost history authoritative, the stock listener posts cost of sales after the stock leaves.
+               if (!(class_exists(\Workdo\ProductService\Services\StockCosting::class) && \Workdo\ProductService\Services\StockCosting::authoritative((int) creatorId()))) {
+                   $this->journalService->createSalesCOGSJournal($event->salesInvoice);
+               }
            } else {
                $this->journalService->createServiceInvoiceJournal($event->salesInvoice);
            }

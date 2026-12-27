@@ -33,6 +33,8 @@ class CreditLimitController extends Controller
 
         return Inertia::render('DoubleEntry/CreditLimits/Index', [
             'enabled' => CreditLimitPreview::enabled($company),
+            'checkEnabled' => \Workdo\DoubleEntry\Services\CreditLimitControl::enabled($company),
+            'restrict' => \Workdo\DoubleEntry\Services\CreditLimitControl::restrict($company),
             'canEdit' => Auth::user()->can('edit-customer-credit-limits'),
             'customers' => $customers,
             'search' => $search,
@@ -55,6 +57,25 @@ class CreditLimitController extends Controller
         });
 
         return back()->with('success', $data['enabled'] ? __('The credit limit preview is switched on.') : __('The credit limit preview is switched off.'));
+    }
+
+    /** Finance phase 2 D2a (PROVISIONAL): the invoice credit limit check (warn) and its optional restrict mode. */
+    public function control(Request $request)
+    {
+        abort_unless(Auth::user()->can('manage-credit-limit-preview'), 403);
+        $data = $request->validate(['check' => 'required|boolean', 'restrict' => 'required|boolean']);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['check']);
+        $company = creatorId();
+        $values = [\Workdo\DoubleEntry\Services\CreditLimitControl::ENABLED => $data['check'] ? 'on' : 'off',
+            \Workdo\DoubleEntry\Services\CreditLimitControl::RESTRICT => $data['check'] && $data['restrict'] ? 'on' : 'off'];
+        DB::transaction(function () use ($values, $company) {
+            foreach ($values as $key => $value) {
+                setSetting($key, $value, $company);
+            }
+            app(AuditTrail::class)->summary('setting', $company, 0, 'Credit limit check', 'changed', $values);
+        });
+
+        return back()->with('success', __('Credit limit check saved.'));
     }
 
     /** Set or clear one customer's limit. Empty clears it ("not set"); 0 is kept as a limit of zero. */

@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/utils/helpers';
 
-const label = (value?: string) => String(value || '').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+const STATUS: Record<string, string> = { draft: 'Yet to start', counting: 'Counting', submitted: 'Pending approval', approved: 'Completed', reversed: 'Reversed', cancelled: 'Cancelled' };
+const label = (value?: string) => STATUS[String(value || '')] ?? String(value || '').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
 const qty = (value: any) => value === null || value === undefined ? '' : String(Number(Number(value).toFixed(4)));
 const money = (value: any) => Number(value).toFixed(2);
 
@@ -16,7 +17,7 @@ export default function Show({ count, lines, journalPreview, journals, method, p
     const { errors } = usePage().props as any;
     const [counted, setCounted] = useState<Record<number, string>>(() => Object.fromEntries(lines.map((l: any) => [l.id, qty(l.counted)])));
     const [reason, setReason] = useState('');
-    const draft = count.status === 'draft';
+    const draft = count.status === 'draft' || count.status === 'counting';
     const submitted = count.status === 'submitted';
     const open = draft || submitted;
     const editable = enabled && draft && can.edit;

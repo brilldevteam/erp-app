@@ -47,17 +47,28 @@ class FinanceReportRegistry
             'cash-flow-forecast' => ['section' => 'cash', 'title' => __('Cash-Flow Forecast (Provisional)'), 'filters' => 'as_of', 'handler' => [\Workdo\DoubleEntry\Services\CashFlowForecast::class, 'report']],
             'close-checklist' => ['section' => 'controls', 'title' => __('Month-End Close Checklist (Provisional)'), 'filters' => 'as_of', 'handler' => [\Workdo\DoubleEntry\Services\CloseChecklist::class, 'report']],
             'group-report-preview' => ['section' => 'statements', 'title' => __('Group Report by Company (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\GroupReporting::class, 'report']],
+            'translated-trial-balance' => ['section' => 'statements', 'title' => __('Translated Trial Balance by Company (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\GroupTranslation::class, 'report']],
+            'consolidated-financial-position' => ['section' => 'statements', 'title' => __('Consolidated Statement of Financial Position (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\GroupStatements::class, 'position']],
+            'consolidated-income-statement' => ['section' => 'statements', 'title' => __('Consolidated Income Statement (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\GroupStatements::class, 'income']],
+            'intercompany-balances' => ['section' => 'statements', 'title' => __('Intercompany Balances (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\IntercompanyBalances::class, 'report']],
             'ifrs-statements-preview' => ['section' => 'statements', 'title' => __('IFRS Statements Preview (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\IfrsMapping::class, 'preview']],
-            'income-statement-comparative' => ['section' => 'statements', 'title' => __('Income Statement (Comparative)'), 'filters' => 'period', 'handler' => [StatementReports::class, 'incomeStatementComparative']],
-            'profit-loss-by-cost-centre' => ['section' => 'statements', 'title' => __('Profit & Loss by Cost Centre'), 'filters' => 'period', 'handler' => [CostCentreReports::class, 'profitLossByCostCentre']],
-            'cost-centre-movements' => ['section' => 'statements', 'title' => __('Cost Centre Movements'), 'filters' => 'period', 'cost_centres' => true, 'handler' => [CostCentreReports::class, 'costCentreMovements']],
+            'audit-lead-sheets' => ['section' => 'statements', 'title' => __('Audit Lead Sheets (Provisional)'), 'filters' => 'period', 'handler' => [\Workdo\DoubleEntry\Services\IfrsMapping::class, 'leadSheets']],
+            // 'budget' => 'optional': no budget unless the user picks one (B1c); true = newest approved budget by default.
+            'income-statement-comparative' => ['section' => 'statements', 'title' => __('Income Statement (Comparative)'), 'filters' => 'period', 'budget' => 'optional', 'projects' => true, 'handler' => [StatementReports::class, 'incomeStatementComparative']],
+            'budget-vs-actual' => ['section' => 'statements', 'title' => __('Budget vs Actual'), 'filters' => 'period', 'cost_centres' => true, 'budget' => true, 'handler' => [BudgetReports::class, 'budgetVsActual']],
+            'project-profitability' => ['section' => 'statements', 'title' => __('Project Profitability'), 'filters' => 'period', 'cost_centres' => true, 'projects' => true, 'handler' => [ProjectReports::class, 'profitability']],
+            'profit-loss-by-cost-centre' => ['section' => 'statements', 'title' => __('Profit & Loss by Cost Centre'), 'filters' => 'period', 'projects' => true, 'handler' => [CostCentreReports::class, 'profitLossByCostCentre']],
+            'expenses-by-supplier' => ['section' => 'statements', 'title' => __('Expenses by Supplier'), 'filters' => 'period', 'handler' => [ExpenseReports::class, 'bySupplier']],
+            'expense-trend' => ['section' => 'statements', 'title' => __('Expense Trend (12 Months)'), 'filters' => 'as_of', 'handler' => [ExpenseReports::class, 'trend']],
+            'payroll-cost-by-department' => ['section' => 'statements', 'title' => __('Payroll Cost by Department'), 'filters' => 'period', 'handler' => [PayrollReports::class, 'costByDepartment']],
+            'cost-centre-movements' => ['section' => 'statements', 'title' => __('Cost Centre Movements'), 'filters' => 'period', 'cost_centres' => true, 'projects' => true, 'handler' => [CostCentreReports::class, 'costCentreMovements']],
             'cash-flow-indirect' => ['section' => 'statements', 'title' => __('Cash Flow Statement (Indirect Method)'), 'filters' => 'period', 'handler' => [StatementReports::class, 'cashFlowIndirect']],
             'changes-in-equity' => ['section' => 'statements', 'title' => __('Statement of Changes in Equity'), 'filters' => 'period', 'handler' => [StatementReports::class, 'changesInEquity']],
 
             'ap-aging' => ['section' => 'payables', 'title' => __('AP Aging'), 'filters' => 'as_of', 'handler' => [PayableReports::class, 'aging']],
-            'payment-run' => ['section' => 'payables', 'title' => __('Payment Run'), 'filters' => 'none', 'handler' => [PayableReports::class, 'paymentRun']],
+            'payment-run' => ['section' => 'payables', 'title' => __('Payment Run'), 'filters' => 'none', 'pay_from' => true, 'handler' => [PayableReports::class, 'paymentRun']],
             'ap-reconciliation' => ['section' => 'payables', 'title' => __('AP Subledger to GL Reconciliation'), 'filters' => 'none', 'handler' => [PayableReports::class, 'reconciliation']],
-            'payments-made' => ['section' => 'payables', 'title' => __('Payments Made Register'), 'filters' => 'period', 'handler' => [PayableReports::class, 'paymentsMade']],
+            'payments-made' => ['section' => 'payables', 'title' => __('Payments Made Register'), 'filters' => 'period', 'currency' => true, 'handler' => [PayableReports::class, 'paymentsMade']],
             'open-purchase-orders' => ['section' => 'payables', 'title' => __('Open Purchase Orders'), 'filters' => 'none', 'handler' => [PayableReports::class, 'openPurchaseOrders']],
             'grni-reconciliation' => ['section' => 'payables', 'title' => __('GRNI Reconciliation (Provisional)'), 'filters' => 'none', 'handler' => [GrniReconciliation::class, 'report']],
             'three-way-match-exceptions' => ['section' => 'payables', 'title' => __('Three-Way Match Exceptions (Provisional)'), 'filters' => 'period', 'handler' => [ThreeWayMatchExceptions::class, 'report']],
@@ -66,10 +77,12 @@ class FinanceReportRegistry
 
             'ecl-provision-preview' => ['section' => 'receivables', 'title' => __('Expected Credit Loss Preview (Provisional)'), 'filters' => 'as_of', 'handler' => [\Workdo\DoubleEntry\Services\ExpectedCreditLoss::class, 'preview']],
             'ar-reconciliation' => ['section' => 'receivables', 'title' => __('AR Subledger to GL Reconciliation'), 'filters' => 'none', 'handler' => [ReceivableReports::class, 'reconciliation']],
-            'sales-register' => ['section' => 'receivables', 'title' => __('Sales Invoice Register'), 'filters' => 'period', 'handler' => [ReceivableReports::class, 'salesRegister']],
-            'credit-notes-register' => ['section' => 'receivables', 'title' => __('Credit Notes Register'), 'filters' => 'period', 'handler' => [ReceivableReports::class, 'creditNotesRegister']],
+            'sales-register' => ['section' => 'receivables', 'title' => __('Sales Invoice Register'), 'filters' => 'period', 'currency' => true, 'handler' => [ReceivableReports::class, 'salesRegister']],
+            'sales-by-product-line' => ['section' => 'receivables', 'title' => __('Sales by Product Line'), 'filters' => 'period', 'handler' => [ReceivableReports::class, 'salesByProductLine']],
+            'credit-notes-register' => ['section' => 'receivables', 'title' => __('Credit Notes Register'), 'filters' => 'period', 'currency' => true, 'handler' => [ReceivableReports::class, 'creditNotesRegister']],
             'collections' => ['section' => 'receivables', 'title' => __('Collections by Customer'), 'filters' => 'period', 'handler' => [ReceivableReports::class, 'collections']],
             'dso' => ['section' => 'receivables', 'title' => __('Days Sales Outstanding (DSO)'), 'filters' => 'as_of', 'handler' => [ReceivableReports::class, 'dso']],
+            'dso-by-customer-group' => ['section' => 'receivables', 'title' => __('DSO by Customer Group'), 'filters' => 'as_of', 'handler' => [ReceivableReports::class, 'dsoByCustomerGroup']],
 
             'fx-revaluation-preview' => ['section' => 'cash', 'title' => __('FX Revaluation Preview (Provisional)'), 'filters' => 'as_of', 'handler' => [\Workdo\DoubleEntry\Services\FxRevaluation::class, 'preview']],
             'foreign-currency-open-balances' => ['section' => 'cash', 'title' => __('Foreign-Currency Open Balances'), 'filters' => 'none', 'handler' => [RuleReadinessChecks::class, 'foreignCurrencyOpenBalances']],
@@ -78,14 +91,18 @@ class FinanceReportRegistry
             'petty-cash-by-employee' => ['section' => 'cash', 'title' => __('Petty Cash by Employee'), 'filters' => 'period', 'handler' => [CashReports::class, 'pettyCashByEmployee']],
 
             'depreciation-schedule' => ['section' => 'assets_inventory', 'title' => __('Depreciation Schedule'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'depreciationSchedule']],
+            'depreciation-by-cost-centre' => ['section' => 'assets_inventory', 'title' => __('Depreciation by Cost Centre'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'depreciationByCostCentre']],
             'asset-movement' => ['section' => 'assets_inventory', 'title' => __('Fixed Asset Movement'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'assetMovement']],
             'asset-disposals' => ['section' => 'assets_inventory', 'title' => __('Asset Disposals'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'assetDisposals']],
             'inventory-valuation' => ['section' => 'assets_inventory', 'title' => __('Inventory Valuation'), 'filters' => 'none', 'handler' => [AssetInventoryReports::class, 'inventoryValuation']],
+            'inventory-costing-diagnostics' => ['section' => 'assets_inventory', 'title' => __('Inventory Costing Diagnostics (Provisional)'), 'filters' => 'none', 'handler' => [InventoryCostingReports::class, 'diagnostics']],
             'inventory-reconciliation' => ['section' => 'assets_inventory', 'title' => __('Inventory to GL Reconciliation'), 'filters' => 'none', 'handler' => [AssetInventoryReports::class, 'inventoryReconciliation']],
             'slow-moving-stock' => ['section' => 'assets_inventory', 'title' => __('Slow-Moving Stock'), 'filters' => 'as_of', 'handler' => [AssetInventoryReports::class, 'slowMovingStock']],
             'stock-grni-gl-reconciliation' => ['section' => 'assets_inventory', 'title' => __('Stock, GRNI and GL Reconciliation (Provisional)'), 'filters' => 'none', 'handler' => [StockGrniGlReconciliation::class, 'report']],
             'stock-count-variance' => ['section' => 'assets_inventory', 'title' => __('Stock Count Variance'), 'filters' => 'period', 'handler' => [ProcurementStockChecks::class, 'stockCountVariance']],
             'gross-margin-by-product' => ['section' => 'assets_inventory', 'title' => __('Gross Margin by Product'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'grossMarginByProduct']],
+            'gross-margin-by-customer' => ['section' => 'assets_inventory', 'title' => __('Gross Margin by Customer'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'grossMarginByCustomer']],
+            'gross-margin-by-cost-centre' => ['section' => 'assets_inventory', 'title' => __('Gross Margin by Cost Centre'), 'filters' => 'period', 'handler' => [AssetInventoryReports::class, 'grossMarginByCostCentre']],
 
             'reconciliation-summary' => ['section' => 'controls', 'title' => __('Subledger to GL Summary'), 'filters' => 'none', 'handler' => [ManagementReports::class, 'reconciliationSummary']],
             'unposted-documents' => ['section' => 'controls', 'title' => __('Unposted and Draft Documents'), 'filters' => 'as_of', 'handler' => [ControlReports::class, 'unpostedDocuments']],
@@ -107,6 +124,10 @@ class FinanceReportRegistry
                 'section_label' => $sections[$definition['section']],
                 'filters' => $definition['filters'],
                 'cost_centres' => $definition['cost_centres'] ?? false,
+                'pay_from' => $definition['pay_from'] ?? false,
+                'budget' => $definition['budget'] ?? false,
+                'projects' => $definition['projects'] ?? false,
+                'currency' => $definition['currency'] ?? false,
             ];
         }
 
@@ -134,11 +155,21 @@ class FinanceReportRegistry
             }
 
             return ['from_date' => $from, 'to_date' => $to]
-                + (isset(self::definitions()[$key]['cost_centres']) ? ['cost_centre' => is_string($input['cost_centre'] ?? '') ? ($input['cost_centre'] ?? '') : 'invalid'] : []);
+                + (isset(self::definitions()[$key]['cost_centres']) ? ['cost_centre' => is_string($input['cost_centre'] ?? '') ? ($input['cost_centre'] ?? '') : 'invalid'] : [])
+                + (isset(self::definitions()[$key]['budget']) ? ['budget' => ctype_digit((string) ($input['budget'] ?? '')) ? (int) $input['budget'] : null] : [])
+                + (isset(self::definitions()[$key]['projects']) ? ['project' => ProjectReports::projectFilter($input['project'] ?? '')] : [])
+                + (isset(self::definitions()[$key]['currency']) ? ['currency' => CurrencyFilter::value($input['currency'] ?? '')] : []);
         }
 
         if ($type === 'as_of') {
             return ['as_of_date' => self::date($input['as_of_date'] ?? null ?: now()->toDateString(), 'as_of_date')];
+        }
+
+        // Payment Run: optional cash or bank account to pay from (checked against the books in the report).
+        if (isset(self::definitions()[$key]['pay_from'])) {
+            $payFrom = (string) ($input['pay_from'] ?? '');
+
+            return ['pay_from' => ctype_digit($payFrom) ? (int) $payFrom : null];
         }
 
         return [];
@@ -153,6 +184,9 @@ class FinanceReportRegistry
         array_walk_recursive($report, function (&$value) {
             $value = $value === 0.0 ? 0.0 : $value;
         });
+        if (($note = CurrencyFilter::note($filters['currency'] ?? '')) !== null) {
+            $report['notes'] = [$note, ...($report['notes'] ?? [])];
+        }
 
         return $report + [
             'key' => $key,

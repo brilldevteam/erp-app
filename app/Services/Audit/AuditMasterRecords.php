@@ -12,6 +12,7 @@ use Workdo\Account\Models\BankAccount;
 use Workdo\Account\Models\ChartOfAccount;
 use Workdo\Account\Models\CompanyCurrencyRate;
 use Workdo\Account\Models\CostCentre;
+use Workdo\Account\Models\FinanceProject;
 use Workdo\Account\Models\Customer;
 use Workdo\Account\Models\ExpenseCategories;
 use Workdo\Account\Models\RevenueCategories;
@@ -58,13 +59,13 @@ class AuditMasterRecords
             Customer::class => [
                 'type' => 'customer',
                 'number' => 'customer_code',
-                'fields' => ['customer_code', ...self::PARTY_FIELDS, 'electronic_address', 'electronic_address_scheme', 'credit_limit'],
+                'fields' => ['customer_code', ...self::PARTY_FIELDS, 'electronic_address', 'electronic_address_scheme', 'credit_limit', 'responsible_user_id'],
                 'lines' => self::PARTY_LOGIN,
             ],
             Vendor::class => [
                 'type' => 'vendor',
                 'number' => 'vendor_code',
-                'fields' => ['vendor_code', ...self::PARTY_FIELDS],
+                'fields' => ['vendor_code', ...self::PARTY_FIELDS, 'allow_bill_before_receipt'],
                 'lines' => self::PARTY_LOGIN,
             ],
             QuotationSalesperson::class => ['type' => 'salesperson', 'number' => 'name', 'fields' => ['name', 'email', 'is_active']],
@@ -80,14 +81,18 @@ class AuditMasterRecords
                 'fields' => ['category_id', 'name', 'code', 'normal_balance', 'description', 'is_active'],
             ],
             CostCentre::class => ['type' => 'cost_centre', 'number' => 'code', 'fields' => ['code', 'name', 'description', 'is_active']],
+            FinanceProject::class => ['type' => 'finance_project', 'number' => 'code', 'fields' => ['code', 'name', 'description', 'status', 'taskly_project_id']],
             \Workdo\DoubleEntry\Models\IfrsLine::class => ['type' => 'ifrs_line', 'number' => 'code', 'fields' => ['statement', 'section', 'code', 'name', 'presentation', 'sort_order']],
             \Workdo\DoubleEntry\Models\IfrsAccountMapping::class => ['type' => 'ifrs_mapping', 'fields' => ['account_id', 'ifrs_line_id']],
+            \Workdo\DoubleEntry\Models\IfrsMappingRule::class => ['type' => 'ifrs_mapping_rule', 'fields' => ['category', 'code_prefix', 'ifrs_line_id', 'priority']],
             \Workdo\DoubleEntry\Models\FxRevaluationRate::class => ['type' => 'fx_revaluation_rate', 'number' => 'currency_code', 'fields' => ['rate_date', 'currency_code', 'rate', 'notes']],
             \Workdo\DoubleEntry\Models\FxRevaluationReview::class => ['type' => 'fx_revaluation_review', 'number' => 'document_number', 'fields' => ['document_type', 'document_id', 'document_number', 'reason', 'snapshot']],
             \Workdo\DoubleEntry\Models\FinanceLoan::class => ['type' => 'finance_loan', 'number' => 'number', 'fields' => ['lender', 'reference', 'principal', 'annual_rate', 'start_date', 'first_payment_date', 'instalments', 'frequency', 'method', 'liability_account_id', 'interest_account_id', 'bank_account_id', 'drawdown_journal_id', 'status', 'cancel_reason', 'notes']],
+            \Workdo\Account\Models\StatementEmailLog::class => ['type' => 'statement_email', 'number' => 'recipient', 'fields' => ['customer_id', 'recipient', 'start_date', 'end_date', 'status']],
             \Workdo\DoubleEntry\Models\ReportSchedule::class => ['type' => 'report_schedule', 'number' => 'name', 'fields' => ['name', 'report', 'period', 'frequency', 'run_day', 'recipient_ids', 'is_active']],
             \Workdo\DoubleEntry\Models\CloseChecklistTask::class => ['type' => 'close_checklist_task', 'number' => 'name', 'fields' => ['name', 'description', 'owner_id', 'due_days', 'sort', 'is_active']],
             \Workdo\DoubleEntry\Models\CloseChecklistItem::class => ['type' => 'close_checklist_item', 'number' => 'month', 'fields' => ['task_id', 'month', 'task_name', 'status', 'evidence', 'evidence_link', 'month_closed_at_completion', 'completed_by', 'completed_at', 'undone_at', 'undone_by', 'undo_reason']],
+            \Workdo\DoubleEntry\Models\CollectionTarget::class => ['type' => 'collection_target', 'number' => 'month', 'fields' => ['user_id', 'month', 'amount']],
             \Workdo\DoubleEntry\Models\FinanceLoanPayment::class => ['type' => 'finance_loan_payment', 'number' => 'reference', 'fields' => ['loan_id', 'payment_date', 'amount', 'reference', 'journal_id', 'notes']],
             \Workdo\DoubleEntry\Models\CwipProject::class => ['type' => 'cwip_project', 'number' => 'number', 'fields' => ['name', 'cwip_account_id', 'asset_account_id', 'asset_category_id', 'expected_completion_date', 'status', 'cancel_reason', 'notes']],
             \Workdo\DoubleEntry\Models\GroupReportingGrant::class => ['type' => 'group_reporting_grant', 'fields' => ['grantee_company_id', 'notes', 'revoked_at']],
@@ -151,6 +156,12 @@ class AuditMasterRecords
                 'type' => 'billing_counter',
                 'number' => 'code',
                 'fields' => ['name', 'code', 'status', 'description', 'bank_account_id'],
+            ],
+            \Workdo\Account\Models\VendorBankAccount::class => [
+                'type' => 'vendor_bank_account',
+                'number' => 'bank_name',
+                'fields' => ['vendor_id', 'bank_name', 'account_name', 'swift_code', 'currency_code', 'is_active', 'entered_by', 'trusted_by', 'trusted_at'],
+                'masked' => ['account_number', 'iban'],
             ],
             BankAccount::class => [
                 'type' => 'bank_account',

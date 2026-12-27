@@ -24,6 +24,7 @@ class Asset extends Model
         'image',
         'category_id',
         'vendor_id',
+        'cost_centre_id',
         'purchase_voucher_no',
         'creator_id',
         'created_by',

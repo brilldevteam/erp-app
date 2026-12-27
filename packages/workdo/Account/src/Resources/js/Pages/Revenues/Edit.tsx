@@ -31,6 +31,7 @@ interface ChartOfAccount {
 
 interface Revenue {
     cost_centre_id?: number | null;
+    project_id?: number | null;
     currency_code?: string | null;
     exchange_rate?: string | number | null;
     id: number;
@@ -46,6 +47,7 @@ interface Revenue {
 
 interface EditRevenueProps {
     costCentres: CostCentreOption[];
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
     revenue: Revenue;
     categories: Category[];
     bankAccounts: BankAccount[];
@@ -55,6 +57,7 @@ interface EditRevenueProps {
 
 interface EditRevenueFormData {
     cost_centre_id: string;
+    project_id: string;
     currency_code: string;
     exchange_rate: string;
     revenue_date: string;
@@ -66,13 +69,14 @@ interface EditRevenueFormData {
     reference_number: string;
 }
 
-export default function Edit({ revenue, categories, bankAccounts, chartOfAccounts, costCentres, onSuccess }: EditRevenueProps) {
+export default function Edit({ revenue, categories, bankAccounts, chartOfAccounts, costCentres, projects = [], onSuccess }: EditRevenueProps) {
     const { t } = useTranslation();
 
     const { data, setData, put, processing, errors } = useForm<EditRevenueFormData>({
         revenue_date: revenue.revenue_date,
         category_id: revenue.category_id.toString(),
         cost_centre_id: revenue.cost_centre_id?.toString() || '',
+        project_id: revenue.project_id?.toString() || '',
         bank_account_id: revenue.bank_account_id.toString(),
         chart_of_account_id: revenue.chart_of_account_id?.toString() || '',
         amount: revenue.amount,
@@ -168,6 +172,23 @@ export default function Edit({ revenue, categories, bankAccounts, chartOfAccount
                             </div>
 
                             <CostCentreSelect value={data.cost_centre_id} onChange={(value) => setData('cost_centre_id', value)} options={costCentres} error={errors.cost_centre_id} />
+                            {projects.length > 0 && (
+                                <div>
+                                    <Label>{t('Project')}</Label>
+                                    <Select value={data.project_id || 'none'} onValueChange={(value) => setData('project_id', value === 'none' ? '' : value)}>
+                                        <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                        <SelectContent searchable>
+                                            <SelectItem value="none">{t('No project')}</SelectItem>
+                                            {projects.map((project) => (
+                                                <SelectItem key={project.id} value={String(project.id)}>
+                                                    {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.project_id} />
+                                </div>
+                            )}
                             <div>
                                 <CurrencyInput
                                     label={t('Amount')}

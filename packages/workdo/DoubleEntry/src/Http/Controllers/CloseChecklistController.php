@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Workdo\Account\Services\ModuleLock;
 use Workdo\DoubleEntry\Models\CloseChecklistItem;
 use Workdo\DoubleEntry\Models\CloseChecklistTask;
 use Workdo\DoubleEntry\Services\CloseChecklist;
@@ -45,7 +46,50 @@ class CloseChecklistController extends Controller
             'canManage' => $user->can('manage-close-checklist'),
             'canComplete' => $user->can('complete-close-checklist'),
             'userId' => $user->id,
+            'moduleLocks' => $user->can(ModuleLock::PERMISSION) ? [
+                'enabled' => ModuleLock::enabled($company),
+                'modules' => app(ModuleLock::class)->state($company),
+            ] : null,
         ]);
+    }
+
+    /** D4c: switch for module locks (provisional). */
+    public function moduleLockSwitch(Request $request)
+    {
+        abort_unless(Auth::user()->can(ModuleLock::PERMISSION), 403);
+        $data = $request->validate(['enabled' => 'required|boolean']);
+        ProvisionalFeatures::refuseSwitchOn((bool) $data['enabled']);
+        $company = (int) creatorId();
+        $old = ModuleLock::enabled($company);
+        DB::transaction(function () use ($data, $company, $old) {
+            setSetting(ModuleLock::ENABLED, $data['enabled'] ? 'on' : 'off', $company);
+            if ($old !== (bool) $data['enabled']) {
+                app(AuditTrail::class)->summary('setting', $company, 0, 'Module locks', 'changed', [ModuleLock::ENABLED => $data['enabled'] ? 'on' : 'off']);
+            }
+        });
+
+        return back()->with('success', $data['enabled'] ? __('Module locks are switched on.') : __('Module locks are switched off.'));
+    }
+
+    public function lockModule(Request $request, ModuleLock $locks)
+    {
+        $data = $request->validate([
+            'module' => ['required', Rule::in(array_keys(ModuleLock::MODULES))],
+            'locked_through' => 'required|date_format:Y-m-d',
+            'reason' => 'required|string|min:3|max:500',
+        ]);
+        $locks->lock((int) creatorId(), $data['module'], $data['locked_through'], $data['reason']);
+
+        return back()->with('success', __('Module locked. Transactions of this module on or before the date are refused.'));
+    }
+
+    public function unlockModule(Request $request, string $module, ModuleLock $locks)
+    {
+        abort_unless(isset(ModuleLock::MODULES[$module]), 404);
+        $data = $request->validate(['reason' => 'required|string|min:3|max:500']);
+        $locks->unlock((int) creatorId(), $module, $data['reason']);
+
+        return back()->with('success', __('Module unlocked.'));
     }
 
     public function toggle(Request $request)

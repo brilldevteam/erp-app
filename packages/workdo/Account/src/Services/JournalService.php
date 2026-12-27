@@ -108,6 +108,183 @@ class JournalService
      * Creates journal entry for sales invoice: Dr: A/R, Cr: Sales Revenue + Tax
      * Usage: SalesInvoiceController->store() after creating invoice
      */
+    /**
+     * Shakir #51 (C1a 8b): splits $target over the projects of the given lines ([project_id, weight] pairs) or returns
+     * null when no line has a project, so the caller keeps its current single-line posting. Each group gets its share
+     * of $target by weight, rounded to the cent; the last group (projects by id, unassigned last) takes the residual,
+     * so the groups always add up to $target. Groups worth 0 are left out. A negative weight or a total of 0 is refused:
+     * attribution is never dropped or guessed.
+     */
+    /** Finance phase 2 E1d: the cost history service when it is authoritative for this company, otherwise null. */
+    private function costHistory(): ?\Workdo\ProductService\Services\StockCosting
+    {
+        return class_exists(\Workdo\ProductService\Services\StockCosting::class)
+            && \Workdo\ProductService\Services\StockCosting::authoritative((int) creatorId())
+            ? app(\Workdo\ProductService\Services\StockCosting::class) : null;
+    }
+
+    /**
+     * E1d: the stored cost a document line left stock with. A stocked line with no history, or with units of unknown
+     * cost, stops the posting: cost of sales is never guessed or posted as 0.
+     */
+    private function historyCost(\Workdo\ProductService\Services\StockCosting $history, string $sourceType, int $sourceId, $item, array $prefixes): float
+    {
+        $company = (int) creatorId();
+        $cost = $history->sourceCost($company, $sourceType, $sourceId, $prefixes, 'out');
+        $stocked = $history->stocked($company, (int) $item->product_id);
+        if ($cost['unknown'] > 0 || ($stocked && $cost['layers'] === 0)) {
+            throw new \RuntimeException(__('Cost of sales cannot be posted: :item has no known cost in the cost history.', ['item' => $item->product->name ?? '']));
+        }
+
+        return $cost['value'];
+    }
+
+    /**
+     * Finance phase 2 E1d (PROVISIONAL): posts the bill price difference on units sold before the bill came in.
+     * Positive: Dr cost of sales / Cr Inventory; negative: the reverse. Once per bill; reversed with the bill.
+     */
+    public function createPurchaseTrueUpJournal($bill, float $amount)
+    {
+        if (abs($amount) < 0.01) {
+            return null;
+        }
+        if ($existing = $this->existingPostedJournal('purchase_invoice_true_up', $bill->id)) {
+            return $existing;
+        }
+        $this->validateAccounts(['5100', '1200']);
+        $cogsAccount = ChartOfAccount::where('account_code', '5100')->where('created_by', creatorId())->first();
+        $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
+        $value = round(abs($amount), 2);
+
+        $journalEntry = JournalEntry::create([
+            'journal_date' => $bill->invoice_date ?? now(),
+            'entry_type' => 'automatic',
+            'reference_type' => 'purchase_invoice_true_up',
+            'reference_id' => $bill->id,
+            'description' => 'Bill price true-up on sold units for Purchase Invoice #' . $bill->invoice_number,
+            'total_debit' => $value,
+            'total_credit' => $value,
+            'status' => 'posted',
+            'creator_id' => Auth::id(),
+            'created_by' => creatorId()
+        ]);
+        foreach ([[$cogsAccount, 'Cost of goods sold (bill price true-up)'], [$inventoryAccount, 'Inventory (bill price true-up)']] as $i => [$account, $text]) {
+            $debit = ($i === 0) === ($amount > 0);
+            JournalEntryItem::create([
+                'journal_entry_id' => $journalEntry->id,
+                'account_id' => $account->id,
+                'description' => $text,
+                'debit_amount' => $debit ? $value : 0,
+                'credit_amount' => $debit ? 0 : $value,
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId()
+            ]);
+        }
+        $this->updateAccountBalances($journalEntry);
+
+        return $journalEntry;
+    }
+
+    private function projectGroups(array $lines, float $target, string $documentNumber): ?array
+    {
+        if (!collect($lines)->contains(fn ($line) => !empty($line[0]))) {
+            return null;
+        }
+        $weights = [];
+        foreach ($lines as [$projectId, $weight]) {
+            if ((float) $weight < 0) {
+                throw new \Exception(__('Document :number has a line with a negative amount, so it cannot be split by project.', ['number' => $documentNumber]));
+            }
+            $key = $projectId ? (int) $projectId : 0;
+            $weights[$key] = ($weights[$key] ?? 0) + (float) $weight;
+        }
+        $weights = array_filter($weights, fn ($weight) => $weight > 0);
+        $total = array_sum($weights);
+        if ($total <= 0) {
+            throw new \Exception(__('Document :number has no amount to split by project.', ['number' => $documentNumber]));
+        }
+        uksort($weights, fn ($a, $b) => ($a === 0) <=> ($b === 0) ?: $a <=> $b);
+
+        $groups = [];
+        $left = round($target, 2);
+        $keys = array_keys($weights);
+        foreach ($keys as $index => $key) {
+            $amount = $index === count($keys) - 1 ? round($left, 2) : round($target * $weights[$key] / $total, 2);
+            $left -= $amount;
+            if (abs($amount) >= 0.005) {
+                $groups[] = ['project_id' => $key ?: null, 'amount' => $amount];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Shakir #51 (C1a 8b): the revenue groups of a sales invoice whose lines carry projects, or null. A tagged invoice
+     * whose header does not match its lines (for example an imported invoice) is refused rather than guessed.
+     */
+    private function salesRevenueGroups($salesInvoice, float $revenue): ?array
+    {
+        $salesInvoice->loadMissing('items');
+        $items = $salesInvoice->items;
+        if (!$items->contains(fn ($item) => !empty($item->project_id))) {
+            return null;
+        }
+        $subtotal = round($items->sum(fn ($item) => round((float) $item->quantity * (float) $item->unit_price, 2)), 2);
+        $discount = round($items->sum(fn ($item) => (float) $item->discount_amount), 2);
+        if (abs($subtotal - (float) $salesInvoice->subtotal) > 0.01 || abs($discount - (float) $salesInvoice->discount_amount) > 0.01) {
+            throw new \Exception(__('Invoice :number does not match its lines, so it cannot be split by project. Review the lines first.', ['number' => $salesInvoice->invoice_number]));
+        }
+
+        return $this->projectGroups(
+            $items->map(fn ($item) => [$item->project_id, round((float) $item->quantity * (float) $item->unit_price, 2) - (float) $item->discount_amount])->all(),
+            $revenue,
+            (string) $salesInvoice->invoice_number
+        );
+    }
+
+    /** One revenue credit per project group, all with the invoice's account, cost centre and description. */
+    private function createRevenueGroupLines(JournalEntry $journalEntry, ChartOfAccount $account, $salesInvoice, array $groups, string $description): void
+    {
+        foreach ($groups as $group) {
+            JournalEntryItem::create([
+                'journal_entry_id' => $journalEntry->id,
+                'account_id' => $account->id,
+                'cost_centre_id' => CostCentres::forLine($account, $salesInvoice->cost_centre_id),
+                'project_id' => Projects::forLine($account, $group['project_id']),
+                'description' => $description,
+                'debit_amount' => 0,
+                'credit_amount' => $group['amount'],
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId()
+            ]);
+        }
+    }
+
+    /**
+     * Shakir #51 (C1a 8d): the revenue groups of a credit note whose lines carry projects, or null (single line as before).
+     * A tagged note whose header does not match its lines is refused, as for invoices.
+     */
+    private function creditNoteRevenueGroups($creditNote, float $revenue): ?array
+    {
+        $creditNote->loadMissing('items');
+        $items = $creditNote->items;
+        if (!$items->contains(fn ($item) => !empty($item->project_id))) {
+            return null;
+        }
+        $subtotal = round($items->sum(fn ($item) => round((float) $item->quantity * (float) $item->unit_price, 2)), 2);
+        $discount = round($items->sum(fn ($item) => (float) $item->discount_amount), 2);
+        if (abs($subtotal - (float) $creditNote->subtotal) > 0.01 || abs($discount - (float) $creditNote->discount_amount) > 0.01) {
+            throw new \Exception(__('Credit note :number does not match its lines, so it cannot be split by project. Review the lines first.', ['number' => $creditNote->credit_note_number]));
+        }
+
+        return $this->projectGroups(
+            $items->map(fn ($item) => [$item->project_id, round((float) $item->quantity * (float) $item->unit_price, 2) - (float) $item->discount_amount])->all(),
+            $revenue,
+            (string) $creditNote->credit_note_number
+        );
+    }
+
     public function createSalesInvoiceJournal($salesInvoice)
     {
         if ($existing = $this->existingPostedJournal('sales_invoice', $salesInvoice->id)) {
@@ -128,6 +305,7 @@ class JournalService
         $arAccount = ChartOfAccount::where('account_code', '1100')->where('created_by', creatorId())->first();
         $salesAccount = $this->invoiceRevenueAccount($salesInvoice, '4100');
         $taxAccount = ChartOfAccount::where('account_code', '2210')->where('created_by', creatorId())->first();
+        $revenueGroups = $this->salesRevenueGroups($salesInvoice, $this->baseAmount($salesInvoice, $salesInvoice->subtotal - $salesInvoice->discount_amount));
 
         $journalEntry = JournalEntry::create(array_merge([
             'journal_date' => $salesInvoice->invoice_date ?? now(),
@@ -153,7 +331,8 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        // Credit: Sales Revenue
+        // Credit: Sales Revenue (one line per project when the lines carry projects)
+        if ($revenueGroups === null) {
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $salesAccount->id,
@@ -164,6 +343,9 @@ class JournalService
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
         ]);
+        } else {
+            $this->createRevenueGroupLines($journalEntry, $salesAccount, $salesInvoice, $revenueGroups, 'Product sales');
+        }
 
         // Credit: Tax Payable (if tax exists)
         if ($salesInvoice->tax_amount > 0) {
@@ -262,6 +444,7 @@ class JournalService
         $arAccount = ChartOfAccount::where('account_code', '1100')->where('created_by', creatorId())->first();
         $serviceRevenueAccount = $this->invoiceRevenueAccount($salesInvoice, '4200');
         $taxAccount = ChartOfAccount::where('account_code', '2210')->where('created_by', creatorId())->first();
+        $revenueGroups = $this->salesRevenueGroups($salesInvoice, $this->baseAmount($salesInvoice, $salesInvoice->subtotal - $salesInvoice->discount_amount));
 
         $journalEntry = JournalEntry::create(array_merge([
             'journal_date' => $salesInvoice->invoice_date ?? now(),
@@ -286,6 +469,7 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        if ($revenueGroups === null) {
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $serviceRevenueAccount->id,
@@ -296,6 +480,9 @@ class JournalService
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
         ]);
+        } else {
+            $this->createRevenueGroupLines($journalEntry, $serviceRevenueAccount, $salesInvoice, $revenueGroups, 'Service revenue');
+        }
 
         if ($salesInvoice->tax_amount > 0) {
             JournalEntryItem::create([
@@ -333,7 +520,7 @@ class JournalService
         $apAccount = ChartOfAccount::where('account_code', '2000')->where('created_by', creatorId())->first();
         $taxAccount = ChartOfAccount::where('account_code', '1500')->where('created_by', creatorId())->first();
         $lineDebits = $this->purchaseLineDebits($purchaseInvoice);
-        // Only a GRNI price variance can be negative; it becomes a credit line, so both totals grow by it.
+        // A negative line (credit) would grow both totals; since D1a no bill line is negative, so this is 0.
         $negative = round(-array_sum(array_map(fn ($line) => min(0, $line['amount']), $lineDebits)), 2);
 
         $journalEntry = JournalEntry::create(array_merge([
@@ -354,6 +541,7 @@ class JournalService
                 'journal_entry_id' => $journalEntry->id,
                 'account_id' => $line['account']->id,
                 'cost_centre_id' => CostCentres::forLine($line['account'], $line['cost_centre_id']),
+                'project_id' => $line['project_id'] ?? null,
                 'description' => ($line['label'] ?? 'Purchase from ' . $purchaseInvoice->vendor->name) . ' - ' . $line['account']->account_name,
                 'debit_amount' => max(0, $line['amount']),
                 'credit_amount' => max(0, -$line['amount']),
@@ -399,25 +587,11 @@ class JournalService
         $allowed = ChartOfAccount::billAccountOptions(creatorId())->keyBy('id');
         $inventory = null;
         $groups = [];
-        // Shakir Part C stage C2 (PROVISIONAL, off unless switched on): the received part of a line clears GRNI.
-        $fixed = [];
-        $grni = class_exists(\Workdo\PurchaseOrder\Services\GrniPosting::class) ? app(\Workdo\PurchaseOrder\Services\GrniPosting::class) : null;
-        $matches = $grni ? $grni->billMatches($purchaseInvoice)->groupBy('purchase_invoice_item_id') : collect();
-        $grniAccounts = $matches->isNotEmpty() ? $grni->accounts((int) $purchaseInvoice->created_by) : [];
+        // Finance phase 2 D1a: goods received on a receipt post no journal, so every bill line debits its own
+        // account here, with or without goods receipts (no GRNI clearing, no price variance).
 
         foreach ($purchaseInvoice->items as $item) {
             $net = (float) $item->quantity * (float) $item->unit_price - (float) $item->discount_amount;
-            if ($itemMatches = $matches->get($item->id)) {
-                $matchedQuantity = (float) $itemMatches->sum('quantity');
-                $net -= $net * min(1, $matchedQuantity / max((float) $item->quantity, 0.0001));
-                $grniAccount = $grniAccounts[\Workdo\PurchaseOrder\Services\GrniPosting::GRNI_ACCOUNT];
-                $varianceAccount = $grniAccounts[\Workdo\PurchaseOrder\Services\GrniPosting::VARIANCE_ACCOUNT];
-                $fixed[] = ['account' => $grniAccount, 'cost_centre_id' => CostCentres::forLine($grniAccount, $item->cost_centre_id), 'amount' => round((float) $itemMatches->sum('grni_amount'), 2), 'label' => 'GRNI cleared'];
-                $fixed[] = ['account' => $varianceAccount, 'cost_centre_id' => CostCentres::forLine($varianceAccount, $item->cost_centre_id), 'amount' => round((float) $itemMatches->sum('variance_amount'), 2), 'label' => 'Purchase price variance'];
-                if (abs($net) < 0.000001) {
-                    continue;
-                }
-            }
             $account = $item->account_id ? $allowed->get($item->account_id) : null;
 
             if (!$account) {
@@ -430,13 +604,18 @@ class JournalService
             }
 
             $centreId = CostCentres::forLine($account, $item->cost_centre_id);
-            $key = $account->id.':'.($centreId ?? 'none');
-            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'amount' => 0.0];
+            // Shakir #51 (C1a 8c): the project joins the key; an untagged line keeps today's key, so its group is unchanged.
+            $projectId = Projects::forLine($account, $item->project_id);
+            if ($item->project_id && !$projectId) {
+                throw new \Exception(__('A line on bill :number has a project but posts to :account, which cannot carry one. Remove the project first.', ['number' => $purchaseInvoice->invoice_number, 'account' => $account->account_code]));
+            }
+            $key = $account->id.':'.($centreId ?? 'none').($projectId ? ':p'.$projectId : '');
+            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'project_id' => $projectId, 'amount' => 0.0, 'items' => []];
             $groups[$key]['amount'] += $net;
+            $groups[$key]['items'][$item->id] = $net;
         }
 
-        // GRNI and variance amounts are already in the company currency; the other lines take what is left.
-        $target = round($this->baseAmount($purchaseInvoice, $purchaseInvoice->subtotal - $purchaseInvoice->discount_amount) - array_sum(array_column($fixed, 'amount')), 2);
+        $target = round($this->baseAmount($purchaseInvoice, $purchaseInvoice->subtotal - $purchaseInvoice->discount_amount), 2);
         foreach ($groups as &$group) {
             $group['amount'] = round($this->baseAmount($purchaseInvoice, $group['amount']), 2);
         }
@@ -445,23 +624,36 @@ class JournalService
         if ($groups) {
             $largest = array_key_first(array_filter($groups, fn ($group) => $group['amount'] === max(array_column($groups, 'amount'))));
             $groups[$largest]['amount'] = round($groups[$largest]['amount'] + $target - array_sum(array_column($groups, 'amount')), 2);
-        } elseif ($fixed && abs($target) >= 0.005) {
-            // Whole bill cleared GRNI: rounding goes to the last variance line.
-            $last = array_key_last(array_filter($fixed, fn ($line) => $line['label'] === 'Purchase price variance'));
-            $fixed[$last]['amount'] = round($fixed[$last]['amount'] + $target, 2);
-        }
-        $merged = [];
-        foreach ($fixed as $line) {
-            $key = $line['account']->id.':'.($line['cost_centre_id'] ?? 'none');
-            if (!isset($merged[$key])) {
-                $merged[$key] = $line;
-            } else {
-                $merged[$key]['amount'] = round($merged[$key]['amount'] + $line['amount'], 2);
-            }
         }
 
-        // A negative amount (bill cheaper than the receipt) is posted as a credit by the caller.
-        return array_values(array_filter(array_merge($groups, array_values($merged)), fn ($group) => abs($group['amount']) >= 0.005));
+        return array_values(array_filter($groups, fn ($group) => abs($group['amount']) >= 0.005));
+    }
+
+    /**
+     * Finance phase 2 E1a: the base-currency amount each bill line contributes to the posted debit, so a stock line's
+     * cost equals what the bill journal put into its account (header discount and rounding included). Each group's
+     * posted amount is shared over its lines by net amount; the largest line takes the rounding.
+     *
+     * @return array<int, float> bill item id => amount
+     */
+    public function purchaseLineValues($purchaseInvoice): array
+    {
+        $values = [];
+        foreach ($this->purchaseLineDebits($purchaseInvoice) as $group) {
+            $items = $group['items'] ?? [];
+            $sum = array_sum($items);
+            $shares = [];
+            foreach ($items as $id => $net) {
+                $shares[$id] = $sum != 0 ? round($group['amount'] * $net / $sum, 2) : 0.0;
+            }
+            if ($shares) {
+                $largest = array_search(max($items), $items, true);
+                $shares[$largest] = round($shares[$largest] + $group['amount'] - array_sum($shares), 2);
+            }
+            $values += $shares;
+        }
+
+        return $values;
     }
 
     /**
@@ -793,6 +985,8 @@ class JournalService
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $revenueAccount->id,
             'cost_centre_id' => CostCentres::forLine($revenueAccount, $revenueEntry->cost_centre_id),
+            // Shakir #51 (C1a 8d): checked again here in case the account changed; refused, never dropped.
+            'project_id' => Projects::forEnteredLine($revenueAccount, $revenueEntry->project_id ? (int) $revenueEntry->project_id : null),
             'description' => 'Revenue earned',
             'debit_amount' => 0,
             'credit_amount' => $baseAmount,
@@ -851,6 +1045,8 @@ class JournalService
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $expenseAccount->id,
             'cost_centre_id' => CostCentres::forLine($expenseAccount, $expenseEntry->cost_centre_id),
+            // Shakir #51 (C1a 8d): checked again here in case the account changed; refused, never dropped.
+            'project_id' => Projects::forEnteredLine($expenseAccount, $expenseEntry->project_id ? (int) $expenseEntry->project_id : null),
             'description' => 'Expense incurred',
             'debit_amount' => $baseAmount,
             'credit_amount' => 0,
@@ -1008,7 +1204,7 @@ class JournalService
     {
         $referenceTypes = match ($documentType) {
             'sales_invoice' => ['sales_invoice', 'service_invoice', 'sales_invoice_cogs'],
-            'purchase_invoice' => ['purchase_invoice'],
+            'purchase_invoice' => ['purchase_invoice', 'purchase_invoice_true_up'],
             'pos_sale' => ['pos_sale', 'pos_sale_cogs'],
             default => throw new \InvalidArgumentException('Unsupported invoice type.'),
         };
@@ -1073,6 +1269,10 @@ class JournalService
         $totalDebit = $debitNote->total_amount;
         $totalCredit = $debitNote->subtotal  - $debitNote->discount_amount + ($debitNote->tax_amount ?? 0);
         $this->validateBalance($totalDebit, $totalCredit);
+        // Amounts are posted in the company currency, as for bills: document amount x the note's exchange rate.
+        // A note in the company currency (rate 1) posts the same amounts as before.
+        $baseTotal = $this->baseAmount($debitNote, $debitNote->total_amount);
+        $baseTax = $debitNote->tax_amount > 0 ? $this->baseAmount($debitNote, $debitNote->tax_amount) : 0.0;
 
         $apAccount = ChartOfAccount::where('account_code', '2000')->where('created_by', creatorId())->first();
         $debitNote->loadMissing('items.product');
@@ -1097,40 +1297,42 @@ class JournalService
                 $account = $inventoryAccount;
             }
             $centreId = CostCentres::forLine($account, $debitNote->cost_centre_id);
-            $key = $account->id.':'.($centreId ?? 'none');
-            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'amount' => 0.0];
+            $projectId = Projects::forLine($account, $item->project_id);
+            $key = $account->id.':'.($centreId ?? 'none').($projectId ? ':p'.$projectId : '');
+            $groups[$key] ??= ['account' => $account, 'cost_centre_id' => $centreId, 'project_id' => $projectId, 'amount' => 0.0];
             $groups[$key]['amount'] += (float) $item->quantity * (float) $item->unit_price - (float) $item->discount_amount;
         }
         if (!$groups) {
             throw new \Exception(__('Debit note has no posting lines.'));
         }
-        $target = round((float) $debitNote->subtotal - (float) $debitNote->discount_amount, 2);
+        // The credit lines take what is left after tax, so the entry always balances; the largest absorbs rounding.
+        $target = round($baseTotal - $baseTax, 2);
         foreach ($groups as &$group) {
-            $group['amount'] = round($group['amount'], 2);
+            $group['amount'] = $this->baseAmount($debitNote, $group['amount']);
         }
         unset($group);
         $largest = array_key_first(array_filter($groups, fn ($group) => $group['amount'] === max(array_column($groups, 'amount'))));
         $groups[$largest]['amount'] = round($groups[$largest]['amount'] + $target - array_sum(array_column($groups, 'amount')), 2);
         $taxAccount = ChartOfAccount::where('account_code', '1500')->where('created_by', creatorId())->first();
 
-        $journalEntry = JournalEntry::create([
+        $journalEntry = JournalEntry::create(array_merge([
             'journal_date' => $debitNote->debit_note_date ?? now(),
             'entry_type' => 'automatic',
             'reference_type' => 'debit_note',
             'reference_id' => $debitNote->id,
             'description' => 'Debit Note #' . $debitNote->debit_note_number,
-            'total_debit' => $debitNote->total_amount,
-            'total_credit' => $debitNote->total_amount,
+            'total_debit' => $baseTotal,
+            'total_credit' => $baseTotal,
             'status' => 'posted',
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
-        ]);
+        ], $this->currencySnapshot($debitNote, $debitNote->total_amount)));
 
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $apAccount->id,
             'description' => 'Debit Note - ' . $debitNote->vendor->name,
-            'debit_amount' => $debitNote->total_amount,
+            'debit_amount' => $baseTotal,
             'credit_amount' => 0,
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
@@ -1141,6 +1343,7 @@ class JournalService
                 'journal_entry_id' => $journalEntry->id,
                 'account_id' => $group['account']->id,
                 'cost_centre_id' => $group['cost_centre_id'],
+                'project_id' => $group['project_id'],
                 'description' => 'Purchase credit from vendor',
                 'debit_amount' => 0,
                 'credit_amount' => $group['amount'],
@@ -1155,7 +1358,7 @@ class JournalService
                 'account_id' => $taxAccount->id,
                 'description' => 'Tax credit from debit note',
                 'debit_amount' => 0,
-                'credit_amount' => $debitNote->tax_amount,
+                'credit_amount' => $baseTax,
                 'creator_id' => Auth::id(),
                 'created_by' => creatorId()
             ]);
@@ -1186,31 +1389,40 @@ class JournalService
         $arAccount = ChartOfAccount::where('account_code', '1100')->where('created_by', creatorId())->first();
         $salesAccount = ChartOfAccount::where('account_code', '4100')->where('created_by', creatorId())->first();
         $taxAccount = ChartOfAccount::where('account_code', '2210')->where('created_by', creatorId())->first();
+        // Posted in the company currency, as for invoices and debit notes: document amount x the note's rate. The revenue
+        // line takes what is left after tax, so the entry balances. A note in the company currency posts as before.
+        $baseTotal = $this->baseAmount($creditNote, $creditNote->total_amount);
+        $baseTax = $creditNote->tax_amount > 0 ? $this->baseAmount($creditNote, $creditNote->tax_amount) : 0.0;
+        $baseRevenue = round($baseTotal - $baseTax, 2);
+        $revenueGroups = $this->creditNoteRevenueGroups($creditNote, $baseRevenue);
 
-        $journalEntry = JournalEntry::create([
+        $journalEntry = JournalEntry::create(array_merge([
             'journal_date' => $creditNote->credit_note_date ?? now(),
             'entry_type' => 'automatic',
             'reference_type' => 'credit_note',
             'reference_id' => $creditNote->id,
             'description' => 'Credit Note #' . $creditNote->credit_note_number,
-            'total_debit' => $creditNote->total_amount,
-            'total_credit' => $creditNote->total_amount,
+            'total_debit' => $baseTotal,
+            'total_credit' => $baseTotal,
             'status' => 'posted',
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
-        ]);
+        ], $this->currencySnapshot($creditNote, $creditNote->total_amount)));
 
-        // Debit: Sales Revenue (reduces revenue)
-        JournalEntryItem::create([
-            'journal_entry_id' => $journalEntry->id,
-            'account_id' => $salesAccount->id,
-            'cost_centre_id' => CostCentres::forLine($salesAccount, $creditNote->cost_centre_id),
-            'description' => 'Credit Note adjustment',
-            'debit_amount' => $creditNote->subtotal - $creditNote->discount_amount,
-            'credit_amount' => 0,
-            'creator_id' => Auth::id(),
-            'created_by' => creatorId()
-        ]);
+        // Debit: Sales Revenue (reduces revenue). Untagged notes keep one line; tagged notes get one line per project.
+        foreach ($revenueGroups ?? [['project_id' => null, 'amount' => $baseRevenue]] as $group) {
+            JournalEntryItem::create([
+                'journal_entry_id' => $journalEntry->id,
+                'account_id' => $salesAccount->id,
+                'cost_centre_id' => CostCentres::forLine($salesAccount, $creditNote->cost_centre_id),
+                'project_id' => Projects::forLine($salesAccount, $group['project_id']),
+                'description' => 'Credit Note adjustment',
+                'debit_amount' => $group['amount'],
+                'credit_amount' => 0,
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId()
+            ]);
+        }
 
         // Debit: Tax Payable (if tax exists)
         if ($creditNote->tax_amount > 0) {
@@ -1218,7 +1430,7 @@ class JournalService
                 'journal_entry_id' => $journalEntry->id,
                 'account_id' => $taxAccount->id,
                 'description' => 'Tax reduction from credit note',
-                'debit_amount' => $creditNote->tax_amount,
+                'debit_amount' => $baseTax,
                 'credit_amount' => 0,
                 'creator_id' => Auth::id(),
                 'created_by' => creatorId()
@@ -1231,7 +1443,7 @@ class JournalService
             'account_id' => $arAccount->id,
             'description' => 'Credit Note - ' . $creditNote->customer->name,
             'debit_amount' => 0,
-            'credit_amount' => $creditNote->total_amount,
+            'credit_amount' => $baseTotal,
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
         ]);
@@ -1684,13 +1896,23 @@ class JournalService
 
         $salesInvoice->load('items.product');
         $totalCost = 0;
+        $costLines = [];
+        // Finance phase 2 E1d (PROVISIONAL, off unless switched on): the cost each line left stock with, from the cost history.
+        $history = $this->costHistory();
 
         foreach ($salesInvoice->items as $item) {
             if (!$item->product) {
                 continue;
             }
+            if ($history) {
+                $cost = $this->historyCost($history, 'sales_invoice', (int) $salesInvoice->id, $item, ['item:'.$item->id.':']);
+                $totalCost += $cost;
+                $costLines[] = [$item->project_id, $cost];
+                continue;
+            }
             $costPrice = $item->product->purchase_price ?? 0;
             $totalCost += $item->quantity * $costPrice;
+            $costLines[] = [$item->project_id, $item->quantity * $costPrice];
         }
 
         if ($totalCost <= 0.01) {
@@ -1703,6 +1925,8 @@ class JournalService
         $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
 
         $this->validateBalance($totalCost, $totalCost);
+        // Shakir #51 (C1a 8b): with projects on the lines, the rounded total is split per project; otherwise unchanged.
+        $costGroups = $this->projectGroups($costLines, round($totalCost, 2), (string) $salesInvoice->invoice_number);
 
         $journalEntry = JournalEntry::create([
             'journal_date' => $salesInvoice->invoice_date ?? now(),
@@ -1717,6 +1941,7 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
+        if ($costGroups === null) {
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
             'account_id' => $cogsAccount->id,
@@ -1727,6 +1952,21 @@ class JournalService
             'creator_id' => Auth::id(),
             'created_by' => creatorId()
         ]);
+        } else {
+            foreach ($costGroups as $group) {
+                JournalEntryItem::create([
+                    'journal_entry_id' => $journalEntry->id,
+                    'account_id' => $cogsAccount->id,
+                    'description' => 'Cost of goods sold',
+                    'cost_centre_id' => CostCentres::forLine($cogsAccount, $salesInvoice->cost_centre_id),
+                    'project_id' => Projects::forLine($cogsAccount, $group['project_id']),
+                    'debit_amount' => $group['amount'],
+                    'credit_amount' => 0,
+                    'creator_id' => Auth::id(),
+                    'created_by' => creatorId()
+                ]);
+            }
+        }
 
         JournalEntryItem::create([
             'journal_entry_id' => $journalEntry->id,
@@ -1752,6 +1992,17 @@ class JournalService
         $posSale->load('items.product');
         // Menu items with a recipe cost what their raw materials cost; other items cost their purchase price.
         $totalCost = app(\Workdo\ProductService\Services\RecipeStockService::class)->saleCost($posSale);
+        // Finance phase 2 E1d (PROVISIONAL): with the cost history on, each item costs what its stock (or its recipe's
+        // ingredients) left with; an item without a known cost stops the sale before it is saved.
+        if ($history = $this->costHistory()) {
+            $totalCost = 0;
+            foreach ($posSale->items as $item) {
+                if ($item->product) {
+                    $totalCost += $this->historyCost($history, 'pos', (int) $posSale->id, $item, ['item:'.$item->id.':', 'ing:'.$item->id.':']);
+                }
+            }
+            $totalCost = round($totalCost, 2);
+        }
 
         if ($totalCost <= 0.01) {
             return null;
@@ -1810,9 +2061,25 @@ class JournalService
         // A failure here is passed on, so the sale or return is not saved without its cost.
         $posReturn->load('items.product');
         $totalCost = 0;
+        $history = $this->costHistory();
 
         foreach ($posReturn->items as $item) {
             if (!$item->product) {
+                continue;
+            }
+            // E1d (PROVISIONAL): a returned item comes back at the cost its sale left with; a recipe item puts no stock back.
+            if ($history) {
+                $company = (int) creatorId();
+                if (!$history->stocked($company, (int) $item->product_id)) {
+                    continue;
+                }
+                $sold = $item->original_pos_item_id
+                    ? $history->sourceCost($company, 'pos', (int) $posReturn->original_pos_id, ['item:'.$item->original_pos_item_id.':'], 'out')
+                    : ['layers' => 0, 'unknown' => 0, 'quantity' => 0, 'value' => 0];
+                if ($sold['layers'] === 0 || $sold['unknown'] > 0 || $sold['quantity'] <= 0) {
+                    throw new \RuntimeException(__('Cost of sales cannot be reversed: :item has no known cost in the cost history.', ['item' => $item->product->name]));
+                }
+                $totalCost += round($sold['value'] / $sold['quantity'] * (float) $item->return_quantity, 2);
                 continue;
             }
             $costPrice = $item->product->purchase_price ?? 0;
@@ -1877,13 +2144,36 @@ class JournalService
     {
         $creditNote->load('items.product');
         $totalCost = 0;
+        $costLines = [];
 
+        // E1d (PROVISIONAL): with the cost history on, only stock that came back on the linked sales return is reversed,
+        // at the cost it came back with; a note without a return puts no value into Inventory.
+        if ($history = $this->costHistory()) {
+            if (!$creditNote->return_id) {
+                return null;
+            }
+            $back = $history->sourceCost((int) creatorId(), 'sales_return', (int) $creditNote->return_id, ['item:'], 'in');
+            if ($back['layers'] === 0) {
+                throw new \RuntimeException(__('The linked return has no stock history yet. Complete the return before approving this credit note.'));
+            }
+            if ($back['unknown'] > 0) {
+                throw new \RuntimeException(__('Cost of sales cannot be reversed: some returned units have no known cost in the cost history.'));
+            }
+            $totalCost = $back['value'];
+            foreach ($creditNote->items as $item) {
+                if ($item->product) {
+                    $costLines[] = [$item->project_id, (float) $item->quantity];
+                }
+            }
+        } else {
         foreach ($creditNote->items as $item) {
             if (!$item->product) {
                 continue;
             }
             $costPrice = $item->product->purchase_price ?? 0;
             $totalCost += $item->quantity * $costPrice;
+            $costLines[] = [$item->project_id, (float) $item->quantity * (float) $costPrice];
+        }
         }
 
         if ($totalCost <= 0.01) {
@@ -1896,6 +2186,8 @@ class JournalService
         $inventoryAccount = ChartOfAccount::where('account_code', '1200')->where('created_by', creatorId())->first();
 
         $this->validateBalance($totalCost, $totalCost);
+        // Shakir #51 (C1a 8d): a tagged note splits the COGS credit per project on the rounded total; untagged keeps one line.
+        $costGroups = $this->projectGroups($costLines, round($totalCost, 2), (string) $creditNote->credit_note_number);
 
         $journalEntry = JournalEntry::create([
             'journal_date' => $creditNote->credit_note_date ?? now(),
@@ -1920,15 +2212,30 @@ class JournalService
             'created_by' => creatorId()
         ]);
 
-        JournalEntryItem::create([
-            'journal_entry_id' => $journalEntry->id,
-            'account_id' => $cogsAccount->id,
-            'description' => 'COGS reversal',
-            'debit_amount' => 0,
-            'credit_amount' => $totalCost,
-            'creator_id' => Auth::id(),
-            'created_by' => creatorId()
-        ]);
+        if ($costGroups === null) {
+            JournalEntryItem::create([
+                'journal_entry_id' => $journalEntry->id,
+                'account_id' => $cogsAccount->id,
+                'description' => 'COGS reversal',
+                'debit_amount' => 0,
+                'credit_amount' => $totalCost,
+                'creator_id' => Auth::id(),
+                'created_by' => creatorId()
+            ]);
+        } else {
+            foreach ($costGroups as $group) {
+                JournalEntryItem::create([
+                    'journal_entry_id' => $journalEntry->id,
+                    'account_id' => $cogsAccount->id,
+                    'project_id' => Projects::forLine($cogsAccount, $group['project_id']),
+                    'description' => 'COGS reversal',
+                    'debit_amount' => 0,
+                    'credit_amount' => $group['amount'],
+                    'creator_id' => Auth::id(),
+                    'created_by' => creatorId()
+                ]);
+            }
+        }
 
         $this->updateAccountBalances($journalEntry);
         return $journalEntry;

@@ -59,6 +59,17 @@ class GroupReporting
         return is_array($ids) ? array_values(array_unique(array_map('intval', $ids))) : [];
     }
 
+    /**
+     * An account name safe to show: another company's bank numbers are never shown in full (runs of 6 or more digits
+     * keep their last four); this company's names follow the same bank-account rights as the other finance reports.
+     */
+    public static function safeAccountName(int $company, int $id, string $name, ?\Workdo\DoubleEntry\Services\FinanceReports\BankNameMask $mask = null): string
+    {
+        $mask ??= app(\Workdo\DoubleEntry\Services\FinanceReports\BankNameMask::class);
+
+        return $company === (int) creatorId() ? $mask->glName($id, $name) : $mask->text($name, false);
+    }
+
     /** Accounts of one company with their category, keyed by id. */
     private function accounts(int $company): array
     {
@@ -70,10 +81,11 @@ class GroupReporting
             ->orderBy('coa.account_code')
             ->get(['coa.id', 'coa.account_code', 'coa.account_name', 'coa.normal_balance', 'coa.opening_balance', 'c.type as category']);
         $accounts = [];
+        $mask = app(\Workdo\DoubleEntry\Services\FinanceReports\BankNameMask::class);
         foreach ($rows as $row) {
             $code = (int) $row->account_code;
             $accounts[(int) $row->id] = [
-                'id' => (int) $row->id, 'code' => (string) $row->account_code, 'name' => (string) $row->account_name,
+                'id' => (int) $row->id, 'code' => (string) $row->account_code, 'name' => self::safeAccountName($company, (int) $row->id, (string) $row->account_name, $mask),
                 'category' => $row->category ?: match (true) {
                     $code >= 1000 && $code < 2000 => 'assets', $code >= 2000 && $code < 3000 => 'liabilities',
                     $code >= 3000 && $code < 4000 => 'equity', $code >= 4000 && $code < 5000 => 'revenue',

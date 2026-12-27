@@ -1,5 +1,6 @@
 # Changelog
 
+- Security: Stripe plan payments activate only when Stripe reports the session as paid, and a return link cannot be replayed; signed-in pages send X-Frame-Options, every page sends nosniff and a referrer policy, HTTPS adds HSTS; `php artisan security:check` now flags a session cookie that is not HTTPS-only (set `SESSION_SECURE_COOKIE=true` on live). Local only; not deployed.
 - Debit-note approval now reverses the selected purchase account per line, with cost-centre reporting, instead of always crediting Inventory. Manual notes require an account; purchase-return notes inherit it from the original bill. Local only; not deployed.
 - Draft revenue editing now sends its saved currency and exchange rate, including the existing multi-currency control, so the update request can validate and save amount changes. Local only; not deployed.
 - Employee create, edit and Set Salary now reject a basic salary outside the `employees.basic_salary` decimal(10,2) range with validation instead of a server error. Local only; not deployed.

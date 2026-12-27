@@ -35,9 +35,11 @@ interface Props {
     canCreateTaxes?: boolean;
     canEditTaxes?: boolean;
     canDeleteTaxes?: boolean;
+    /** Shakir #51 (C1a 8c): finance projects a line can be tagged with; the picker is hidden when empty. */
+    projects?: Array<{ id: number; code: string; name: string; status?: string }>;
 }
 
-export default function InvoiceItemsTable({ items, onChange, errors, products = [], accounts = [], costCentres = [], defaultCostCentreId = '', taxTypes = [], showAddButton = true, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false }: Props) {
+export default function InvoiceItemsTable({ items, onChange, errors, products = [], accounts = [], costCentres = [], defaultCostCentreId = '', taxTypes = [], showAddButton = true, currencyCode = 'USD', baseCurrencyCode = 'USD', exchangeRate = 1, canCreateItem = false, onCreateItem, onAddMultipleItems, canManageTaxes = false, canCreateTaxes = false, canEditTaxes = false, canDeleteTaxes = false, projects = [] }: Props) {
     const { t } = useTranslation();
     const currencySymbol = getCurrencySymbolForCode(currencyCode, usePage().props);
     const inventoryAccountId = accounts.find(account => account.account_code === '1200')?.id ?? null;
@@ -263,6 +265,23 @@ export default function InvoiceItemsTable({ items, onChange, errors, products = 
                                 </td>
                                 <td className="px-2 py-4 min-w-48">
                                     <CostCentreSelect id={`item-cost-centre-${index}`} value={String(item.cost_centre_id === undefined ? defaultCostCentreId : item.cost_centre_id ?? '')} onChange={(value) => updateItem(index, 'cost_centre_id', value ? Number(value) : null)} options={costCentres} error={errors[`items.${index}.cost_centre_id`]} showLabel={false} />
+                                    {projects.length > 0 && (
+                                        <div className="mt-2">
+                                            <Select value={item.project_id ? String(item.project_id) : 'none'}
+                                                onValueChange={(value) => updateItem(index, 'project_id', value === 'none' ? null : Number(value))}>
+                                                <SelectTrigger aria-label={t('Project')}><SelectValue /></SelectTrigger>
+                                                <SelectContent searchable>
+                                                    <SelectItem value="none">{t('No project')}</SelectItem>
+                                                    {projects.map((project) => (
+                                                        <SelectItem key={project.id} value={String(project.id)}>
+                                                            {project.code} - {project.name}{project.status === 'closed' ? ` (${t('Closed')})` : ''}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors[`items.${index}.project_id`]} />
+                                        </div>
+                                    )}
                                 </td>
                                 <td className="px-2 py-4">
                                     <Input

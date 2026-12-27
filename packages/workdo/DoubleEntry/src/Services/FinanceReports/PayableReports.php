@@ -106,14 +106,19 @@ class PayableReports
             ->leftJoin('bank_accounts as b', 'b.id', '=', 'p.bank_account_id')
             ->where('p.created_by', creatorId())
             ->whereBetween('p.payment_date', [$filters['from_date'], $filters['to_date']])
+            ->tap(fn ($query) => CurrencyFilter::apply($query, 'p.currency_code', $filters['currency'] ?? ''))
             ->orderBy('p.payment_date')->orderBy('p.id')
-            ->get(['p.id', 'p.payment_number', 'p.payment_date', 'p.vendor_id', 'p.reference_number', 'p.payment_amount', 'p.status', 'b.account_name', 'b.bank_name', 'b.creator_id as bank_creator']);
+            ->get(['p.id', 'p.payment_number', 'p.payment_date', 'p.vendor_id', 'p.reference_number', 'p.payment_amount', 'p.status', 'p.currency_code', 'p.exchange_rate',
+                'b.account_name', 'b.bank_name', 'b.creator_id as bank_creator']);
         $mask = app(BankNameMask::class);
 
         $names = $this->parties->vendors($payments->pluck('vendor_id')->all());
         $rows = [];
         $total = 0.0;
+        $ownTotal = 0.0;
+        $currencies = [];
         foreach ($payments as $payment) {
+            $amountBase = round((float) $payment->payment_amount * self::rate($payment->exchange_rate), 2);
             $rows[] = [
                 'date' => substr((string) $payment->payment_date, 0, 10),
                 'number' => $payment->payment_number,
@@ -121,12 +126,17 @@ class PayableReports
                 'bank' => $mask->text(trim(($payment->bank_name ? $payment->bank_name.' - ' : '').($payment->account_name ?? '')), $mask->canSeeBank($payment->bank_creator ? (int) $payment->bank_creator : null)),
                 'reference' => $payment->reference_number,
                 'status' => ucfirst((string) $payment->status),
+                'currency' => $payment->currency_code ?: '',
                 'amount' => round((float) $payment->payment_amount, 2),
+                'amount_base' => $amountBase,
                 '_link' => ['number' => $this->sources->url('vendor_payment', (int) $payment->id, $payment->payment_number)],
             ];
-            $total += (float) $payment->payment_amount;
+            $total += $amountBase;
+            $ownTotal += (float) $payment->payment_amount;
+            $currencies[$payment->currency_code ?: ''] = true;
         }
-        $rows[] = ['date' => __('Total'), 'amount' => round($total, 2), '_style' => 'total'];
+        // The own-currency column is only added up when every payment is in one currency.
+        $rows[] = ['date' => __('Total'), 'amount' => count($currencies) <= 1 ? round($ownTotal, 2) : null, 'amount_base' => round($total, 2), '_style' => 'total'];
 
         return [
             'columns' => [
@@ -136,13 +146,16 @@ class PayableReports
                 ['key' => 'bank', 'label' => __('Paid From'), 'type' => 'text'],
                 ['key' => 'reference', 'label' => __('Reference'), 'type' => 'text'],
                 ['key' => 'status', 'label' => __('Status'), 'type' => 'text'],
+                ['key' => 'currency', 'label' => __('Currency'), 'type' => 'text'],
                 ['key' => 'amount', 'label' => __('Amount'), 'type' => 'money'],
+                ['key' => 'amount_base', 'label' => __('Amount (Company Currency)'), 'type' => 'money'],
             ],
             'rows' => $rows,
             'summary' => [
                 ['label' => __('Payments'), 'value' => $payments->count(), 'type' => 'number'],
                 ['label' => __('Total Paid'), 'value' => round($total, 2), 'type' => 'money'],
             ],
+            'notes' => [__('Amount is in each payment\'s own currency and is only totalled when every payment is in the same currency. Amount (Company Currency) converts at each payment\'s exchange rate.')],
         ];
     }
 
@@ -281,6 +294,9 @@ class PayableReports
             ->get(['id', 'invoice_number', 'supplier_invoice_number', 'vendor_id', 'invoice_date', 'due_date', 'status',
                 'currency_code', 'exchange_rate', 'balance_amount']);
         $names = $this->parties->vendors($bills->pluck('vendor_id')->all());
+        $usualBank = $this->lastBankPerVendor($bills->pluck('vendor_id')->unique()->all());
+        $vendorBank = $this->vendorBankPerVendor($bills->pluck('vendor_id')->unique()->all());
+        $untrustedBills = 0;
 
         $groups = [
             'overdue' => ['label' => __('Overdue'), 'rows' => [], 'total' => 0.0],
@@ -311,12 +327,18 @@ class PayableReports
                 'due' => $bill->due_date ? substr((string) $bill->due_date, 0, 10) : '',
                 'days' => $days,
                 'status' => $this->label($bill->status),
+                'approval' => __('Approved (posted)'),
+                'bank' => $usualBank[$bill->vendor_id] ?? __('No earlier payment'),
+                'vendor_bank' => $vendorBank[$bill->vendor_id]['text'] ?? __('No bank account'),
                 'currency' => $bill->currency_code ?: company_setting('defaultCurrency') ?: '',
                 'open' => round((float) $bill->balance_amount, 2),
                 'amount' => $amount,
                 'level' => 1,
                 '_link' => ['number' => $this->sources->url('purchase_invoice', (int) $bill->id)],
             ];
+            if (!($vendorBank[$bill->vendor_id]['trusted'] ?? false)) {
+                $untrustedBills++;
+            }
         }
 
         $rows = [];
@@ -352,7 +374,23 @@ class PayableReports
             $cashRows[] = ['number' => $account['label'], 'amount' => $balance, 'level' => 1,
                 '_drill' => ['amount' => DrillDown::ledger([$id], null, $today->toDateString())]];
         }
-        if ($cashRows) {
+        // "Pay from" filter: one cash or bank account of this company's books.
+        $payFrom = $filters['pay_from'] ?? null;
+        $payFromAccount = $payFrom ? ($this->ledger->accounts()[$payFrom] ?? null) : null;
+        if ($payFrom && (!$payFromAccount || !$payFromAccount['is_cash'])) {
+            $notes[] = __('The chosen "Pay from" account is not a cash or bank account of this company, so all cash and bank accounts are shown.');
+            $payFromAccount = null;
+        }
+        if ($payFromAccount) {
+            $balance = round($balances[$payFrom] ?? 0, 2);
+            $cash = $balance;
+            $rows[] = ['number' => __('Pay from').': '.$payFromAccount['label'], '_style' => 'section'];
+            $rows[] = ['number' => __('Balance today'), 'amount' => $balance, 'level' => 1,
+                '_drill' => ['amount' => DrillDown::ledger([$payFrom], null, $today->toDateString())]];
+            $rows[] = $balance < $total
+                ? ['number' => __('Shortfall'), 'amount' => round($total - $balance, 2), '_style' => 'warning']
+                : ['number' => __('Left in this account after paying all bills'), 'amount' => round($balance - $total, 2), '_style' => 'total'];
+        } elseif ($cashRows) {
             $rows[] = ['number' => __('Cash and Bank Available'), '_style' => 'section'];
             array_push($rows, ...$cashRows);
             $rows[] = ['number' => __('Total Cash and Bank'), 'amount' => round($cash, 2), '_style' => 'subtotal',
@@ -373,6 +411,9 @@ class PayableReports
                 ['key' => 'due', 'label' => __('Due Date'), 'type' => 'date'],
                 ['key' => 'days', 'label' => __('Days to Due'), 'type' => 'number'],
                 ['key' => 'status', 'label' => __('Status'), 'type' => 'text'],
+                ['key' => 'approval', 'label' => __('Approval'), 'type' => 'text'],
+                ['key' => 'bank', 'label' => __('Usually Paid From'), 'type' => 'text'],
+                ['key' => 'vendor_bank', 'label' => __('Vendor Bank Account'), 'type' => 'text'],
                 ['key' => 'currency', 'label' => __('Currency'), 'type' => 'text'],
                 ['key' => 'open', 'label' => __('Open Amount'), 'hint' => __('bill currency'), 'type' => 'number'],
                 ['key' => 'amount', 'label' => __('Amount to Pay'), 'hint' => __('company currency'), 'type' => 'money'],
@@ -384,15 +425,70 @@ class PayableReports
                 ['label' => __('Due within 14 days'), 'value' => round($due14, 2), 'type' => 'money'],
                 ['label' => __('Due within 30 days'), 'value' => round($due30, 2), 'type' => 'money'],
                 ['label' => __('Total Open Bills'), 'value' => round($total, 2), 'type' => 'money'],
-                ['label' => __('Cash and Bank Available'), 'value' => round($cash, 2), 'type' => 'money', 'warning' => $cash < $total],
+                ['label' => $payFromAccount ? __('Pay from').': '.$payFromAccount['label'] : __('Cash and Bank Available'), 'value' => round($cash, 2), 'type' => 'money', 'warning' => $cash < $total],
+                ...($payFromAccount && $cash < $total ? [['label' => __('Shortfall'), 'value' => round($total - $cash, 2), 'type' => 'money', 'warning' => true]] : []),
+                ['label' => __('Bills without a trusted vendor bank account'), 'value' => $untrustedBills, 'type' => 'number', 'warning' => $untrustedBills > 0],
             ],
             'notes' => array_merge($notes, [
                 __('The "due within" totals include overdue bills. Bills without a due date are counted only in the total.'),
                 __('Every bill here is posted, so it is approved for payment. Draft bills are in the Unposted and Draft Documents report.'),
-                __('The bank is chosen when the payment is made, so no bank is shown for each bill.'),
+                __('The bank is chosen when the payment is made (as in Odoo and Zoho). Usually Paid From is the bank of the vendor\'s latest payment, as a suggestion.'),
                 __('Vendor credits and advance payments not yet applied are not deducted; see the AP reconciliation.'),
+                __('Vendor Bank Account is the vendor\'s trusted bank account (Purchases, Vendor Bank Accounts), shown with the last 4 digits only. "Not trusted yet" means the details still wait for a second person to check them.'),
             ]),
         ];
+    }
+
+    /** Vendor login (users.id) => ['text' => bank and last 4 digits, 'trusted' => bool]. Stage C2. */
+    private function vendorBankPerVendor(array $vendorUserIds): array
+    {
+        if (!$vendorUserIds) {
+            return [];
+        }
+        $rows = DB::table('vendor_bank_accounts as a')->join('vendors as v', 'v.id', '=', 'a.vendor_id')
+            ->where('a.created_by', creatorId())->where('a.is_active', true)->whereIn('v.user_id', $vendorUserIds)
+            ->orderByRaw('a.trusted_by IS NULL')->orderByDesc('a.trusted_at')->orderBy('a.id')
+            ->get(['v.user_id', 'a.bank_name', 'a.account_number', 'a.trusted_by']);
+        $result = [];
+        foreach ($rows as $row) {
+            if (isset($result[$row->user_id])) {
+                continue;
+            }
+            $label = trim($row->bank_name.' '.\Workdo\Account\Models\VendorBankAccount::mask($row->account_number));
+            $result[$row->user_id] = $row->trusted_by
+                ? ['text' => $label, 'trusted' => true]
+                : ['text' => __('Not trusted yet').': '.$label, 'trusted' => false];
+        }
+
+        return $result;
+    }
+
+    /** Vendor => masked name of the bank account of that vendor's latest payment. */
+    private function lastBankPerVendor(array $vendorIds): array
+    {
+        if (!$vendorIds) {
+            return [];
+        }
+        $latest = DB::table('vendor_payments')->where('created_by', creatorId())->whereIn('vendor_id', $vendorIds)
+            ->whereNotNull('bank_account_id')
+            ->groupBy('vendor_id')->selectRaw('vendor_id, MAX(id) as id');
+        $payments = DB::table('vendor_payments as p')
+            ->joinSub($latest, 'l', 'l.id', '=', 'p.id')
+            ->leftJoin('bank_accounts as b', function ($join) {
+                $join->on('b.id', '=', 'p.bank_account_id')->on('b.created_by', '=', 'p.created_by');
+            })
+            ->get(['p.vendor_id', 'b.account_name', 'b.bank_name', 'b.creator_id as bank_creator']);
+        $mask = app(BankNameMask::class);
+        $result = [];
+        foreach ($payments as $payment) {
+            if ($payment->account_name === null && $payment->bank_name === null) {
+                continue;
+            }
+            $result[$payment->vendor_id] = $mask->text(trim(($payment->bank_name ? $payment->bank_name.' - ' : '').($payment->account_name ?? '')),
+                $mask->canSeeBank($payment->bank_creator ? (int) $payment->bank_creator : null));
+        }
+
+        return $result;
     }
 
     /** Open bills by how long they are overdue: the same figures as the Bill Aging page. */
@@ -416,7 +512,9 @@ class PayableReports
 
         $vendors = $data['vendors'];
         usort($vendors, fn ($a, $b) => $b['total'] <=> $a['total']);
-        $rows = array_map(fn ($vendor) => ['vendor' => $vendor['vendor_name']] + $line($vendor, (int) $vendor['vendor_id']), $vendors);
+        $foreign = $this->openForeignBalances();
+        $rows = array_map(fn ($vendor) => ['vendor' => $vendor['vendor_name']] + $line($vendor, (int) $vendor['vendor_id'])
+            + ['foreign' => $foreign[(int) $vendor['vendor_id']] ?? ''], $vendors);
         $rows[] = ['vendor' => __('Total')] + $line($data['aging_summary'], null) + ['_style' => 'total'];
         $overdue = $data['aging_summary']['total'] - $data['aging_summary']['current'];
 
@@ -430,6 +528,7 @@ class PayableReports
                 ['key' => '91_120_days', 'label' => '91-120 '.__('Days'), 'type' => 'money'],
                 ['key' => 'over_120_days', 'label' => '120+ '.__('Days'), 'type' => 'money'],
                 ['key' => 'total', 'label' => __('Total'), 'type' => 'money'],
+                ['key' => 'foreign', 'label' => __('Open in Foreign Currency'), 'type' => 'text'],
             ],
             'rows' => $rows,
             'summary' => [
@@ -441,8 +540,33 @@ class PayableReports
                 __('Days are counted from the due date. Current = not due yet on the chosen date, or no due date.'),
                 __('The date changes the age of each bill; the amount is what is still unpaid today.'),
                 __('Amounts are in the company currency. Vendor credits not yet applied are not deducted.'),
+                __('Open in Foreign Currency lists what is still unpaid on bills in another currency, in that currency.'),
             ],
         ];
+    }
+
+    /** Unpaid amounts of open bills in a currency other than the company's, per vendor ("USD 100.00; EUR 5.00"). */
+    private function openForeignBalances(): array
+    {
+        $baseCurrency = app(\Workdo\Account\Services\CurrencyConversionService::class)->baseCurrency(creatorId());
+        $out = [];
+        DB::table('purchase_invoices')->where('created_by', creatorId())->whereIn('status', self::OPEN_BILL_STATUSES)
+            ->whereNotNull('currency_code')->where('currency_code', '!=', '')->where('currency_code', '!=', $baseCurrency)
+            ->where('balance_amount', '>', 0)
+            ->groupBy('vendor_id', 'currency_code')->orderBy('currency_code')
+            ->selectRaw('vendor_id, currency_code, SUM(balance_amount) as balance')->get()
+            ->each(function ($row) use (&$out) {
+                $out[(int) $row->vendor_id][] = $row->currency_code.' '.number_format((float) $row->balance, 2, '.', '');
+            });
+
+        return array_map(fn ($parts) => implode('; ', $parts), $out);
+    }
+
+    private static function rate($rate): float
+    {
+        $rate = (float) $rate;
+
+        return $rate > 0 ? $rate : 1.0;
     }
 
     /** Documents behind each amount of a vendor's line (null = every vendor). */

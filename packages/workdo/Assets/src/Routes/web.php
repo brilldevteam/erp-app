@@ -24,6 +24,16 @@ Route::middleware(['web', 'auth', 'verified', 'PlanModuleCheck:Assets'])->group(
     Route::get('assets/fixed-asset-register', [FixedAssetRegisterController::class, 'index'])->name('assets.fixed-asset-register.index');
     Route::get('assets/fixed-asset-register/print', [FixedAssetRegisterController::class, 'print'])->name('assets.fixed-asset-register.print');
     Route::get('assets/fixed-asset-register/excel', [FixedAssetRegisterController::class, 'excel'])->name('assets.fixed-asset-register.excel');
+    // Finance phase 2 stage C5 (Shakir #38, PROVISIONAL): monthly depreciation journals.
+    Route::prefix('assets/depreciation-posting')->name('assets.depreciation-posting.')->group(function () {
+        Route::get('/', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'index'])->name('index');
+        Route::put('/switch', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'toggle'])->name('switch');
+        Route::put('/start', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'start'])->name('start');
+        Route::put('/categories/{category}', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'accounts'])->name('accounts');
+        Route::post('/post', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'post'])->name('post');
+        Route::post('/reverse', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'reverse'])->name('reverse');
+        Route::get('/checks/export', [\Workdo\Assets\Http\Controllers\DepreciationPostingController::class, 'exportChecks'])->name('checks.export');
+    });
 
     Route::prefix('assets')->name('assets.assets.')->group(function () {
         Route::get('/', [AssetController::class, 'index'])->name('index');

@@ -20,6 +20,7 @@ class SalesInvoiceItem extends Model
         'discount_percentage',
         'discount_amount',
         'tax_percentage',
+        'project_id',
         'tax_amount',
         'total_amount',
         'creator_id',
@@ -40,6 +41,12 @@ class SalesInvoiceItem extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(SalesInvoice::class, 'invoice_id');
+    }
+
+    /** Shakir #51 (C1a): the finance project of this line, if any. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(\Workdo\Account\Models\FinanceProject::class, 'project_id');
     }
 
     public function product(): BelongsTo

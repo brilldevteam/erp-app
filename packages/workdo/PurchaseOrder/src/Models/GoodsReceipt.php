@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 class GoodsReceipt extends Model
 {
     protected $guarded = [];
-    protected $casts = ['receipt_date' => 'date:Y-m-d', 'received_at' => 'datetime', 'cancelled_at' => 'datetime'];
+    protected $casts = ['receipt_date' => 'date:Y-m-d', 'received_at' => 'datetime', 'cancelled_at' => 'datetime', 'stock_moved' => 'boolean'];
 
     public function purchaseOrder() { return $this->belongsTo(PurchaseOrder::class); }
     public function returnOf() { return $this->belongsTo(self::class, 'return_of_id'); }

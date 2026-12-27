@@ -25,7 +25,10 @@ class CompleteMobileServiceRepairListener
             return;
         }
 
-        foreach ($parts as $part) {
+        // Finance phase 2 E1b (PROVISIONAL): with inventory costing on, parts come from a known warehouse and leave at the average.
+        $costing = app(\Workdo\ProductService\Services\StockCosting::class);
+        $company = (int) ($mobileservicerequest->created_by ?? 0);
+        foreach ($parts as $index => $part) {
             $productId = $part['product_id'] ?? null;
             $quantity  = (float) ($part['quantity'] ?? 1);
 
@@ -33,16 +36,12 @@ class CompleteMobileServiceRepairListener
                 continue;
             }
 
-            $stock = WarehouseStock::where('product_id', $productId)
-                ->where('quantity', '>=', $quantity)
-                ->first();
-
-            if (!$stock) {
-                $stock = WarehouseStock::where('product_id', $productId)->first();
-            }
+            $stock = $costing->partsStock($company, (int) $productId, $quantity, true);
 
             if ($stock) {
                 $stock->decrement('quantity', $quantity);
+                $costing->out($company, (int) $productId, (int) $stock->warehouse_id, $quantity, 'mobile_repair', (int) $mobileservicerequest->id,
+                    'part:'.$index, now()->toDateString());
             }
         }
     }

@@ -19,9 +19,16 @@ interface CatalogueItem {
     section_label: string;
     filters: 'period' | 'as_of' | 'none';
     cost_centres?: boolean;
+    pay_from?: boolean;
+    budget?: boolean | 'optional';
+    projects?: boolean;
+    currency?: boolean;
 }
 
+interface ProjectOption { id: number; label: string }
 interface CostCentreOption { id: number; code: string; name: string; is_active: boolean }
+interface PayFromOption { id: number; label: string }
+interface BudgetOption { id: number; label: string }
 
 /** A report with a page of its own. */
 interface ReportPage {
@@ -44,6 +51,14 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
     const [costCentres, setCostCentres] = useState<CostCentreOption[]>([]);
     const [costCentre, setCostCentre] = useState('none');
+    const [payFromAccounts, setPayFromAccounts] = useState<PayFromOption[]>([]);
+    const [payFrom, setPayFrom] = useState('all');
+    const [budgets, setBudgets] = useState<BudgetOption[]>([]);
+    const [budget, setBudget] = useState('latest');
+    const [projects, setProjects] = useState<ProjectOption[]>([]);
+    const [project, setProject] = useState('all');
+    const [currencies, setCurrencies] = useState<string[]>([]);
+    const [currency, setCurrency] = useState('all');
     const [pages, setPages] = useState<ReportPage[]>([]);
     const [reportKey, setReportKey] = useState('');
     const [fromDate, setFromDate] = useState(financialYear?.year_start_date || '');
@@ -59,12 +74,20 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
             const reports: CatalogueItem[] = response.data.reports || [];
             setCatalogue(reports);
             setCostCentres(response.data.cost_centres || []);
+            setPayFromAccounts(response.data.pay_from_accounts || []);
+            setBudgets(response.data.budgets || []);
+            setProjects(response.data.projects || []);
+            setCurrencies(response.data.currencies || []);
             setPages(response.data.pages || []);
             if (reports.length) setReportKey(reports[0].key);
         });
     }, []);
 
     const selected = catalogue.find((report) => report.key === reportKey);
+    // Budget vs Actual starts with all cost centres; the other cost-centre reports have no "all" choice.
+    // Project Profitability also starts with all cost centres.
+    const allCentres = selected?.budget === true || selected?.key === 'project-profitability';
+    useEffect(() => { setCostCentre((current) => allCentres ? 'all' : (current === 'all' ? 'none' : current)); }, [allCentres]);
     const sections = useMemo(() => {
         const grouped: { label: string; reports: CatalogueItem[] }[] = [];
         catalogue.forEach((report) => {
@@ -79,8 +102,13 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
     }, [catalogue]);
 
     const params = () => {
-        if (selected?.filters === 'period') return { from_date: fromDate, to_date: toDate, ...(selected.cost_centres ? { cost_centre: costCentre } : {}) };
+        if (selected?.filters === 'period') return { from_date: fromDate, to_date: toDate,
+            ...(selected.cost_centres ? { cost_centre: costCentre === 'all' ? '' : costCentre } : {}),
+            ...(selected.budget && budget !== 'latest' ? { budget } : {}),
+            ...(selected.projects && project !== 'all' ? { project } : {}),
+            ...(selected.currency && currency !== 'all' ? { currency } : {}) };
         if (selected?.filters === 'as_of') return { as_of_date: asOfDate };
+        if (selected?.pay_from && payFrom !== 'all') return { pay_from: payFrom };
         return {};
     };
 
@@ -116,7 +144,10 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
         setFromDate(financialYear?.year_start_date || '');
         setToDate(financialYear?.year_end_date || '');
         setAsOfDate(today());
-        setCostCentre('none');
+        setCostCentre(selected?.key === 'project-profitability' ? 'all' : 'none');
+        setProject('all');
+        setCurrency('all');
+        setPayFrom('all');
     };
 
     const handleDownloadPDF = () => {
@@ -177,8 +208,58 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                             <Select value={costCentre} onValueChange={setCostCentre}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
+                                    {allCentres && <SelectItem value="all">{t('All cost centres')}</SelectItem>}
                                     <SelectItem value="none">{t('Not assigned')}</SelectItem>
                                     {costCentres.map((centre) => <SelectItem key={centre.id} value={String(centre.id)}>{centre.code} - {centre.name}{centre.is_active ? '' : ` (${t('Inactive')})`}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {selected?.projects && (
+                        <div className="w-full sm:w-64">
+                            <label className="block text-sm font-medium mb-1">{t('Project')}</label>
+                            <Select value={project} onValueChange={setProject}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t('All projects')}</SelectItem>
+                                    <SelectItem value="none">{t('Not assigned')}</SelectItem>
+                                    {projects.map((option) => <SelectItem key={option.id} value={String(option.id)}>{option.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {selected?.currency && (
+                        <div className="w-full sm:w-48">
+                            <label className="block text-sm font-medium mb-1">{t('Currency')}</label>
+                            <Select value={currency} onValueChange={setCurrency}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t('All currencies')}</SelectItem>
+                                    {currencies.map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {selected?.budget && (
+                        <div className="w-full sm:w-64">
+                            <label className="block text-sm font-medium mb-1">{t('Budget')}</label>
+                            <Select value={budget} onValueChange={setBudget}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="latest">{selected.budget === 'optional' ? t('No budget column') : t('Newest approved budget')}</SelectItem>
+                                    {budgets.map((option) => <SelectItem key={option.id} value={String(option.id)}>{option.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {selected?.pay_from && (
+                        <div className="w-full sm:w-64">
+                            <label className="block text-sm font-medium mb-1">{t('Pay from')}</label>
+                            <Select value={payFrom} onValueChange={setPayFrom}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">{t('All cash and bank accounts')}</SelectItem>
+                                    {payFromAccounts.map((account) => <SelectItem key={account.id} value={String(account.id)}>{account.label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -187,7 +268,7 @@ export default function FinanceReports({ financialYear }: FinanceReportsProps) {
                         <Button onClick={() => fetchData()} disabled={!reportKey || loading} size="sm" className="w-full sm:w-auto">
                             {loading ? t('Loading...') : t('Generate')}
                         </Button>
-                        {selected?.filters !== 'none' && (
+                        {(selected?.filters !== 'none' || selected?.pay_from) && (
                             <Button variant="outline" onClick={clearFilters} size="sm" className="w-full sm:w-auto">{t('Clear')}</Button>
                         )}
                         {data && <AccountingReportDownloadMenu onPdf={handleDownloadPDF} onExcel={handleDownloadExcel} />}

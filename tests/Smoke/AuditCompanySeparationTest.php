@@ -105,7 +105,10 @@ class AuditCompanySeparationTest extends TestCase
         $this->assertSame([], DB::table('audit_logs')->where('id', '>', $this->lastId)->get()->all());
         // Recipes and stock are reached through their product, a salary through its employee, an IFRS
         // mapping through its account (IfrsMappingTest refuses another company's account).
-        $this->assertEqualsCanonicalizing([\Workdo\DoubleEntry\Models\IfrsAccountMapping::class, Recipe::class, StockMovement::class, EmployeeSalary::class], array_values(array_diff($classes, array_keys($tried))));
+        // A statement email log is created through its customer's route (StatementEmailTest refuses another company's customer).
+        // A collection target is saved by user and month (CollectionTargetsTest refuses another company's user).
+        $this->assertEqualsCanonicalizing([\Workdo\DoubleEntry\Models\IfrsAccountMapping::class, Recipe::class, StockMovement::class, EmployeeSalary::class,
+            \Workdo\Account\Models\StatementEmailLog::class, \Workdo\DoubleEntry\Models\CollectionTarget::class], array_values(array_diff($classes, array_keys($tried))));
         $this->assertGreaterThan(100, count(array_merge(...array_values($tried))));
     }
 
