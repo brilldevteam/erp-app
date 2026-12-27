@@ -31,7 +31,44 @@ class LeaveApprovalService
         private LeaveBalanceService $balances,
         private PayrollItemService $payrollItems,
         private OnLeaveSync $sync,
+        private LeavePolicyResolver $policies,
     ) {
+    }
+
+    /**
+     * Refuses an approval that would take a leave balance below zero, re-checked at approval because the balance can change
+     * after the request (other approvals, adjustments). Only kinds whose policy sets yearly days are checked: while the policy
+     * is a placeholder (no days set) the request already carries the "policy not set" warning and approval stays allowed.
+     * The days and buckets match postTaken(): own kind, and the days above the per-request limit from annual.
+     */
+    private function assertBalance(int $companyId, HrLeaveDetail $detail, LeaveApplication $application): void
+    {
+        $days = (float) $detail->days;
+        if ($detail->kind === 'undertime' || $days <= 0) {
+            return;
+        }
+        $excess = min((float) $detail->excess_annual_days, $days);
+        $need = [$detail->kind => round($days - $excess, 2)];
+        if ($excess > 0) {
+            $need['annual'] = round(($need['annual'] ?? 0) + $excess, 2);
+        }
+        $year = (int) Carbon::parse($application->start_date)->format('Y');
+        $employeeId = (int) $detail->employee_id;
+        foreach ($need as $bucket => $amount) {
+            if ($amount <= 0) {
+                continue;
+            }
+            $policy = $this->policies->forEmployee($companyId, $employeeId, $bucket);
+            if (!$policy || $policy->entitlement_days_per_year === null) {
+                continue;
+            }
+            $available = (float) $this->balances->available($companyId, $employeeId, $policy, $bucket, $year, $application->id);
+            if ($amount > $available) {
+                throw ValidationException::withMessages(['state' => __('Cannot approve: the :type balance is not enough. Available: :available days, needed: :needed days.', [
+                    'type' => __(ucfirst($bucket) . ' leave'), 'available' => $available, 'needed' => $amount,
+                ])]);
+            }
+        }
     }
 
     /** Locks the application + detail rows of this company. */
@@ -112,6 +149,8 @@ class LeaveApprovalService
                     $override = $reason;
                 }
             }
+
+            $this->assertBalance($companyId, $detail, $application);
 
             $values = $this->hrValues($detail, $hr);
             $detail->fill($values);

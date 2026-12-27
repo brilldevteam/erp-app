@@ -348,6 +348,28 @@ class HrAdvancedLeaveBackendTest extends TestCase
         $this->assertSame(-6.0, $balances->available($this->company->id, $e->id, $policy->fresh(), 'annual', 2030)); // ledger 0 minus 6 pending
     }
 
+    public function test_approval_rechecks_balance_only_when_policy_sets_days(): void
+    {
+        // placeholder policy (no yearly days): approval still works, as before
+        $e = $this->emp();
+        $h = $this->emp();
+        $free = $this->create($this->data($e, $h));
+        $this->assertSame('approved', $this->approve($free)->state);
+
+        // days set: a request that fitted when made is refused once the balance has dropped
+        $this->policy('annual', ['entitlement_days_per_year' => 6]);
+        $e2 = $this->emp();
+        $first = $this->create($this->data($e2, $h, 'annual', '2030-03-04', '2030-03-08')); // 5 days
+        HrLeavePolicy::forCompany($this->company->id)->where('kind', 'annual')->whereNull('grade_id')->whereNull('establishment_id')
+            ->update(['entitlement_days_per_year' => 3]);
+        $this->assertRule('state', fn () => $this->approve($first));
+        $this->assertNotSame('approved', $first->fresh()->state);
+
+        // enough balance again: approves
+        $this->policy('annual', ['entitlement_days_per_year' => 6]);
+        $this->assertSame('approved', $this->approve($first->fresh())->state);
+    }
+
     public function test_working_day_basis_skips_weekends_and_holidays(): void
     {
         $e = $this->emp();

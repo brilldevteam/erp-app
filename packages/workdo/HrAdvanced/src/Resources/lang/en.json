@@ -1,4 +1,5 @@
 {
+    "Cannot approve: the :type balance is not enough. Available: :available days, needed: :needed days.": "Cannot approve: the :type balance is not enough. Available: :available days, needed: :needed days.",
     "HR Advanced": "HR Advanced",
     "HR Dashboard": "HR Dashboard",
     "HR Alerts": "HR Alerts",

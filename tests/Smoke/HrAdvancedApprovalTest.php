@@ -223,7 +223,7 @@ class HrAdvancedApprovalTest extends TestCase
         $this->assertSame(1, HrApprovalStep::forCompany($cid)->where('chain_id', HrApprovalChain::forCompany($cid)->where('code', 'exit_clearance')->value('id'))->distinct()->count('position'));
         $this->assertSame(0, HrApprovalStep::forCompany($cid)->whereNotNull('role_id')->count());
         $gm = HrApprovalStep::forCompany($cid)->where('form_section', 'gm')->where('chain_id', HrApprovalChain::forCompany($cid)->where('code', 'leave')->value('id'))->first();
-        $this->assertSame(['field' => 'days', 'operator' => '>', 'setting' => 'approval_gm_leave_days'], $gm->condition);
+        $this->assertEquals(['field' => 'days', 'operator' => '>', 'setting' => 'approval_gm_leave_days'], $gm->condition); // MySQL JSON reorders keys
 
         $this->assertSame('30', HrSetting::get($cid, 'approval_gm_leave_days'));
         $this->assertSame('5000', HrSetting::get($cid, 'approval_gm_loan_amount'));

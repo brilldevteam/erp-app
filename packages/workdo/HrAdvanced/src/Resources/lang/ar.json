@@ -1,4 +1,5 @@
 {
+    "Cannot approve: the :type balance is not enough. Available: :available days, needed: :needed days.": "لا يمكن الاعتماد: رصيد :type غير كافٍ. المتاح: :available يوم، المطلوب: :needed يوم.",
     "HR Advanced": "الموارد البشرية المتقدمة",
     "HR Dashboard": "لوحة الموارد البشرية",
     "HR Alerts": "تنبيهات الموارد البشرية",

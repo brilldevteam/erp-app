@@ -20,6 +20,8 @@ use Workdo\HrAdvanced\Models\HrFormRequest;
 use Workdo\HrAdvanced\Models\HrFormTemplate;
 use Workdo\HrAdvanced\Models\HrFormTemplateVersion;
 use Workdo\HrAdvanced\Models\HrLeaveDetail;
+use Workdo\HrAdvanced\Models\HrLeavePolicy;
+use Workdo\HrAdvanced\Services\Leave\LeavePolicyResolver;
 use Workdo\HrAdvanced\Models\HrSignature;
 use Workdo\HrAdvanced\Services\Approval\ApprovalEngine;
 use Workdo\HrAdvanced\Services\Forms\FormEventLogger;
@@ -358,7 +360,7 @@ class FormRequestController extends HrAdvancedController
                 'has_final_pdf' => (bool) $model->final_pdf_path,
             ],
             'version' => $this->versionPayload($version),
-            'schema' => $version->schema,
+            'schema' => $this->markTicketRequired($version->schema ?? [], $cid, (int) $model->employee_id, $data['request']['kind'] ?? null),
             'data' => (object) $data,
             'reason_hidden' => $reasonHidden,
             'lookup' => $this->lookups->maskFor($lookupRaw, $user),
@@ -773,6 +775,29 @@ class FormRequestController extends HrAdvancedController
     private function employeeOption(Employee $e): array
     {
         return ['id' => $e->id, 'employee_no' => $e->employee_id, 'name' => $e->user?->name ?? Auth::user()->name];
+    }
+
+    /**
+     * Shows the required mark on the leave forms' "Flight tickets" field when the employee's leave policy needs a ticket choice
+     * (LeaveRequestService refuses the submit without one unless the policy ticket mode is "none"). Display only: the stored
+     * template is not changed and validation stays in LeaveRequestService.
+     */
+    private function markTicketRequired(array $schema, int $companyId, int $employeeId, ?string $kind): array
+    {
+        $kind = in_array($kind, HrLeavePolicy::KINDS, true) ? $kind : 'annual';
+        $policy = app(LeavePolicyResolver::class)->forEmployee($companyId, $employeeId, $kind);
+        if (!$policy || $policy->ticket_mode === 'none') {
+            return $schema;
+        }
+        foreach ($schema['sections'] ?? [] as $s => $section) {
+            foreach ($section['fields'] ?? [] as $f => $field) {
+                if (($field['key'] ?? null) === 'ticket_option') {
+                    $schema['sections'][$s]['fields'][$f]['required'] = true;
+                }
+            }
+        }
+
+        return $schema;
     }
 
     private function pdfHeaders(string $name): array
