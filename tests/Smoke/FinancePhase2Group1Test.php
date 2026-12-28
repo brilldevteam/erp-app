@@ -542,4 +542,22 @@ class FinancePhase2Group1Test extends TestCase
             $this->assertEqualsWithDelta($cashAt($to), $flow['ending_cash'], 0.01, "Ending cash $to");
         }
     }
+
+    public function test_classic_profit_loss_counts_long_zoho_style_account_codes(): void
+    {
+        // Company 950 uses long codes (e.g. 1010101). The classic P&L used to count only codes 4000-5999.
+        $company = User::find(950);
+        if (!$company) {
+            $this->markTestSkipped('Company 950 is not in this database.');
+        }
+        $this->actingAs($company)->withSession([AuthSessionService::SESSION_KEY => max(1, (int) ($company->security_version ?? 1))]);
+        $ledger = app(\Workdo\DoubleEntry\Services\FinanceReports\LedgerHelper::class);
+        $this->assertGreaterThan(0, collect($ledger->accounts())->filter(fn ($a) => strlen((string) $a['code']) > 4 && $ledger->incomeGroup($a) !== null)->count());
+
+        foreach ([['2021-01-01', '2026-12-31'], ['2026-01-01', '2026-12-31']] as [$from, $to]) {
+            $classic = app(\Workdo\DoubleEntry\Services\ProfitLossService::class)->generateProfitLoss($from, $to);
+            $this->assertEqualsWithDelta($ledger->profit($from, $to), $classic['net_profit'], 0.01, "P&L $from..$to");
+            $this->assertEqualsWithDelta($classic['total_revenue'] - $classic['total_expenses'], $classic['net_profit'], 0.01);
+        }
+    }
 }
