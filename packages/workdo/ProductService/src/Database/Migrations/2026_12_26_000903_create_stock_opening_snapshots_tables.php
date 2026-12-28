@@ -20,6 +20,8 @@ return new class extends Migration
     private const LINES = ['id', 'snapshot_id', 'product_id', 'warehouse_id', 'quantity', 'suggested_cost', 'suggested_basis', 'cost', 'basis', 'confirmed',
         'created_at', 'updated_at'];
 
+    private const LINES_UNIQUE = 'stock_opening_lines_snapshot_product_warehouse_unique';
+
     public function up(): void
     {
         $this->guard('stock_opening_snapshots', self::SNAPSHOT) || Schema::create('stock_opening_snapshots', function (Blueprint $table) {
@@ -54,8 +56,17 @@ return new class extends Migration
             $table->string('basis', 120)->nullable();
             $table->boolean('confirmed')->default(false);
             $table->timestamps();
-            $table->unique(['snapshot_id', 'product_id', 'warehouse_id']);
+            $table->unique(['snapshot_id', 'product_id', 'warehouse_id'], self::LINES_UNIQUE);
         });
+
+        // The first release used Laravel's default index name (71 characters), which MySQL refuses (limit 64) after the
+        // table itself was created. Add the unique index to a table left without it.
+        if (!collect(Schema::getIndexes('stock_opening_snapshot_lines'))->contains(fn ($i) => $i['unique']
+            && $i['columns'] === ['snapshot_id', 'product_id', 'warehouse_id'])) {
+            Schema::table('stock_opening_snapshot_lines', function (Blueprint $table) {
+                $table->unique(['snapshot_id', 'product_id', 'warehouse_id'], self::LINES_UNIQUE);
+            });
+        }
     }
 
     private function guard(string $table, array $expected): bool
