@@ -1,4 +1,4 @@
-import { Palette, Building,SettingsIcon, Mail, DollarSign, Bot } from 'lucide-react';
+import { Building,SettingsIcon, Mail, DollarSign, Bot, MonitorDown } from 'lucide-react';
 
 export interface SettingMenuItem {
   order: number;
@@ -10,14 +10,6 @@ export interface SettingMenuItem {
 }
 
 export const getCompanySettings = (t: (key: string) => string): SettingMenuItem[] => [
-  {
-    order: 10,
-    title: t('Brand Settings'),
-    href: '#brand-settings',
-    icon: Palette,
-    permission: 'manage-brand-settings',
-    component: 'brand-settings'
-  },
   {
     order: 20,
     title: t('System Settings'),
@@ -58,5 +50,14 @@ export const getCompanySettings = (t: (key: string) => string): SettingMenuItem[
     icon: Mail,
     permission: 'manage-email-notification-settings',
     component: 'email-notification-settings'
+  },
+  {
+    // Install the ERP as an app on this device; open to anyone who can open Settings.
+    order: 600,
+    title: t('Install app'),
+    href: '#install-app-settings',
+    icon: MonitorDown,
+    permission: 'manage-settings',
+    component: 'install-app-settings'
   }
 ];

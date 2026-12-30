@@ -142,9 +142,13 @@ export function useWorkspace() {
     }, [here?.leaf?.href]);
 
     // Only pages this person can open today are listed (a role may have changed since the page was visited).
+    // Title and app come from today's menu, so a page that moved app (e.g. bank pages to Banking) shows its new app.
     const recent = useMemo(() => {
-        const allowed = new Set(modules.flatMap(module => module.pages.map(page => page.href)));
-        return stored.filter(page => allowed.has(page.href));
+        const current = new Map(modules.flatMap(module => module.pages.map(page => [page.href, page] as const)));
+        return stored.flatMap(page => {
+            const leaf = current.get(page.href);
+            return leaf ? [{ ...page, title: leaf.title, moduleId: leaf.moduleId }] : [];
+        });
     }, [stored, modules]);
 
     return { modules, visibleModules: modules.filter(m => !m.hidden), here, recent };

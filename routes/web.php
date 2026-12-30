@@ -280,6 +280,12 @@ Route::middleware(['auth', 'auth.session.current', 'verified', 'PlanModuleCheck'
     Route::post('/messenger/update-presence', [MessengerController::class, 'updatePresence'])->name('messenger.update-presence');
     Route::get('/messenger/online-users', [MessengerController::class, 'getOnlineUsers'])->name('messenger.online-users');
     Route::post('/messenger/toggle-pin', [MessengerController::class, 'togglePin'])->name('messenger.toggle-pin');
+    // Own active status and appearance choices (header Appearance panel, sidebar user menu).
+    Route::post('/me/active-status', [\App\Http\Controllers\UserPreferenceController::class, 'status'])->name('me.active-status');
+    Route::post('/me/appearance', [\App\Http\Controllers\UserPreferenceController::class, 'appearance'])->name('me.appearance');
+    Route::delete('/me/appearance', [\App\Http\Controllers\UserPreferenceController::class, 'resetAppearance'])->name('me.appearance.reset');
+    // Release notes page; the content lives in resources/js/data/whats-new.ts.
+    Route::get('/whats-new', fn () => \Inertia\Inertia::render('whats-new/index'))->name('whats-new');
     Route::get('/messenger/pinned', [MessengerController::class, 'getPinned'])->name('messenger.pinned');
     Route::get('/messenger/check-new-messages', [MessengerController::class, 'checkNewMessages'])->name('messenger.check-new-messages');
     Route::get('/messenger/unread-count', [MessengerController::class, 'unreadCount'])->name('messenger.unread-count');

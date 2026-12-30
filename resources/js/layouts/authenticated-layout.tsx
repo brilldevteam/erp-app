@@ -10,7 +10,9 @@ import {
     BreadcrumbLink,
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { NavUser } from "@/components/nav-user";
+import { AppearancePanel } from "@/components/appearance-panel";
+import { ActiveStatusButton } from "@/components/active-status";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { useWorkspaceMode } from "@/hooks/use-workspace";
 import { AppSwitcher } from "@/components/workspace/app-switcher";
 import { homeHref } from "@/utils/workspace/modules";
@@ -18,6 +20,9 @@ import { CommandPalette } from "@/components/workspace/command-palette";
 import { HeaderRecentPages } from "@/components/header-recent-pages";
 import { HeaderCalculator } from "@/components/header-calculator";
 import { HeaderMessenger } from "@/components/header-messenger";
+import { NavigationSpinner } from "@/components/navigation-spinner";
+import { WhatsNewPopup } from "@/components/whats-new/whats-new-popup";
+import { InstallAppCard } from "@/components/install-app-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePage, Head, Link, router } from "@inertiajs/react";
 import { PageProps } from "@/types";
@@ -97,17 +102,29 @@ function AuthenticatedLayoutContent({
             className={`${settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr'} max-w-full overflow-x-hidden`}
             data-theme={settings.themeMode}
             dir={settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr'}
-            style={{ direction: settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr' }}
+            style={{
+                direction: settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr',
+                // Wazely style: frosted panels over the logo gradient, cyan on the left to purple on the right.
+                ...(settings.sidebarVariant === 'wazely' && { background: 'linear-gradient(90deg, rgba(25, 227, 255, 0.22) 0%, rgba(140, 170, 255, 0.16) 50%, rgba(214, 140, 255, 0.24) 100%)' }),
+                // Glass style: a soft tinted backdrop so the frosted sidebar and header show through.
+                ...(settings.sidebarVariant === 'glass' && { background: 'radial-gradient(circle at 15% 10%, hsl(var(--primary) / 0.14), transparent 45%), radial-gradient(circle at 85% 90%, hsl(var(--primary) / 0.10), transparent 50%)' }),
+            }}
         >
         <SidebarProvider defaultOpen={true}>
             {!homeOnly && <AppSidebar />}
 
-            <SidebarInset className="max-w-full overflow-x-hidden overflow-y-visible bg-slate-50/70 dark:bg-slate-950"
+            <SidebarInset className={`max-w-full overflow-x-hidden overflow-y-visible ${settings.sidebarVariant === 'glass' || settings.sidebarVariant === 'wazely' ? 'bg-transparent' : 'bg-slate-50/70 dark:bg-slate-950'}`}
                 style={{ direction: settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr' }}
                 dir={settings.layoutDirection === 'rtl' ? 'rtl' : 'ltr'}
             >
                 <header
-                    className="sticky top-0 z-30 mb-2 flex h-12 w-full min-w-0 shrink-0 items-center justify-between gap-1 border-b border-slate-200/80 bg-white/90 px-2 py-2 shadow-[0_1px_8px_rgba(15,23,42,0.035)] backdrop-blur-xl sm:h-14 sm:gap-2 sm:px-4 md:px-6 dark:border-slate-800 dark:bg-slate-950/90"
+                    className={`sticky top-0 z-30 mb-2 flex h-12 min-w-0 shrink-0 items-center justify-between gap-1 border-b border-slate-200/80 px-2 py-2 backdrop-blur-xl sm:h-14 sm:gap-2 sm:px-4 md:ps-6 md:pe-11 dark:border-slate-800 ${settings.sidebarVariant === 'minimal'
+                        ? 'w-full bg-white/90 shadow-[0_1px_8px_rgba(15,23,42,0.035)] dark:bg-slate-950/90'
+                        // Floating and Glass: the header is a card that matches the sidebar (border, rounded corners, shadow),
+                        // with the same side margin as the page content (main md:px-6) so their edges line up.
+                        : `w-auto md:top-2 md:mx-6 md:mt-2 md:rounded-lg md:border md:shadow ${settings.sidebarVariant === 'glass' || settings.sidebarVariant === 'wazely'
+                            ? 'bg-white/55 md:border-white/70 dark:bg-slate-950/55 md:dark:border-white/10'
+                            : 'bg-white/95 dark:bg-slate-950/95'}`}`}
                     >
                     {/* Sidebar + Breadcrumb */}
                     <div className={`flex min-w-0 flex-1 items-center gap-1 sm:gap-2 ${ settings.layoutDirection === "rtl" ? "order-2 flex-row-reverse" : "order-1" }`} >
@@ -159,12 +176,15 @@ function AuthenticatedLayoutContent({
                         settings.layoutDirection === "rtl" ? "order-1 flex-row-reverse" : "order-2"
                         }`}
                     >
+                        <ActiveStatusButton triggerClassName={headerIconClass} />
+                        <LanguageSwitcher header />
                         <HeaderMessenger triggerClassName={headerIconClass} />
                         <HeaderRecentPages
                             currentTitle={breadcrumbs?.[breadcrumbs.length - 1]?.label}
                             triggerClassName={headerIconClass}
                         />
                         <HeaderCalculator triggerClassName={headerIconClass} />
+                        <AppearancePanel triggerClassName={headerIconClass} />
                         <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" onClick={toggleFullscreen} className={`hidden md:inline-flex ${headerIconClass}`}>
@@ -186,14 +206,12 @@ function AuthenticatedLayoutContent({
                                 {t('Leave Login As User')}
                             </Button>
                         )}
-                        {workspaceOn && auth.user?.permissions?.includes('manage-ai-agent') && (
-                            <Button asChild variant="ghost" size="icon" className="h-8 w-8" title={t('AI Agent')}>
-                                <Link href={route('ai-agent.chat.page')} aria-label={t('AI Agent')}><Bot className="h-4 w-4" /></Link>
-                            </Button>
-                        )}
-                        <NavUser user={auth.user} inHeader={true} />
                     </div>
+                    {/* Sits in the extra right padding (md:pe-11), centred on the bar. */}
+                    <NavigationSpinner className="absolute end-3.5 top-1/2 hidden -translate-y-1/2 md:flex" />
                 </header>
+                <WhatsNewPopup />
+                <InstallAppCard />
 
                 <main className="h-full min-w-0 max-w-full overflow-x-hidden p-3 sm:p-5 md:px-6 md:pb-6 md:pt-2">
                     {(pageTitle || pageActions) && (

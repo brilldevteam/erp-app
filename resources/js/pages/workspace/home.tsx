@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronRight, Clock, LayoutGrid, Receipt, Search, Store, Wallet, X } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Clock, LayoutGrid, Receipt, Search, Sparkles, Store, Wallet, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -24,6 +24,9 @@ const figureStyle: Record<string, { icon: SummaryCard['icon']; tone: SummaryCard
 
 const HINT_KEY = 'wazely-workspace-hint-seen';
 
+// Home lists the apps in this order, so related apps sit together. Apps not listed follow at the end.
+const APP_ORDER = ['sales', 'purchases', 'inventory', 'pos', 'banking', 'accounting', 'reports', 'hr', 'crm', 'projects', 'appointments', 'admin', 'tools'];
+
 const attentionDot = { amber: 'bg-amber-500', rose: 'bg-rose-500', blue: 'bg-blue-500' } as const;
 
 export default function WorkspaceHome({ attention = [], figures = [] }: { attention?: AttentionItem[]; figures?: Figure[] }) {
@@ -31,6 +34,8 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
     const { auth } = usePage<{ auth: { user: { name: string } } }>().props;
     const { modules, visibleModules, recent } = useWorkspace();
     const { mode, eligible, setMode, canManageDefault } = useWorkspaceMode();
+    const rank = (id: string) => { const i = APP_ORDER.indexOf(id); return i === -1 ? APP_ORDER.length : i; };
+    const orderedApps = [...visibleModules].sort((x, y) => rank(x.id) - rank(y.id));
 
     // First-run hint: shown once per browser, in the workspace menu only.
     const [hintSeen, setHintSeen] = useState(() => {
@@ -91,7 +96,12 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                         <h1 className="text-2xl font-semibold text-slate-950 dark:text-white">{greeting}, {auth.user.name.split(' ')[0]}</h1>
                         <p className="mt-1 text-sm text-muted-foreground">{t('Open an app to see only its pages. Press Ctrl K to jump to any page.')}</p>
                     </div>
-                    <Button variant="outline" onClick={openPalette}><Search className="me-2 h-4 w-4" />{t('Search pages')}<kbd className="ms-3 rounded border px-1.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd></Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={route('whats-new')}><Sparkles className="me-2 h-4 w-4 text-primary" />{t("What's new")}</Link>
+                        </Button>
+                        <Button variant="outline" onClick={openPalette}><Search className="me-2 h-4 w-4" />{t('Search pages')}<kbd className="ms-3 rounded border px-1.5 text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd></Button>
+                    </div>
                 </div>
 
                 {eligible && mode === 'workspace' && !hintSeen && (
@@ -123,25 +133,33 @@ export default function WorkspaceHome({ attention = [], figures = [] }: { attent
                 )}
 
                 <section>
-                        <div>
-                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t('Apps')}</h2>
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                            {visibleModules.map(module => {
-                                const Icon = module.icon;
-                                return (
-                                    <Link key={module.id} href={module.href} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 transition-colors hover:border-primary hover:shadow-md">
-                                        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
-                                        <div className="min-w-0">
-                                            <p className="break-words font-semibold text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
-                                            <p className="mt-0.5 text-[13px] text-muted-foreground">{module.blurb}</p>
+                    <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t('Apps')}</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {orderedApps.map(module => {
+                            const Icon = module.icon;
+                            return (
+                                <Link key={module.id} href={module.href} className="group flex flex-col rounded-2xl border bg-background p-4 shadow-sm shadow-slate-200/30 transition-all hover:-translate-y-px hover:border-primary/60 hover:shadow-md active:translate-y-0">
+                                    <div className="flex items-start gap-3">
+                                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneClasses[module.tone]}`}><Icon className="h-5 w-5" /></span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="break-words font-semibold leading-tight text-slate-900 group-hover:text-primary dark:text-white">{module.name}</p>
+                                            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{module.blurb}</p>
                                         </div>
-                                        <p className="mt-auto text-xs text-muted-foreground">{module.pages.length} {t('pages')}</p>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                        {visibleModules.length === 0 && <p className="text-sm text-muted-foreground">{t('No apps are available for your role yet.')}</p>}
-                        </div>
+                                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{module.pages.length}</span>
+                                    </div>
+                                    {module.sections.length > 0 && (
+                                        <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3">
+                                            {module.sections.slice(0, 4).map(section => (
+                                                <span key={section.label} className="rounded-md bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-slate-900 dark:text-slate-400">{section.label}</span>
+                                            ))}
+                                            {module.sections.length > 4 && <span className="px-1 py-0.5 text-[11px] text-muted-foreground">+{module.sections.length - 4}</span>}
+                                        </div>
+                                    )}
+                                </Link>
+                            );
+                        })}
+                    </div>
+                    {visibleModules.length === 0 && <p className="text-sm text-muted-foreground">{t('No apps are available for your role yet.')}</p>}
                 </section>
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

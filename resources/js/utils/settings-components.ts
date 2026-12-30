@@ -18,6 +18,7 @@ const coreComponents = {
   'ai-agent-settings': lazy(() => import('@/pages/settings/components/ai-agent-settings')),
   'helpdesk-notification-settings': lazy(() => import('@/pages/settings/components/helpdesk-notification-settings')),
   'social-login-settings': lazy(() => import('@/pages/settings/components/social-login-settings')),
+  'install-app-settings': lazy(() => import('@/pages/settings/components/install-app-settings')),
 };
 
 let packageComponentsCache: Record<string, any> | null = null;

@@ -1,4 +1,4 @@
-import { LayoutGrid, Users, Settings, Image, CreditCard, Headphones, ShoppingCart, MessageCircle, Replace, Receipt, Bot, FileText, Import } from 'lucide-react';
+import { LayoutGrid, Sparkles, Users, Settings, Image, CreditCard, Headphones, ShoppingCart, MessageCircle, Replace, Receipt, Bot, FileText, Import } from 'lucide-react';
 import { NavItem } from '@/types';
 
 export const getCompanyMenu = (t: (key: string) => string): NavItem[] => [
@@ -8,6 +8,12 @@ export const getCompanyMenu = (t: (key: string) => string): NavItem[] => [
         permission: 'manage-dashboard',
         name: 'dashboard',
         order: 1,
+    },
+    {
+        title: t("What's new"),
+        href: route('whats-new'),
+        icon: Sparkles,
+        order: 2,
     },
     {
         title: t('User Management'),

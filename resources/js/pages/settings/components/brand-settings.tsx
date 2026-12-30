@@ -4,14 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Palette, Save, Upload, FileText, Settings as SettingsIcon, Moon, SidebarIcon, Check } from 'lucide-react';
+import { Palette, Save, Upload, FileText } from 'lucide-react';
 import MediaPicker from '@/components/MediaPicker';
 import { useTranslation } from 'react-i18next';
 import { router } from '@inertiajs/react';
 import { getImagePath } from '@/utils/helpers';
 import { ThemePreview } from './theme-preview';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { brandFontFamilies } from '@/contexts/brand-context';
 
 interface BrandSettings {
@@ -39,7 +38,7 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
   const [isLoading, setIsLoading] = useState(false);
   const canEdit = auth?.user?.permissions?.includes('edit-brand-settings');
   const isSuperAdmin = auth?.user?.type === 'superadmin';
-  const [activeSection, setActiveSection] = useState<'logos' | 'text' | 'theme'>(isSuperAdmin ? 'logos' : 'theme');
+  const [activeSection, setActiveSection] = useState<'logos' | 'text'>('logos');
   const [settings, setSettings] = useState<BrandSettings>({
     logo_dark: userSettings?.logo_dark || '',
     logo_light: userSettings?.logo_light || '',
@@ -165,15 +164,6 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                 <FileText className="h-4 w-4 mr-2" />
                 {t('Text')}
               </Button>}
-              <Button
-                variant={activeSection === 'theme' ? "default" : "outline"}
-                size="sm"
-                onClick={() => setActiveSection('theme')}
-                className="flex-1"
-              >
-                <SettingsIcon className="h-4 w-4 mr-2" />
-                {t('Theme')}
-              </Button>
             </div>
 
             {/* Logos Section */}
@@ -320,183 +310,6 @@ export default function BrandSettings({ userSettings, auth }: BrandSettingsProps
                     <p className="text-xs text-muted-foreground">
                       {t('Text displayed in the footer')}
                     </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Theme Section */}
-            {activeSection === 'theme' && (
-              <div className="space-y-6">
-                <div className={`flex flex-col space-y-8 ${!canEdit ? 'pointer-events-none opacity-60' : ''}`}>
-                  {/* Theme Color Section */}
-                  <div className="space-y-4">
-                    <div className="flex items-center">
-                      <Palette className="h-5 w-5 mr-2 text-muted-foreground" />
-                      <h3 className="text-base font-medium">{t('Theme Color')}</h3>
-                    </div>
-                    <Separator className="my-2" />
-
-                    <div className="grid grid-cols-6 gap-2">
-                      {Object.entries({ blue: '#3b82f6', green: '#10b981', purple: '#8b5cf6', orange: '#f97316', red: '#ef4444' }).map(([color, hex]) => (
-                        <Button
-                          key={color}
-                          type="button"
-                          variant={settings.themeColor === color ? "default" : "outline"}
-                          className="h-8 w-full p-0 relative"
-                          style={{ backgroundColor: settings.themeColor === color ? hex : 'transparent' }}
-                          onClick={() => handleSelectChange('themeColor', color)}
-                        >
-                          <span
-                            className="absolute inset-1 rounded-sm"
-                            style={{ backgroundColor: hex }}
-                          />
-                        </Button>
-                      ))}
-                      <Button
-                        type="button"
-                        variant={settings.themeColor === 'custom' ? "default" : "outline"}
-                        className="h-8 w-full p-0 relative"
-                        style={{ backgroundColor: settings.themeColor === 'custom' ? settings.customColor : 'transparent' }}
-                        onClick={() => handleSelectChange('themeColor', 'custom')}
-                      >
-                        <span
-                          className="absolute inset-1 rounded-sm"
-                          style={{ backgroundColor: settings.customColor }}
-                        />
-                      </Button>
-                    </div>
-
-                    {settings.themeColor === 'custom' && (
-                      <div className="space-y-2 mt-4">
-                        <Label htmlFor="customColor">{t('Custom Color')}</Label>
-                        <div className="flex gap-2">
-                          <div className="relative">
-                            <Input
-                              id="colorPicker"
-                              type="color"
-                              value={settings.customColor}
-                              onChange={(e) => handleSelectChange('customColor', e.target.value)}
-                              className="absolute inset-0 opacity-0 cursor-pointer"
-                            />
-                            <div
-                              className="w-10 h-10 rounded border cursor-pointer"
-                              style={{ backgroundColor: settings.customColor }}
-                            />
-                          </div>
-                          <Input
-                            id="customColor"
-                            name="customColor"
-                            type="text"
-                            value={settings.customColor}
-                            onChange={(e) => handleSelectChange('customColor', e.target.value)}
-                            placeholder="#10b981"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Sidebar Section */}
-                  <div className="space-y-4">
-                    <div className="flex items-center">
-                      <SidebarIcon className="h-5 w-5 mr-2 text-muted-foreground" />
-                      <h3 className="text-base font-medium">{t('Sidebar')}</h3>
-                    </div>
-                    <Separator className="my-2" />
-
-                    <div className="space-y-6">
-                      <div>
-                        <Label className="mb-2 block">{t('Sidebar Variant')}</Label>
-                        <div className="grid grid-cols-3 gap-3">
-                          {['inset', 'floating', 'minimal'].map((variant) => (
-                            <Button
-                              key={variant}
-                              type="button"
-                              variant={settings.sidebarVariant === variant ? "default" : "outline"}
-                              className="h-10 justify-start"
-                              onClick={() => handleSelectChange('sidebarVariant', variant)}
-                            >
-                              {variant.charAt(0).toUpperCase() + variant.slice(1)}
-                              {settings.sidebarVariant === variant && (
-                                <Check className="h-4 w-4 ml-2" />
-                              )}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label className="mb-2 block">{t('Sidebar Style')}</Label>
-                        <div className="grid grid-cols-3 gap-3">
-                          {[
-                            { id: 'plain', name: 'Plain' },
-                            { id: 'colored', name: 'Colored' },
-                            { id: 'gradient', name: 'Gradient' }
-                          ].map((style) => (
-                            <Button
-                              key={style.id}
-                              type="button"
-                              variant={settings.sidebarStyle === style.id ? "default" : "outline"}
-                              className="h-10 justify-start"
-                              onClick={() => handleSelectChange('sidebarStyle', style.id)}
-                            >
-                              {style.name}
-                              {settings.sidebarStyle === style.id && (
-                                <Check className="h-4 w-4 ml-2" />
-                              )}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Mode Section */}
-                  <div className="space-y-4">
-                    <div className="flex items-center">
-                      <Moon className="h-5 w-5 mr-2 text-muted-foreground" />
-                      <h3 className="text-base font-medium">{t('Theme Mode')}</h3>
-                    </div>
-                    <Separator className="my-2" />
-
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-3 gap-2">
-                        <Button
-                          type="button"
-                          variant={settings.themeMode === "light" ? "default" : "outline"}
-                          className="h-10 justify-start"
-                          onClick={() => handleSelectChange('themeMode', 'light')}
-                        >
-                          {t('Light')}
-                          {settings.themeMode === "light" && (
-                            <Check className="h-4 w-4 ml-2" />
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={settings.themeMode === "dark" ? "default" : "outline"}
-                          className="h-10 justify-start"
-                          onClick={() => handleSelectChange('themeMode', 'dark')}
-                        >
-                          {t('Dark')}
-                          {settings.themeMode === "dark" && (
-                            <Check className="h-4 w-4 ml-2" />
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={settings.themeMode === "system" ? "default" : "outline"}
-                          className="h-10 justify-start"
-                          onClick={() => handleSelectChange('themeMode', 'system')}
-                        >
-                          {t('System')}
-                          {settings.themeMode === "system" && (
-                            <Check className="h-4 w-4 ml-2" />
-                          )}
-                        </Button>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>

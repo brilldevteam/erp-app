@@ -41,6 +41,10 @@ import { getImagePath } from "@/utils/helpers";
 import React from "react";
 import { useWorkspaceMode } from "@/hooks/use-workspace";
 import { PageProps } from "@/types";
+import axios from "axios";
+import { useBrand } from "@/contexts/brand-context";
+import { presenceDotClass } from "@/components/active-status";
+
 
 
 
@@ -53,6 +57,8 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const {setTheme} = useTheme()
+  const { presence } = useBrand()
+  const statusDot = presenceDotClass(presence)
   const { i18n, t } = useTranslation()
   const { auth } = usePage<PageProps>().props
   const { mode: navMode, eligible, setMode: setNavMode } = useWorkspaceMode()
@@ -150,10 +156,13 @@ export function NavUser({
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-md">
-                {(user as any).avatar && <AvatarImage src={getImagePath((user as any).avatar)} alt={user.name} />}
-                <AvatarFallback className="rounded-md">{user.name?.charAt(0)?.toUpperCase()}</AvatarFallback>
-              </Avatar>
+              <span className="relative shrink-0">
+                <Avatar className="h-8 w-8 rounded-md">
+                  {(user as any).avatar && <AvatarImage src={getImagePath((user as any).avatar)} alt={user.name} />}
+                  <AvatarFallback className="rounded-md">{user.name?.charAt(0)?.toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className={`absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-sidebar ${statusDot}`} aria-hidden="true" />
+              </span>
               <div className="grid flex-1 text-start text-sm leading-tight">
                 <span className="truncate font-semibold">{user.name}</span>
                 <span className="truncate text-xs">{user.email}</span>
@@ -197,37 +206,6 @@ export function NavUser({
                   </Link>
                 </DropdownMenuItem>
               )}
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setTheme("light")}>
-                <Sun className="me-2 h-4 w-4" />
-                {t('Light')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("dark")}>
-                <Moon className="me-2 h-4 w-4" />
-                {t('Dark')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("system")}>
-                <Monitor className="me-2 h-4 w-4" />
-                {t('System')}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            {eligible && (
-              <>
-                <DropdownMenuItem onClick={() => setNavMode(navMode === 'workspace' ? 'classic' : 'workspace')}>
-                  <LayoutGrid className="mr-2 h-4 w-4" />
-                  {navMode === 'workspace' ? t('Use the classic menu') : t('Try the workspace menu (beta)')}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="px-2 py-1.5 text-sm font-semibold">{t('Language')}</DropdownMenuLabel>
-              <div className="px-2">
-                <LanguageSwitcher />
-              </div>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
 

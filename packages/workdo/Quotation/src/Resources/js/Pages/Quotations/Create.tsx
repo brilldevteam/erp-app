@@ -409,7 +409,7 @@ export default function Create() {
                                         value={data.notes}
                                         onChange={(event) => setData('notes', event.target.value)}
                                         rows={4}
-                                        className="mt-2 min-h-[100px] flex-1"
+                                        className="mt-2 min-h-[100px] flex-auto"
                                         placeholder={t('Add quotation notes')}
                                     />
                                     <InputError message={errors.notes} />
@@ -421,7 +421,7 @@ export default function Create() {
                                         value={data.terms}
                                         onChange={(event) => setData('terms', event.target.value)}
                                         rows={4}
-                                        className="mt-2 min-h-[100px] flex-1"
+                                        className="mt-2 min-h-[100px] flex-auto"
                                         placeholder={t('Add terms and conditions')}
                                     />
                                     <InputError message={(errors as Record<string, string>).terms} />

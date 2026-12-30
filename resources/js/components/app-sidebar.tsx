@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import {
-  LayoutList,
   Search,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -34,7 +33,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { auth } = usePage<PageProps>().props;
     const { settings, getCompleteSidebarProps, getLogoSrc } = useBrand();
     const [searchQuery, setSearchQuery] = React.useState("");
-    const { mode, setMode: setNavMode } = useWorkspaceMode();
+    const { mode } = useWorkspaceMode();
     const { t } = useTranslation();
     // allMenuItems() uses hooks, so it must run on every render (not only in classic mode) or switching menus breaks the hook order.
     const menuItems = allMenuItems();
@@ -85,10 +84,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     return (
     <Sidebar
-        variant={settings.sidebarVariant as any}
+        variant={(settings.sidebarVariant === 'glass' || settings.sidebarVariant === 'wazely' ? 'floating' : settings.sidebarVariant) as any}
         side={settings.layoutDirection === 'rtl' ? 'right' : 'left'}
         collapsible="icon"
-        className={`${sidebarProps.className || ''} modern-app-sidebar border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950`}
+        // Floating and Glass: the outer strip stays transparent (no white edge beside the card); only the card is filled.
+        className={`${sidebarProps.className || ''} modern-app-sidebar ${settings.sidebarVariant === 'glass' || settings.sidebarVariant === 'wazely'
+            ? 'border-0 bg-transparent [&_[data-sidebar=sidebar]]:border-white/70 [&_[data-sidebar=sidebar]]:bg-white/55 [&_[data-sidebar=sidebar]]:shadow-lg [&_[data-sidebar=sidebar]]:backdrop-blur-xl dark:[&_[data-sidebar=sidebar]]:border-white/10 dark:[&_[data-sidebar=sidebar]]:bg-slate-950/55'
+            : settings.sidebarVariant === 'floating'
+                ? 'border-0 bg-transparent [&_[data-sidebar=sidebar]]:bg-white dark:[&_[data-sidebar=sidebar]]:bg-slate-950'
+                : 'border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950'}`}
         style={sidebarProps.style}
         {...props}
     >
@@ -163,16 +167,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {workspace ? <WorkspaceNav /> : <NavMain items={menuItems} searchQuery={searchQuery} />}
       </SidebarContent>
       <SidebarFooter className="border-t border-slate-200/80 px-3 py-3 group-data-[collapsible=icon]:px-2 dark:border-slate-800">
-        {workspace && (
-          <button
-            type="button"
-            onClick={() => setNavMode('classic')}
-            className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-primary group-data-[collapsible=icon]:hidden dark:hover:bg-slate-800"
-          >
-            <LayoutList className="h-3.5 w-3.5 shrink-0" />
-            <span className="min-w-0 truncate">{t('Use the classic menu')}</span>
-          </button>
-        )}
         <NavUser user={auth.user} />
       </SidebarFooter>
     </Sidebar>

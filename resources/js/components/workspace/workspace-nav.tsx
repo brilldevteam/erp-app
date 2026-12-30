@@ -101,19 +101,22 @@ export function WorkspaceNav() {
                 {module.sections.map((section, index) => {
                     const key = `${module.id}|${section.label}`;
                     const active = section.items.some(item => item.href === leaf?.href);
-                    const isOpen = active || (open[key] ?? (index < 2 || module.sections.length <= 3));
+                    // Setup starts closed in every app (it opens when the current page is in it); other sections keep the old default.
+                    const fallback = section.key === 'Setup' ? false : (index < 2 || module.sections.length <= 3);
+                    const isOpen = active || (open[key] ?? fallback);
                     return (
                         <Collapsible key={key} open={isOpen} onOpenChange={value => setOpen(current => ({ ...current, [key]: value }))} className="group/collapsible">
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton className="mt-1 h-8 rounded-lg px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 hover:bg-transparent hover:text-slate-600 dark:hover:text-slate-300">
-                                        <section.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                        <span className="min-w-0 truncate">{section.label}</span>
-                                        <ChevronDown className="ms-auto shrink-0 h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
+                                    <SidebarMenuButton className={`mt-2 h-auto min-h-8 rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-slate-100/70 dark:hover:bg-slate-800/60 ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>
+                                        <section.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span className="min-w-0 flex-1 whitespace-normal leading-tight">{section.label}</span>
+                                        <span className="shrink-0 rounded-full bg-slate-100 px-1.5 text-[10px] font-medium tabular-nums text-slate-500 dark:bg-slate-800 dark:text-slate-400">{section.items.length}</span>
+                                        <ChevronDown className="shrink-0 h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
-                                    <SidebarMenuSub className="ms-5 me-0 gap-0.5 border-s border-slate-200 ps-2 pe-0 dark:border-slate-700">
+                                    <SidebarMenuSub className="ms-[1.3rem] me-0 mt-0.5 gap-0.5 border-s border-slate-200/80 ps-2 pe-0 dark:border-slate-700/80">
                                         {section.items.map(item => {
                                             const ItemIcon = pageIcon(item.path);
                                             return (

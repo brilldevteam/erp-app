@@ -1,4 +1,6 @@
 import "./bootstrap";
+// Listen for the browser's install offer from the first moment, so the install card and Settings can use it.
+import "./lib/pwa-install";
 import "@fontsource/instrument-sans/400.css";
 import "@fontsource/instrument-sans/500.css";
 import "@fontsource/instrument-sans/600.css";
@@ -19,7 +21,8 @@ import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 import { CircleCheck, CircleX, Info, Loader2, TriangleAlert } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { TOAST_POSITION_EVENT } from "@/contexts/brand-context";
 import axios from "axios";
 
 const notifySessionRevoked = (payload?: { reason?: string }) => {
@@ -129,6 +132,33 @@ window.fetch = async (...args) => {
     return response;
 };
 
+/** Toasts appear where the user chose in the header Appearance panel (default top center). */
+function AppToaster({ initial }: { initial?: string }) {
+    const [toastPosition, setToastPosition] = useState<any>(initial || "top-center");
+    useEffect(() => {
+        const onChange = (event: Event) => setToastPosition((event as CustomEvent).detail || "top-center");
+        window.addEventListener(TOAST_POSITION_EVENT, onChange);
+        return () => window.removeEventListener(TOAST_POSITION_EVENT, onChange);
+    }, []);
+
+    return (
+        <Toaster
+            position={toastPosition}
+            expand={true}
+            closeButton
+            className="!font-[inherit]"
+            toastOptions={{ unstyled: true, classNames: toastClassNames }}
+            icons={{
+                success: <CircleCheck />,
+                error: <CircleX />,
+                warning: <TriangleAlert />,
+                info: <Info />,
+                loading: <Loader2 className="animate-spin" />,
+            }}
+        />
+    );
+}
+
 createInertiaApp({
     title: (title) => {
         const initialPage = JSON.parse(
@@ -184,20 +214,7 @@ createInertiaApp({
                 <Suspense fallback={null}>
                     <App {...props} />
                 </Suspense>
-                <Toaster
-                    position="top-center"
-                    expand={true}
-                    closeButton
-                    className="!font-[inherit]"
-                    toastOptions={{ unstyled: true, classNames: toastClassNames }}
-                    icons={{
-                        success: <CircleCheck />,
-                        error: <CircleX />,
-                        warning: <TriangleAlert />,
-                        info: <Info />,
-                        loading: <Loader2 className="animate-spin" />,
-                    }}
-                />
+                <AppToaster initial={(props as any)?.initialPage?.props?.auth?.user?.ui_preferences?.toastPosition} />
             </ThemeProvider>
         );
 
@@ -209,7 +226,8 @@ createInertiaApp({
         // Inertia drops this into its stylesheet, so the CSS variable follows the theme colour
         color: "hsl(var(--primary))",
         includeCSS: true,
-        showSpinner: true,
+        // The spinner is drawn inside the top bar instead (components/navigation-spinner.tsx).
+        showSpinner: false,
     },
 });
 

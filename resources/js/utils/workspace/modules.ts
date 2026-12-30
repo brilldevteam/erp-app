@@ -1,5 +1,5 @@
 import {
-    Boxes, Calculator, CalendarDays, FolderKanban, LifeBuoy, Receipt, ShoppingCart, SlidersHorizontal, Store, Target, UsersRound, Wrench,
+    BarChart3, Boxes, Calculator, CalendarDays, FolderKanban, LifeBuoy, Receipt, ShoppingCart, SlidersHorizontal, Store, Target, UsersRound, Wrench, Landmark,
     type LucideIcon,
 } from 'lucide-react';
 import type { NavItem } from '@/types';
@@ -26,7 +26,7 @@ interface ModuleDef {
 type Rule = [prefix: string, moduleId: string, group: string];
 
 const icons: Record<string, LucideIcon> = {
-    Receipt, ShoppingCart, Boxes, Store, Calculator, UsersRound, Target, FolderKanban, CalendarDays, LifeBuoy, SlidersHorizontal, Wrench,
+    Receipt, ShoppingCart, Boxes, Store, Landmark, Calculator, BarChart3, UsersRound, Target, FolderKanban, CalendarDays, LifeBuoy, SlidersHorizontal, Wrench,
 };
 
 /** Icon tile colours per tone (literal classes so Tailwind keeps them). */
@@ -57,6 +57,8 @@ export interface WorkspaceLeaf {
 }
 
 export interface WorkspaceSection {
+    /** Untranslated section name, e.g. "Setup". */
+    key: string;
     label: string;
     icon: LucideIcon;
     items: WorkspaceLeaf[];
@@ -165,7 +167,7 @@ export function buildWorkspace(menu: NavItem[], t: (key: string) => string, perm
         const dashboard = leaves.find(l => l.isDashboard) ?? null;
         const labels = [...def.groups, ...leaves.map(l => l.group).filter((g): g is string => Boolean(g))];
         const sections = Array.from(new Set(labels))
-            .map(label => ({ label: t(label), icon: sectionIcon(label), items:leaves.filter(l => !l.isDashboard && l.group === label) }))
+            .map(label => ({ key: label, label: t(label), icon: sectionIcon(label), items:leaves.filter(l => !l.isDashboard && l.group === label) }))
             .filter(section => section.items.length > 0);
         const pages = [...(dashboard ? [dashboard] : []), ...sections.flatMap(s => s.items)];
 
@@ -179,7 +181,8 @@ export function buildWorkspace(menu: NavItem[], t: (key: string) => string, perm
             dashboard,
             sections,
             pages,
-            href: pages[0].href,
+            // Open the app on a page with the sidebar: a full-screen "create" page (e.g. the POS till) is skipped when another page exists.
+            href: (dashboard ?? pages.find(page => !page.path.endsWith('/create')) ?? pages[0]).href,
         };
     });
 }

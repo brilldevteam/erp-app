@@ -13,7 +13,6 @@ export default function Settings() {
   const { t } = useTranslation();
   const { auth, globalSettings = {}, emailProviders = {}, cacheSize = '0.00', socialAuthSettings } = usePage().props as any;
   const layoutDirection = auth?.layout_direction === 'rtl' ? 'rtl' : 'ltr';
-  const [activeSection, setActiveSection] = useState('brand-settings');
   const contentScrollAreaRef = useRef<HTMLDivElement>(null);
 
   const userPermissions = auth?.user?.permissions || [];
@@ -26,6 +25,8 @@ export default function Settings() {
   );
 
   const visibleSections = sidebarNavItems;
+  // Start on the first section this user can see (companies no longer have Brand Settings).
+  const [activeSection, setActiveSection] = useState(() => (sidebarNavItems[0]?.href || '').replace('#', ''));
 
   const handleNavClick = (href: string) => {
     const id = href.replace('#', '');

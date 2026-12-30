@@ -68,7 +68,14 @@ interface ChatUser {
     last_message?: Message;
     unread_count: number;
     is_online: boolean;
+    presence_status?: 'available' | 'away' | 'busy';
 }
+
+/** Status a user picked in their sidebar menu (Available / Away / Busy); shown while they are online. */
+const presenceDot = (status?: string) =>
+    status === 'busy' ? 'bg-red-500' : status === 'away' ? 'bg-amber-500' : 'bg-green-500';
+const presenceLabel = (status?: string) =>
+    status === 'busy' ? 'Busy' : status === 'away' ? 'Away' : 'Online';
 
 export default function MessengerPage() {
     const { t } = useTranslation();
@@ -494,6 +501,8 @@ export default function MessengerPage() {
                                   ...user,
                                   is_online:
                                       onlineUser.is_online,
+                                  presence_status:
+                                      onlineUser.presence_status,
                               }
                             : user;
                     })
@@ -1522,7 +1531,7 @@ export default function MessengerPage() {
                                                 <div
                                                     className={`absolute -bottom-0.5 -right-0.5 rtl:-right-auto rtl:-left-0.5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-slate-900 ${
                                                         user.is_online
-                                                            ? 'bg-green-500'
+                                                            ? presenceDot(user.presence_status)
                                                             : 'bg-gray-400 dark:bg-gray-500'
                                                     }`}
                                                 />
@@ -1717,7 +1726,7 @@ export default function MessengerPage() {
                                     <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">
                                         {selectedUser.is_online
                                             ? t(
-                                                  'Online'
+                                                  presenceLabel(selectedUser.presence_status)
                                               )
                                             : t(
                                                   'Offline'

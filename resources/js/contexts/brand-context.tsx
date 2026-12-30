@@ -1,5 +1,7 @@
 import React, { createContext, useContext, ReactNode, useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
+import axios from 'axios';
+import { useTheme } from 'next-themes';
 import { getImagePath } from '@/utils/helpers';
 
 export const brandFontFamilies = ['System', 'Figtree', 'Inter', 'Roboto', 'Poppins', 'Nunito', 'Arial'] as const;
@@ -19,8 +21,34 @@ interface BrandSettings {
   fontFamily?: string;
 }
 
+/** The signed-in user's own appearance choices (header Appearance panel). Override the company brand settings. */
+export interface UserAppearance {
+  themeMode?: 'light' | 'dark' | 'system';
+  themeColor?: 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'amber' | 'green' | 'slate';
+  sidebarStyle?: 'plain' | 'colored' | 'gradient';
+  sidebarVariant?: 'floating' | 'glass' | 'wazely' | 'minimal';
+  toastPosition?: 'top-center' | 'top-right' | 'bottom-right';
+}
+
+export const TOAST_POSITION_EVENT = 'erp:toast-position';
+
+/** Status the user picks in the header (Available / Away / Busy); others see it in the messenger. */
+export type PresenceStatus = 'available' | 'away' | 'busy';
+
+// Saves run one after another, so quick clicks in the panel cannot overwrite each other.
+let appearanceSaves: Promise<unknown> = Promise.resolve();
+
+// Each page mounts its own BrandProvider, and a page can load before the last save reaches the server.
+// Keep the user's latest choices here so every page shows the same theme straight away.
+let appearanceCache: { userId?: number; override: UserAppearance; reset: boolean } = { override: {}, reset: false };
+
 interface BrandContextType {
   settings: BrandSettings;
+  appearance: UserAppearance;
+  updateAppearance: (change: UserAppearance) => void;
+  resetAppearance: () => void;
+  presence: PresenceStatus;
+  updatePresence: (status: PresenceStatus) => void;
   getPreviewUrl: (path: string) => string;
   getPrimaryColor: () => string;
   getSidebarStyles: () => React.CSSProperties;
@@ -58,16 +86,66 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     return rtlLanguages.includes(htmlLang) ? 'rtl' : 'ltr';
   }, [auth?.layout_direction]);
 
+  const { setTheme: setNextTheme } = useTheme();
+  if (appearanceCache.userId !== auth?.user?.id) {
+    appearanceCache = { userId: auth?.user?.id, override: {}, reset: false };
+  }
+  const [appearanceOverride, setAppearanceOverrideState] = React.useState<UserAppearance>(appearanceCache.override);
+  // After "Reset to defaults" the saved choices from the page props are ignored until the next full load.
+  const [appearanceWasReset, setAppearanceWasResetState] = React.useState(appearanceCache.reset);
+  const setAppearanceOverride = (next: UserAppearance | ((current: UserAppearance) => UserAppearance)) => {
+    setAppearanceOverrideState((current) => {
+      const value = typeof next === 'function' ? next(current) : next;
+      appearanceCache.override = value;
+      return value;
+    });
+  };
+  const setAppearanceWasReset = (value: boolean) => {
+    appearanceCache.reset = value;
+    setAppearanceWasResetState(value);
+  };
+  const appearance: UserAppearance = { ...(appearanceWasReset ? {} : auth?.user?.ui_preferences || {}), ...appearanceOverride };
+
+  const updateAppearance = (change: UserAppearance) => {
+    setAppearanceOverride((current) => ({ ...current, ...change }));
+    if (change.toastPosition) {
+      window.dispatchEvent(new CustomEvent(TOAST_POSITION_EVENT, { detail: change.toastPosition }));
+    }
+    if (auth?.user?.id) {
+      appearanceSaves = appearanceSaves.then(() => axios.post(route('me.appearance'), change)).catch(() => undefined);
+    }
+  };
+
+  const resetAppearance = () => {
+    setAppearanceWasReset(true);
+    setAppearanceOverride({});
+    window.dispatchEvent(new CustomEvent(TOAST_POSITION_EVENT, { detail: 'top-center' }));
+    if (auth?.user?.id) {
+      appearanceSaves = appearanceSaves.then(() => axios.delete(route('me.appearance.reset'))).catch(() => undefined);
+    }
+  };
+
+  const [presence, setPresence] = React.useState<PresenceStatus>(auth?.user?.presence_status || 'available');
+  const updatePresence = (status: PresenceStatus) => {
+    const previous = presence;
+    setPresence(status);
+    axios.post(route('me.active-status'), { status }).catch(() => setPresence(previous));
+  };
+
   const settings: BrandSettings = {
     logo_dark: globalSettings?.logo_dark || '',
     logo_light: globalSettings?.logo_light || '',
     favicon: globalSettings?.favicon || '',
     titleText: globalSettings?.titleText || 'Wazely ERP',
     footerText: globalSettings?.footerText || '© Wazely ERP. All rights reserved.',
-    sidebarVariant: globalSettings?.sidebarVariant || 'inset',
-    sidebarStyle: globalSettings?.sidebarStyle || 'plain',
-    themeMode: globalSettings?.themeMode || 'light',
-    themeColor: globalSettings?.themeColor || 'green',
+    // Floating, Glass and Minimal are the offered styles; older values (inset) fall back to Floating.
+    sidebarVariant: (() => {
+      const v = appearance.sidebarVariant || globalSettings?.sidebarVariant;
+      return v === 'glass' || v === 'wazely' || v === 'minimal' || v === 'floating' ? v : 'floating';
+    })(),
+    sidebarStyle: appearance.sidebarStyle || globalSettings?.sidebarStyle || 'plain',
+    themeMode: appearance.themeMode || globalSettings?.themeMode || 'light',
+    themeColor: appearance.themeColor || globalSettings?.themeColor || 'green',
     customColor: globalSettings?.customColor || '#10b981',
     layoutDirection: layoutDirection,
     fontFamily: brandFontFamilies.includes(globalSettings?.fontFamily)
@@ -107,7 +185,10 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     green: '#10b981',
     purple: '#8b5cf6',
     orange: '#f97316',
-    red: '#ef4444'
+    red: '#ef4444',
+    pink: '#ec4899',
+    amber: '#a16207',
+    slate: '#475569'
   };
 
   const getPrimaryColor = () => {
@@ -165,8 +246,9 @@ export function BrandProvider({ children }: { children: ReactNode }) {
       document.body.classList.remove('rtl');
     }
 
-    // Set theme mode
+    // Set theme mode. next-themes (app root) also writes the html class, so keep it on the same mode.
     const themeMode = settings.themeMode;
+    if (themeMode) setNextTheme(themeMode);
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
     if (themeMode === 'light') {
@@ -214,8 +296,9 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   const getSidebarClasses = () => {
     let classes = '';
 
-    if (settings.sidebarVariant === 'floating') {
-      classes += ' m-2 rounded-lg shadow-sm';
+    if (settings.sidebarVariant !== 'minimal') {
+      // The sidebar's own p-2 gives the 8px gap on every side; an extra margin pushed it off the bottom of the screen.
+      classes += ' rounded-lg';
     }
 
     return classes;
@@ -247,6 +330,11 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   return (
     <BrandContext.Provider value={{
       settings,
+      appearance,
+      updateAppearance,
+      resetAppearance,
+      presence,
+      updatePresence,
       getPreviewUrl,
       getPrimaryColor,
       getSidebarStyles,

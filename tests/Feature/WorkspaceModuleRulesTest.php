@@ -101,7 +101,7 @@ class WorkspaceModuleRulesTest extends TestCase
     {
         $this->assertSame('sales', $this->ruleFor('/account/customers/12')[1], 'Customers are Sales, not Accounting.');
         $this->assertSame('inventory', $this->ruleFor('/transfers')[1], 'Warehouse transfers are Inventory.');
-        $this->assertSame('accounting', $this->ruleFor('/account/bank-transfers')[1], 'Bank transfers stay in Accounting.');
+        $this->assertSame('banking', $this->ruleFor('/account/bank-transfers')[1], 'Bank transfers belong to Banking.');
         $this->assertSame('pos', $this->ruleFor('/pos/orders/710')[1]);
         $this->assertSame('inventory', $this->ruleFor('/product-service/stock/movements')[1]);
         $this->assertNull($this->ruleFor('/profile'), 'Profile pages belong to no app.');

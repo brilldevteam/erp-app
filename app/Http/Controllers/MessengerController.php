@@ -38,7 +38,7 @@ class MessengerController extends Controller
                 }
 
             
-            $users = $userQuery->select('id', 'name', 'email', 'avatar', 'active_status')
+            $users = $userQuery->select('id', 'name', 'email', 'avatar', 'active_status', 'presence_status')
                 ->get()
                 ->map(function ($chatUser) use ($user) {
                     $lastMessage = Message::where(function ($query) use ($user, $chatUser) {
@@ -64,6 +64,7 @@ class MessengerController extends Controller
                         'last_message' => $lastMessage,
                         'unread_count' => $unreadCount,
                         'is_online' => $isOnline,
+                        'presence_status' => $chatUser->presence_status ?: 'available',
                         'last_seen_at' => $chatUser->last_seen_at,
                     ];
                 });
@@ -209,7 +210,7 @@ class MessengerController extends Controller
             $userQuery->where('id', creatorId());
         }
         
-        $users = $userQuery->select('id', 'name', 'email', 'avatar', 'last_seen_at')
+        $users = $userQuery->select('id', 'name', 'email', 'avatar', 'last_seen_at', 'presence_status')
             ->get()
             ->map(function ($chatUser) {
                 $cacheKey = "user_online_{$chatUser->id}";
@@ -221,6 +222,7 @@ class MessengerController extends Controller
                     'email' => $chatUser->email,
                     'avatar' => $chatUser->avatar,
                     'is_online' => $isOnline,
+                    'presence_status' => $chatUser->presence_status ?: 'available',
                     'last_seen_at' => $chatUser->last_seen_at,
                 ];
             });
@@ -440,11 +442,12 @@ class MessengerController extends Controller
             $userQuery->where('id', creatorId());
         }
         
-        $users = $userQuery->get(['id', 'name'])->map(function ($chatUser) {
+        $users = $userQuery->get(['id', 'name', 'presence_status'])->map(function ($chatUser) {
             return [
                 'id' => $chatUser->id,
                 'name' => $chatUser->name,
-                'is_online' => Cache::has("user_online_{$chatUser->id}")
+                'is_online' => Cache::has("user_online_{$chatUser->id}"),
+                'presence_status' => $chatUser->presence_status ?: 'available',
             ];
         });
         

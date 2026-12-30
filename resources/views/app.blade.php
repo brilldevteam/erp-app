@@ -24,6 +24,10 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         @inertiaHead
         <link rel="icon" href="data:,">
+        {{-- Install as an app (Chrome, Edge, Android, iOS home screen) --}}
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#ffffff">
+        <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
     </head>
     <body class="font-sans antialiased">
         @inertia

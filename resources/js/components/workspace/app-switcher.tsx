@@ -23,6 +23,9 @@ export function AppSwitcher() {
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" aria-label={t('Your apps')} className="w-[min(380px,calc(100vw-1.5rem))] p-3">
+                    <Link href={homeHref()} onClick={() => setOpen(false)} className="mb-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary">
+                        <Home className="h-4 w-4" />{t('Home')}
+                    </Link>
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground" aria-hidden="true">{t('Your apps')}</p>
                     <div className="grid grid-cols-3 gap-1">
                         {visibleModules.map(module => {
@@ -36,9 +39,6 @@ export function AppSwitcher() {
                             );
                         })}
                     </div>
-                    <Link href={homeHref()} onClick={() => setOpen(false)} className="mt-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary">
-                        <Home className="h-4 w-4" />{t('Home')}
-                    </Link>
                 </PopoverContent>
             </Popover>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={openPalette} aria-label={t('Search pages')} title={`${t('Search pages')} (Ctrl K)`}>
