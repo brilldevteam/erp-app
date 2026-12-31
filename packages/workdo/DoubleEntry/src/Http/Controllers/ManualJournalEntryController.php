@@ -174,7 +174,7 @@ class ManualJournalEntryController extends Controller
             if (!$entry->isDraft()) {
                 return __('Only draft entries can be posted.');
             }
-            if ($reason = \Workdo\Account\Services\JournalApproval::postRefusal($entry)) {
+            if ($reason = \Workdo\Account\Services\JournalApproval::postRefusal($entry, Auth::user())) {
                 return $reason;
             }
             if (class_exists(\Workdo\DoubleEntry\Services\EclProvisionDrafts::class)
@@ -187,6 +187,10 @@ class ManualJournalEntryController extends Controller
                 return __('Journal entry is not balanced. Debit and credit must be equal.');
             }
 
+            // Stage C3: an approver who posts a waiting draft approves it at the same time.
+            if (\Workdo\Account\Services\JournalApproval::active() && !$entry->approved_by) {
+                $entry->forceFill(['approved_by' => Auth::id(), 'approved_at' => now()]);
+            }
             $entry->update(['status' => 'posted']);
             $this->journalService->updateAccountBalances($entry);
             try {

@@ -121,10 +121,9 @@ class ProvisionalLockPhase2Test extends TestCase
         DB::table('settings')->where('created_by', self::COMPANY)->where('key', JournalApproval::SETTING)->delete();
         Cache::forget('company_settings_'.self::COMPANY);
 
-        $this->put(route('account.journal-entries.approval-setting'), ['enabled' => true])
-            ->assertRedirect()->assertSessionHas('error', ProvisionalFeatures::lockedMessage());
+        // Approval follows the permission now; the old switch changes nothing, locked or not.
+        $this->put(route('account.journal-entries.approval-setting'), ['enabled' => true])->assertRedirect()->assertSessionHas('error');
         $this->assertNull(DB::table('settings')->where('created_by', self::COMPANY)->where('key', JournalApproval::SETTING)->value('value'));
-        $this->put(route('account.journal-entries.approval-setting'), ['enabled' => false])->assertRedirect()->assertSessionMissing('error');
 
         // A stored "on" (for example written straight into the database) does nothing while locked.
         setSetting(JournalApproval::SETTING, 'on', self::COMPANY);
@@ -133,6 +132,6 @@ class ProvisionalLockPhase2Test extends TestCase
         $definition = app(\App\Services\BulkImport\Definitions\JournalEntryDefinition::class);
         $row = $definition->prepare(['journal_number' => 'P2-LOCK-1', 'journal_date' => '2031-03-10', 'description' => 'Lock check', 'debit_account' => '5200',
             'credit_account' => '1000', 'amount' => '5', 'status' => 'posted']);
-        $this->assertNotContains('Journal approval is on: import journals as draft, then approve and post them.', $definition->validate($row, self::COMPANY));
+        $this->assertNotContains('You cannot approve journals: import them as draft for an approver to approve and post.', $definition->validate($row, self::COMPANY));
     }
 }

@@ -24,7 +24,6 @@ export default function Index() {
     const { t } = useTranslation();
     const { entries, accounts, auth } = usePage<LedgerSummaryProps>().props;
     // Stage C3: approval of manual journals (company setting, off by default).
-    const approvalEnabled = Boolean((usePage().props as any).approvalEnabled);
     const urlParams = new URLSearchParams(window.location.search);
 
     const [filters, setFilters] = useState({
@@ -243,7 +242,7 @@ export default function Index() {
                                                             {t(entry.status === 'posted' ? 'Posted' : entry.status === 'draft' ? 'Draft' : 'Reversed')}
                                                         </span>
                                                         {(entry as any).approved_by_name ? <p className="mt-1 text-xs text-muted-foreground">{t('Approved by {{name}}', { name: (entry as any).approved_by_name })}</p>
-                                                            : approvalEnabled && entry.status === 'draft' && entry.entry_type === 'manual' && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Waiting for approval')}</p>}
+                                                            : (entry as any).waiting_approval && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Waiting for approval')}</p>}
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-center">
                                                         {entry.status === 'draft' && entry.entry_type === 'manual' ? (
@@ -259,7 +258,7 @@ export default function Index() {
                                                                         </TooltipTrigger>
                                                                         <TooltipContent><p>{t('Approve')}</p></TooltipContent>
                                                                     </Tooltip>}
-                                                                    {can('create-journal-entries') && !(approvalEnabled && !(entry as any).approved_by_name) && <Tooltip delayDuration={0}>
+                                                                    {can('create-journal-entries') && (entry as any).can_post && <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
                                                                             <Button
                                                                                 variant="ghost"

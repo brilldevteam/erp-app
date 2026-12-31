@@ -1251,7 +1251,6 @@
     "Journal approval is off.": "اعتماد القيود متوقف.",
     "New manual journals are saved as drafts. Another user with the approve right must approve each one before it can be posted.": "تُحفظ القيود اليدوية الجديدة كمسودات. يجب أن يعتمد كل قيد مستخدم آخر لديه صلاحية الاعتماد قبل ترحيله.",
     "When it is on, new manual journals are saved as drafts and need approval by another user before they are posted.": "عند تفعيله، تُحفظ القيود اليدوية الجديدة كمسودات وتحتاج إلى اعتماد مستخدم آخر قبل ترحيلها.",
-    "Journal entry saved as a draft. It needs approval by another user before it is posted.": "تم حفظ القيد كمسودة. يحتاج إلى اعتماد مستخدم آخر قبل ترحيله.",
     "Journal entry approved. It can now be posted.": "تم اعتماد القيد. يمكن ترحيله الآن.",
     "Journal approval switched on.": "تم تفعيل اعتماد القيود.",
     "Journal approval switched off.": "تم إيقاف اعتماد القيود.",
@@ -5026,8 +5025,6 @@
     "Users, imports, workflows and plan": "المستخدمون والاستيراد وسير العمل والخطة",
     "Vendors and money": "الموردون والمدفوعات",
     "Work": "العمل",
-    "Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.": "تحتاج الموافقة على القيود إلى مستخدمَين على الأقل يمكنهما الموافقة، لأنه لا يمكن لأحد الموافقة على قيده بنفسه. امنح مستخدمًا نشطًا ثانيًا صلاحية الموافقة على القيود أولًا.",
-    "Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.": "يوجد الآن أقل من مستخدمَين يمكنهما الموافقة على القيود، لذا لا يمكن الموافقة على بعض المسودات. امنح مستخدمًا نشطًا ثانيًا صلاحية الموافقة على القيود، أو أوقف الموافقة.",
     "Approve journal entry": "الموافقة على القيد",
     "Post journal entry": "ترحيل القيد",
     "Post Journal Entry": "ترحيل القيد",
@@ -5037,5 +5034,7 @@
     "Approved By": "وافق عليه",
     "Approved At": "وقت الموافقة",
     "Shows who created each journal and, when journal approval is used, who approved it. Automatic journals come from documents with their own approval, so manual approval does not apply to them.": "يعرض من أنشأ كل قيد، ومن وافق عليه عند استخدام الموافقة على القيود. القيود التلقائية تأتي من مستندات لها موافقتها الخاصة، لذا لا تنطبق عليها الموافقة اليدوية.",
-    "Journal approval is on: import journals as draft, then approve and post them.": "الموافقة على القيود مفعّلة: استورد القيود كمسودات، ثم وافق عليها ورحّلها."
+    "Journal entry saved as a draft. A user who can approve journals must approve it before it is posted.": "تم حفظ القيد كمسودة. يجب أن يعتمده مستخدم لديه صلاحية اعتماد القيود قبل ترحيله.",
+    "Journal approval has no switch. Users with the approve journal entries permission post journals directly; other users save drafts for them to approve.": "لا يوجد مفتاح لاعتماد القيود. المستخدمون الذين لديهم صلاحية اعتماد القيود يرحّلون القيود مباشرة، والمستخدمون الآخرون يحفظون مسودات ليعتمدوها.",
+    "This journal needs approval by a user with the approve journal entries permission before it can be posted.": "يحتاج هذا القيد إلى اعتماد من مستخدم لديه صلاحية اعتماد القيود قبل ترحيله."
 }

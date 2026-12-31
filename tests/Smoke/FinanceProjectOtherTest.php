@@ -424,7 +424,7 @@ class FinanceProjectOtherTest extends TestCase
     {
         $a = $this->project('PRJ-MJ-C3');
         $owner = User::findOrFail(self::COMPANY);
-        // The approver exists before approval is switched on: switching on needs a second approver.
+        // A manual journal saved in Double Entry is a draft; a second user with the permission approves it.
         $id = DB::table('users')->insertGetId([
             'name' => '8d approver '.uniqid(), 'email' => '8d-'.uniqid().'@import.local', 'password' => bcrypt(uniqid()),
             'type' => 'staff', 'is_enable_login' => 1, 'email_verified_at' => now(), 'lang' => 'en',
@@ -432,7 +432,6 @@ class FinanceProjectOtherTest extends TestCase
         ]);
         $approver = User::findOrFail($id);
         $approver->givePermissionTo(['approve-journal-entries', 'manage-journal-entries']);
-        $this->put(route('account.journal-entries.approval-setting'), ['enabled' => true])->assertSessionHasNoErrors();
         $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(21, ['project_id' => $a->id]))->assertSessionHasNoErrors();
         $journal = $this->latestManual();
         $this->assertSame('draft', $journal->status);

@@ -100,17 +100,6 @@ export default function Index() {
                 { label: t('Posted amount this month'), value: formatCurrency(summary?.this_month_amount ?? 0), icon: Scale, tone: 'emerald', show: Number(summary?.this_month_amount ?? 0) > 0 },
             ]} />
 
-            {(approval?.enabled || approval?.canChange) && <Card className="rounded-2xl border shadow-sm"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                <div><p className="text-sm font-medium">{approval.enabled ? t('Journal approval is on.') : t('Journal approval is off.')}</p>
-                    <p className="text-sm text-muted-foreground">{approval.enabled
-                        ? t('New manual journals are saved as drafts. Another user with the approve right must approve each one before it can be posted.')
-                        : t('When it is on, new manual journals are saved as drafts and need approval by another user before they are posted.')}</p>
-                    {approval.tooFewApprovers && <p className="mt-1 text-sm font-medium text-amber-700 dark:text-amber-300">{t('Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.')}</p>}</div>
-                {approval.canChange && <Button variant={approval.enabled ? 'outline' : 'default'} size="sm"
-                    onClick={() => router.put(route('account.journal-entries.approval-setting'), { enabled: !approval.enabled }, { preserveScroll: true })}>
-                    {approval.enabled ? t('Switch off') : t('Switch on')}</Button>}
-            </CardContent></Card>}
-
             <Card className="relative z-20 overflow-visible rounded-2xl border shadow-sm shadow-slate-200/40"><CardContent className="p-0">
                 <div className="flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
                     <form onSubmit={e => { e.preventDefault(); navigate({ page: 1 }); }} className="relative min-w-0 flex-1" role="search">

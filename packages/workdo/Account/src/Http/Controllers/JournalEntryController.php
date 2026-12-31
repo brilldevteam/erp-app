@@ -59,24 +59,20 @@ class JournalEntryController extends Controller
         $journalEntries = $query->paginate(request('per_page', 10))->withQueryString();
         JournalEntryItem::attachContactNames($journalEntries->getCollection()->flatMap->items, creatorId());
         $closedThrough = app(PeriodLock::class)->closedThrough(creatorId());
-        $approvalOn = JournalApproval::enabled();
         $journalEntries->getCollection()->load('approver:id,name');
         $journalEntries->getCollection()->each(fn (JournalEntry $entry) => $entry
             ->setAttribute('can_reverse', $entry->status === 'posted' && !$entry->reversal && !$entry->reversal_of_id && !JournalReversal::belongsToZohoDocument($entry))
             ->setAttribute('month_closed', $closedThrough !== null && $entry->journal_date->toDateString() <= $closedThrough)
             ->setAttribute('day', $entry->journal_date->toDateString())
             ->setAttribute('approved_by_name', $entry->approver?->name)
-            ->setAttribute('waiting_approval', $approvalOn && $entry->entry_type === 'manual' && $entry->isDraft() && !$entry->approved_by)
+            ->setAttribute('waiting_approval', JournalApproval::waiting($entry))
             // Per-row, from the same server rules the approve and post actions use.
-            ->setAttribute('can_approve', $approvalOn && JournalApproval::refusal($entry, Auth::user()) === null)
-            ->setAttribute('can_post', $entry->entry_type === 'manual' && $entry->isDraft() && JournalApproval::postRefusal($entry) === null));
+            ->setAttribute('can_approve', JournalApproval::refusal($entry, Auth::user()) === null)
+            ->setAttribute('can_post', $entry->entry_type === 'manual' && $entry->isDraft() && JournalApproval::postRefusal($entry, Auth::user()) === null));
 
         return Inertia::render('Account/JournalEntries/Index', [
-            // Stage C3: optional approval of manual journals.
-            'approval' => ['enabled' => $approvalOn, 'canChange' => Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries'),
-                // Warn when an approver lost access after the switch was turned on.
-                'tooFewApprovers' => $approvalOn && JournalApproval::approverCount((int) creatorId()) < 2,
-                'canPostRoute' => \Illuminate\Support\Facades\Route::has('double-entry.manual-journal-entries.post')],
+            // Stage C3: approval of manual journals is decided by the approve-journal-entries permission.
+            'approval' => ['canPostRoute' => \Illuminate\Support\Facades\Route::has('double-entry.manual-journal-entries.post')],
             'journalEntries' => $journalEntries,
             'closedThrough' => $closedThrough,
             'summary' => [
@@ -147,10 +143,12 @@ class JournalEntryController extends Controller
 
         $paths = [];
         $documents = new \Workdo\Account\Services\JournalAttachmentService();
-        // Stage C3: with journal approval on, a new manual journal waits as a draft until another user approves it.
-        $needsApproval = JournalApproval::enabled();
+        // Stage C3: a user without approve-journal-entries saves a draft that waits for approval; an approver posts it
+        // directly and is recorded as its approver.
+        $needsApproval = JournalApproval::needsApproval(Auth::user());
+        $selfApproved = JournalApproval::active() && !$needsApproval;
         try {
-            DB::transaction(function () use ($validated, $currency, $items, $totalDebit, $totalCredit, $request, $documents, &$paths, $needsApproval) {
+            DB::transaction(function () use ($validated, $currency, $items, $totalDebit, $totalCredit, $request, $documents, &$paths, $needsApproval, $selfApproved) {
                 $journalEntry = JournalEntry::create([
                     'journal_date' => $validated['journal_date'],
                     'entry_type' => 'manual',
@@ -168,6 +166,9 @@ class JournalEntryController extends Controller
                     'created_by' => creatorId(),
                 ]);
 
+                if ($selfApproved) {
+                    $journalEntry->forceFill(['approved_by' => Auth::id(), 'approved_at' => now()])->save();
+                }
                 $journalEntry->items()->createMany($items->toArray());
                 app(AuditTrail::class)->created(fn () => $journalEntry);
                 $documents->store($journalEntry, $request->file('attachments', []), $paths);
@@ -178,7 +179,7 @@ class JournalEntryController extends Controller
         }
 
         return redirect()->route('account.journal-entries.index')->with('success', $needsApproval
-            ? __('Journal entry saved as a draft. It needs approval by another user before it is posted.')
+            ? __('Journal entry saved as a draft. A user who can approve journals must approve it before it is posted.')
             : __('Journal entry recorded successfully.'));
     }
 
@@ -204,22 +205,12 @@ class JournalEntryController extends Controller
         return $error ? back()->with('error', $error) : back()->with('success', __('Journal entry approved. It can now be posted.'));
     }
 
-    /** Stage C3: the company switches journal approval on or off. Only the company owner. */
+    /** Stage C3: the old on/off switch. Approval now follows the approve-journal-entries permission, so it changes nothing. */
     public function approvalSetting(\Illuminate\Http\Request $request)
     {
         abort_unless(Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries'), 403);
-        $on = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
-        \App\Support\ProvisionalFeatures::refuseSwitchOn((bool) $on);
-        // Codex review: with fewer than two approvers no journal could ever be approved, so refuse to switch on.
-        if ($on && JournalApproval::approverCount((int) creatorId()) < 2) {
-            return back()->with('error', __('Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.'));
-        }
-        $old = company_setting(JournalApproval::SETTING, (int) creatorId()) === 'on';
-        if ($old !== (bool) $on) {
-            setSetting(JournalApproval::SETTING, $on ? 'on' : 'off', (int) creatorId()); // audited: AuditSettings::KEYS
-        }
 
-        return back()->with('success', $on ? __('Journal approval switched on.') : __('Journal approval switched off.'));
+        return back()->with('error', __('Journal approval has no switch. Users with the approve journal entries permission post journals directly; other users save drafts for them to approve.'));
     }
 
     public function show(JournalEntry $journalEntry)

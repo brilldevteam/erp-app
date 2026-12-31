@@ -2035,8 +2035,6 @@
     "Vendors and money": "Vendors and money",
     "Work": "Work",
     "Journal approval is off.": "Journal approval is off.",
-    "Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.": "Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.",
-    "Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.": "Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.",
     "Approve journal entry": "Approve journal entry",
     "Post journal entry": "Post journal entry",
     "Post Journal Entry": "Post Journal Entry",
@@ -2048,5 +2046,9 @@
     "Approved By": "Approved By",
     "Approved At": "Approved At",
     "Shows who created each journal and, when journal approval is used, who approved it. Automatic journals come from documents with their own approval, so manual approval does not apply to them.": "Shows who created each journal and, when journal approval is used, who approved it. Automatic journals come from documents with their own approval, so manual approval does not apply to them.",
-    "Journal approval is on: import journals as draft, then approve and post them.": "Journal approval is on: import journals as draft, then approve and post them."
+    "Journal entry saved as a draft. A user who can approve journals must approve it before it is posted.": "Journal entry saved as a draft. A user who can approve journals must approve it before it is posted.",
+    "Journal approval has no switch. Users with the approve journal entries permission post journals directly; other users save drafts for them to approve.": "Journal approval has no switch. Users with the approve journal entries permission post journals directly; other users save drafts for them to approve.",
+    "This journal needs approval by a user with the approve journal entries permission before it can be posted.": "This journal needs approval by a user with the approve journal entries permission before it can be posted.",
+    "Only draft manual journals can be approved.": "Only draft manual journals can be approved.",
+    "This journal is already approved.": "This journal is already approved."
 }

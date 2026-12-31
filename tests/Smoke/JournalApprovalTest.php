@@ -11,7 +11,8 @@ use Tests\TestCase;
 use Workdo\Account\Models\JournalEntry;
 
 /**
- * Finance phase 2 stage C3 (Shakir #7): optional approval of manual journals, off by default.
+ * Finance phase 2 stage C3 (Shakir #7): approval of manual journals by permission. Users with approve-journal-entries
+ * post directly and are recorded as approver; other users save drafts that an approver approves or posts.
  * See docs/plans/finance-phase-2-controls-plan.md.
  */
 class JournalApprovalTest extends TestCase
@@ -60,67 +61,80 @@ class JournalApprovalTest extends TestCase
         return JournalEntry::where('created_by', self::COMPANY)->where('entry_type', 'manual')->latest('id')->firstOrFail();
     }
 
-    private function switchApproval(bool $on): void
+    private function owner(): User
     {
-        if ($on) {
-            // Switching on needs a second approver besides the owner (Codex review); make sure one exists.
-            $this->staff(['approve-journal-entries']);
-        }
-        $this->login(User::findOrFail(self::COMPANY));
-        $this->put(route('account.journal-entries.approval-setting'), ['enabled' => $on])->assertSessionHasNoErrors();
+        return $this->login(User::findOrFail(self::COMPANY));
     }
 
-    public function test_off_by_default_journals_post_directly(): void
+    private function clerk(): User
     {
-        DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->delete();
-        $this->login(User::findOrFail(self::COMPANY));
+        return $this->login($this->staff(['create-journal-entries', 'manage-journal-entries', 'view-journal-entries']));
+    }
+
+    public function test_an_approver_posts_directly_and_is_recorded_as_approver(): void
+    {
+        $owner = $this->owner();
+        $this->assertTrue($owner->can('approve-journal-entries'));
         $this->post(route('account.journal-entries.store'), $this->journalRequest(7))->assertSessionHasNoErrors();
-        $this->assertSame('posted', $this->latestManual()->status);
-        $this->assertNull($this->latestManual()->approved_by);
+        $journal = $this->latestManual();
+        $this->assertSame('posted', $journal->status);
+        $this->assertSame($owner->id, (int) $journal->approved_by);
+        $this->assertNotNull($journal->approved_at);
     }
 
-    public function test_approval_flow_draft_approve_by_another_user_then_post(): void
+    public function test_a_user_without_the_permission_saves_a_draft_that_an_approver_approves(): void
     {
-        $this->switchApproval(true);
-        $clerk = $this->login($this->staff(['create-journal-entries', 'manage-journal-entries', 'view-journal-entries']));
+        $clerk = $this->clerk();
         $this->post(route('account.journal-entries.store'), $this->journalRequest(11))->assertSessionHasNoErrors();
         $journal = $this->latestManual();
         $this->assertSame('draft', $journal->status);
+        $this->assertNull($journal->approved_by);
         $balanceBefore = (float) DB::table('chart_of_accounts')->where('id', $this->account('5200'))->value('current_balance');
 
-        // Not approved: posting is refused.
+        // Not approved: the clerk cannot post it, nor approve it.
         $this->post(route('double-entry.manual-journal-entries.post', $journal->id))->assertSessionHas('error');
+        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error');
         $this->assertSame('draft', $journal->fresh()->status);
-
-        // The person who entered it cannot approve, even with the right.
-        $clerk->givePermissionTo('approve-journal-entries');
-        $this->login($clerk->fresh());
-        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error');
-        $this->assertNull($journal->fresh()->approved_by);
-
-        // Without the right: refused.
-        $this->login($this->staff(['manage-journal-entries']));
-        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error');
 
         $approver = $this->login($this->staff(['approve-journal-entries', 'manage-journal-entries']));
         $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('success');
         $this->assertSame($approver->id, (int) $journal->fresh()->approved_by);
-        $this->assertNotNull($journal->fresh()->approved_at);
         $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error'); // twice: refused
         $this->assertSame(1, DB::table('audit_logs')->where('company_id', self::COMPANY)->where('document_type', 'journal_entry')
             ->where('document_id', $journal->id)->where('action', 'approved')->count());
 
+        // Once approved, the clerk may post it.
         $this->login($clerk->fresh());
         $this->post(route('double-entry.manual-journal-entries.post', $journal->id))->assertSessionHas('success');
         $this->assertSame('posted', $journal->fresh()->status);
+        $this->assertSame($approver->id, (int) $journal->fresh()->approved_by);
         $this->assertEqualsWithDelta($balanceBefore + 11, (float) DB::table('chart_of_accounts')->where('id', $this->account('5200'))->value('current_balance'), 0.001);
-        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error'); // posted: refused
+    }
+
+    public function test_an_approver_posting_a_waiting_draft_approves_it(): void
+    {
+        $this->clerk();
+        $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(12, false))->assertSessionHasNoErrors();
+        $journal = $this->latestManual();
+        $poster = $this->login($this->staff(['create-journal-entries', 'approve-journal-entries']));
+        $this->post(route('double-entry.manual-journal-entries.post', $journal->id))->assertSessionHas('success');
+        $this->assertSame('posted', $journal->fresh()->status);
+        $this->assertSame($poster->id, (int) $journal->fresh()->approved_by);
+    }
+
+    public function test_an_approver_may_approve_their_own_draft(): void
+    {
+        $owner = $this->owner();
+        $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(14, false))->assertSessionHasNoErrors();
+        $journal = $this->latestManual();
+        $this->assertSame('draft', $journal->status);
+        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('success');
+        $this->assertSame($owner->id, (int) $journal->fresh()->approved_by);
     }
 
     public function test_editing_an_approved_draft_needs_a_new_approval(): void
     {
-        $this->switchApproval(true);
-        $clerk = $this->login($this->staff(['create-journal-entries', 'manage-journal-entries']));
+        $clerk = $this->clerk();
         $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(20, false))->assertSessionHasNoErrors();
         $journal = $this->latestManual();
         $this->login($this->staff(['approve-journal-entries']));
@@ -132,86 +146,65 @@ class JournalApprovalTest extends TestCase
         $this->assertNull($journal->fresh()->approved_by);
         $this->post(route('double-entry.manual-journal-entries.post', $journal->id))->assertSessionHas('error');
         $this->assertSame('draft', $journal->fresh()->status);
-
-        // Someone who changes another person's draft cannot then approve it (maker-checker).
-        $editor = $this->login($this->staff(['create-journal-entries', 'approve-journal-entries']));
-        $this->put(route('double-entry.manual-journal-entries.update', $journal->id), $this->journalRequest(30, false))->assertSessionHasNoErrors();
-        $this->assertSame($editor->id, (int) $journal->fresh()->last_edited_by);
-        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error');
-        $this->assertNull($journal->fresh()->approved_by);
     }
 
-    public function test_only_the_company_owner_changes_the_setting_and_it_is_audited(): void
+    public function test_the_old_switch_changes_nothing(): void
     {
         $this->login($this->staff(['approve-journal-entries', 'manage-journal-entries']));
         $this->put(route('account.journal-entries.approval-setting'), ['enabled' => true])->assertForbidden();
 
         DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->delete();
-        $this->switchApproval(true);
-        $this->assertSame('on', company_setting('journal_approval_enabled', self::COMPANY));
-        $this->switchApproval(false);
-        $this->assertSame('off', company_setting('journal_approval_enabled', self::COMPANY));
-        $this->assertSame(2, DB::table('audit_logs')->where('company_id', self::COMPANY)->where('document_type', 'setting')->where('document_number', 'journal_approval_enabled')->count());
-    }
-
-    public function test_import_of_posted_journals_is_refused_while_approval_is_on(): void
-    {
-        $definition = app(JournalEntryDefinition::class);
-        $row = $definition->prepare(['journal_number' => 'C3-IMP-1', 'journal_date' => '2031-03-10', 'description' => 'C3 import', 'debit_account' => '5200',
-            'credit_account' => '1000', 'amount' => '5', 'status' => 'posted']);
-        $this->switchApproval(true);
-        $this->assertContains('Journal approval is on: import journals as draft, then approve and post them.', $definition->validate($row, self::COMPANY));
-        $this->assertNotContains('Journal approval is on: import journals as draft, then approve and post them.', $definition->validate(['status' => 'draft'] + $row, self::COMPANY));
-        $this->switchApproval(false);
-        $this->assertNotContains('Journal approval is on: import journals as draft, then approve and post them.', $definition->validate($row, self::COMPANY));
-    }
-
-    public function test_switch_on_is_refused_without_a_second_approver(): void
-    {
-        DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->delete();
-        DB::table('users')->where('created_by', self::COMPANY)->update(['is_disable' => 1]);
-        $this->assertLessThan(2, \Workdo\Account\Services\JournalApproval::approverCount(self::COMPANY));
-        $this->login(User::findOrFail(self::COMPANY));
+        $this->owner();
         $this->put(route('account.journal-entries.approval-setting'), ['enabled' => true])->assertSessionHas('error');
-        $this->assertNotSame('on', company_setting('journal_approval_enabled', self::COMPANY));
-
-        $this->switchApproval(true); // adds an active second approver
-        $this->assertSame('on', company_setting('journal_approval_enabled', self::COMPANY));
+        $this->assertNull(DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->value('value'));
     }
 
-    public function test_approve_is_refused_while_approval_is_off(): void
+    public function test_while_the_server_lock_is_closed_journals_post_as_before(): void
     {
-        DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->delete();
-        $this->login($this->staff(['create-journal-entries', 'manage-journal-entries']));
-        $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(9, false))->assertSessionHasNoErrors();
-        $journal = $this->latestManual();
-        $this->assertSame('draft', $journal->status);
-        $this->login($this->staff(['approve-journal-entries', 'manage-journal-entries']));
-        $this->post(route('account.journal-entries.approve', $journal))->assertSessionHas('error');
-        $this->assertNull($journal->fresh()->approved_by);
+        config(['provisional.finance' => false, 'provisional.allow' => []]);
+        $this->clerk();
+        $this->post(route('account.journal-entries.store'), $this->journalRequest(9))->assertSessionHasNoErrors();
+        $this->assertSame('posted', $this->latestManual()->status);
+        $this->assertNull($this->latestManual()->approved_by);
+
+        $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(8, false))->assertSessionHasNoErrors();
+        $draft = $this->latestManual();
+        $this->login($this->staff(['approve-journal-entries']));
+        $this->post(route('account.journal-entries.approve', $draft))->assertSessionHas('error');
+        $this->assertNull($draft->fresh()->approved_by);
     }
 
-    public function test_import_rechecks_approval_at_write_time_and_guards_existing_journals(): void
+    public function test_import_of_posted_journals_needs_the_permission(): void
     {
         $definition = app(JournalEntryDefinition::class);
-        $actor = $this->staff(['import-journal-entries', 'create-journal-entries']);
-        $row = $definition->prepare(['journal_number' => 'C3-IMP-W-'.uniqid(), 'journal_date' => '2031-03-10', 'description' => 'C3 import write', 'debit_account' => '5200',
+        $row = $definition->prepare(['journal_number' => 'C3-IMP-'.uniqid(), 'journal_date' => '2031-03-10', 'description' => 'C3 import', 'debit_account' => '5200',
             'credit_account' => '1000', 'amount' => '5', 'status' => 'posted']);
+        $message = 'You cannot approve journals: import them as draft for an approver to approve and post.';
 
-        // Checked while off, approval switched on before the write: the write refuses.
-        DB::table('settings')->where('created_by', self::COMPANY)->where('key', 'journal_approval_enabled')->delete();
-        $this->assertSame([], $definition->validate($row, self::COMPANY));
-        $this->switchApproval(true);
+        $clerk = $this->login($this->staff(['import-journal-entries', 'create-journal-entries']));
+        $this->assertContains($message, $definition->validate($row, self::COMPANY));
+        $this->assertNotContains($message, $definition->validate(['status' => 'draft'] + $row, self::COMPANY));
         try {
-            $definition->import($row, 'update', self::COMPANY, $actor->id);
-            $this->fail('Posted import must be refused while approval is on.');
+            $definition->import($row, 'update', self::COMPANY, $clerk->id);
+            $this->fail('A posted import by a user who cannot approve must be refused.');
         } catch (\RuntimeException $e) {
-            $this->assertStringContainsString('Journal approval is on', $e->getMessage());
+            $this->assertSame($message, $e->getMessage());
         }
         $this->assertFalse($definition->duplicate($row, self::COMPANY));
 
-        // An approved draft changed by import loses its approval; the importer becomes the last editor.
-        $draft = ['status' => 'draft'] + $row;
+        $approver = $this->login($this->staff(['import-journal-entries', 'create-journal-entries', 'approve-journal-entries']));
+        $this->assertNotContains($message, $definition->validate($row, self::COMPANY));
+        $this->assertSame('imported', $definition->import($row, 'update', self::COMPANY, $approver->id));
+        $this->assertSame($approver->id, (int) $this->latestManual()->approved_by);
+    }
+
+    public function test_import_update_of_an_approved_draft_clears_approval_and_never_changes_posted_journals(): void
+    {
+        $definition = app(JournalEntryDefinition::class);
+        $actor = $this->staff(['import-journal-entries', 'create-journal-entries']);
+        $draft = $definition->prepare(['journal_number' => 'C3-IMP-W-'.uniqid(), 'journal_date' => '2031-03-10', 'description' => 'C3 import write', 'debit_account' => '5200',
+            'credit_account' => '1000', 'amount' => '5', 'status' => 'draft']);
+
         $this->assertSame('imported', $definition->import($draft, 'update', self::COMPANY, $actor->id));
         $journal = $this->latestManual();
         $this->login($this->staff(['approve-journal-entries']));
@@ -221,8 +214,6 @@ class JournalApprovalTest extends TestCase
         $this->assertNull($journal->fresh()->approved_by);
         $this->assertSame($actor->id, (int) $journal->fresh()->last_edited_by);
 
-        // A posted journal is never changed by import.
-        $this->switchApproval(false);
         DB::table('journal_entries')->where('id', $journal->id)->update(['status' => 'posted']);
         try {
             $definition->import(['amount' => '7'] + $draft, 'update', self::COMPANY, $actor->id);
@@ -235,8 +226,7 @@ class JournalApprovalTest extends TestCase
 
     public function test_journal_report_shows_and_filters_approval_status(): void
     {
-        $this->switchApproval(true);
-        $this->login($this->staff(['create-journal-entries', 'manage-journal-entries']));
+        $this->clerk();
         $this->post(route('double-entry.manual-journal-entries.store'), $this->journalRequest(13, false))->assertSessionHasNoErrors();
         $journal = $this->latestManual();
         $approver = $this->login($this->staff(['approve-journal-entries']));

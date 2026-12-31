@@ -37,7 +37,8 @@ class JournalEntryDefinition implements EntityDefinition
         if ($debit && $credit && $debit->id === $credit->id) $errors[] = 'Debit and credit accounts must be different.';
         if ($this->decimal($row['amount'] ?? 0) <= 0) $errors[] = 'Amount must be greater than zero.';
         if (!in_array($row['status'], ['draft', 'posted'], true)) $errors[] = 'Status is invalid.';
-        if ($row['status'] === 'posted' && \Workdo\Account\Services\JournalApproval::enabled($tenantId)) $errors[] = 'Journal approval is on: import journals as draft, then approve and post them.';
+        // Stage C3: only a user who can approve journals may import posted journals. import() checks again with the actor.
+        if ($row['status'] === 'posted' && auth()->user() && \Workdo\Account\Services\JournalApproval::needsApproval(auth()->user())) $errors[] = 'You cannot approve journals: import them as draft for an approver to approve and post.';
         if (($code = $this->text($row['project_code'] ?? '')) !== '') {
             $project = $this->project($code, $tenantId);
             if (!$project) {
@@ -103,9 +104,13 @@ class JournalEntryDefinition implements EntityDefinition
         }
 
         return DB::transaction(function () use ($journal, $header, $strategy, $tenantId, $actorId, $debitAccount, $creditAccount, $amount, $lineDescription, $debitProject, $creditProject) {
-            // Codex review: recheck at write time. The setting may have changed since the file was checked in a separate job.
-            if ($header['status'] === 'posted' && \Workdo\Account\Services\JournalApproval::enabled($tenantId)) {
-                throw new \RuntimeException('Journal approval is on: import journals as draft, then approve and post them.');
+            // Codex review: recheck at write time with the importing user, who may have lost the permission since the file was checked.
+            $selfApproved = false;
+            if ($header['status'] === 'posted' && \Workdo\Account\Services\JournalApproval::active()) {
+                if (\Workdo\Account\Services\JournalApproval::needsApproval(\App\Models\User::find($actorId))) {
+                    throw new \RuntimeException('You cannot approve journals: import them as draft for an approver to approve and post.');
+                }
+                $selfApproved = true;
             }
             if ($journal) {
                 $journal = JournalEntry::where('created_by', $tenantId)->lockForUpdate()->findOrFail($journal->id);
@@ -115,11 +120,14 @@ class JournalEntryDefinition implements EntityDefinition
                     throw new \RuntimeException('Journal '.$journal->journal_number.' is '.$journal->status.' and cannot be changed by import. Reverse it and import a new journal instead.');
                 }
                 // A changed draft needs a fresh approval; the importer is now its last editor.
-                $journal->forceFill(['approved_by' => null, 'approved_at' => null, 'last_edited_by' => $actorId])->fill($header)->save();
+                $journal->forceFill(['approved_by' => $selfApproved ? $actorId : null, 'approved_at' => $selfApproved ? now() : null, 'last_edited_by' => $actorId])->fill($header)->save();
                 $journal->items()->delete();
                 $result = 'updated';
             } else {
                 $journal = JournalEntry::create($header + ['creator_id' => $actorId, 'created_by' => $tenantId]);
+                if ($selfApproved) {
+                    $journal->forceFill(['approved_by' => $actorId, 'approved_at' => now()])->save();
+                }
                 $result = 'imported';
             }
 
