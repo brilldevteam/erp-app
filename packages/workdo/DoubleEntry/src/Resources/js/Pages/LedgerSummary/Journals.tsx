@@ -259,7 +259,7 @@ export default function Index() {
                                                                         </TooltipTrigger>
                                                                         <TooltipContent><p>{t('Approve')}</p></TooltipContent>
                                                                     </Tooltip>}
-                                                                    {can('create-journal-entries') && <Tooltip delayDuration={0}>
+                                                                    {can('create-journal-entries') && !(approvalEnabled && !(entry as any).approved_by_name) && <Tooltip delayDuration={0}>
                                                                         <TooltipTrigger asChild>
                                                                             <Button
                                                                                 variant="ghost"

@@ -103,9 +103,19 @@ class JournalEntryDefinition implements EntityDefinition
         }
 
         return DB::transaction(function () use ($journal, $header, $strategy, $tenantId, $actorId, $debitAccount, $creditAccount, $amount, $lineDescription, $debitProject, $creditProject) {
+            // Codex review: recheck at write time. The setting may have changed since the file was checked in a separate job.
+            if ($header['status'] === 'posted' && \Workdo\Account\Services\JournalApproval::enabled($tenantId)) {
+                throw new \RuntimeException('Journal approval is on: import journals as draft, then approve and post them.');
+            }
             if ($journal) {
+                $journal = JournalEntry::where('created_by', $tenantId)->lockForUpdate()->findOrFail($journal->id);
+                // A closed month is refused first, with its own message.
                 app(PeriodLock::class)->checkLinesOf([$journal->id]);
-                $journal->update($header);
+                if (!$journal->isDraft()) {
+                    throw new \RuntimeException('Journal '.$journal->journal_number.' is '.$journal->status.' and cannot be changed by import. Reverse it and import a new journal instead.');
+                }
+                // A changed draft needs a fresh approval; the importer is now its last editor.
+                $journal->forceFill(['approved_by' => null, 'approved_at' => null, 'last_edited_by' => $actorId])->fill($header)->save();
                 $journal->items()->delete();
                 $result = 'updated';
             } else {

@@ -19,6 +19,7 @@ class ControlReports
         'create-petty-cash-requests' => 'approve-petty-cash-requests',
         'create-reimbursements' => 'approve-reimbursements',
         'create-bank-transfers' => 'approve-bank-transfer-requests',
+        'create-journal-entries' => 'approve-journal-entries',
     ];
 
     public function __construct(private PartyNames $parties, private SourceDocuments $sources)

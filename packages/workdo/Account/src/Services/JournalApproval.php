@@ -27,6 +27,9 @@ class JournalApproval
         if (!$user->can('approve-journal-entries')) {
             return __('Permission denied');
         }
+        if (!self::enabled((int) $entry->created_by)) {
+            return __('Journal approval is off.');
+        }
         if ($entry->entry_type !== 'manual' || !$entry->isDraft()) {
             return __('Only draft manual journals can be approved.');
         }
@@ -38,6 +41,21 @@ class JournalApproval
         }
 
         return null;
+    }
+
+    /**
+     * Users of the company who can log in and hold the approve right, the owner included.
+     * Approval needs at least two: the person who enters a journal can never approve it.
+     */
+    public static function approverCount(int $company): int
+    {
+        return \App\Models\User::query()
+            ->where(fn ($q) => $q->where('id', $company)->orWhere('created_by', $company))
+            ->where('is_disable', 0)
+            ->where('is_enable_login', 1)
+            ->get()
+            ->filter(fn (\App\Models\User $user) => $user->can('approve-journal-entries'))
+            ->count();
     }
 
     /** Null when $entry may be posted now, otherwise the reason. */

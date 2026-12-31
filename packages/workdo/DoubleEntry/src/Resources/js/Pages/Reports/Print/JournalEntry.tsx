@@ -24,6 +24,10 @@ interface JournalEntryData {
     total_debit: number;
     total_credit: number;
     status: string;
+    approval_status?: string;
+    approval_label?: string;
+    approved_by?: string;
+    approved_at?: string | null;
     is_balanced: boolean;
     items: JournalEntryItem[];
 }
@@ -121,6 +125,7 @@ export default function Print() {
                             </div>
                             <div className="text-right">
                                 <p className="text-sm font-semibold">{entry.status === 'posted' ? t('Posted') : entry.status === 'reversed' ? t('Reversed') : t('Draft')}</p>
+                                {entry.approval_label && <p className="text-xs text-gray-600 dark:text-slate-300">{t('Approval')}: {entry.approval_label}{entry.approved_by && ` (${entry.approved_by}${entry.approved_at ? `, ${entry.approved_at}` : ''})`}</p>}
                                 {!entry.is_balanced && <p className="text-sm text-red-600 dark:text-red-300 font-semibold">{t('Unbalanced')}</p>}
                             </div>
                         </div>

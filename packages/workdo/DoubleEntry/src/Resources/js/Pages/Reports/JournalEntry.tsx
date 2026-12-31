@@ -33,9 +33,18 @@ interface JournalEntryData {
     total_debit: number;
     total_credit: number;
     status: string;
+    approval_status: string;
+    approval_label: string;
+    approved_by: string;
+    approved_at: string | null;
     is_balanced: boolean;
     items: JournalEntryItem[];
 }
+
+const approvalTone: Record<string, string> = {
+    approved: 'text-emerald-700 dark:text-emerald-300',
+    pending: 'text-amber-700 dark:text-amber-300',
+};
 
 interface JournalEntryProps {
     financialYear?: {
@@ -53,6 +62,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
     const [userId, setUserId] = useState('');
     const [type, setType] = useState('');
     const [source, setSource] = useState('');
+    const [approval, setApproval] = useState('');
     const [options, setOptions] = useState<{ users: { id: number; name: string }[]; sources: string[] }>({ users: [], sources: [] });
     const [data, setData] = useState<JournalEntryData[]>([]);
     const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
@@ -60,7 +70,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
 
     // Only the filters that are set; " " is the "All" choice.
     const params = () => Object.fromEntries(
-        Object.entries({ from_date: fromDate, to_date: toDate, status, user_id: userId, type, source }).filter(([, value]) => value.trim() !== '')
+        Object.entries({ from_date: fromDate, to_date: toDate, status, user_id: userId, type, source, approval }).filter(([, value]) => value.trim() !== '')
     );
 
     const fetchData = async () => {
@@ -112,6 +122,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
         setUserId('');
         setType('');
         setSource('');
+        setApproval('');
     };
 
     return (
@@ -186,6 +197,21 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                             </SelectContent>
                         </Select>
                     </div>
+                    <div className="w-full sm:w-44">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 text-left rtl:text-right">{t('Approval')}</label>
+                        <Select value={approval} onValueChange={setApproval}>
+                            <SelectTrigger>
+                                <SelectValue placeholder={t('All')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value=" ">{t('All')}</SelectItem>
+                                <SelectItem value="pending">{t('Pending approval')}</SelectItem>
+                                <SelectItem value="approved">{t('Approved')}</SelectItem>
+                                <SelectItem value="not_required">{t('Not required')}</SelectItem>
+                                <SelectItem value="not_applicable">{t('Not applicable')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
 
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
                         <Button onClick={fetchData} disabled={loading} size="sm" className="w-full sm:w-auto">
@@ -197,13 +223,13 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                         )}
                     </div>
                 </div>
-                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 text-left rtl:text-right">{t('Shows who created each journal. The system does not record an approver for journals.')}</p>
+                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400 text-left rtl:text-right">{t('Shows who created each journal and, when journal approval is used, who approved it. Automatic journals come from documents with their own approval, so manual approval does not apply to them.')}</p>
             </CardContent>
 
             <CardContent className="p-0">
                 {data.length > 0 ? (
                     <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800 max-h-[60vh] w-full">
-                        <div className="min-w-[1000px]">
+                        <div className="min-w-[1100px]">
                             <table className="w-full">
                                 <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
                                     <tr>
@@ -214,6 +240,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Description')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Type')}</th>
                                         <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Created By')}</th>
+                                        <th className="px-4 py-3 text-left rtl:text-right text-sm font-semibold">{t('Approval')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Debit')}</th>
                                         <th className="px-4 py-3 text-right rtl:text-left text-sm font-semibold">{t('Total Credit')}</th>
                                         <th className="px-4 py-3 text-center text-sm font-semibold">{t('Status')}</th>
@@ -238,6 +265,10 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.description}</td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right whitespace-nowrap">{entry.type}</td>
                                                 <td className="px-4 py-3 text-sm text-left rtl:text-right">{entry.created_by || '-'}</td>
+                                                <td className="px-4 py-3 text-sm text-left rtl:text-right">
+                                                    <span className={approvalTone[entry.approval_status] || 'text-muted-foreground'}>{entry.approval_label}</span>
+                                                    {entry.approved_by && <p className="text-xs text-muted-foreground">{entry.approved_by}{entry.approved_at && `, ${entry.approved_at}`}</p>}
+                                                </td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_debit)}</td>
                                                 <td className="px-4 py-3 text-sm text-right rtl:text-left tabular-nums whitespace-nowrap">{formatCurrency(entry.total_credit)}</td>
                                                 <td className="px-4 py-3 text-sm text-center">
@@ -253,7 +284,7 @@ export default function JournalEntry({ financialYear }: JournalEntryProps) {
                                             </tr>
                                             {expandedRows.has(entry.id) && (
                                                 <tr>
-                                                    <td colSpan={10} className="px-4 py-2 bg-gray-50 dark:bg-gray-800">
+                                                    <td colSpan={11} className="px-4 py-2 bg-gray-50 dark:bg-gray-800">
                                                         <table className="w-full">
                                                             <thead>
                                                                 <tr className="text-xs text-gray-600 dark:text-gray-400">

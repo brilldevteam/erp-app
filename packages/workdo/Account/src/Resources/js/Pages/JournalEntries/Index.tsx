@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownAZ, ArrowUpAZ, BookOpenCheck, CalendarDays, ChevronDown, Eye, FileText, Filter, LoaderCircle, Plus, RotateCcw, Scale, Search, Trash2, Users, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpAZ, BookOpenCheck, CalendarDays, CheckCircle, ShieldCheck, ChevronDown, Eye, FileText, Filter, LoaderCircle, Plus, RotateCcw, Scale, Search, Trash2, Users, X } from 'lucide-react';
 import AuthenticatedLayout from '@/layouts/authenticated-layout';
 import SummaryCards from '@/components/summary-cards';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,10 @@ function Pill({ value, t }: { value: string; t: (key: string) => string }) {
 export default function Index() {
     const { t } = useTranslation();
     const { journalEntries, summary, auth, closedThrough, approval }: any = usePage().props;
+    // Approve and post from this list; one request at a time per row so a double click cannot send twice.
+    const [busyId, setBusyId] = useState<number | null>(null);
+    const [postEntry, setPostEntry] = useState<JournalEntry | null>(null);
+    const act = (id: number, url: string) => { setBusyId(id); router.post(url, {}, { preserveScroll: true, onFinish: () => setBusyId(null) }); };
     const filters = Object.fromEntries(new URLSearchParams(window.location.search).entries()) as Record<string, string>;
     const [search, setSearch] = useState(filters.search || '');
     const [isSearching, setIsSearching] = useState(false);
@@ -100,7 +104,8 @@ export default function Index() {
                 <div><p className="text-sm font-medium">{approval.enabled ? t('Journal approval is on.') : t('Journal approval is off.')}</p>
                     <p className="text-sm text-muted-foreground">{approval.enabled
                         ? t('New manual journals are saved as drafts. Another user with the approve right must approve each one before it can be posted.')
-                        : t('When it is on, new manual journals are saved as drafts and need approval by another user before they are posted.')}</p></div>
+                        : t('When it is on, new manual journals are saved as drafts and need approval by another user before they are posted.')}</p>
+                    {approval.tooFewApprovers && <p className="mt-1 text-sm font-medium text-amber-700 dark:text-amber-300">{t('Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.')}</p>}</div>
                 {approval.canChange && <Button variant={approval.enabled ? 'outline' : 'default'} size="sm"
                     onClick={() => router.put(route('account.journal-entries.approval-setting'), { enabled: !approval.enabled }, { preserveScroll: true })}>
                     {approval.enabled ? t('Switch off') : t('Switch on')}</Button>}
@@ -140,6 +145,8 @@ export default function Index() {
                             <div className="min-w-0"><Pill value={entry.status || 'draft'} t={t} />{entry.status === 'posted' && entry.reversal && <p className="mt-1 text-xs text-muted-foreground">{t('Reversed by {{number}}', { number: entry.reversal.journal_number })}</p>}{entry.status === 'posted' && entry.reversal_of && <p className="mt-1 text-xs text-muted-foreground">{t('Reversal of {{number}}', { number: entry.reversal_of.journal_number })}</p>}{entry.approved_by_name && <p className="mt-1 text-xs text-muted-foreground">{t('Approved by {{name}}', { name: entry.approved_by_name })}</p>}{entry.waiting_approval && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Waiting for approval')}</p>}</div>
                             <div className="flex justify-end gap-0.5 opacity-100 transition-opacity xl:opacity-20 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100" onClick={e => e.stopPropagation()}>
                                 {can('view-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title={t('View')} aria-label={t('View journal entry')} onClick={() => openEntry(entry)}><Eye className="h-4 w-4" /></Button>}
+                                {entry.can_approve && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40" title={t('Approve')} aria-label={t('Approve journal entry')} disabled={busyId === entry.id} onClick={() => act(entry.id, route('account.journal-entries.approve', entry.id))}><ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /></Button>}
+                                {entry.can_post && approval?.canPostRoute && can('create-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-950/40" title={t('Post')} aria-label={t('Post journal entry')} disabled={busyId === entry.id} onClick={() => setPostEntry(entry)}><CheckCircle className="h-4 w-4 text-purple-600 dark:text-purple-400" /></Button>}
                                 {entry.can_reverse && can('reverse-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40" title={t('Reverse')} aria-label={t('Reverse journal entry')} onClick={() => setReverseEntry(entry)}><RotateCcw className="h-4 w-4 text-amber-600" /></Button>}
                                 {entry.status === 'draft' && can('delete-journal-entries') && <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40" title={t('Delete')} aria-label={t('Delete journal entry')} onClick={() => openDeleteDialog(entry.id)}><Trash2 className="h-4 w-4 text-rose-500" /></Button>}
                             </div>
@@ -173,6 +180,7 @@ export default function Index() {
             </DialogContent>
         </Dialog>
 
+        <ConfirmationDialog open={!!postEntry} onOpenChange={open => { if (!open) setPostEntry(null); }} title={t('Post Journal Entry')} message={t('Post {{number}}? Once posted it counts in the books and can only be undone by reversing it.', { number: postEntry?.journal_number ?? '' })} confirmText={t('Post')} onConfirm={() => { if (postEntry) act(postEntry.id, route('double-entry.manual-journal-entries.post', postEntry.id)); setPostEntry(null); }} />
         <ConfirmationDialog open={deleteState.isOpen} onOpenChange={closeDeleteDialog} title={t('Delete Journal Entry')} message={deleteState.message} confirmText={t('Delete')} onConfirm={confirmDelete} variant="destructive" />
     </AuthenticatedLayout>;
 }

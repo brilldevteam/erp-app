@@ -33,6 +33,8 @@ export interface JournalEntry {
     month_closed?: boolean;
     approved_by_name?: string | null;
     waiting_approval?: boolean;
+    can_approve?: boolean;
+    can_post?: boolean;
     day?: string;
     reversal?: { id: number; journal_number: string; journal_date?: string } | null;
     reversal_of?: { id: number; journal_number: string; journal_date?: string } | null;

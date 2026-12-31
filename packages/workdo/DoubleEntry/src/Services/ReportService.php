@@ -137,12 +137,18 @@ class ReportService
             // Type and source come from the reference text, so they are compared here and not in the query.
             ->filter(fn($entry) => (!$type || JournalSource::type($entry->entry_type, $entry->reference_type) === $type)
                 && (!$source || JournalSource::source($entry->entry_type, $entry->reference_type) === $source))
-            ->values()
-            ->load('items.account');
-        $users = $this->parties->users($entries->pluck('creator_id')->filter()->unique()->all());
+            ->values();
+        // Shakir: journal listing by approval status. Computed per journal, so it is filtered here too.
+        $approvalOn = \Workdo\Account\Services\JournalApproval::enabled((int) creatorId());
+        if ($approval = $filters['approval'] ?? null) {
+            $entries = $entries->filter(fn ($entry) => self::approvalStatus($entry, $approvalOn) === $approval)->values();
+        }
+        $entries->load('items.account');
+        $users = $this->parties->users($entries->pluck('creator_id')->merge($entries->pluck('approved_by'))->filter()->unique()->all());
         $documents = $this->documents->forJournals($entries);
 
-        return $entries->map(function ($entry) use ($users, $documents) {
+        return $entries->map(function ($entry) use ($users, $documents, $approvalOn) {
+            $approvalStatus = self::approvalStatus($entry, $approvalOn);
             $totalDebit = $entry->items->sum('debit_amount');
             $totalCredit = $entry->items->sum('credit_amount');
 
@@ -159,6 +165,10 @@ class ReportService
                 'total_debit' => $totalDebit,
                 'total_credit' => $totalCredit,
                 'status' => $entry->status,
+                'approval_status' => $approvalStatus,
+                'approval_label' => __(self::APPROVAL_LABELS[$approvalStatus]),
+                'approved_by' => $entry->approved_by ? ($users[(int) $entry->approved_by] ?? '') : '',
+                'approved_at' => $entry->approved_at?->format('Y-m-d H:i'),
                 'is_balanced' => abs($totalDebit - $totalCredit) < 0.01,
                 'items' => $entry->items->map(fn($item) => [
                     'account_code' => $item->account->account_code ?? '',
@@ -169,6 +179,30 @@ class ReportService
                 ]),
             ];
         });
+    }
+
+    public const APPROVAL_LABELS = [
+        'approved' => 'Approved',
+        'pending' => 'Pending approval',
+        'not_required' => 'Not required',
+        'not_applicable' => 'Not applicable',
+    ];
+
+    /**
+     * Approval status of one journal for the journal report. Automatic journals come from documents that have their own
+     * approval, so manual approval does not apply to them. A manual journal without an approver needed none: approval was
+     * off, or it was posted before approval was switched on.
+     */
+    public static function approvalStatus($entry, bool $approvalOn): string
+    {
+        if ($entry->entry_type !== 'manual') {
+            return 'not_applicable';
+        }
+        if ($entry->approved_by) {
+            return 'approved';
+        }
+
+        return $approvalOn && $entry->status === 'draft' ? 'pending' : 'not_required';
     }
 
     /** People and sources found in this company's journals, for the filters of the journal report. */

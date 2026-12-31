@@ -299,6 +299,7 @@ class ReportController extends Controller
             'user_id' => ['nullable', 'integer'],
             'type' => ['nullable', 'string', 'in:'.implode(',', JournalSource::TYPES)],
             'source' => ['nullable', 'string', 'max:255'],
+            'approval' => ['nullable', 'string', 'in:'.implode(',', array_keys(\Workdo\DoubleEntry\Services\ReportService::APPROVAL_LABELS))],
         ]);
         $currentYear = date('Y');
         $filters['from_date'] = ($filters['from_date'] ?? null) ?: "$currentYear-01-01";
@@ -328,11 +329,12 @@ class ReportController extends Controller
         foreach ($this->reportService->getJournalEntries($filters) as $entry) {
             foreach ($entry['items'] as $item) {
                 $rows[] = [$entry['date'], $entry['journal_number'], $entry['reference_type'], $item['account_code'], $item['account_name'],
-                    $item['description'] ?: $entry['description'], (float) $item['debit'], (float) $item['credit'], $entry['status'], $entry['type'], $entry['source'], $entry['created_by']];
+                    $item['description'] ?: $entry['description'], (float) $item['debit'], (float) $item['credit'], $entry['status'], $entry['type'], $entry['source'], $entry['created_by'],
+                    $entry['approval_label'], $entry['approved_by'], $entry['approved_at'] ?? ''];
             }
         }
         $path = $exporter->create(__('Journal Entry Report'), [__('Period') => $filters['from_date'].' to '.$filters['to_date']],
-            [__('Date'), __('Journal Number'), __('Reference'), __('Account Code'), __('Account Name'), __('Description'), __('Debit'), __('Credit'), __('Status'), __('Type'), __('Source'), __('Created By')], $rows, ['G', 'H']);
+            [__('Date'), __('Journal Number'), __('Reference'), __('Account Code'), __('Account Name'), __('Description'), __('Debit'), __('Credit'), __('Status'), __('Type'), __('Source'), __('Created By'), __('Approval'), __('Approved By'), __('Approved At')], $rows, ['G', 'H']);
         return response()->download($path, 'JE-'.now()->format('Y-m-d').'.xlsx')->deleteFileAfterSend(true);
     }
 

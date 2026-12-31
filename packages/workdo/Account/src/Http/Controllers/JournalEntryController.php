@@ -66,11 +66,17 @@ class JournalEntryController extends Controller
             ->setAttribute('month_closed', $closedThrough !== null && $entry->journal_date->toDateString() <= $closedThrough)
             ->setAttribute('day', $entry->journal_date->toDateString())
             ->setAttribute('approved_by_name', $entry->approver?->name)
-            ->setAttribute('waiting_approval', $approvalOn && $entry->entry_type === 'manual' && $entry->isDraft() && !$entry->approved_by));
+            ->setAttribute('waiting_approval', $approvalOn && $entry->entry_type === 'manual' && $entry->isDraft() && !$entry->approved_by)
+            // Per-row, from the same server rules the approve and post actions use.
+            ->setAttribute('can_approve', $approvalOn && JournalApproval::refusal($entry, Auth::user()) === null)
+            ->setAttribute('can_post', $entry->entry_type === 'manual' && $entry->isDraft() && JournalApproval::postRefusal($entry) === null));
 
         return Inertia::render('Account/JournalEntries/Index', [
             // Stage C3: optional approval of manual journals.
-            'approval' => ['enabled' => $approvalOn, 'canChange' => Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries')],
+            'approval' => ['enabled' => $approvalOn, 'canChange' => Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries'),
+                // Warn when an approver lost access after the switch was turned on.
+                'tooFewApprovers' => $approvalOn && JournalApproval::approverCount((int) creatorId()) < 2,
+                'canPostRoute' => \Illuminate\Support\Facades\Route::has('double-entry.manual-journal-entries.post')],
             'journalEntries' => $journalEntries,
             'closedThrough' => $closedThrough,
             'summary' => [
@@ -204,6 +210,10 @@ class JournalEntryController extends Controller
         abort_unless(Auth::user()->type === 'company' && Auth::user()->can('approve-journal-entries'), 403);
         $on = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
         \App\Support\ProvisionalFeatures::refuseSwitchOn((bool) $on);
+        // Codex review: with fewer than two approvers no journal could ever be approved, so refuse to switch on.
+        if ($on && JournalApproval::approverCount((int) creatorId()) < 2) {
+            return back()->with('error', __('Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.'));
+        }
         $old = company_setting(JournalApproval::SETTING, (int) creatorId()) === 'on';
         if ($old !== (bool) $on) {
             setSetting(JournalApproval::SETTING, $on ? 'on' : 'off', (int) creatorId()); // audited: AuditSettings::KEYS

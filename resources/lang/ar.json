@@ -5025,5 +5025,17 @@
     "Tools": "الأدوات",
     "Users, imports, workflows and plan": "المستخدمون والاستيراد وسير العمل والخطة",
     "Vendors and money": "الموردون والمدفوعات",
-    "Work": "العمل"
+    "Work": "العمل",
+    "Journal approval needs at least two users who can approve journals, because nobody can approve their own journal. Give a second active user the approve journal entries permission first.": "تحتاج الموافقة على القيود إلى مستخدمَين على الأقل يمكنهما الموافقة، لأنه لا يمكن لأحد الموافقة على قيده بنفسه. امنح مستخدمًا نشطًا ثانيًا صلاحية الموافقة على القيود أولًا.",
+    "Fewer than two users can approve journals now, so some drafts cannot be approved. Give a second active user the approve journal entries permission, or switch approval off.": "يوجد الآن أقل من مستخدمَين يمكنهما الموافقة على القيود، لذا لا يمكن الموافقة على بعض المسودات. امنح مستخدمًا نشطًا ثانيًا صلاحية الموافقة على القيود، أو أوقف الموافقة.",
+    "Approve journal entry": "الموافقة على القيد",
+    "Post journal entry": "ترحيل القيد",
+    "Post Journal Entry": "ترحيل القيد",
+    "Post {{number}}? Once posted it counts in the books and can only be undone by reversing it.": "ترحيل {{number}}؟ بعد الترحيل يُحتسب في الدفاتر ولا يمكن التراجع عنه إلا بعكسه.",
+    "Not required": "غير مطلوبة",
+    "Not applicable": "لا تنطبق",
+    "Approved By": "وافق عليه",
+    "Approved At": "وقت الموافقة",
+    "Shows who created each journal and, when journal approval is used, who approved it. Automatic journals come from documents with their own approval, so manual approval does not apply to them.": "يعرض من أنشأ كل قيد، ومن وافق عليه عند استخدام الموافقة على القيود. القيود التلقائية تأتي من مستندات لها موافقتها الخاصة، لذا لا تنطبق عليها الموافقة اليدوية.",
+    "Journal approval is on: import journals as draft, then approve and post them.": "الموافقة على القيود مفعّلة: استورد القيود كمسودات، ثم وافق عليها ورحّلها."
 }
